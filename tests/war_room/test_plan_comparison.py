@@ -267,3 +267,242 @@ def test_comparison_metadata_exposes_pinned_semantic_details(tmp_path):
     assert metadata['description'] == 'Runs jobs'
     assert metadata['technology'] == 'Python'
     assert metadata['properties']['decision'] == 'local'
+
+
+def test_pinned_inventory_and_selected_work(tmp_path):
+    from cascade.war_room import plan_comparison as api
+    from unittest.mock import patch
+    import pytest
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Review", tier="epic")
+
+    def design(folder, text):
+        path = root / folder / "DESIGN.md"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text)
+        return path
+
+    original = design("original", "move")
+    for name in ("one", "two", "stable"):
+        design(name, "duplicate")
+    changed = design("source", "same\nold\nsame\n")
+    mode = design("mode", "same")
+    design("gone", "retired")
+    base = commit(root, "base")
+    save_registry(root, [IntegrationWorktree(
+        "epic", "epic_001", git(root, "branch", "--show-current"), root, base
+    )])
+    odd = "a b\t文\n"
+    original.rename(design(odd, ""))
+    for name in ("one", "two", "gone"):
+        (root / name / "DESIGN.md").unlink()
+    design("duplicate", "duplicate")
+    mode.chmod(0o755)
+    design("blank", "")
+    design("huge", "x" * (api.MAX_TEXT_BYTES + 1))
+    design("repeated", "x\n" * 100001)
+    design("escaped", "文" * 400000)
+    design("binary", "a\0b")
+    (root / "DESIGN.md").symlink_to("source/DESIGN.md")
+    intermediate = commit(root, "moves")
+    changed.write_text("same\nnew\nsame\n")
+    revision = commit(root, "change")
+    sha = read_doc("epic_001", root=root).sha
+    args = root, "epic_001", sha
+    with patch.object(api, "_bounded_git", wraps=api._bounded_git) as calls:
+        inventory = api.design_inventory(*args)
+        assert [call.args[1] for call in calls.call_args_list] == [
+            "rev-parse", "rev-parse", "rev-parse", "ls-tree", "ls-tree"
+        ]
+        rows = {row["path"]: row for row in inventory["entries"]}
+        assert rows[odd + "/DESIGN.md"]["current"]["path"] == "original/DESIGN.md"
+        assert {name: rows[name + "/DESIGN.md"]["status"] for name in
+                (odd, "one", "two", "duplicate", "stable", "mode", "blank", "gone")} == {
+            odd: "moved", "one": "removed", "two": "removed", "duplicate": "added",
+            "stable": "unchanged", "mode": "changed", "blank": "added", "gone": "removed",
+        }
+        pair = inventory["comparison_id"]
+
+        def select(path):
+            return api.design_comparison(*args, pair, rows[path]["entry_id"])
+
+        assert api.design_comparison(*args, pair, "0" * 64)["state"] == "unavailable"
+        assert select("DESIGN.md")["state"] == "unsupported"
+        result = select("source/DESIGN.md")
+        assert result["added_lines"] == result["removed_lines"] == [2]
+        assert select("source/DESIGN.md") == result
+        assert [call.args[1] for call in calls.call_args_list if call.args[1] not in ("ls-tree", "rev-parse")] == [
+            "cat-file", "cat-file", "diff"
+        ]
+        assert select("blank/DESIGN.md")["proposed_side"]["present"]
+        assert not select("gone/DESIGN.md")["proposed_side"]["present"]
+        assert select("binary/DESIGN.md")["state"] == "unsupported"
+        for name in ("huge", "repeated", "escaped"):
+            assert select(name + "/DESIGN.md")["state"] == "oversized"
+    forged = intermediate + "." + api._identity(
+        args[1], sha, "epic_001", git(root, "branch", "--show-current"),
+        inventory["repository_id"], inventory["mapping_id"], base, intermediate, base, intermediate)
+    with pytest.raises(ValueError, match="identity"):
+        api.design_inventory(*args, forged)
+    changed.write_text("later")
+    commit(root, "advance")
+    api._selected_text.cache_clear()
+    pinned = select("source/DESIGN.md")
+    assert pinned["newer_revision_available"] and pinned["proposed_revision"] == revision
+    assert pinned["proposed"] == result["proposed"]
+    assert api.design_inventory(*args)["comparison_id"] != pair
+    (root / ".git/cascade-design.key").unlink()
+    with pytest.raises(ValueError, match="identity"):
+        select("source/DESIGN.md")
+    save_registry(root, [])
+    with pytest.raises(ValueError, match="registered"):
+        select("source/DESIGN.md")
+
+
+def test_tracking_design_inventory_is_confined_to_target_key(tmp_path, monkeypatch):
+    from cascade.war_room import architecture_routes, plan_comparison as api
+    from cascade.workspace import ProjectContext
+    import pytest
+
+    root = make_repo(tmp_path / "tracking")
+    target = make_repo(tmp_path / "target")
+    project = ProjectContext.split(target, root, architecture_destination="tracking")
+    monkeypatch.setattr(architecture_routes, "project_for", lambda _: project)
+    add_doc(root, id="epic_001", title="Review", tier="epic")
+    key = project.target_repository_key
+    project.design_ownership_path.parent.mkdir(exist_ok=True)
+    project.design_ownership_path.write_text(
+        '{"version":1,"target_repository_key":"' + key + '","designs":{}}'
+    )
+    commit(target, "mapping")
+    base = commit(root, "baseline")
+    save_registry(root, [IntegrationWorktree(
+        "epic", "epic_001", git(root, "branch", "--show-current"), root, base
+    )])
+    for directory in (root, root / "design/target-other", root / "design" / key):
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "DESIGN.md").write_text(directory.name)
+    commit(root, "tracking designs")
+    args = root, "epic_001", read_doc("epic_001", root=root).sha
+    inventory = api.design_inventory(*args)
+    entry, = inventory["entries"]
+    assert entry["path"] == f"design/{key}/DESIGN.md"
+    selection = (*args, inventory["comparison_id"], entry["entry_id"])
+    assert api.design_comparison(*selection)["proposed"] == key
+    # The registered product branch can also map to a distinct pair of tracking commits.
+    import json
+    from dataclasses import replace
+    from pathlib import Path
+    from cascade.workspace.architecture_review import PromotionHeads, PromotionJournal, PromotionSide
+    from cascade.workspace.errors import WorkspaceError
+
+    product_base = git(target, "rev-parse", "HEAD")
+    (target / "code").write_text("change")
+    product_tip = commit(target, "implementation")
+    tracking_tip = git(root, "rev-parse", "HEAD")
+    journal = PromotionJournal(
+        "operation", "main", None, "unit", "a" * 64, project.target.repository_key,
+        project.tracking.repository_key, "tracking", Path("."),
+        PromotionHeads(product_base, base, product_tip, tracking_tip),
+        PromotionSide(), PromotionSide(), "reserved",
+    )
+    evidence = target / "architecture/review-units.json"
+    payload = json.dumps(dict(version=1, review_units={}, lineages={},
+                              promotions={"operation": journal.to_dict()}))
+    evidence.write_text(payload)
+    commit(target, "record endpoints")
+    branch = git(target, "branch", "--show-current")
+    assert api._documentation_pair(project, target, product_base, product_tip) == (root, base, tracking_tip)
+    runtime = target / ".cascade/architecture-review-units.json"
+    runtime.parent.mkdir(exist_ok=True)
+    runtime.write_text(payload)
+    git(target, "checkout", "-b", "proposal", product_tip)
+    owner = IntegrationWorktree(
+        "epic", "epic_001", "proposal", target, product_base
+    )
+    monkeypatch.setattr(api, "load_registry_readonly", lambda _: [owner])
+    split = api.design_inventory(*args)
+    assert split["proposed_revision"] == product_tip
+    assert split["proposed_documentation_revision"] == tracking_tip
+    retained = (*args, split["comparison_id"], entry["entry_id"])
+    assert api.design_comparison(*retained)["proposed"] == key
+    monkeypatch.setattr(api, "MAX_EVIDENCE_BYTES", len(payload))
+    runtime.write_text(payload + " ")
+    with pytest.raises(OverflowError, match="evidence"):
+        api.design_comparison(*retained)
+    git(target, "config", "core.filemode", "true")
+    runtime.unlink()
+    evidence.write_text(payload)
+    commit(target, "retain legacy proof on proposal")
+    assert api.design_comparison(*retained)["proposed"] == key
+    evidence.chmod(0o755)
+    with pytest.raises(ValueError, match="Dirty legacy evidence"):
+        api.design_comparison(*retained)
+    evidence.chmod(0o644)
+    assert api.design_comparison(*retained)["proposed"] == key
+    git(target, "checkout", branch)
+    evidence.write_text(payload + " ")
+    commit(target, "oversized legacy evidence")
+    monkeypatch.setattr(api, "load_registry_readonly", lambda _: [replace(owner, branch=branch)])
+    with pytest.raises(OverflowError, match="Git output"):
+        api.design_inventory(*args)
+    git(target, "checkout", "proposal")
+    monkeypatch.setattr(api, "load_registry_readonly", lambda _: [owner])
+    runtime.write_text(payload)
+    valid = project.design_ownership_path.read_text()
+    project.design_ownership_path.write_text(valid, encoding="utf-8-sig")
+    commit(target, "mapping with byte order mark")
+    with pytest.raises(json.JSONDecodeError):
+        api.design_inventory(*args)
+    with pytest.raises(json.JSONDecodeError):
+        api.design_comparison(*retained)
+    invalid = json.loads(valid)
+    invalid["designs"] = {".": {}}
+    project.design_ownership_path.write_text(json.dumps(invalid))
+    commit(target, "invalid row")
+    with pytest.raises(WorkspaceError, match="ownership mapping"):
+        api.design_inventory(*args)
+    with pytest.raises(WorkspaceError, match="ownership mapping"):
+        api.design_comparison(*retained)
+    project.design_ownership_path.write_text(valid)
+    commit(target, "restore mapping")
+    assert api.design_inventory(*args, split["comparison_id"])["state"] == "ready"
+    assert api.design_comparison(*retained)["proposed"] == key
+    project.design_ownership_path.write_text(project.design_ownership_path.read_text() + "\n")
+    with pytest.raises(ValueError):
+        api.design_comparison(*args, split["comparison_id"], entry["entry_id"])
+    small = project.design_ownership_path.read_bytes()
+    project.design_ownership_path.write_bytes(small + b" " * api.MAX_TEXT_BYTES)
+    commit(target, "oversized committed mapping")
+    project.design_ownership_path.write_bytes(small)
+    with pytest.raises(OverflowError, match="Git output"):
+        api.design_inventory(*args)
+
+
+def test_design_owner_follows_committed_child(tmp_path):
+    from cascade.war_room.plan_comparison import design_inventory
+
+    root = make_repo(tmp_path)
+    for epic in ("epic_001", "epic_002"):
+        add_doc(root, id=epic, title="Review", tier="epic")
+    child = add_doc(root, id="feat_001_001", title="Child", tier="feature", parent="epic_001")
+    base = commit(root, "owners")
+    save_registry(root, [
+        IntegrationWorktree("epic", epic, git(root, "branch", "--show-current"), root, base)
+        for epic in ("epic_001", "epic_002")
+    ])
+    sha = read_doc(child.meta.id, root=root).sha
+    path = child.meta.path
+    path.write_text(path.read_text().replace("epic_001", "epic_002"))
+    assert read_doc(child.meta.id, root=root).meta.parent == "epic_002"
+    assert design_inventory(root, child.meta.id, sha)["owner_work_id"] == "epic_001"
+
+
+def test_git_interhunk_configuration_preserves_context(monkeypatch):
+    from cascade.war_room.plan_comparison import _line_changes
+
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "diff.interHunkContext")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "2")
+    assert _line_changes("a\nb\nc\n", "x\nb\ny\n") == ([1, 3], [1, 3])

@@ -135,7 +135,7 @@ custom "cascade-diagram-review-code" {
     }
     include code_review_plan_sides code_review_brief code_review_pair code_review_navigation code_review_svg code_review_preview code_review_documents code_review_document_body code_review_document_changes
     include code_review_git_pair
-    include code_review_selected_text
+    include code_review_selected_text code_review_lines code_review_cache code_review_selection code_review_authority code_review_inventory
     autoLayout lr
 }
 
@@ -252,7 +252,7 @@ custom "cascade-war-room-http-code" {
     properties {
         "cascade.codeComponent" "element.component.war-room-http"
     }
-    include code_http_plan_resource code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection code_http_attempt_evidence
+    include code_http_plan_resource code_http_design code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection code_http_attempt_evidence
     include code_http_dependency_ping
     include code_http_json_response
     include code_http_dependency_approval

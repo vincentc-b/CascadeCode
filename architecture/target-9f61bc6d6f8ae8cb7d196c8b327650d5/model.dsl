@@ -12495,7 +12495,7 @@ plan_review_evidence = code_dashboard_router -> code_dashboard_envelope "Resolve
     }
 }
 
-review_documents_pair = code_review_documents -> code_review_git_pair "Authorizes pinned inventory and selection" {
+review_documents_pair = code_review_documents -> code_review_git_pair "Resolves legacy document revisions" {
     properties {
         "cascade.semanticId" "relationship.review-documents-pair"
     }
@@ -12652,5 +12652,113 @@ plan_read_to_router = code_dashboard_plan_read -> code_dashboard_router "Request
 plan_tabs_to_router = code_dashboard_plan_tabs -> code_dashboard_router "Reads the branch comparison and published review resources on Design selection" {
     properties {
         "cascade.semanticId" "relationship.plan-tabs-to-router"
+    }
+}
+
+review_documents_lines = code_review_documents -> code_review_selected_text "Compares legacy document bodies" {
+    properties {
+        "cascade.semanticId" "relationship.review-documents-lines"
+    }
+}
+
+code_http_design = element "WarRoomRequestHandler._handle_design_resource" "Method" "Dispatches revision-fenced design requests within the board snapshot." {
+    properties {
+        "cascade.semanticId" "element.code.code-http-design"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._handle_design_resource"
+    }
+}
+
+code_review_inventory = element "design_inventory" "Function" "Returns metadata for authorized committed documents." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-inventory"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "design_inventory"
+    }
+}
+
+code_review_authority = element "_authorized_inventory" "Function" "Validates owner, mapping and retained ancestry and rebuilds membership from Git tree modes and objects." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-authority"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "_authorized_inventory"
+    }
+}
+
+code_review_selection = element "design_comparison" "Function" "Checks entry membership and scopes read failures to one file." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-selection"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "design_comparison"
+    }
+}
+
+code_review_cache = element "_selected_text" "Function" "Caches bounded UTF-8 sides by pair and object descriptors using functools.lru_cache." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-cache"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "_selected_text"
+    }
+}
+
+code_review_lines = element "_line_changes" "Function" "Extracts one-based hunks using bounded Git diff on temporary files." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-lines"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "_line_changes"
+    }
+}
+
+code_http_plan_resource_to_code_http_design = code_http_plan_resource -> code_http_design "Dispatches validated design parameters" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-plan-resource-to-code-http-design"
+    }
+}
+
+code_http_design_to_code_review_inventory = code_http_design -> code_review_inventory "Requests path metadata" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-design-to-code-review-inventory"
+    }
+}
+
+code_http_design_to_code_review_selection = code_http_design -> code_review_selection "Requests one document" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-design-to-code-review-selection"
+    }
+}
+
+code_review_inventory_to_code_review_authority = code_review_inventory -> code_review_authority "Builds authorized tree" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-inventory-to-code-review-authority"
+    }
+}
+
+code_review_selection_to_code_review_authority = code_review_selection -> code_review_authority "Rechecks pinned membership" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-selection-to-code-review-authority"
+    }
+}
+
+code_review_authority_to_code_review_git_pair = code_review_authority -> code_review_git_pair "Resolves registered ancestry" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-authority-to-code-review-git-pair"
+    }
+}
+
+code_review_selection_to_code_review_cache = code_review_selection -> code_review_cache "Loads authorized regular sides" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-selection-to-code-review-cache"
+    }
+}
+
+code_review_cache_to_code_review_lines = code_review_cache -> code_review_lines "Compares selected source lines" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-cache-to-code-review-lines"
     }
 }
