@@ -7,6 +7,7 @@ parent: null
 children:
 - feat_069_001
 - feat_069_002
+- feat_069_003
 depends_on: []
 owners:
 - epic_manager
@@ -124,6 +125,7 @@ The local planning and verification prerequisites are declared in dependency man
 Sequence the work around two contract dependencies: the light document API and revision identity must land before the browser uses independent resources, and the C4 selected-view API must preserve the existing semantic projection and scheduler/cache contract. The integrated regression slice consumes the delivered revisions from the preceding features.
 
 ## Feature breakdown
+- feat_069_003
 - feat_069_002
 - feat_069_001
 
