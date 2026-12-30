@@ -44,6 +44,7 @@ accepted_selection:
   inventory_identity: sha256:46f4f3c62f2dd0edee602e94027326f2fb33e146bc379fd8b06ddc16086ffd06
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:2cc8538e9ffc3bb6dd064f0874a566633da1fc14fcf24b0a5408448d1c5740ef
+approved_at: '2026-12-30T16:02:20.718179+00:00'
 ---
 # Discover design trees and compare selected Markdown on demand
 
