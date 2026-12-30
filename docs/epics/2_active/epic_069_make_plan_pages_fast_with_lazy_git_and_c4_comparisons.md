@@ -147,6 +147,11 @@ For the UI implementation and separate independent UI verification Tasks, Featur
   Chose Discover design paths and status from pinned Git metadata, then read and diff only the selected document..
   Rationale: Tree browsing needs path identity and status, while eager blob reads and line diffs create the measured initial response cost.
   Honors: Registered planning base, committed proposal, authorized paths and existing comparison modes..
+
+- `dec_003` · 2026-12-30 · Epic Manager · **Macro-architecture**
+  Chose Classify C4 views from pinned semantic inputs and fetch the selected view through the existing scheduler and artifact cache..
+  Rationale: Shared semantic changes can affect multiple views, and full view SVG delivery is unnecessary before selection.
+  Honors: Integrated project preview, native Code navigation, combined overlay, render bounds and immutable snapshot identity..
 ## Amendment log
 
 - 2026-12-25 · Clarified existing transport and architecture lookup improvements, the synchronous read still on the critical path and the comparison measurements. All five acceptance criteria remain in scope.
