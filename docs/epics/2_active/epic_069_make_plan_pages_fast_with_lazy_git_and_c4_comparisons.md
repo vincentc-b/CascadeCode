@@ -93,7 +93,23 @@ Use the [scripted delivery fixture](../../../tests/lifecycle/README.md) with a r
 
 ## Macro-architecture
 
-To be developed by the Epic Manager and Epic Architect after activation.
+The plan page remains one War Room surface with independently fetched, revision-bound resources. Its first read returns the selected work record, essential identity and navigation only. Review comments, readiness and approval evidence, original-brief comparison, design inventory and C4 inventory have separate loading, failure and retry states. The browser keys each response to the work ID and immutable proposal or snapshot identity; a late response for an older identity cannot replace the current record or enable an action. Approval uses live authoritative readiness and remains disabled when that projection is pending, failed or stale. The Work, Design and C4 tabs retain their existing navigation, content hierarchy and theme tokens in [War Room visual guidance](../../../cascade/war_room/UI-DESIGN.md); this is an Operate surface for engineering reviewers. The comment anchor is reachable from a cold direct link, refresh and forwarded browser session even while either comparison is delayed.
+
+The Git comparison boundary resolves the registered owner and committed base/proposal pair once, then reads tree entries and a batched name/status delta. It maps the union of authorized DESIGN.md paths to added, modified, removed or unchanged without opening document blobs. A selected-file request validates the same pair and path, opens at most that file's two sides, and returns a bounded line comparison. Content and diff caches use immutable pair plus path identity; a newer commit is announced and requires an explicit refresh. Git output is parsed as bytes with NUL delimiters so legal path characters, empty files, file-type changes and rename/move cases remain distinct. No unselected file line diff is performed.
+
+The C4 boundary keeps current integrated project versus projected proposal semantics and the existing snapshot scheduler. An input fingerprint of the pinned model, contract and view closure allows unchanged architecture inputs to reuse prior artifacts. Changed inputs use the semantic model and diff index to classify all affected views, including shared targets, before the browser asks for one selected view's target details and bound combined SVG. The selected view is rendered or retrieved through the existing bounded scheduler and artifact cache. Pending, interrupted, stale and conflicting projections have scoped status; the rest of the plan stays usable. Native Code drill-down, Level up, deep links and source pins stay within the same snapshot pair.
+
+### Diagram impact inventory
+
+| Level and view key | Owner and source anchors | Proposed impact and verification |
+|---|---|---|
+| Landscape `cascade-landscape` and context `cascade-context` | Root [DESIGN.md](../../../DESIGN.md), model [model.dsl](../../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl) | No new actor or external system; confirm the existing operator-to-War Room boundary still describes progressive reads. |
+| Containers `cascade-containers` | Root design and model | No deployment or data-store boundary changes; confirm existing War Room, Git workspace and renderer communication remains accurate. |
+| Components `cascade-war-room-components`, `cascade-workspace-components` | [War Room design](../../../cascade/war_room/DESIGN.md), [Workspace design](../../../cascade/workspace/DESIGN.md), `server._handle_doc_with_snapshot`, `plan_comparison.plan_comparison`, `c4_comparison.attach_comparison` | Show separate document, tree, selected-file, view-inventory and selected-view responsibilities with bounded calls and cache ownership. Verify source contract and component navigation. |
+| Native Code `cascade-war-room-http-code`, `cascade-diagram-review-code`, `cascade-architecture-browser-code`, `cascade-comparison-render-code` | War Room and Workspace designs, `plan_viewer.bootstrapPlanViewer`, `plan_viewer.initPairedC4Review`, `c4_scheduler.C4RenderScheduler` | Feature implementation Tasks own exact new route, Git inventory/diff, browser state and C4 projection symbols in these views. Each Task must reconcile source paths, declaration kinds, `cascade.parent`, `cascade.sourcePath` and `cascade.sourceSymbol`, then verify Explore → Code → Level up, deep-link restoration and pinned source opening. |
+| Behavior | War Room and Workspace designs | Replace the eager read sequence with independent load and selected-resource sequences, including failure, retry, stale response and restart from durable render state. Trace one normal and one failure/resume path against code. |
+
+The Epic Architect owns the reviewable DESIGN.md and C4 proposal before plan sign-off. Feature Architects refine this inventory in each Feature plan; implementation Tasks reconcile the exact model and design links with delivered symbols. Validate the source contract, supported local render, all touched links and both navigation directions on the proposal and final implementation. Keep the proposal and accepted architecture snapshots distinct.
 
 ## Cross-module constraints
 
@@ -101,15 +117,22 @@ Reuse current plan and architecture comparison, Git ownership, snapshot identity
 
 ## Core dependencies
 
-To be identified during epic planning.
+The local planning and verification prerequisites are declared in dependency manifest revision 1 for the identified host: Python 3.12, Git, Node, Docker, PyYAML, cursor-sdk, LangGraph, SQLite checkpoint package, pytest, Playwright, Chromium and the pinned Structurizr image. All existing installations passed verification; no installation or upgrade is requested. The manifest's package-closure acquisition report is informationally incomplete for its non-package local sources, while canonical dependency checks are ready. CI and any separate deployment target must establish its own tool availability; local evidence is not a claim about that target.
+
+Sequence the work around two contract dependencies: the light document API and revision identity must land before the browser uses independent resources, and the C4 selected-view API must preserve the existing semantic projection and scheduler/cache contract. The integrated regression slice consumes the delivered revisions from the preceding features.
 
 ## Feature breakdown
 
-The Epic Team will create and sequence feature plans here.
+1. **Independent plan and review loading.** Split the initial work read from comparison, comments and readiness projections. Mount Markdown and navigation immediately; fetch comments and readiness independently with identity guards, scoped retry and fail-closed approval. Preserve original-brief review and existing actions. Own the Work tab and cross-tab shell; establish shared async state conventions for later features.
+2. **Metadata-only design inventory and selected Markdown diff.** Add the authorized pinned tree inventory and selected-file API with bounded Git work and immutable cache identity. Adapt the Design tab for changed and unchanged context, rapid selection, additions/removals/renames, stale revisions and scoped errors. Depend on the first feature's identity and loading contract.
+3. **C4 view inventory and selected view comparison.** Separate semantic view classification from selected-view target/SVG retrieval; reuse the existing snapshot scheduler and renderer bounds. Preserve integration preview, native Code navigation and the single-diagram overlay. Depend on the first feature's identity contract; coordinate cache and resource identity with the second.
+4. **Integrated browser and performance acceptance.** Measure the baseline and delivered behavior on comparable pinned fixtures, including many changed designs and the scripted lifecycle browser regression. Check cold/warm and concurrent activity, payload/work counts, delayed/failed/out-of-order responses, forwarded access, Epic and Feature flows, accessibility and responsive states. Run on the delivered candidate revision from the preceding features; material findings return to the owning Feature before Epic closeout.
+
+For the UI implementation and separate independent UI verification Tasks, Feature teams must assign `skills/ui-design/SKILL.md` in Task metadata. They own rendered evidence for loading, ready, empty, failed, stale and retry states; keyboard focus and anchor behavior; light/dark themes and narrow/wide viewports. Reuse existing `plan_viewer.css` and `UI-DESIGN.md` tokens. No new shared visual system is in scope.
 
 ## Open questions
 
-- Which implementation risks should be resolved before the first feature starts?
+- None block feature planning. The current plan comparison and C4 render contracts provide the baseline; detailed API shapes and cache placement belong in the Feature architecture proposals. A material change to comparison identity, authority or UI scope returns to Epic review.
 
 ## Decision log
 
