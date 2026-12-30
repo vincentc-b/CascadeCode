@@ -289,6 +289,8 @@ def test_pinned_inventory_and_selected_work(tmp_path):
     changed = design("source", "same\nold\nsame\n")
     mode = design("mode", "same")
     design("gone", "retired")
+    replaced = design("link", "source/DESIGN.md")
+    edited = design("prior", "draft")
     base = commit(root, "base")
     save_registry(root, [IntegrationWorktree(
         "epic", "epic_001", git(root, "branch", "--show-current"), root, base
@@ -298,6 +300,10 @@ def test_pinned_inventory_and_selected_work(tmp_path):
     for name in ("one", "two", "gone"):
         (root / name / "DESIGN.md").unlink()
     design("duplicate", "duplicate")
+    replaced.unlink()
+    replaced.symlink_to("source/DESIGN.md")
+    edited.unlink()
+    design("later", "draft edited")
     mode.chmod(0o755)
     design("blank", "")
     design("huge", "x" * (api.MAX_TEXT_BYTES + 1))
@@ -316,6 +322,12 @@ def test_pinned_inventory_and_selected_work(tmp_path):
             "rev-parse", "rev-parse", "rev-parse", "ls-tree", "ls-tree"
         ]
         rows = {row["path"]: row for row in inventory["entries"]}
+        link = rows["link/DESIGN.md"]
+        assert link["current"]["object_id"] == link["proposed"]["object_id"]
+        assert (link["current"]["mode"], link["proposed"]["mode"]) == ("100644", "120000")
+        assert link["status"] == "changed" and not link["selectable"]
+        assert rows["prior/DESIGN.md"]["status"] == "removed"
+        assert rows["later/DESIGN.md"]["status"] == "added"
         assert rows[odd + "/DESIGN.md"]["current"]["path"] == "original/DESIGN.md"
         assert {name: rows[name + "/DESIGN.md"]["status"] for name in
                 (odd, "one", "two", "duplicate", "stable", "mode", "blank", "gone")} == {
@@ -360,15 +372,15 @@ def test_pinned_inventory_and_selected_work(tmp_path):
         select("source/DESIGN.md")
 
 
-def test_tracking_design_inventory_is_confined_to_target_key(tmp_path, monkeypatch):
-    from cascade.war_room import architecture_routes, plan_comparison as api
+def test_tracking_design_inventory_is_confined_to_target_key(tmp_path, monkeypatch, request):
+    from cascade.war_room import plan_comparison as api
     from cascade.workspace import ProjectContext
     import pytest
 
     root = make_repo(tmp_path / "tracking")
-    target = make_repo(tmp_path / "target")
+    target = make_repo(root / ".cascade/target")
+    (root / ".git/info/exclude").write_text("/.cascade/target/\n")
     project = ProjectContext.split(target, root, architecture_destination="tracking")
-    monkeypatch.setattr(architecture_routes, "project_for", lambda _: project)
     add_doc(root, id="epic_001", title="Review", tier="epic")
     key = project.target_repository_key
     project.design_ownership_path.parent.mkdir(exist_ok=True)
@@ -385,6 +397,10 @@ def test_tracking_design_inventory_is_confined_to_target_key(tmp_path, monkeypat
         (directory / "DESIGN.md").write_text(directory.name)
     commit(root, "tracking designs")
     args = root, "epic_001", read_doc("epic_001", root=root).sha
+    from cascade.board.context import set_project_context, get_project_context
+    request.addfinalizer(lambda: set_project_context(previous))
+    previous = get_project_context()
+    set_project_context(project)
     inventory = api.design_inventory(*args)
     entry, = inventory["entries"]
     assert entry["path"] == f"design/{key}/DESIGN.md"
@@ -421,7 +437,8 @@ def test_tracking_design_inventory_is_confined_to_target_key(tmp_path, monkeypat
     owner = IntegrationWorktree(
         "epic", "epic_001", "proposal", target, product_base
     )
-    monkeypatch.setattr(api, "load_registry_readonly", lambda _: [owner])
+    save_registry(root, [owner])
+    _verify_split_http(project, args, product_base, product_tip, base, tracking_tip)
     split = api.design_inventory(*args)
     assert split["proposed_revision"] == product_tip
     assert split["proposed_documentation_revision"] == tracking_tip
@@ -506,3 +523,41 @@ def test_git_interhunk_configuration_preserves_context(monkeypatch):
     monkeypatch.setenv("GIT_CONFIG_KEY_0", "diff.interHunkContext")
     monkeypatch.setenv("GIT_CONFIG_VALUE_0", "2")
     assert _line_changes("a\nb\nc\n", "x\nb\ny\n") == ([1, 3], [1, 3])
+
+
+def _verify_split_http(project, args, product_base, product_tip, base, tracking_tip):
+    import threading
+    from cascade.war_room.server import serve
+    from tests.war_room.test_http_read import _get
+
+    root, work, sha = args
+    with serve(root=root, port=0) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            plan = f"http://127.0.0.1:{server.server_port}/api/plan/{work}/"
+            query = "?document_sha=" + sha
+            inventory = _get(plan + "design-inventory" + query)[1]
+            assert inventory["state"] == "ready", inventory
+            assert inventory["current_revision"] == product_base != base
+            assert inventory["proposed_revision"] == product_tip != tracking_tip
+            assert inventory["current_documentation_revision"] == base
+            assert inventory["proposed_documentation_revision"] == tracking_tip
+            entry, = inventory["entries"]
+            assert entry["path"] == f"design/{project.target_repository_key}/DESIGN.md"
+            url = plan + "design-comparison" + query + "&comparison_id=" + inventory["comparison_id"]
+            selected = _get(url + "&entry_id=" + entry["entry_id"])[1]
+            assert selected["proposed"] == project.target_repository_key
+            from cascade.war_room.plan_comparison import _identity
+
+            sibling = "design/target-other/DESIGN.md"
+            oid = git(root, "rev-parse", tracking_tip + ":" + sibling)
+            sibling_id = _identity(
+                dict(present=False, path=None, mode=None, object_id=None),
+                dict(present=True, path=sibling, mode="100644", object_id=oid),
+            )
+            denied = _get(url + "&entry_id=" + sibling_id)[1]
+            assert denied["state"] == "unavailable" and "proposed" not in denied
+        finally:
+            server.shutdown()
+            thread.join()

@@ -2,18 +2,18 @@
 id: task_069_002_003
 title: Independently verify lazy Design review and pinned architecture navigation
 tier: task
-status: backlog
+status: completed
 parent: feat_069_002
 children: []
 depends_on:
 - task_069_002_004
-- task_069_002_002
+- task_069_002_005
 owners:
 - swe
 skills:
 - skills/ui-design/SKILL.md
 - skills/design/SKILL.md
-parent_rev: 730fd6a615242ba3bd6769a482cdcbbc1f244150
+parent_rev: e73cc9a2579bda7aa85dbb6375384566b72b7979
 created: '2026-12-30'
 updated: '2026-12-30'
 provider: codex
@@ -52,7 +52,7 @@ accepted_selection:
 ## Depends on
 
 - task_069_002_004
-- task_069_002_002
+- task_069_002_005
 
 ## Objective
 Independently verify the integrated backend and browser candidate for feat_069_002 after both implementation tasks deliver. Read their complete records and the Feature acceptance/diagram inventory. Record exact candidate revision. This task owns verification and evidence, not implementation repairs; route material findings to their owning tasks through Feature review.

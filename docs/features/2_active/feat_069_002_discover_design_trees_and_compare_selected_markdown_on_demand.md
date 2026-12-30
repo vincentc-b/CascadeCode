@@ -9,6 +9,7 @@ children:
 - task_069_002_002
 - task_069_002_003
 - task_069_002_004
+- task_069_002_005
 depends_on:
 - feat_069_001
 owners:
@@ -144,6 +145,7 @@ Architecture: validate source contract and local rendering using existing pinned
 Reviewed root goal, War Room comparison/read sections, Workspace derived comparison/mapping boundary, native Diagram review/HTTP/Dashboard views and their current source anchors. Normal current path resolves registered pair then eagerly reads changed blobs; failure path refuses missing owner/branch/revisions. The proposal replaces only Design acquisition and adds same-pin cache recovery. Implementation and independent navigation verification remain assigned delivery work; no claim of completed runtime acceptance.
 
 ## Task breakdown
+- task_069_002_005
 - task_069_002_004
 
 | Task | Scope | Dependencies |
@@ -179,3 +181,12 @@ Decisions are recorded through record_decision.
   Chose Retain system/container/component boundaries and reconcile the Diagram comparison, HTTP and Dashboard native Code views in named backend/browser tasks; use independent delivered-revision verification..
   Rationale: Metadata discovery and selected Markdown change acquisition inside existing War Room boundaries. The proposal adds a source-backed line-comparison edge and an owning identity/recovery requirement. C4 rendering internals remain sibling-owned. UI source archive/native-engine evidence is unavailable; use the adapter's explicit fallback and record the limitation.
   Honors: Design implementation-depth contract; REQ-WARROOM-COMPARE-006; existing source contracts and revision-pinned publication workflow; UI adapter metadata and independent verification requirements..
+
+- `dec_003` · 2026-12-30 · Feature Lead · **Final integration review**
+  Chose Accept the integrated feature at a4befd31e (verification merge e589fe362). Backend replacement task_069_002_004, UI replacement task_069_002_005 and independent verification task_069_002_003 satisfy the approved scope. No further implementation task or requirement change is needed..
+  Rationale: Reviewed the feature's six acceptance requirements, complete successor/verification task records, accepted Architect decisions, final HTTP/browser interfaces, integrated verification diff and docs/task_artifacts/task_069_002_003_verification.md. Only the completed verification task record differs from accepted d3b795c7; runtime and tests are unchanged. Evidence establishes zero design blob reads/diffs for inventory, selected-only cold reads, authorization before warm reuse, real multi-commit metadata cases, configured split HTTP confinement, explicit refresh and late-response isolation with Work/comments remaining usable. The real race fixture checks general-comment document identity; inline source anchors are separately covered by test_active_plan_anchor_across_commit and the Architect's accepted review. Reviewed root DESIGN.md, War Room comparison requirement/decision and sequence, Workspace ownership/evidence interfaces, and the Diagram review/HTTP/Dashboard model-source boundaries. War Room design describes the delivered entry points, limits and recovery. Existing parent ownership remains correct; no further design edit is needed. Accepted independent evidence validates 27 views and actual context-to-Code, pinned source, Level up and reload with warm artifact reuse; no system/container or rendering-boundary change requires another diagram. git diff --check 07e0b5533 HEAD passed and the checkout was clean. No new cross-task gap justified repeating accepted browser/render suites. Limits retained: native UI archive/engine guidance unavailable under the approved fallback; timing is a single local sample, restart uses cache clearing, and broad forwarded/concurrent acceptance remains feat_069_004.
+  Honors: Approved feature acceptance requirements 1–6; REQ-ROOT-011; REQ-WARROOM-COMPARE-006; DEC-WARROOM-PLAN-READ-002; stable Epic scope and sibling C4/performance ownership. Cascade owns automatic closeout and PR publication..
+
+## Closeout
+
+Completed child work: `task_069_002_003` (Independently verify lazy Design review and pinned architecture navigation), `task_069_002_004` (Discover pinned design metadata and compare one authorized Markdown entry), `task_069_002_005` (Load Design comparisons on selection with pinned retry and refresh). Reconciled child cancellations: `task_069_002_001` (Discover pinned design metadata and compare one authorized Markdown entry), `task_069_002_002` (Load Design comparisons on selection with pinned retry and refresh).

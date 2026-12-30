@@ -2,7 +2,7 @@
 id: task_069_002_004
 title: Discover pinned design metadata and compare one authorized Markdown entry
 tier: task
-status: active
+status: completed
 parent: feat_069_002
 children: []
 depends_on: []

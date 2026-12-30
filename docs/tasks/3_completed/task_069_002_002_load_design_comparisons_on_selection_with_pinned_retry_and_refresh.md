@@ -2,7 +2,7 @@
 id: task_069_002_002
 title: Load Design comparisons on selection with pinned retry and refresh
 tier: task
-status: backlog
+status: cancelled
 parent: feat_069_002
 children: []
 depends_on:
@@ -12,7 +12,7 @@ owners:
 skills:
 - skills/ui-design/SKILL.md
 - skills/design/SKILL.md
-parent_rev: 5cf9e059320051621ee882285a2799e92bd7999c
+parent_rev: 1af6dffdf6eca44c76aa04436d3a642d15052f45
 created: '2026-12-30'
 updated: '2026-12-30'
 provider: codex
@@ -41,6 +41,10 @@ accepted_selection:
   inventory_identity: sha256:46f4f3c62f2dd0edee602e94027326f2fb33e146bc379fd8b06ddc16086ffd06
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:2cc8538e9ffc3bb6dd064f0874a566633da1fc14fcf24b0a5408448d1c5740ef
+cancellation_reason: Feature requested replacement by task_069_002_005. Reviewed e51037d38...58d7077c1. Chromium confirmed that opening Design directly from Work now exposes the published Requirements & decisions panel. One refresh race remains. In mountPlanResources, the brief-comparison promise calls pinComparison(value) before mountBriefComparison checks its generation. I held a Work brief for proposal C, opened Design and loaded C, then pressed Refresh designs. With the document SHA unchanged I released the old brief for C while the refreshed inventory was in flight, then returned a valid inventory for proposal D. Design showed “Comparison changed. Reload the plan.” and zero selectable files. The submitted regression releases the brief after the refreshed inventory and misses this ordering. Gate the shared-pair mutation on the same current comparison generation as the brief rendering. Add this order to the focused browser regression, retaining the opposite order. Verify D’s tree and selected content load, no C brief reappears, and Work can reveal a fresh D brief without another refresh. This is within the approved UI task.
+cancelled_at: '2026-12-30T20:23:42.129498+00:00'
+cancellation_request_id: task-review:task_069_002_005
+cancellation_step: complete
 ---
 # Load Design comparisons on selection with pinned retry and refresh
 

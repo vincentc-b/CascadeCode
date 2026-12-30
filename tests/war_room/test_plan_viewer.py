@@ -654,6 +654,8 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
             assert "/api/architecture/design-diff" not in reads
             first, second = panel.locator(".review-design-tree button").all()
             select_file(first)
+            expect(panel.get_by_role("status").filter(has_text="Loading comparison")).to_be_visible()
+            page.screenshot(path=tmp_path / f"{theme}-loading.png")
             select_file(second)
             response = {**pair, "entry_id": "core", "newer_revision_available": True}
             files[1].fulfill(json={**response, "state": "oversized", "message": "Too large"})
@@ -691,6 +693,8 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
                                     "state": "ready", "proposed": "# Authorized again"})
             expect(panel).to_contain_text("Authorized again")
             assert len(files) == 6
+            select_file(second)
+            stale_file = files[-1]
             trigger(designs, panel.get_by_text("Refresh designs").click)
             expect(panel).to_contain_text("Loading design inventory")
             held = designs[-1]
@@ -701,6 +705,9 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
                 panel.get_by_text("Refresh designs").click()
             assert "comparison_id" not in fresh.value.url
             expect(panel).to_contain_text("No design documents")
+            with page.expect_response(lambda reply: reply.request == stale_file.request):
+                stale_file.fulfill(json={**response, "state": "unavailable", "message": "Expired file"})
+            page.screenshot(path=tmp_path / f"{theme}-empty.png")
             held.fulfill(json=inventory)
             expect(panel).to_contain_text("No design documents")
             expect(page.locator(".review-tabs")).to_have_count(1)
@@ -855,3 +862,97 @@ def test_active_plan_anchor_across_commit(tmp_path, width, height, theme):
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+@pytest.mark.parametrize("late_status", [200, 503])
+def test_registered_design_race_with_comment(tmp_path, late_status):
+    from cascade.workspace.integration_worktree import IntegrationWorktree, save_registry
+    from tests.war_room.test_plan_comparison import commit, git
+
+    pw = pytest.importorskip("playwright.sync_api")
+    root = make_repo(tmp_path)
+    work = "epic_001"
+    add_doc(root, id=work, title="Pinned review", tier="epic", status="active")
+    for name in ("A", "B"):
+        (root / name).mkdir()
+        (root / name / "DESIGN.md").write_text("# Original " + name)
+    base = commit(root, "base")
+    save_registry(root, [IntegrationWorktree(
+        "epic", work, git(root, "branch", "--show-current"), root, base
+    )])
+    for name in ("A", "B"):
+        (root / name / "DESIGN.md").write_text("# Proposed " + name)
+    tip = commit(root, "proposal")
+    sha = read_doc(work, root=root).sha
+    with serve(root=root, port=0) as server, pw.sync_playwright() as runtime:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            browser = runtime.chromium.launch()
+            page = browser.new_page()
+            page.set_default_timeout(5000)
+            expect = pw.expect
+            page.goto(f"http://127.0.0.1:{server.server_port}/plan/{work}#plan-comments")
+            expect(page.locator("#plan-comments")).to_be_in_viewport()
+            expect(page.locator("#plan-comment-status")).to_have_text("")
+            with page.expect_response("**/design-inventory?*") as inventory:
+                page.locator('[data-review-tab="design"]').click()
+            pair = inventory.value.json()
+            assert pair["proposed_revision"] == tip
+            a = page.locator('[data-design-path="A/DESIGN.md"]')
+            b = page.locator('[data-design-path="B/DESIGN.md"]')
+            held = []
+
+            def delay(route):
+                response = route.fetch()
+                assert response.json()["proposed"] == "# Proposed A"
+                held.append((route, response))
+
+            if late_status == 503:
+                page.route("**/design-comparison?*", lambda route: route.fulfill(status=503), times=1)
+                a.click()
+                a = page.get_by_text("Retry comparison")
+            page.route("**/design-comparison?*", delay, times=1)
+            a.click()
+            expect(page.locator(".review-design-changes")).to_contain_text("Loading comparison")
+            with page.expect_response("**/design-comparison?*") as selection:
+                b.click()
+            result = selection.value.json()
+            assert result["comparison_id"] == pair["comparison_id"]
+            assert result["added_lines"] == result["removed_lines"] == [1]
+
+            def pinned():
+                expect(b).to_have_attribute("aria-pressed", "true")
+                for side in ("removed", "added"):
+                    expect(page.locator(".review-change-" + side)).to_have_attribute("data-src-line", "1")
+                expect(page.locator(".review-change-removed")).to_have_text("Original B")
+                expect(page.locator(".review-change-added")).to_have_text("Proposed B")
+                expect(page.locator(".review-design-panel")).to_contain_text(tip)
+                expect(page.get_by_text("Retry comparison")).to_have_count(0)
+
+            pinned()
+            (root / "B/DESIGN.md").write_text("# Advanced B")
+            advanced = commit(root, "advance designs only")
+            assert read_doc(work, root=root).sha == sha
+            (route, response), = held
+            route.fulfill(response=response, status=late_status)
+            pinned()
+            page.locator('[data-review-tab="work"]').click()
+            expect(page.locator("#plan-body")).to_be_visible()
+            page.locator("#plan-comment-body").fill("Check displayed scope")
+            with page.expect_request(lambda req: req.method == "POST" and req.url.endswith("/api/comment")) as post:
+                page.locator("#plan-comment-send").click()
+            payload = post.value.post_data_json
+            assert payload["doc_id"] == work and payload["doc_sha"] == sha
+            assert payload["section"] == "general" and payload["anchor"] is None
+            page.locator('[data-review-tab="design"]').click()
+            pinned()
+            with page.expect_response("**/design-inventory?*") as fresh:
+                page.get_by_text("Refresh designs").click()
+            assert fresh.value.json()["proposed_revision"] == advanced
+            b.click()
+            expect(page.locator(".review-change-added")).to_have_text("Advanced B")
+            browser.close()
+        finally:
+            server.shutdown()
+            thread.join()

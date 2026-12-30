@@ -1491,7 +1491,15 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("dashboard", "dashboard", "dashboard.plan-bootstrap", "bootstrapPlanViewer"),
                 ("war-room-http", "war-room-http", "code-http-plan-resource",
                  "_handle_plan_resource"),
+                ("dashboard", "dashboard", "dashboard.code-dashboard-design", "mountDesignBrowser"),
                 ("diagram-review", "diagram-review", "code-review-brief", "brief_comparison"),
+                ("diagram-review", "diagram-review", "review-git-pair", "comparison_context"),
+                ("diagram-review", "diagram-review", "code-review-documents", "plan_comparison"),
+                ("diagram-review", "diagram-review", "review-selected-text", "compare_document"),
+                ("diagram-review", "diagram-review", "code-review-inventory", "design_inventory"),
+                ("diagram-review", "diagram-review", "code-review-authority", "_authorized_inventory"),
+                ("diagram-review", "diagram-review", "code-review-selection", "design_comparison"),
+                ("diagram-review", "diagram-review", "code-review-cache", "_selected_text"),
             )
         elif family == "review-publication":
             nodes = (
@@ -1602,12 +1610,12 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         for container, representatives in (
             ("supervisor", nodes), ("war-room", war_room_nodes), ("cli", cli_nodes), ("delivery-tests", delivery_nodes),
         ):
-            for i, (component, code_view, semantic, symbol) in enumerate(representatives):
+            for i, (component, code_view, code_suffix, symbol) in enumerate(representatives):
                 # Inspect consecutive nodes in the same native view without
                 # repeatedly reopening its graph. Level up after the group.
                 leave = i + 1 == len(representatives) or representatives[i + 1][0] != component
                 inspect("element.component." + component, "cascade-" + code_view + "-code",
-                        "element.code." + semantic, symbol, "element.container." + container,
+                        "element.code." + code_suffix, symbol, "element.container." + container,
                         leave=leave)
         if family == "validation-reuse":
             assert "cascade-supervisor-components" in view.input_value()
