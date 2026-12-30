@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import json
-import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from cascade.agent.mcp_project_context import project_context_payload
+from cascade.agent.mcp_project_context import project_context_payload, stdio_server
 from typing import Any
 
 from cursor_sdk import CustomTool, CustomToolContext
@@ -139,12 +138,9 @@ def build_swe_mcp_servers(
     )
 
     return {
-        MCP_SERVER_NAME: {
-            "command": sys.executable,
-            "args": ["-m", "cascade.task.swe_mcp_stdio"],
-            "env": {"CASCADE_TASK_MCP_CONFIG": str(cfg_path)},
-            "cwd": str(repo),
-        }
+        MCP_SERVER_NAME: stdio_server(
+            "cascade.task.swe_mcp_stdio", repo, CASCADE_TASK_MCP_CONFIG=str(cfg_path),
+        )
     }
 
 

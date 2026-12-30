@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import json
-import sys
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from cascade.agent.mcp_project_context import project_context_payload
+from cascade.agent.mcp_project_context import project_context_payload, stdio_server
 from typing import Any, Literal
 
 from cursor_sdk import CustomTool, CustomToolContext
@@ -137,15 +136,11 @@ def build_planning_mcp_servers(
     )
 
     return {
-        MCP_SERVER_NAME: {
-            "command": sys.executable,
-            "args": ["-m", "cascade.agent.mcp_stdio"],
-            "env": {
-                "CASCADE_MCP_CONFIG": str(cfg_path),
-                "CASCADE_MCP_EFFECTS": str(sandbox.scratch_dir / ".cascade_effects.jsonl"),
-            },
-            "cwd": str(sandbox.repo_root),
-        }
+        MCP_SERVER_NAME: stdio_server(
+            "cascade.agent.mcp_stdio", sandbox.repo_root,
+            CASCADE_MCP_CONFIG=str(cfg_path),
+            CASCADE_MCP_EFFECTS=str(sandbox.scratch_dir / ".cascade_effects.jsonl"),
+        )
     }
 
 

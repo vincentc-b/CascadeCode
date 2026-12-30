@@ -217,7 +217,17 @@ the MCP and Cursor transports respectively, including the optional `skills`
 string array and Markdown `body` for `mint_task`. `body_stub` remains a legacy
 alias. Both Feature roles can use `revise_task(task_id, body)` for a full
 [assignment update](../feature/DESIGN.md#writing-and-clarifying-assignments).
-Only the Architect is offered `review_task`. See the [transport tests](../../tests/agent/test_mcp_stdio_transport.py).
+Only the Architect is offered `review_task`.
+
+**REQ-AGENT-MCP-001**. The tool catalog and its handlers must come from the
+same controller, including when the product contains an older Cascade checkout.
+[Planning and SWE tool servers](mcp_project_context.py) use the running Python
+interpreter in safe-path mode and explicitly supply the controller import root.
+The product remains the working directory. The server removes its import path
+from the environment before running product commands so tests exercise the
+Task checkout. The [restart preflight](../workspace/update_preflight.py) uses
+the same import precedence. The [subprocess tests](../../tests/agent/test_mcp_project_context.py)
+place a conflicting package in the product and run both tool servers. See the [transport tests](../../tests/agent/test_mcp_stdio_transport.py).
 
 The optional `repair_request_id` and
 `repair_verifier` arguments apply to repairs. The authenticated Feature Lead or Feature Architect

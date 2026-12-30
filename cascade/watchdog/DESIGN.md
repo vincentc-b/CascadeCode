@@ -150,6 +150,11 @@ Feature's [`retry_task`](../feature/recovery.py) enters the same dispatcher with
 the observed attempt number; it does not grant a separate admission path.
 
 After execution, [Task rollup](../task_rollup.py) owns the durable queued merge.
+The [queue sweep](../workspace/kickoff.py) returns an unanswered technical
+review to an idle Architect once. The [Feature review contract](../feature/DESIGN.md)
+keeps decision authority with the team and bounds automatic reminders even
+across worker restarts.
+
 [`retry_pending_task_merges`](../task_rollup.py) checks the parent turn, source
 and target heads, validation identity, and target cleanliness before
 [`resume_action`](../task/action_recovery.py) claims the existing action. The

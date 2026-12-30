@@ -16,18 +16,61 @@ from cascade.task.execution import (
 )
 from cascade.task.lifecycle_lock import task_lifecycle_lock
 from cascade.watchdog.config import read_automation_config
-from cascade.watchdog.events import append_event
+from cascade.watchdog.events import append_event, read_events
 from cascade.watchdog.types import Event
 
 
 def pending_task_reviews(feature_id: str, *, root: Path) -> list[dict]:
     """Retain unresolved requests even after queue consumption or transcript trimming."""
+    return _pending_reviews(feature_id, _read(root))
+
+
+def _pending_reviews(feature_id: str, records: dict) -> list[dict]:
     return [
-        row["task_review"] for row in _read(root).values()
+        row["task_review"] for row in records.values()
         if row.get("phase") == "reviewing" and not repair_blocker(row)
         and row.get("task_review", {}).get("feature_id") == feature_id
         and row["task_review"].get("decision") == "pending"
     ]
+
+
+def nudge_idle_reviews(feature_id: str, *, root: Path, active_tasks: set[str]) -> bool:
+    """Give an idle Architect one reminder per consumed, undecided request."""
+    if not active_tasks or not read_automation_config(root).enabled:
+        return False
+    with task_lifecycle_lock(root=root):
+        records = _read(root)
+        pending = [
+            review for review in _pending_reviews(feature_id, records)
+            if review.get("task_id") in active_tasks and not review.get("needs_attention")
+        ]
+        if not pending:
+            return False
+        # The append-only Feature queue is also the retry receipt across restarts.
+        events, _ = read_events(feature_id, 0, root=root)
+        queued = changed = False
+        for review in pending:
+            requests = [
+                event for event in events if event.type == "TaskReviewRequested"
+                and event.payload.get("review_id") == review["review_id"]
+            ]
+            if len(requests) == 1:
+                payload = dict(requests[0].payload)
+                payload["instruction"] = (
+                    "The last turn ended without a recorded decision. Reuse your findings "
+                    "and submit the decision for this same review. " + payload.get("instruction", "")
+                )
+                append_event(feature_id, Event(
+                    type="TaskReviewRequested", ts=datetime.now(timezone.utc),
+                    dest=feature_id, payload=payload,
+                ), root=root)
+                queued = True
+            elif len(requests) > 1:
+                review["needs_attention"] = True
+                changed = True
+        if changed:
+            _write(root, records)
+        return queued
 
 
 def replacement_context(feature_id: str, *, root: Path) -> str:
@@ -192,6 +235,7 @@ def review_task(
                 if decision == "request_changes":
                     row["revision_count"] = review["round"] + 1
             invalidate_validated_delivery(task_id, root=root)
+        review.pop("needs_attention", None)
         review.update(decision=decision, feedback=feedback)
         _write(root, records)
         if decision == "accept":

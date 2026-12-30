@@ -1515,6 +1515,11 @@ def test_live_task_progress_in_real_browser(ui_server, monkeypatch):
                     exit_turn.set()
                     future.result(timeout=5)
             playwright.expect(status).to_have_text("Awaiting Feature review")
+            from cascade.feature.task_review import nudge_idle_reviews
+
+            assert nudge_idle_reviews("feat_001", root=root, active_tasks={"task_001"})
+            assert not nudge_idle_reviews("feat_001", root=root, active_tasks={"task_001"})
+            playwright.expect(status).to_have_text("Review needs attention")
             review_task("task_001", review["review_id"], "request_changes", "Fix the test.",
                         feature_id="feat_001", root=root)
             playwright.expect(task).to_contain_text("Revision queued")

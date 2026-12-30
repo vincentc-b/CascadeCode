@@ -454,7 +454,18 @@ def deliver_queue_kickoffs(root: Path) -> None:
             continue
         feature_id = meta.parent if meta.tier == "task" else None
         if not _queue_is_ahead(work_id, meta.tier, root=repo, feature_id=feature_id):
-            continue
+            if meta.tier != "feature" or meta.status != "active" or graph_turn_owner_is_live(work_id):
+                continue
+            if _graph_has_inflight_turn(work_id, "feature", root=repo, feature_id=None):
+                continue
+            if _unanswered_staged_input(work_id, "feature", root=repo, feature_id=None):
+                continue
+            from cascade.feature.task_review import nudge_idle_reviews
+
+            active = {child.id for child in board.by_id.values()
+                      if child.parent == work_id and child.status == "active"}
+            if not nudge_idle_reviews(work_id, root=repo, active_tasks=active):
+                continue
         _schedule_queue_delivery(work_id, meta.tier, repo, feature_id)
 
 

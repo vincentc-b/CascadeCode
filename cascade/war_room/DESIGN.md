@@ -119,7 +119,9 @@ joins the batched execution snapshot to [live turns](../agent/turn_registry.py)
 by pending review ID for an Architect and by Feature ID for a Lead reviewing
 integration. The latter keeps the review bubble active while the Lead checks
 the combined result. The Feature stage or a busy team alone cannot identify
-the Task under review. The board receives changes through its existing event
+the Task under review. If the [single reminder](../feature/task_review.py)
+also ends without a decision, show **Review needs attention** on the Task
+until the Architect acts. The board receives changes through its existing event
 stream. [appendReviewActivity](static/war_room.js) advances the visible clocks
 on the browser's existing timer, without per-card reads. The
 `cascade-dashboard-code` and `cascade-agent-code` [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
@@ -131,7 +133,9 @@ stateDiagram-v2
     Queued --> Reviewing: Matching Architect turn starts
     Reviewing --> Testing: First recognized test starts
     Testing --> Reviewing: Last test exits
-    Reviewing --> Queued: Turn ends without decision
+    Reviewing --> Queued: First turn ends without decision
+    Reviewing --> Attention: Reminder ends without decision
+    Attention --> Reviewing: Architect revisits pending decision
     Testing --> Queued: Interrupted without decision
     Reviewing --> Integration: Accepted
     Integration --> LeadReview: Last Task integrated and Lead active

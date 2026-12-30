@@ -138,7 +138,7 @@ def test_build_swe_role_turn_uses_stdio_mcp_for_cli_provider(tmp_path: Path) -> 
     assert turn.custom_tools is None
     mcp = turn.tools[MCP_SERVER_NAME]
     assert mcp["command"] == sys.executable
-    assert mcp["args"] == ["-m", "cascade.task.swe_mcp_stdio"]
+    assert mcp["args"] == ["-P", "-m", "cascade.task.swe_mcp_stdio"]
     assert "CASCADE_TASK_MCP_CONFIG" in mcp["env"]
 
 

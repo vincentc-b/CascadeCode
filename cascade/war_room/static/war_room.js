@@ -3169,6 +3169,10 @@
         return {kind: "reviewing", label: "Under review", activity,
           title: "The Feature Architect is reviewing " + subject + "." + revisions};
       }
+      if (review?.needs_attention) {
+        const detail = "The Architect finished twice without recording a decision. Check the Feature conversation and ask the team to retry review_task.";
+        return {kind: "blocked", label: "Review needs attention", title: detail, detail};
+      }
       return { kind: "reviewing", label: "Awaiting Feature review", title: message + revisions };
     }
     const unmet = (item.dependency_status?.dependencies || []).filter(function (dep) {

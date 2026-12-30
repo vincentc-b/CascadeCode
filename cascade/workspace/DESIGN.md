@@ -563,6 +563,12 @@ whose size differs from its cursor remains eligible, including a recreated
 shorter queue. A completed Feature whose shared delivery projection is
 nonterminal retains its original review and graph identity when it has queued
 input.
+
+For an active Feature whose queue is caught up, the sweep checks for
+[unresolved Task reviews](../feature/DESIGN.md).
+A live owner, interrupted turn or unanswered staged input keeps priority.
+Once idle, the Feature can receive one reminder through normal queue delivery.
+
 `REQ-WORKSPACE-PLANNING-RESUME-001` — Restart must resume an interrupted
 first planning turn even if its queue input was consumed. Completed turns
 must stay complete across repeated startup.

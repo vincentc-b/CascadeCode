@@ -141,7 +141,7 @@ def project_attempt_evidence(record: object, *, include_history: bool = True) ->
     if include_history:
         # Live review and repair status belong to the current attempt only.
         for field, visible in (
-            ("task_review", ("decision", "round", "limit", "replacement_of", "replacement_id")),
+            ("task_review", ("decision", "round", "limit", "replacement_of", "replacement_id", "needs_attention")),
             ("review_activity", ("started_at", "tests_started_at")),
             ("repair_blocker", ("label", "detail")),
         ):

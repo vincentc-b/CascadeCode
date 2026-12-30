@@ -23,13 +23,20 @@ def _request(name, arguments, index):
 
 
 def _call_server(server, requests):
+    # A self-hosted product can contain an older Cascade than the controller.
+    # Simulate both local shadowing and a CLI that drops inherited PYTHONPATH.
+    product = Path(server["cwd"]) / "cascade"
+    product.mkdir(exist_ok=True)
+    (product / "__init__.py").write_text("raise RuntimeError('loaded product tools')\n")
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
     result = subprocess.run(
         [server["command"], *server["args"]],
         input="".join(json.dumps(request) + "\n" for request in requests),
         text=True,
         capture_output=True,
         cwd=server["cwd"],
-        env={**os.environ, **server["env"]},
+        env={**env, **server["env"]},
         check=True,
         timeout=30,
     )
@@ -222,3 +229,15 @@ def test_stdio_context_preserves_architecture_destination(tmp_path):
     restored = get_project_context()
     assert restored is not None
     assert restored.architecture_destination == "tracking"
+
+
+def test_controller_preflight_ignores_product_package(tmp_path):
+    from cascade.workspace.update_preflight import run_update_preflight
+
+    root = make_repo(tmp_path)
+    (root / "cascade").mkdir(exist_ok=True)
+    (root / "cascade/__init__.py").write_text("raise RuntimeError('imported product code')\n")
+    subprocess.run(["git", "add", "cascade"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-qm", "Product package"], cwd=root, check=True)
+    result = run_update_preflight(root)
+    assert result.ok, result.stderr_tail

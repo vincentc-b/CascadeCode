@@ -1,6 +1,24 @@
 """Carry trusted repository roles across the local MCP subprocess boundary."""
 
+import os
+import sys
 from pathlib import Path
+
+
+def stdio_server(module: str, repo: Path, **env: str) -> dict:
+    """Load tools from the controller even when the product also contains Cascade."""
+    return {
+        "command": sys.executable,
+        "args": ["-P", "-m", module],
+        "env": {**env, "PYTHONPATH": str(Path(__file__).resolve().parents[2])},
+        "cwd": str(repo),
+    }
+
+
+def clear_controller_path() -> None:
+    """Keep the MCP import path out of product commands such as SWE validation."""
+    if os.environ.get("PYTHONPATH") == str(Path(__file__).resolve().parents[2]):
+        os.environ.pop("PYTHONPATH")
 
 
 def project_context_payload() -> dict[str, str] | None:

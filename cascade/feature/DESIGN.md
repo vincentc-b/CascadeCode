@@ -681,6 +681,16 @@ accepted. Each request for changes carries the team's instructions back to
 the implementer. After `automation.task_review_rounds` revisions (default two),
 a rejection replaces the Task and redirects its pending dependents.
 
+**REQ-FEATURE-REVIEW-004**. A finished Architect turn without a recorded
+decision must leave the original review recoverable. A team message alone
+cannot accept a change or request a revision. Once the Feature has consumed
+the request and is idle, the [watchdog queue sweep](../workspace/kickoff.py)
+[reminds the Architect](task_review.py) once using the same review ID and
+validation evidence. The existing Feature queue records the reminder across
+restarts. A second turn without a decision surfaces **Review needs attention**
+on the Task. A later decision can still resolve it. Neither the reminder nor
+the warning consumes an SWE revision or grants approval.
+
 **REQ-FEATURE-REVIEW-003**. The Architect decides technical Task reviews.
 Once all children land, the Lead reviews the integrated result once against
 Feature criteria and Epic intent. Both roles reuse existing validation and

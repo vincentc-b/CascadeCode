@@ -2416,7 +2416,7 @@ code_dashboard_review_activity = element "appendReviewActivity" "Function" "Show
     }
 }
 
-code_dashboard_card = element "buildRow" "Function" "Renders stage bubbles, team activity and expandable evidence. Distinguishes queued reviews, Architect Task review, Lead integration review, test runs and PR preparation. Shows session tool results, check duration and revision activity. Enables plan and review actions from current sign-off, Task progress and publication evidence." {
+code_dashboard_card = element "buildRow" "Function" "Renders stage bubbles, team activity and expandable evidence. Distinguishes queued reviews, missing decisions after a reminder, Architect Task review, Lead integration review, test runs and PR preparation. Shows session tool results, check duration and revision activity. Enables plan and review actions from current sign-off, Task progress and publication evidence." {
     properties {
         "cascade.semanticId" "element.code.dashboard.card"
         "cascade.parent" "element.component.dashboard"
@@ -5089,7 +5089,7 @@ code_agent_events = element "_read_events" "Function" "Reads streamed Codex item
     }
 }
 
-code_agent_codex = element "run_codex_role" "Function" "Check tool-host support and supply per-turn MCP configuration. Use JSON events for supported SWE and Feature review turns and retain the final reply." {
+code_agent_codex = element "run_codex_role" "Function" "Check tool-host support and launch MCP tools from the running controller even in an older product checkout. Use JSON events for supported SWE and Feature review turns and retain the final reply." {
     properties {
         "cascade.semanticId" "element.code.agent.codex"
         "cascade.parent" "element.component.agent"
@@ -6829,7 +6829,7 @@ watchdog_result_to_transition_notify = code_watchdog_result -> code_watchdog_tra
 
 // Review observation and graph queue eligibility.
 
-code_workspace_delivery = element "deliver_queue_kickoffs" "Function" "Filter to nonempty durable queues, batch retained Feature delivery evidence for queued owners, and schedule eligible cursors that differ from queue size." {
+code_workspace_delivery = element "deliver_queue_kickoffs" "Function" "Deliver unread queue events. Remind an idle Architect once per unresolved Task review and surface a second missing decision on the board." {
     properties {
         "cascade.semanticId" "element.code.workspace.delivery"
         "cascade.parent" "element.component.workspace"
@@ -10545,7 +10545,7 @@ recovery_doc_write = code_agent_apply_selection -> code_board_write "Saves each 
     }
 }
 
-rel_feature_request_decision = code_feature_request_review -> code_feature_review_task "Delivers the pending review ID through TaskReviewRequested" {
+rel_feature_request_decision = code_feature_request_review -> code_feature_review_task "Delivers the same review ID on the initial request and one idle reminder" {
     properties {
         "cascade.semanticId" "relationship.rel-feature-request-decision"
     }
