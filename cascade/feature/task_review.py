@@ -119,6 +119,15 @@ def _predecessor(task: WorkDoc, records: dict, root: Path) -> str | None:
     return None
 
 
+def _can_focus(review: dict) -> bool:
+    """One extra correction for a validated original at its positive revision limit."""
+    return bool(
+        review.get("evidence") and not review.get("replacement_of")
+        and not review.get("focused_revision_used")
+        and review["round"] == review["limit"] > 0
+    )
+
+
 def request_task_review(
     task_id: str, *, root: Path, evidence: dict | None = None, failure: str | None = None,
 ) -> bool:
@@ -153,6 +162,8 @@ def request_task_review(
             "round": row.get("revision_count", 0), "limit": config.task_review_rounds,
             "decision": "pending",
         }
+        if row.get("focused_revision_used"):
+            review["focused_revision_used"] = True
         predecessor = _predecessor(task, records, root)
         if predecessor:
             review.update(replacement_of=predecessor, round=review["limit"])
@@ -168,8 +179,15 @@ def request_task_review(
                 "exhausted. If unsatisfied, investigate and replan the same Task with a "
                 "different approach in feedback. Escalate unresolved scope to the Epic team."
             )
+        elif review["round"] >= review["limit"]:
+            if _can_focus(review):
+                prompt += (
+                    "If the revisions are converging and a specific correction remains, "
+                    "choose focused_revision once to keep this Task and explain the gap. "
+                )
+            prompt += "Choosing request_changes now replaces the Task. Explain the required change."
         else:
-            prompt += "For request_changes, give specific feedback. At the limit it goes to one replacement."
+            prompt += "For request_changes, explain the unmet requirement and how to reproduce it."
         append_event(task.meta.parent, Event(
             type="TaskReviewRequested", ts=datetime.now(timezone.utc), dest=task.meta.parent,
             payload={**review, "instruction": prompt},
@@ -188,8 +206,10 @@ def review_task(
     from cascade.task.wiring import invalidate_validated_delivery
     from cascade.task_rollup import delivery_evidence_is_current, pending_task_merges, queued_delivery_evidence
 
-    if decision not in {"accept", "request_changes", "replan"} or (decision != "accept" and not feedback.strip()):
-        raise ValueError("Choose accept, request_changes or replan with specific feedback.")
+    if decision not in {"accept", "request_changes", "focused_revision", "replan"}:
+        raise ValueError("Choose accept, request_changes, focused_revision or replan.")
+    if decision != "accept" and not feedback.strip():
+        raise ValueError("Include specific feedback for the correction.")
     with task_lifecycle_lock(root=root):
         task = _owned_task(task_id, feature_id=feature_id, root=root)
         records = _read(root)
@@ -224,7 +244,14 @@ def review_task(
                 if feedback.strip() in {prior.get("feedback", "").strip(), row.get("last_replan", "")}:
                     raise ValueError("Provide a new implementation approach or contact the Epic team.")
                 row["last_replan"] = feedback.strip()
-            if not predecessor and review["round"] >= review["limit"]:
+            if decision == "focused_revision":
+                if not _can_focus(review):
+                    raise ValueError(
+                        "A focused revision requires a validated original at its positive "
+                        "revision limit with the extra correction unused."
+                    )
+                row["focused_revision_used"] = True
+            if decision == "request_changes" and review["round"] >= review["limit"]:
                 replacement = _replace_task(task, feedback, root=root)
                 review["replacement_id"] = replacement
             else:

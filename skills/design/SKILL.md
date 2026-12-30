@@ -12,7 +12,11 @@ Use this skill when creating, updating, or reviewing repository design documents
 Start with the failure a user would experience. Identify who has the context
 and authority to resolve it. Prefer a clearer assignment, a worked example or
 feedback through an existing review when that owner can make the decision.
-Keep the design as simple as the risk allows.
+Keep the design as simple as the risk allows. When several views share a
+revision, give one owner responsibility for advancing it and retiring stale
+responses. Keep independent actions, such as selecting a file, local to
+their own view. Before adding another check, see if removing duplicated
+state would eliminate the failure.
 
 For a workflow change, trace the trigger, who acts on it and what the user
 sees when the work is done. Look for a redundant decision or handoff you can

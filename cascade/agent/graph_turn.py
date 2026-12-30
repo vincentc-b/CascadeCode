@@ -681,6 +681,9 @@ def _append_planning_tool_directive(
             "to reject a change. Clarify real ambiguity with revise_task between coding turns "
             "before requesting further work. Review committed "
             "Task changes read-only. "
+            "Prefer the simplest design that meets the requirements. Look for duplicate state "
+            "and handoffs to remove. Test observable requirements and material failure modes. "
+            "Allow any correct implementation. Avoid arbitrary timing, styling or internal details. "
             "Keep the Feature integration checkout clean for child delivery; "
             "if competing uncommitted work already exists, preserve it and report the owning "
             "Feature checkout blocker rather than overwriting or duplicating the Task."
@@ -690,8 +693,11 @@ def _append_planning_tool_directive(
                 "You own technical Task review. For each outstanding TaskReviewRequested, "
                 "inspect the proposed diff, validation evidence and relevant design changes. "
                 "Call review_task with task_id and review_id. Accept if satisfactory or "
-                "request_changes with specific feedback. At the revision limit Cascade issues "
-                "one replacement. For a replacement accept or replan the same Task with a new "
+                "request_changes for a material gap. Give the user impact and a reproducible "
+                "example. Keep optional polish advisory. At the revision limit request_changes "
+                "replaces the Task. When offered, use focused_revision once if the last changes "
+                "made progress and one targeted fix will finish the work. "
+                "For a replacement accept or replan the same Task with a new "
                 "approach. Never mint a duplicate. Leave integrated acceptance to the Lead."
             )
         if latest and latest["kind"] == "event":

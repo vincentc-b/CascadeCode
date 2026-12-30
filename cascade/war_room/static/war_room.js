@@ -3162,6 +3162,7 @@
       const message = (item.parent || "The Feature team") + (review?.failure
         ? " must review the failed attempt." : " must review the proposed changes.");
       const revisions = review?.replacement_of ? " Replacement for " + review.replacement_of + "."
+        : review?.focused_revision_used ? " Final focused correction used."
         : review ? " " + review.round + " of " + review.limit + " revisions used." : "";
       const activity = item.execution.review_activity;
       if (activity) {
@@ -3242,8 +3243,8 @@
     ) {
       return { kind: "stuck", label: "Heartbeat overdue", title: "The worker has stopped checking in. The supervisor must verify its state before retrying." };
     }
+    const revision = ["request_changes", "focused_revision", "replan"].includes(execution.task_review?.decision);
     if (runtime === "queued") {
-      const revision = ["request_changes", "replan"].includes(execution.task_review?.decision);
       return { kind: "queued", label: revision ? "Revision queued" : "Queued",
         title: revision ? "The Feature team requested changes." : "Waiting for an execution slot." };
     }
@@ -3265,7 +3266,7 @@
       if (execution.last_error === "final_validation_required") {
         return {kind: "running", label: "Validation needed", title: "Tests passed. The worker still needs to validate the committed changes."};
       }
-      if (turn && ["request_changes", "replan"].includes(execution.task_review?.decision)) {
+      if (turn && revision) {
         return {kind: "running", label: "Revising", title: "Working on Feature feedback."};
       }
       return { kind: "running", label: "Running", title: execution.validation_failures || execution.last_error === "tests_red" ?

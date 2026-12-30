@@ -18,6 +18,8 @@ Who needs what change, and why?
 
 ## Acceptance criteria
 - Describe an observable outcome. Include an important failure case if relevant.
+  Leave implementation choices open. Name a timing, layout or internal constraint
+  only when the requirement depends on it.
 
 ## Implementation guidance
 Mention a constraint, existing interface or related decision the SWE needs.
@@ -52,4 +54,10 @@ Resolve a planning problem on the Feature team before sending the SWE back.
 
 The Architect reviews the actual change and available evidence. Explain any
 concrete gap, reuse current results and respect explicit verification obligations.
+Review related paths together. If refreshing invalidates a selection, for
+example, consider old replies arriving on either side of the new result.
+Explain the impact of each blocking issue and how to reproduce it. Keep
+optional improvements advisory. When Cascade offers `focused_revision`,
+use it for one specific remaining defect if the last revision made real
+progress. Otherwise use the normal review choices.
 The Lead checks the combined outcome and interactions once before publication.

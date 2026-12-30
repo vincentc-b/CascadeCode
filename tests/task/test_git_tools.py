@@ -429,6 +429,10 @@ def test_default_validation_tracks_task_changes_and_excludes_parent_tests(board)
     (wt / "tests").mkdir()
     (wt / "tests/test_value.py").write_text("from value import VALUE\ndef test_value(): assert VALUE == 1\n")
     (wt / "tests/test_other.py").write_text("def test_other(): assert False\n")
+    (wt / "tests/ui").mkdir()
+    (wt / "tests/ui/test_viewer.py").write_text(
+        "from pathlib import Path\ndef test_style(): assert Path('app/ui/static/viewer.css').is_file()\n"
+    )
     (wt / ".gitignore").write_text("__pycache__/\n")
     git("add", ".")
     git("commit", "-m", "Feature base")
@@ -436,12 +440,14 @@ def test_default_validation_tracks_task_changes_and_excludes_parent_tests(board)
     run.base_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=wt, text=True).strip()
     (wt / "value.py").write_text("VALUE = 1\n")
     (wt / "test_extra.py").write_text("def test_extra(): pass\n")
+    (wt / "app/ui/static").mkdir(parents=True)
+    (wt / "app/ui/static/viewer.css").write_text("body { color: blue }\n")
+    (wt / "app/ui/static/viewer.js").write_text("void 0;\n")
     head = swe_commit("Implement value", task_id=run.task_id, task_run=run, root=root)
 
     result = swe_run_tests(task_id=run.task_id, task_run=run, root=root)
     assert result["exit_code"] == 0, result
-    assert result["selected_tests"] == ["test_extra.py", "tests/test_value.py"]
-    assert "2 passed" in result["output"]
+    assert set(result["selected_tests"]) == {"test_extra.py", "tests/test_value.py", "tests/ui/test_viewer.py"}
     assert result["final_validation"]["deliverable_sha"] == head
 
 

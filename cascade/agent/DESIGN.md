@@ -217,7 +217,12 @@ the MCP and Cursor transports respectively, including the optional `skills`
 string array and Markdown `body` for `mint_task`. `body_stub` remains a legacy
 alias. Both Feature roles can use `revise_task(task_id, body)` for a full
 [assignment update](../feature/DESIGN.md#writing-and-clarifying-assignments).
-Only the Architect is offered `review_task`.
+Only the Architect is offered `review_task`. At a positive revision limit the
+Architect can use [one focused correction](../feature/task_review.py) when a
+validated original is converging. Role prompts keep this option and the
+requirement to test observable behavior available on older product branches.
+The SWE selects affected checks, including indirect callers, and can omit
+the command for configured validation or changed and matching tests.
 
 **REQ-AGENT-MCP-001**. The tool catalog and its handlers must come from the
 same controller, including when the product contains an older Cascade checkout.

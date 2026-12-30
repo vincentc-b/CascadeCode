@@ -678,8 +678,21 @@ identifies the Architect turn handling a request. An interrupted turn leaves the
 [request pending](../task/DESIGN.md#feature-review). The Architect calls `review_task`
 with the review ID and a decision. Only a current tested change can be
 accepted. Each request for changes carries the team's instructions back to
-the implementer. After `automation.task_review_rounds` revisions (default two),
-a rejection replaces the Task and redirects its pending dependents.
+the implementer. After `automation.task_review_rounds` ordinary revisions
+(default two), `request_changes` replaces the Task and redirects pending dependents.
+
+**REQ-FEATURE-REVIEW-005**. When a tested original reaches a positive revision
+limit and one concrete correction would finish the work, the Architect can
+choose `focused_revision` once. The Architect judges progress and describes
+the remaining requirement. Keep the Task, branch, prior work and dependencies.
+The corrected commit still needs validation and acceptance. Failed attempts,
+zero-revision policies and replacement Tasks retain their existing limits.
+
+**DEC-FEATURE-REVIEW-005**. [review_task](task_review.py) uses the same review ID,
+validation checks and feedback queue as ordinary revisions. The execution record
+remembers the extra correction across restarts. Replaying a decision cannot
+grant another turn. Existing repair budgets still apply. See the
+[delivery journey](../../tests/task/test_delivery_blocker_validation.py).
 
 **REQ-FEATURE-REVIEW-004**. A finished Architect turn without a recorded
 decision must leave the original review recoverable. A team message alone

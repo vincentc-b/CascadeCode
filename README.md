@@ -212,10 +212,12 @@ Open **http://127.0.0.1:8765**. Use `--port` to select another port.
    replacing it. A Task agent implements and tests a change. The Feature
    Architect reviews the tested commit and accepts it or requests specific changes.
    Failed attempts go back to the team too. Set `task_review_rounds` under
-   `[automation]` in `cascade.toml` to allow that many revisions before one
-   replacement. The default is two. Zero replaces the Task on the first
-   rejection. Pending dependents follow the replacement. If it still falls
-   short, the team can replan that same Task with a different approach.
+   `[automation]` in `cascade.toml` to allow that many ordinary revisions
+   (default two). At that limit the Architect can grant a validated Task
+   one focused correction when the work is converging. An ordinary rejection
+   at the limit creates one replacement. Zero skips all revisions. Pending
+   dependents follow the replacement. If it still falls short, the team can
+   replan that same Task with a different approach.
    The board groups queued and active reviews under **Feature review**.
    During implementation, expand **Attempt timing** to check how many
    sessions and supervised checks ran, including earlier failures.

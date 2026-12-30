@@ -32,7 +32,7 @@ _SWE_TOOL_DESCRIPTIONS = {
     "read_doc": "Read this Task plan or its pinned parent Feature plan.",
     "read_historical_evidence": "Read explicit plan, Git, and/or architecture-review evidence for a completed non-cancelled related work record.",
     "read_architecture_amendments": "Read architecture amendment requests addressed to this Task owner.",
-    "swe_run_tests": "Run pytest in the active task worktree. For delivery, commit first, then run on the clean tree and require a green result containing final_validation.",
+    "swe_run_tests": "Validate the committed Task. Omit cmd for configured validation or changed and matching tests. Supply focused pytest targets for additional affected behavior. Require a green result containing final_validation.",
     "swe_commit": "Commit all allowed task worktree changes on the task branch. This invalidates prior validation; call swe_run_tests after committing before finishing.",
     "fail_task": "Return this attempt to the Feature with evidence and a concrete reason when implementation cannot continue.",
 }

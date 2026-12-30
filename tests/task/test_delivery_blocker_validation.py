@@ -293,6 +293,7 @@ def test_moved_head_revalidation_replays_interrupted_execution_queue(tmp_path, m
         root=root, feature_id="feat_001",
     )["final_validation"]
     assert replacement != first
+    _accept_delivery(root)
     assert retry_pending_task_merges(root) == ["task_001"]
     assert retry_pending_task_merges(root) == []
     assert load_action("task_001:queued_merge", root=root)["attempt_count"] == 1
@@ -377,3 +378,47 @@ def test_rewritten_delivery_rejoins_original_validation(tmp_path):
     (task.path / "implementation.py").write_text("value = 7\n")
     _git(task.path, "commit", "--amend", "-am", "Changed delivery")
     assert not delivery_evidence_is_current("task_001", receipt, root=root)
+
+
+def test_architect_can_finish_converging_work_on_same_task_once(tmp_path):
+    from cascade.agent.mcp_wrappers import build_planning_custom_tools, ToolEffectCollector
+    from cascade.agent.planning_sandbox import PlanningSandbox
+
+    root, feature, task = _delivery(tmp_path, gate="clean")
+    with (root / "cascade.toml").open("a") as config:
+        config.write("task_review_rounds = 1\n")
+    reviewer = build_planning_custom_tools(PlanningSandbox(
+        tmp_path, root, "feature", "feat_001", role="feature_architect",
+        workspace_dir=feature.path,
+    ), ToolEffectCollector())["review_task"]
+
+    def deliver(source):
+        scope = {"root": root, "feature_id": "feat_001"}
+        (task.path / "implementation.py").write_text(source)
+        invoke_tool("task_001", "swe_commit", {"message": "Correct calculation"}, **scope)
+        invoke_tool("task_001", "swe_run_tests", {}, **scope)
+        assert not retry_pending_task_merges(root)
+        return execution_view("task_001", root=root)["task_review"]["review_id"]
+
+    def decide(review_id, decision, feedback=""):
+        return reviewer.execute(dict(task_id="task_001", review_id=review_id,
+                                     decision=decision, feedback=feedback), None)
+
+    initial = deliver("value = 42.0\n")
+    with pytest.raises(ValueError):
+        decide(initial, "focused_revision", "Compute the total from the input values")
+    decide(initial, "request_changes", "Compute the total from the input values")
+    revised = deliver("value = sum([40.0, 2])\n")
+    for _ in range(2):
+        decide(revised, "focused_revision", "Total now correct. Preserve integral output.")
+    changes, _ = read_events("task_001", 0, root=root)
+    assert sum(e.type == "TaskChangesRequested" for e in changes) == 2
+    assert not pending_task_merges(root)
+    assert not (feature.path / "implementation.py").exists()
+    final = deliver("value = sum([40, 2])\n")
+    with pytest.raises(ValueError):
+        decide(final, "focused_revision", "Try again")
+    final_commit = _git(task.path, "rev-parse", "HEAD")
+    decide(final, "accept")
+    assert retry_pending_task_merges(root) == ["task_001"]
+    _git(feature.path, "merge-base", "--is-ancestor", final_commit, "HEAD")

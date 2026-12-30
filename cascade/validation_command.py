@@ -37,9 +37,16 @@ def affected_tests(worktree: Path, changed_paths: tuple[str, ...]) -> tuple[str,
     selected: set[str] = set()
     for changed in changed_paths:
         path = Path(changed)
-        if path.is_absolute() or ".." in path.parts or path.suffix != ".py":
+        if path.is_absolute() or ".." in path.parts:
             continue
-        if path.name.startswith("test_") or path.name.endswith("_test.py"):
+        # Static viewer assets share their public behavior with the owning
+        # module. For example, war_room/static/plan_viewer.js has pytest
+        # coverage in tests/war_room/test_plan_viewer.py.
+        if path.parent.name == "static" and path.suffix in {".js", ".css"}:
+            path = path.parent.parent / path.name
+        elif path.suffix != ".py":
+            continue
+        if path.suffix == ".py" and (path.name.startswith("test_") or path.name.endswith("_test.py")):
             candidates = [path]
         else:
             module = path.relative_to("src") if path.parts[0] == "src" else path

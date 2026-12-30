@@ -56,14 +56,19 @@ def augment_swe_prompt_with_work_context(task_id: str, prompt: str, *, root: Pat
         "placeholder or absent criterion ID alone does not prevent delivery. Ask the Feature "
         "team to clarify genuine ambiguity. Use swe_commit for revisions so they amend your single implementation "
         "commit. Implement the change in the worktree, run "
-        "focused checks while editing, and leave a deliverable commit. Reserve the wider "
-        "affected suite for supervised validation so it only runs once. Preserve and explain "
+        "focused checks while editing, and leave a deliverable commit. Test the behavior "
+        "required, including important failure modes. Let other correct implementations pass. "
+        "Prefer controlled inputs and observable outcomes over sleeps and incidental details. "
+        "Reserve wider checks for supervised validation. Omit cmd when configured or automatic "
+        "checks cover the change. Otherwise select affected pytest cases, including indirect "
+        "callers. Keep required suites intact. Reuse earlier findings to target the correction. "
+        "Preserve and explain "
         "any failures, including baseline failures. Commit the completed implementation "
         "with swe_commit, then call swe_run_tests on the clean committed tree as your final "
         "validation step. A green result must include final_validation before you finish. "
         "Any subsequent edit, commit or merge invalidates that evidence: rerun the tool. "
         "You MUST call Cascade's "
-        "swe_run_tests tool with the scoped test command before finishing; tests run "
+        "swe_run_tests tool before finishing; tests run "
         "only through a native shell do not satisfy the supervised merge gate. Do not "
         "merely summarize the plan or report completion. In the final handoff, concisely "
         "state the tested change, validation outcome, and any relevant limitations so the "
@@ -193,7 +198,7 @@ def _mandatory_child_turn(task_id: str, *, root: Path):
     # A reviewed revision is new work even when the prior validation passed.
     # Replaying that same decision must still hit the original receipt.
     review = execution.get("task_review") or {}
-    if review.get("decision") in {"request_changes", "replan"} and review.get("review_id"):
+    if review.get("decision") in {"request_changes", "focused_revision", "replan"} and review.get("review_id"):
         operation += f":review:{review['review_id']}"
     return IncidentProviderTurn(budget, claim, operation, root)
 

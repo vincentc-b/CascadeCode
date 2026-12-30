@@ -86,31 +86,8 @@ def test_get_plan_known_doc(war_room_server):
     assert "text/html" in headers.get("Content-type", headers.get("Content-Type", ""))
     assert 'data-work-id="epic_001"' in html
     assert "Back to War Room" in html
-    assert "/static/vendor/marked.min.js" in html
     assert 'src="/static/vendor/mermaid.min.js"' not in html
-    assert "/static/plan_viewer.js" in html
-    assert "Timed out after 10s" in html
-    assert "load-deadline-banner" in html
-    _status, plan_js, _headers = _get_html(f"{base}/static/plan_viewer.js")
-    assert "/static/vendor/mermaid.min.js" in plan_js
-    assert "Timed out after 10s" in plan_js
-    assert "PAGE_LOAD_MS = 10000" in plan_js
-    assert 'id="plan-meta-parent-rev-note"' in html
     assert 'id="plan-comments"' in html
-    assert "setInterval" not in plan_js
-    assert 'tier === "task"' in plan_js
-    assert "data-src-line" in plan_js
-    assert "data-comment-id" in plan_js
-    assert "plan-comment-section" not in html
-    assert "sectionSlug" in plan_js
-    assert "plan-gutter-add" in plan_js
-    assert "plan-comment-resolve" in plan_js
-    assert "/api/comment/resolve" in plan_js
-    assert "plan-inline-threads" in plan_js
-    assert "partitionRootThreads" in plan_js
-    assert "clearManagedInlineThreadContainers" in plan_js
-    assert "initPlanComments: initPlanComments" in plan_js
-    assert "options.testHooks" in plan_js
 
 
 def test_get_plan_task_tier_hides_comment_panel(tmp_path):

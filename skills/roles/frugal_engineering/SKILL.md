@@ -27,8 +27,20 @@ stops. Check what the team was actually asked to fix before increasing a budget.
 
 ## Test the behavior at risk
 
-Choose the smallest test that would catch the failure. A focused unit test
-can verify a calculation. When reviewing automation, ask yourself
+Start with the requirement and ask what would go wrong for the user.
+Choose the smallest test that would catch that failure. Ask whether another
+correct implementation would pass. If it would fail, loosen the assertion
+unless that detail is itself required. For example, verify a changed line
+stays distinguishable and reachable by keyboard. A particular border width
+only matters if the visual specification requires it.
+
+Control response order to reproduce a race. Wait for an observable event
+or state instead of guessing how long the operation takes. Run a case across
+themes or screen sizes when the behavior depends on them. Exercise unrelated
+logic once. Keep checks of access, data integrity and other required
+boundaries precise.
+
+When reviewing automation, ask yourself
 **“Would this test still pass if the controller missed the trigger?”**
 
 Start before the trigger, drive the real controller and check the observable

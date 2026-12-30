@@ -55,7 +55,10 @@ and [graph tests](../../tests/task/test_graph.py).
 
 The first `automation.task_review_rounds` requests for changes (default two)
 send feedback to the same Task. [swe_commit](git_tools.py) amends the
-existing single implementation commit where possible. Another rejection
+existing single implementation commit where possible. At a positive limit
+the [Architect](../feature/DESIGN.md) may allow a validated original one
+`focused_revision` for a remaining defect. This follows the same feedback
+and fresh validation path. Another ordinary rejection
 retires that attempt and mints a new Task with the original plan, skills,
 dependencies and revised prompt. Outstanding dependents follow the replacement.
 The replacement inherits the exhausted allowance. The Feature can use
@@ -81,7 +84,10 @@ guarded command first, then the repository's `validation.command`. Otherwise
 it compares the Task tree to the synchronized Feature base for final delivery
 or to the Task starting revision during editing, including untracked files.
 [Selection](../validation_command.py) uses changed pytest files and existing
-tests named for changed Python modules. If nothing matches, the SWE chooses
+tests named for changed Python modules. For JavaScript and CSS in a
+module's `static/` folder, it also looks for matching pytest files in the
+owning module's test directory. The SWE can choose specific pytest cases
+when the dependency crosses modules. If nothing matches, the SWE chooses
 a target in the same turn. Only an actual green run on the clean deliverable
 can enter the queue. [Git tests](../../tests/task/test_git_tools.py) cover
 selection, focused overrides and commit evidence.
@@ -784,7 +790,8 @@ flowchart LR
     Compare -->|exact| Review{Feature review}
     Review -->|accept| Merge[Merge into Feature]
     Review -->|revise| Feedback[Return feedback to SWE]
-    Review -->|original at limit| Replace[One replacement with revised prompt]
+    Review -->|one focused correction on validated original at positive limit| Feedback
+    Review -->|ordinary rejection at limit| Replace[One replacement with revised prompt]
     Replace --> Retry
     Review -->|replan replacement| Feedback
     Feedback --> Retry

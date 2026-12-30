@@ -604,7 +604,7 @@ code_feature_replacement_context = element "replacement_context" "Function" "Tel
     }
 }
 
-code_feature_review_task = element "review_task" "Function" "Record the Architect decision. Accept current validated work, request changes, replace once or replan the successor." {
+code_feature_review_task = element "review_task" "Function" "Record the Architect decision. Accept, return feedback, allow one focused correction on a validated original at its positive limit, replace once or replan the successor." {
     properties {
         "cascade.semanticId" "element.code.feature.review-task"
         "cascade.parent" "element.component.feature-team"
@@ -10557,7 +10557,7 @@ rel_feature_registry_review = code_feature_registry -> code_feature_review_task 
     }
 }
 
-rel_feature_review_replacement = code_feature_review_task -> code_feature_guarded_mint "Mints one replacement with updated instructions" {
+rel_feature_review_replacement = code_feature_review_task -> code_feature_guarded_mint "Mints one replacement on ordinary rejection at the limit" {
     properties {
         "cascade.semanticId" "relationship.rel-feature-review-replacement"
     }

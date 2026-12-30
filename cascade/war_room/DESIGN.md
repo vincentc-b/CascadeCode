@@ -119,7 +119,8 @@ joins the batched execution snapshot to [live turns](../agent/turn_registry.py)
 by pending review ID for an Architect and by Feature ID for a Lead reviewing
 integration. The latter keeps the review bubble active while the Lead checks
 the combined result. The Feature stage or a busy team alone cannot identify
-the Task under review. If the [single reminder](../feature/task_review.py)
+the Task under review. Show when the Architect has used the final focused
+correction separately from the ordinary revision allowance. If the [single reminder](../feature/task_review.py)
 also ends without a decision, show **Review needs attention** on the Task
 until the Architect acts. The board receives changes through its existing event
 stream. [appendReviewActivity](static/war_room.js) advances the visible clocks

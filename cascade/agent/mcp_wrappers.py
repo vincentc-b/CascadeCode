@@ -406,9 +406,10 @@ def _planning_tool_description(tier: PlanningToolTier, name: str) -> str:
     if name == "review_task":
         return (
             "Answer a TaskReviewRequested event. Inspect the proposed change against the task. "
-            "Accept a validated result or request changes with specific feedback. Cascade "
-            "assigns one replacement after the revision limit. For a replacement, accept or "
-            "replan the same Task with a new approach in feedback."
+            "Accept a validated result or request changes with specific feedback. At the "
+            "revision limit request_changes replaces the Task. If offered, focused_revision "
+            "keeps a converging change with the same SWE for one final correction. "
+            "For a replacement, accept or replan the same Task with a new approach."
         )
     if name in {"supersede_feature", "supersede_task"}:
         return "Retire an unstarted direct child using a current, authenticated supersession decision. Omit the decision identifiers to get the evidence reference for operator review."
@@ -728,7 +729,7 @@ _FEATURE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
         "properties": {
             "task_id": {"type": "string"},
             "review_id": {"type": "string"},
-            "decision": {"type": "string", "enum": ["accept", "request_changes", "replan"]},
+            "decision": {"type": "string", "enum": ["accept", "request_changes", "focused_revision", "replan"]},
             "feedback": {"type": "string"},
         },
         "required": ["task_id", "review_id", "decision"],
