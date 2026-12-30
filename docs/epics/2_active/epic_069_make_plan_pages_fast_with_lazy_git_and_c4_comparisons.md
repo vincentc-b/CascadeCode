@@ -1,0 +1,121 @@
+---
+id: epic_069
+title: Make plan pages fast with lazy Git and C4 comparisons
+tier: epic
+status: active
+parent: null
+children: []
+depends_on: []
+owners:
+- epic_manager
+- epic_architect
+skills: []
+parent_rev: null
+created: '2026-12-21'
+updated: '2026-12-30'
+provider: codex
+flex_mode: false
+models:
+  epic_manager: gpt-6-sol
+  epic_architect: gpt-6.2-astra
+  feature_lead: gpt-6-astra
+  feature_architect: gpt-6.2-astra
+  swe: gpt-6.2-sol
+reasoning:
+  epic_manager: high
+  epic_architect: high
+  feature_lead: medium
+  feature_architect: high
+  swe: medium
+model_preferences:
+  epic_manager:
+    size: large
+    reasoning: high
+  epic_architect:
+    size: large
+    reasoning: high
+  feature_lead:
+    size: medium
+    reasoning: medium
+  feature_architect:
+    size: large
+    reasoning: high
+  swe:
+    size: medium
+    reasoning: medium
+flex_preference: true
+accepted_selection:
+  schema: 1
+  provider: codex
+  models:
+    epic_manager: gpt-6-sol
+    epic_architect: gpt-6.2-astra
+    feature_lead: gpt-6-astra
+    feature_architect: gpt-6.2-astra
+    swe: gpt-6.2-sol
+  reasoning:
+    epic_manager: high
+    epic_architect: high
+    feature_lead: medium
+    feature_architect: high
+    swe: medium
+  flex_mode: false
+  document_revision: 7a2584893f96dbdae7c80c9e92e929fa317961d4
+  inventory_identity: sha256:46f4f3c62f2dd0edee602e94027326f2fb33e146bc379fd8b06ddc16086ffd06
+  configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
+  selection_fingerprint: sha256:2cc8538e9ffc3bb6dd064f0874a566633da1fc14fcf24b0a5408448d1c5740ef
+---
+# Make plan pages fast with lazy Git and C4 comparisons
+
+## Intent
+
+Make Epic, Feature and Task plan pages open quickly and remain usable while the owning teams work, including when accessed through SSH forwarding. Load the selected work item's Markdown immediately, with its usual navigation and review threads available independently of expensive design comparisons. When a reviewer opens the design tree, discover added, removed, modified and unchanged documents efficiently from Git metadata. Retrieve and calculate an individual file comparison only when the reviewer selects it. Apply the same principle to C4: present a compact, accurate overview of the affected views and obtain the detailed comparison for the selected view on demand.
+
+The regression is `/plan/epic_067#plan-comments` on 2026-12-21. The page shell and health endpoint answered in less than one second, but `/api/doc/epic_067` intermittently exceeded its ten-second deadline and the browser displayed Timed out after 10s even when accessed directly on the server. One successful response took 6.56 seconds and returned about 347 KB, of which about 276 KB was the comparison payload. The current `plan_comparison` enumerates both trees, reads both versions of every DESIGN.md and computes changed documents eagerly. The plan page waits for that response before revealing the comments. Reproduce the failure and address the amount of work in the initial request rather than masking it with a longer timeout.
+
+### Existing behavior and remaining scope
+
+Use the War Room improvements in `79869f16b` and `5563e244b` as the starting point for measurement. The server already negotiates gzip for large JSON responses. Architecture documentation lookup checks membership in the selected pinned view without building the entire comparison. Board updates from local writes use an event stream. Reuse these paths and keep their regression coverage.
+
+The document handler still calls `plan_comparison` while preparing the initial response. Measure time to readable Markdown separately from transfer size, time to the comment anchor, tree discovery, first selected diff and first selected C4 view. Include an assertion that delaying or failing comparison work cannot hold up the document. Confirm that a revision change during a delayed response cannot attach stale comparison data or comments to the new revision. Report cold and warm results for the same fixture with compression enabled on both sides.
+
+### Success criteria
+
+1. **Render the work item first.** Introduce a lightweight initial read for the selected Epic, Feature or Task Markdown and the essential page identity/navigation. Show the proposed document promptly; load review threads independently so `/plan/<id>#plan-comments` reaches the comments even when comparison or architecture work is slow or unavailable. Retrieve original-brief comparisons, readiness and other potentially expensive review projections independently as appropriate. Preserve the existing ability to compare the plan with the original brief or base plan, review comments, and act when live readiness permits. Pending or failed comparison reads display scoped status and retry; they do not hide the plan or comments. Approval stays unavailable whenever required readiness is unknown or stale. Demonstrate the actual browser journey on an Epic and a Feature, including an active team, page refresh and forwarded access.
+2. **Discover the Markdown tree using Git tree/diff metadata.** Against the two authorized committed revisions, use a batched Git name/status diff (`git diff --name-status -z` or an equivalent blob/tree metadata computation) plus tree metadata where needed to show the hierarchy, including unchanged entries without reading their Markdown contents. Mark paths as added, modified, removed or unchanged, and handle rename/move and file-type transitions explicitly. Distinguish missing from present-but-empty files. Reuse the same comparison identities and tree status for the document navigation and selected file. Work with the existing mapped architecture documentation roots for both colocated and separate tracking repositories. Handle filenames containing spaces, Unicode and other legal Git path characters safely. Prove the inventory is accurate across multiple commits, renames, added/removed trees, empty documents and unrelated changes; the tree request performs zero full-document blob reads or line-diff calculations for the design inventory.
+3. **Load and compare a single Markdown document on selection.** Fetch only the selected file's before/after content against the pinned comparison pair, and calculate a bounded, accurate line diff using Git's native diff or an equivalent scalable algorithm. Preserve the current side-by-side, proposed-only and change highlighting experience, including whole-file additions/removals and stable lines for revision-bound review comments. Bound work and response sizes per selected document; a large file or failed request must leave other tree entries usable. Cache/reuse immutable results keyed to authorized revision and document identity. A new proposal commit must not silently change another already-open comparison; show a newer revision and refresh explicitly. Rapid selections, refresh, retry and late responses preserve the current file and snapshot identity. Demonstrate that opening the plan or browsing the tree never computes line diffs for unselected documents, even when many large designs have changed.
+4. **Apply on-demand comparison to C4.** Preserve the current semantics of current integrated project versus expected integrated proposal, native Code navigation, view keys, semantic change identity and the single-diagram overlay. Use Git model/contract/view input fingerprints to avoid unnecessary model work when the relevant architecture inputs are identical. When inputs differ, use the existing semantic model/diff/index contract to discover added, removed, changed and unchanged views accurately, including shared element or relationship changes that affect multiple views. Do not infer semantic view changes solely from changed DSL filenames. Produce a bounded, lightweight view inventory before retrieving detailed view comparison data. Load the selected view's target diff and SVG/layout payload on demand, reuse immutable cached artifacts and existing bounded/batched renderer where appropriate, and avoid new per-view process startup or eager SVG transfer/rendering in the browser. A cold model comparison or render can run through the existing asynchronous scheduler; the plan, comments and Markdown tree remain usable while it is pending. Preserve snapshot pinning, level-up, deep links, pinned source links, zoom/selection and comparison refresh. Exercise one unchanged model, a changed shared component, added/removed views, a native Code view, stale or interrupted snapshot, split documentation destination and integration conflict.
+5. **Prove the performance improvement and review correctness.** Establish reproducible before/after measurements on the Epic 067 regression or equivalent isolated production-path fixture at comparable repository/worktree and model size, plus a large synthetic tree with many changed designs. Record cold/warm time to visible plan and comments, tree inventory latency, selected-file and selected-view latency, response bytes, blob reads, diff computations, Git process counts and renderer operations. Target visible plan and comments within two seconds on the representative local fixture under ordinary concurrent board/team activity; keep normal initial work safely inside the existing ten-second deadline and report actual timings under load. Require zero unselected design blob/diff/SVG work attributable to initial plan loading and no eager full-tree diff payload. Verify that repeated browser navigation reuses cached results, independent panels remain usable during a slow or failed comparison, and results are correct against real pinned Git revisions. Reuse existing War Room browser, plan-viewer, Git and C4 regression coverage with focused additions for previously untested failure cases. Reconcile owning DESIGN.md, affected integrated C4 views and source contracts through the normal planning, implementation and closeout process.
+
+### Required mock end-to-end regressions
+
+Use the [scripted delivery fixture](../../../tests/lifecycle/README.md) with a real War Room browser session in CI. While the mock team advances a plan revision, hold back a Markdown comparison and a C4 response, then deliver the older results last. Separately fail each comparison and retry it. Assert that the plan and comment anchor remain usable, only the affected comparison reports failure, stale results cannot overwrite the current revision and approval stays disabled until current readiness is proven. Verify a successful retry displays the selected revision without duplicating comments or review actions.
+
+## Macro-architecture
+
+To be developed by the Epic Manager and Epic Architect after activation.
+
+## Cross-module constraints
+
+Reuse current plan and architecture comparison, Git ownership, snapshot identity, C4 semantic diff and renderer/cache services. Keep the Markdown comparison against the registered planning base and committed proposed revision, and the C4 comparison against the actual current integrated architecture and projected integration result as defined by existing contracts. Preserve all review/approval evidence, revision-bound comments, authorized paths and accepted snapshots. Keep GET/read paths read-only with respect to canonical product/work records, preserve existing render and resource bounds, and do not bypass required architecture validation for publication or approval. Avoid per-document Git process fan-out during tree discovery, browser-wide eager rendering, speculative prefetch of full diffs, unbounded payloads or blanket timeout increases. Use the smallest maintainable API and UI changes that provide independent progressive loading. Keep the UI familiar and measure real behaviour. This brief authorizes planning review.
+
+## Core dependencies
+
+To be identified during epic planning.
+
+## Feature breakdown
+
+The Epic Team will create and sequence feature plans here.
+
+## Open questions
+
+- Which implementation risks should be resolved before the first feature starts?
+
+## Decision log
+
+- 2026-12-21 · Human · Brief approved through merge request review.
+
+## Amendment log
+
+- 2026-12-25 · Clarified existing transport and architecture lookup improvements, the synchronous read still on the critical path and the comparison measurements. All five acceptance criteria remain in scope.
+- 2026-12-25 · Added browser regression requirements for delayed, failed and out-of-order comparisons during scripted team activity.
