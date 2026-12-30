@@ -2,7 +2,7 @@
 id: task_069_001_001
 title: Separate lightweight plan content, canonical review state and brief comparison reads
 tier: task
-status: active
+status: completed
 parent: feat_069_001
 children: []
 depends_on: []

@@ -282,6 +282,59 @@ def test_plan_content_is_independent(war_room_server, monkeypatch):
     assert _get_expect_error(f"{base}/api/plan/task_001/review-state?document_sha=x")[0] == 400
 
 
+def test_initial_work_reads_skip_design_and_render(tmp_path):
+    from pkgutil import resolve_name
+    from unittest.mock import patch
+    from contextlib import ExitStack
+    from cascade.board.store import read_doc, write_doc
+    from cascade.workspace.integration_worktree import IntegrationWorktree, save_registry
+    from tests.war_room.test_plan_comparison import commit, git
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Review", tier="epic", status="active")
+    design = root / "DESIGN.md"
+    design.write_text("# Baseline")
+    baseline = commit(root, "baseline")
+    save_registry(root, [IntegrationWorktree(
+        "epic", "epic_001", git(root, "branch", "--show-current"), root, baseline
+    )])
+    doc = read_doc("epic_001", root=root)
+    doc.body += "\n## Proposed scope\n"
+    write_doc(doc, root=root)
+    design.write_text("# Proposed")
+    commit(root, "proposal")
+    server = serve(root=root, host="127.0.0.1", port=0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        api = f"http://127.0.0.1:{server.server_port}/api"
+        with ExitStack() as stack:
+            probes = {}
+            for target in (
+                "war_room.plan_comparison._blob", "war_room.plan_comparison.compare_document",
+                "war_room.plan_comparison.draft_diagrams", "war_room.architecture_routes._sanitize_svg",
+                "workspace.c4_review._semantic_svg", "workspace.c4_render.C4ArtifactRenderer._render",
+            ):
+                probes[target] = stack.enter_context(patch("cascade." + target, wraps=resolve_name("cascade." + target)))
+            _, content, _ = _get(api + "/doc/epic_001?view=content")
+            assert "Proposed scope" in content["body"]
+            assert _get(api + "/comments/epic_001")[1]["comments"] == []
+            _, review, _ = _get(api + "/plan/epic_001/review-state?document_sha=" + content["sha"])
+            assert review["document_sha"] == content["sha"]
+            assert "plan_readiness" in review
+            counts = {name: probe.call_count for name, probe in probes.items()}
+            print("Initial Work", counts)
+            assert not any(counts.values())
+            comparison = _get(api + "/doc/epic_001")[1]["comparison"]
+            assert comparison["designs"][0]["path"] == "DESIGN.md"
+            assert probes["war_room.plan_comparison._blob"].called
+            assert probes["war_room.plan_comparison.compare_document"].called
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
 def test_plan_secondary_reads_fence_revision(tmp_path, monkeypatch):
     from cascade.board.store import read_doc, write_doc
 

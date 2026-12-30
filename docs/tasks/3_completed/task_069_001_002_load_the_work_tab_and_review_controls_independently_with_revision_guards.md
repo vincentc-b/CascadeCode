@@ -2,7 +2,7 @@
 id: task_069_001_002
 title: Load the Work tab and review controls independently with revision guards
 tier: task
-status: backlog
+status: completed
 parent: feat_069_001
 children: []
 depends_on:
@@ -12,7 +12,7 @@ owners:
 skills:
 - skills/ui-design/SKILL.md
 - skills/design/SKILL.md
-parent_rev: a3053ae757eb4e8adfa780f9449fab940e39487f
+parent_rev: 39cc4bb5d2848ac570f72c0533779285fb4ef64b
 created: '2026-12-30'
 updated: '2026-12-30'
 provider: codex
