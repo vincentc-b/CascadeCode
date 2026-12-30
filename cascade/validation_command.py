@@ -10,12 +10,13 @@ _REVIEW_SAFETY_TESTS = (
 )
 
 
-def validation_command(root: Path) -> tuple[str, ...]:
+def configured_validation_command(root: Path) -> tuple[str, ...] | None:
     path = Path(root) / "cascade.toml"
     config = tomllib.loads(path.read_text()) if path.is_file() else {}
-    command = config.get("validation", {}).get(
-        "command", list(_DEFAULT_COMMAND)
-    )
+    validation = config.get("validation", {})
+    if "command" not in validation:
+        return None
+    command = validation["command"]
     if (
         not isinstance(command, list)
         or not command
@@ -23,6 +24,39 @@ def validation_command(root: Path) -> tuple[str, ...]:
     ):
         raise ValueError("validation.command must be a nonempty argv array")
     return tuple(command)
+
+
+def validation_command(root: Path) -> tuple[str, ...]:
+    return configured_validation_command(root) or _DEFAULT_COMMAND
+
+
+def affected_tests(worktree: Path, changed_paths: tuple[str, ...]) -> tuple[str, ...]:
+    """Collect changed pytest files and conventional tests for changed modules."""
+
+    root = worktree.resolve()
+    selected: set[str] = set()
+    for changed in changed_paths:
+        path = Path(changed)
+        if path.is_absolute() or ".." in path.parts or path.suffix != ".py":
+            continue
+        if path.name.startswith("test_") or path.name.endswith("_test.py"):
+            candidates = [path]
+        else:
+            module = path.relative_to("src") if path.parts[0] == "src" else path
+            candidates = []
+            for name in (f"test_{path.stem}.py", f"{path.stem}_test.py"):
+                candidates.extend((
+                    Path(name), Path("tests", name),
+                    Path("tests", module.parent, name),
+                    Path("tests", *module.parts[1:-1], name),
+                ))
+        for candidate in candidates:
+            file = root / candidate
+            if file.is_file() and file.resolve() == file:
+                name = candidate.as_posix()
+                if "::" not in name:
+                    selected.add(f"./{name}" if name.startswith(("@", "-")) else name)
+    return tuple(sorted(selected))
 
 
 def review_validation_command(

@@ -698,6 +698,7 @@ def prove_terminal_retirement(
 
         if (isinstance(review, dict) and review.get("external_source_observations")) or any(
             action.get("repair_route") == "open_review"
+            and action.get("phase") not in {"superseded", "superseded_unexecuted"}
             for action in feature_repair_actions(work_id, root=product)
         ):
             from cascade.watchdog.incident_postcheck import (
@@ -748,7 +749,13 @@ def prove_terminal_retirement(
         from cascade.boss.epic_complete import _merged_epic_review_landed
 
         persisted = epic_review_snapshot(work_id, root=product)
-        if persisted is not None:
+        if persisted and persisted.verified_closure and persisted.landed_source_sha:
+            # The remote receipt never permits deleting a checkout ahead of HEAD.
+            if _git(product, "merge-base", "--is-ancestor", persisted.accepted_merge_sha, "HEAD", check=False).returncode:
+                return TerminalRetirementProof(
+                    False, "Epic delivery is not in the local checkout", "Synchronize the local checkout when safe",
+                )
+        elif persisted is not None:
             fresh = refresh_epic_review_snapshot(work_id, root=product)
             forge = detect_forge(product)
             if (
@@ -1291,11 +1298,11 @@ def create_integration_worktree(
         # registered, so it contains no admitted owner work.  Detach only this
         # attempt.  Preserve a pre-existing branch; remove a branch minted by
         # this attempt only while it still names the approved base.
-        _git(trunk, "worktree", "remove", "--force", str(wt_path), check=False)
-        if not branch_existed:
+        removed = _git(trunk, "worktree", "remove", "--force", str(wt_path), check=False)
+        if not removed.returncode and not branch_existed:
             branch_tip = _resolve_ref_or_none(trunk, branch)
             if branch_tip == base_sha:
-                _git(trunk, "branch", "-d", branch, check=False)
+                _git(trunk, "update-ref", "-d", f"refs/heads/{branch}", base_sha, check=False)
         raise
 
     if prepare is not None:
@@ -1329,6 +1336,16 @@ class CheckoutHistoryRefused(GitError):
     def __init__(self, detail: str) -> None:
         self.detail = detail
         super().__init__(f"integration checkout history admission refused: {detail}")
+
+
+def _validate_checkout_board(checkout: Path) -> None:
+    from cascade.board.errors import BoardError
+    from cascade.review_validation import validate_publication_board
+
+    try:
+        validate_publication_board(checkout)
+    except BoardError as exc:
+        raise CheckoutHistoryRefused(str(exc)) from exc
 
 
 def _prove_integration_checkout_history(
@@ -1369,25 +1386,31 @@ def _prove_integration_checkout_history(
         target_ref = "HEAD"
         target_sha = accepted_revision
 
-    candidate = ExactMergeCandidate(
-        source_sha=checkout_sha,
-        target_sha=target_sha,
-        result_commit=checkout_sha,
-        result_tree=checkout_tree,
-        checkout=checkout.resolve(),
-    )
-    proof = prove_accepted_terminal_history(
-        target_repository,
-        candidate,
-        accepted_revision,
-        accepted_repository=accepted_repository,
-        candidate_board_root=board_root,
-        owner_root=trunk,
-        target_ref=target_ref,
-    )
-    if not isinstance(proof, AcceptedTerminalHistoryProof):
-        detail = f"{proof.kind}: {proof.reason}; {proof.owner_action}"
-        raise CheckoutHistoryRefused(detail)
+    if (board_root == checkout.resolve() and checkout_sha == base_sha
+            and not _git(checkout, "status", "--porcelain", "--untracked-files=all", "--", "docs").stdout):
+        # A fresh, clean checkout of the exact base already *is* the pinned
+        # inventory. Scan it once instead of cloning the repository per Task.
+        _validate_checkout_board(checkout)
+    else:
+        candidate = ExactMergeCandidate(
+            source_sha=checkout_sha,
+            target_sha=target_sha,
+            result_commit=checkout_sha,
+            result_tree=checkout_tree,
+            checkout=checkout.resolve(),
+        )
+        proof = prove_accepted_terminal_history(
+            target_repository,
+            candidate,
+            accepted_revision,
+            accepted_repository=accepted_repository,
+            candidate_board_root=board_root,
+            owner_root=trunk,
+            target_ref=target_ref,
+        )
+        if not isinstance(proof, AcceptedTerminalHistoryProof):
+            detail = f"{proof.kind}: {proof.reason}; {proof.owner_action}"
+            raise CheckoutHistoryRefused(detail)
     if _resolve_ref(trunk, base_ref) != base_sha:
         raise GitError(
             "integration checkout target changed during history admission; "
@@ -1479,6 +1502,19 @@ def resume_unstarted_epic_worktree(
     # approved revision, not the interrupted attempt's old base, owns new work.
     try:
         admission_ref = _prove_remote_product_base(trunk, base_sha)
+        from cascade.board.context import get_project_context
+
+        project = get_project_context()
+        if tip != base_sha and (project is None or project.tracking.root == project.target.root):
+            # Avoid stranding a registered checkout on an unreadable board.
+            from cascade.review_validation import (
+                _materialize_pinned_revision, MergeCandidateRefusal,
+            )
+
+            with _materialize_pinned_revision(trunk, base_sha) as pinned:
+                if isinstance(pinned, MergeCandidateRefusal):
+                    raise CheckoutHistoryRefused(pinned.message)
+                _validate_checkout_board(pinned[0])
         git_run(["merge", "--ff-only", base_sha], entry.path)
         _prove_integration_checkout_history(
             trunk=trunk.resolve(),
@@ -1487,6 +1523,8 @@ def resume_unstarted_epic_worktree(
             base_sha=base_sha,
         )
         _prove_remote_product_base(trunk, base_sha)
+    except CheckoutHistoryRefused:
+        raise
     except GitError:
         # The existing owner branch and checkout are recovery evidence.  A
         # failed fresh proof cannot authorize preparation or registry refresh.
@@ -1656,18 +1694,6 @@ def is_trunk_pointer(meta: WorkMeta) -> bool:
     return meta.tier == "epic" and meta.integration_branch is not None
 
 
-def _boards_for_trunk(trunk: Path, *, readonly: bool = False) -> list[BoardIndex]:
-    """One board scan per checkout. Callers must not scan again per work id."""
-
-    trunk = trunk.resolve()
-    boards = [list_board(trunk)]
-    entries = load_registry_readonly(trunk) if readonly else load_registry(trunk)
-    for entry in entries:
-        if entry.path.is_dir():
-            boards.append(list_board(entry.path))
-    return boards
-
-
 def invalidate_merged_board(trunk: Path) -> None:
     """Drop the shared supervisor-board snapshot after a board or registry write."""
 
@@ -1746,7 +1772,7 @@ def _merged_board_uncached(trunk: Path, *, readonly: bool = False) -> BoardIndex
     """Build the supervisor view from trunk and registered worktrees."""
 
     trunk = trunk.resolve()
-    boards = _boards_for_trunk(trunk, readonly=readonly)
+    boards = [list_board(path) for path in scan_active_markdown_roots(trunk, readonly=readonly)]
     trunk_board = boards[0]
     completed_trunk_epics = {
         work_id: meta
@@ -1757,15 +1783,12 @@ def _merged_board_uncached(trunk: Path, *, readonly: bool = False) -> BoardIndex
         and not is_trunk_pointer(meta)
     }
     by_id: dict[str, WorkMeta] = {}
-    # Approvals are monotonic decisions. A newer integration checkout can carry
-    # an older copy of the plan, so its preferred path/status must not erase an
-    # approval already written in another checkout (often the product trunk).
-    approvals = {}
+    # Keep each Feature's approval with the selected document. Sibling
+    # checkouts can contain a snapshot from a previous approval.
+    # Epic plan approval is shared across its checkout copies.
     plan_approvals = {}
     for board in boards:
         for work_id, meta in board.by_id.items():
-            if meta.tier == "feature" and meta.approved_at is not None:
-                approvals.setdefault(work_id, meta.approved_at)
             if meta.tier == "epic" and meta.plan_approved_at is not None:
                 plan_approvals.setdefault(work_id, meta.plan_approved_at)
             if work_id in completed_trunk_epics:
@@ -1777,9 +1800,6 @@ def _merged_board_uncached(trunk: Path, *, readonly: bool = False) -> BoardIndex
             current = by_id.get(work_id)
             if current is None or _meta_preference(meta) > _meta_preference(current):
                 by_id[work_id] = meta
-    for work_id, approved_at in approvals.items():
-        if work_id in by_id:
-            by_id[work_id] = replace(by_id[work_id], approved_at=approved_at)
     for work_id, approved_at in plan_approvals.items():
         if work_id in by_id:
             by_id[work_id] = replace(by_id[work_id], plan_approved_at=approved_at)
@@ -2108,27 +2128,29 @@ def _meta_preference(meta: WorkMeta) -> tuple[int, int, int]:
         # while the operator trunk has a stale, dirty active copy.  Keep that
         # terminal state visible until the operator checkout catches up.
         owner_bonus = 15 if meta.status == "completed" else 5
-    if meta.tier == "feature" and "/worktrees/feat_" in path:
-        owner_bonus = 5
-    if meta.tier == "task" and "/worktrees/feat_" in path:
-        owner_bonus = 5
-    if meta.tier == "task" and "/worktrees/task_" in path:
-        # Task checkouts inherit sibling cards. An active snapshot there
-        # must not outrank a reversion in the owning Feature checkout.
-        owner_bonus = -15 if f"/worktrees/task_{meta.id}/" in path else -25
-    if meta.tier == "feature" and "/worktrees/task_" in path:
-        owner_bonus = -40
+    if meta.tier == "feature":
+        # A dependent inherits its predecessor's plan at the published commit.
+        # Only the owning checkout records later completion or reactivation.
+        checkout = meta.path.parents[3]  # checkout/docs/features/column/plan.md
+        if checkout.parent.parts[-2:] != (".cascade", "worktrees"):
+            return (1, col, 0)
+        if checkout.name == f"feat_{meta.id}":
+            return (3, col, 0)
+        if meta.parent and checkout.name == f"epic_{meta.parent}":
+            return (2, col, 0)
+        return (0, col, 0)
+    if meta.tier == "task" and f"/worktrees/feat_{meta.parent}/" in path:
+        # Only the owning Feature closes Tasks. Until its PR lands, trunk
+        # and sibling checkouts can still contain an inherited active copy.
+        owner_bonus = 15 if col == 20 else 5
     return (col + owner_bonus, col, owner_bonus)
 
 
-def scan_active_markdown_roots(trunk: Path) -> list[Path]:
-    """Trunk plus integration worktrees for watchdog / resume scans."""
-
-    roots = [trunk.resolve()]
-    for entry in load_registry(trunk):
-        if entry.path.is_dir():
-            roots.append(entry.path.resolve())
-    return roots
+def scan_active_markdown_roots(trunk: Path, *, readonly: bool = False) -> list[Path]:
+    """Only planning checkouts own cards. Task branches inherit execution snapshots."""
+    entries = load_registry_readonly(trunk) if readonly else load_registry(trunk)
+    return [trunk.resolve(), *(entry.path for entry in entries
+                              if entry.kind != "task" and entry.path.is_dir())]
 
 
 def git_root_for_path(path: Path) -> Path:

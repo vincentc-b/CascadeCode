@@ -677,3 +677,49 @@ def test_queue_event_kickoff_via_watchdog(
         )
     )
     assert run_role_mock.await_count >= 1
+
+
+@pytest.mark.parametrize("same_batch", [False, True])
+def test_recovered_swe_consumes_resume_once_and_keeps_new_feedback(tmp_path, monkeypatch, same_batch):
+    """A resume notification and a pending checkpoint describe the same interrupted turn."""
+    from cascade.agent.errors import TurnCancelledForDrain
+    from cascade.task.checkpoint import thread_config
+    from cascade.task.graph import ensure_task_graph
+    from cascade.workspace.kickoff import kickoff_graph_queue_event
+
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", status="active", parent="epic_001")
+    task = "task_001"
+    add_doc(root, id=task, title="Task", tier="task", status="active", parent="feat_001")
+    graph = ensure_task_graph(task, root=root)
+    config = thread_config(task)
+    turns = []
+
+    def swe(state):
+        turns.append(state["messages"][-1]["name"])
+        if len(turns) == 1:
+            raise TurnCancelledForDrain("swe")
+        return "Validated"
+
+    def enqueue(name):
+        append_event(task, Event(type=name, ts=datetime.now(timezone.utc),
+                                 payload={"task_id": task}, dest=task), root=root)
+
+    monkeypatch.setattr("cascade.task.graph._swe_role_content", swe)
+    with pytest.raises(TurnCancelledForDrain):
+        graph.invoke({"task_id": task, "feature_id": "feat_001",
+                      "provider_ids": {"swe": "cursor"}, "model_ids": {"swe": TEST_MODEL_ID},
+                      "messages": [{"role": "event", "name": "TaskDispatched", "content": "Start"}]}, config)
+    assert graph.get_state(config).next == ("task_swe",)
+    enqueue("TaskResumeRequested")
+    if not same_batch:
+        assert kickoff_graph_queue_event(task, root=root)
+        assert turns == ["TaskDispatched", "TaskDispatched"]
+        assert not kickoff_graph_queue_event(task, root=root)
+    enqueue("TaskChangesRequested")
+    assert kickoff_graph_queue_event(task, root=root)
+    assert turns == ["TaskDispatched", "TaskDispatched", "TaskChangesRequested"]
+    assert not kickoff_graph_queue_event(task, root=root)
+    messages = graph.get_state(config).values["messages"]
+    assert not any(message.get("name") == "TaskResumeRequested" for message in messages)

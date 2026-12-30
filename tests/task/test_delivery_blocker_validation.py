@@ -55,11 +55,12 @@ def _delivery(tmp_path, *, gate="none", green=True):
         doc = read_doc("feat_001", root=feature.path)
         doc.meta.status = "blocked"
         write_doc(doc, root=feature.path)
-    propagated = propagate_direct_report_blockage(
-        read_doc("feat_001", root=root), read_doc("task_001", root=root),
-        "Previous Task delivery failed", root=root, incident_id="task_001:delivery:1",
-    )
-    assert propagated.ok
+    if gate != "clean":
+        propagated = propagate_direct_report_blockage(
+            read_doc("feat_001", root=root), read_doc("task_001", root=root),
+            "Previous Task delivery failed", root=root, incident_id="task_001:delivery:1",
+        )
+        assert propagated.ok
     if gate == "sibling":
         assert propagate_direct_report_blockage(
             read_doc("feat_001", root=root), read_doc("task_002", root=root),
@@ -82,6 +83,38 @@ def _delivery(tmp_path, *, gate="none", green=True):
     return root, feature, task
 
 
+def _accept_delivery(root):
+    from cascade.feature.task_review import review_task
+
+    assert retry_pending_task_merges(root) == []
+    review = execution_view("task_001", root=root)["task_review"]
+    assert review["decision"] == "pending"
+    review_task("task_001", review["review_id"], "accept", feature_id="feat_001", root=root)
+
+
+def test_feature_feedback_amends_one_commit_before_acceptance(tmp_path):
+    from cascade.feature.task_review import review_task
+
+    root, feature, task = _delivery(tmp_path, gate="clean")
+    scope = {"root": root, "feature_id": "feat_001"}
+    validation = {"cmd": ["python3", "-m", "pytest", "-q", "test_delivery.py"]}
+    initial = invoke_tool("task_001", "swe_run_tests", validation, **scope)["final_validation"]
+    assert retry_pending_task_merges(root) == []
+    pending = execution_view("task_001", root=root)["task_review"]
+    review_task("task_001", pending["review_id"], "request_changes", "Annotate value", **scope)
+    assert not pending_task_merges(root)
+    assert not (feature.path / "implementation.py").exists()
+    (task.path / "implementation.py").write_text("value: int = 42\n")
+    revised = invoke_tool("task_001", "swe_commit", {"message": "Annotate value"}, **scope)
+    assert revised != initial["deliverable_sha"]
+    assert _git(task.path, "rev-parse", "HEAD^") == initial["feature_base_sha"]
+    validated = invoke_tool("task_001", "swe_run_tests", validation, **scope)["final_validation"]
+    assert validated["deliverable_sha"] == revised
+    _accept_delivery(root)
+    assert retry_pending_task_merges(root) == ["task_001"]
+    assert (feature.path / "implementation.py").read_text() == "value: int = 42\n"
+
+
 @pytest.mark.parametrize("gate", ["none", "sibling", "manual", "comment"])
 def test_blocked_parent_does_not_change_validated_head_during_handoff(tmp_path, gate):
     root, feature, task = _delivery(tmp_path, gate=gate)
@@ -100,6 +133,8 @@ def test_blocked_parent_does_not_change_validated_head_during_handoff(tmp_path, 
     # The real finished-turn path replays the evidence before normal merge.
     from cascade.task.graph import _auto_merge_finished_task
     _auto_merge_finished_task("task_001", root)
+    _accept_delivery(root)
+    retry_pending_task_merges(root)
     events, _ = read_events("feat_001", 0, root=root)
     merged = [event for event in events if event.type == "TaskMerged"]
     parent = read_doc("feat_001", root=root)
@@ -147,9 +182,15 @@ def test_moved_feature_head_queues_same_task_for_green_revalidation(tmp_path):
         root=root, feature_id="feat_001",
     )["final_validation"]
 
+    from cascade.feature.task_review import review_task
+
+    assert retry_pending_task_merges(root) == []
+    pending = execution_view("task_001", root=root)["task_review"]
     (feature.path / "feature_note.py").write_text("NOTE = 'repair target moved'\n")
     _git(feature.path, "add", "feature_note.py")
     _git(feature.path, "commit", "-m", "advance repair target")
+    with pytest.raises(ValueError, match="revalidation"):
+        review_task("task_001", pending["review_id"], "accept", feature_id="feat_001", root=root)
 
     assert retry_pending_task_merges(root) == []
     assert pending_task_merges(root) == set()
@@ -285,6 +326,7 @@ def test_dirty_feature_wait_preserves_exact_delivery_and_does_not_spend_attempt(
     assert response["reason"] == "feature_checkout_dirty"
     assert response["decision"] == "wait_for_feature_checkout"
     _git(feature.path, "stash", "push", "--include-untracked", "-m", "preserve competing work")
+    _accept_delivery(root)
     assert retry_pending_task_merges(root) == ["task_001"]
     assert local.read_text() == "value = 42\n"
     assert list((feature.path / "docs/tasks/3_completed").glob("task_001_*.md"))
@@ -307,6 +349,7 @@ def test_legacy_terminal_dirty_target_rearmed_only_after_clean_exact_pair(tmp_pa
     assert not pending_task_merges(root)
     assert load_action("task_001:queued_merge", root=root)["recovery_state"] == "blocked"
     _git(feature.path, "stash", "push", "--include-untracked", "-m", "preserve competing work")
+    _accept_delivery(root)
     assert retry_pending_task_merges(root) == ["task_001"]
     action = load_action("task_001:queued_merge", root=root)
     assert action["recovery_state"] == "completed"

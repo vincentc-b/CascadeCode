@@ -145,7 +145,7 @@
       const btn = actionButton(
         "Update branch",
         function () {
-          return runUpdateBranch(item.id, row);
+          return runUpdateBranch(item.id, row.closest?.(".board-row") || row);
         },
         disabled ? tooltip : null
       );

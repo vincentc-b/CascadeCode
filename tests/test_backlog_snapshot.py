@@ -9,6 +9,7 @@ import pytest
 from cascade.automation import reset_automation_memory, sync_briefs
 from cascade.brief_edit_pr import BriefEditError, submit_brief_edit
 from cascade.board.errors import GitError
+from cascade.board.parse import render_doc
 from cascade.board.store import read_doc, write_doc
 from cascade.watchdog.dispatch import activate_epic
 from cascade.workspace.doc_root import read_doc_resolved
@@ -302,7 +303,8 @@ def test_refresh_replaces_restored_backlog_copy_with_reviewed_provider_pins(
     restored.meta.provider = "cursor"
     restored.meta.models = {"swe": "cursor-old"}
     restored.meta.path = root / "docs/epics/1_backlog" / restored.meta.path.name
-    write_doc(restored, root=root)
+    restored.meta.path.write_text(render_doc(restored))
+    commit_board(root, "restore previous backlog snapshot")
 
     reviewed = read_doc("epic_028", root=upstream)
     reviewed.meta.provider = "codex"
@@ -354,6 +356,8 @@ def test_cursor_failure_to_reviewed_codex_reactivation_journey(
     from cascade.agent import CursorAgentError
     from cascade.agent.planning_turn import run_epic_planning_turn
 
+    # Run the failed provider turn against the original writable checkout.
+    # The recovery checkout still has only a read-only remote snapshot.
     attempted = []
 
     async def reject_cursor_credentials(turn):
@@ -369,7 +373,7 @@ def test_cursor_failure_to_reviewed_codex_reactivation_journey(
                 "plan the recovery",
                 provider="cursor",
                 epic_id="epic_028",
-                root=root,
+                root=upstream,
             )
         )
     assert attempted[0].provider == "cursor"
@@ -381,7 +385,8 @@ def test_cursor_failure_to_reviewed_codex_reactivation_journey(
     restored.meta.provider = "cursor"
     restored.meta.models = {"epic_manager": "cursor-manager"}
     restored.meta.path = root / "docs/epics/1_backlog" / restored.meta.path.name
-    write_doc(restored, root=root)
+    restored.meta.path.write_text(render_doc(restored))
+    commit_board(root, "restore previous backlog snapshot")
 
     reviewed = read_doc("epic_028", root=upstream)
     reviewed.meta.provider = "codex"
@@ -538,7 +543,7 @@ def test_activate_snapshot_only_epic_without_trunk_ff(tmp_path: Path, monkeypatc
 
 
 @pytest.mark.parametrize("interrupted", [False, True])
-def test_activation_scrubs_inherited_duplicate_children_before_board_scan(
+def test_activation_preserves_history_and_retries_after_duplicate_is_fixed(
     tmp_path: Path, monkeypatch, interrupted: bool,
 ) -> None:
     """An approved remote brief may share a tree with stale historical child copies."""
@@ -576,6 +581,20 @@ def test_activation_scrubs_inherited_duplicate_children_before_board_scan(
     assert latest is not None
     before = head_sha(root)
     monkeypatch.setattr("cascade.workspace.kickoff.kickoff_turn", lambda *_args, **_kwargs: None)
+    result = activate_epic("epic_050", "human", root=root)
+    assert not result.ok and result.reason == "epic_checkout_history_refused"
+    assert "feat_099" in result.detail
+    assert head_sha(root) == before
+    assert not read_events("epic_050", 0, root=root)[0]
+    if interrupted:
+        assert head_sha(staged.path) == previous.sha
+    # Repair the corrupt input at its source. No manual cleanup of the
+    # failed activation should be required before the next attempt.
+    duplicate.unlink()
+    subprocess.run(["git", "commit", "-am", "Remove duplicate"], cwd=upstream, check=True)
+    subprocess.run(["git", "push", "origin", "main"], cwd=upstream, check=True, capture_output=True)
+    refresh_remote_backlog_snapshot(root, remote="origin", trunk_branch="main")
+    latest = read_provenance(root)
     result = activate_epic("epic_050", "human", root=root)
     assert result.ok
     entry = get_integration_worktree(root, "epic", "epic_050")
@@ -724,12 +743,12 @@ def test_activate_refuses_stale_snapshot_provenance(tmp_path: Path, monkeypatch)
 
 def test_activate_failure_leaves_existing_epic_worktree(tmp_path: Path, monkeypatch) -> None:
     upstream, remote = _seed_remote(tmp_path)
+    _push_remote_brief(upstream, "epic_001", "Original owner")
     _push_remote_brief(upstream, "epic_054", "Will fail")
 
     root = make_repo(tmp_path / "local")
     subprocess.run(["git", "remote", "add", "origin", str(remote)], cwd=root, check=True)
-    add_doc(root, id="epic_001", title="Local epic", tier="epic", status="ready_to_plan")
-    commit_board(root, "local epic")
+    subprocess.run(["git", "commit", "--allow-empty", "-m", "local"], cwd=root, check=True)
     refresh_remote_backlog_snapshot(root, remote="origin", trunk_branch="main")
 
     monkeypatch.setattr("cascade.watchdog.hooks.invoke_boot", lambda *args, **kwargs: None)

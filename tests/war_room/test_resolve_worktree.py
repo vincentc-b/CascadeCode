@@ -26,7 +26,8 @@ from cascade.workspace.integration_worktree import (
     invalidate_merged_board,
     merged_board,
 )
-from tests.support import add_doc, make_repo, approve_board_feature
+from tests.support import (add_doc, make_repo, approve_board_feature, configure_dispatch_provider,
+                           configure_planning_selection)
 
 
 def _free_port() -> int:
@@ -88,12 +89,13 @@ def _commit_all(root: Path) -> None:
         )
 
 
-def _seed_active_epic(root: Path) -> None:
-    add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+def _seed_active_epic(root: Path, selection) -> None:
+    epic = add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    configure_planning_selection(epic, root=root, selection=selection)
     _commit_all(root)
     assert activate_epic("epic_001", "human", root=root).ok
     epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
-    add_doc(
+    feature = add_doc(
         epic_wt,
         id="feat_001",
         title="Feature",
@@ -101,6 +103,7 @@ def _seed_active_epic(root: Path) -> None:
         status="backlog",
         parent="epic_001",
     )
+    configure_planning_selection(feature, root=epic_wt, selection=selection)
     add_doc(
         epic_wt,
         id="task_001",
@@ -111,7 +114,7 @@ def _seed_active_epic(root: Path) -> None:
     )
 
 
-def test_view_plan_resolution_stays_read_only_when_sibling_copy_ranks_higher(
+def test_view_plan_and_board_prefer_owner_over_completed_sibling_copy(
     tmp_path: Path,
 ) -> None:
     root = make_repo(tmp_path)
@@ -140,8 +143,11 @@ def test_view_plan_resolution_stays_read_only_when_sibling_copy_ranks_higher(
     save_doc(historical, previous_path=previous, root=sibling.path)
     invalidate_merged_board(root)
 
-    assert merged_board(root).by_id["feat_001"].path.is_relative_to(sibling.path)
+    visible = merged_board(root).by_id["feat_001"]
+    assert visible.path.is_relative_to(owner.path)
+    assert visible.status == "backlog"
     assert resolve_doc_worktree("feat_001", root=root) == owner.path
+    assert read_doc_in_worktree("feat_001", sibling.path).meta.status == "completed"
 
 
 def _mark_body(root: Path, work_id: str, marker: str) -> None:
@@ -152,9 +158,9 @@ def _mark_body(root: Path, work_id: str, marker: str) -> None:
 
 
 @pytest.fixture
-def worktree_board(tmp_path: Path):
-    root = make_repo(tmp_path, models=True, role_skills=True)
-    _seed_active_epic(root)
+def worktree_board(tmp_path: Path, monkeypatch):
+    root = make_repo(tmp_path, role_skills=True)
+    _seed_active_epic(root, configure_dispatch_provider(monkeypatch, root))
     port = _free_port()
     server = serve(root=root, host="127.0.0.1", port=port)
     thread = threading.Thread(target=server.serve_forever, daemon=True)

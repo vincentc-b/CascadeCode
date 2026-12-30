@@ -13,6 +13,18 @@ Implementation: [types](types.py), [parser](parse.py), [schema validation](valid
 [board tests](../../tests/board/) and the
 [physical publication safeguards](../../tests/test_review_publication_safeguards.py).
 
+## Task assignments
+
+**REQ-BOARD-ASSIGNMENT-001**. [Validation](validate.py) checks Task metadata,
+identity, placement and dependencies independently of Markdown headings.
+Epic and Feature plans retain their section contracts.
+
+**DEC-BOARD-ASSIGNMENT-001**. The board accepts free-form Task prose because
+a section title cannot establish whether an assignment is actionable. The
+[Feature team](../feature/DESIGN.md#writing-and-clarifying-assignments)
+interprets intent. Explicit scope restrictions still apply through the
+[Task guard](../task/guard.py). See [Task creation tests](../../tests/feature/test_mint.py).
+
 ## Board change notifications
 
 [Invalidating the merged board](../workspace/integration_worktree.py) signals
@@ -65,6 +77,12 @@ historical completed copies cannot grant write authority. Missing or conflicting
 registered ownership fails before a document move or write. The exact ownership
 contract and typed refusal belong to
 [`REQ-WORKSPACE-OWNER-001`](../workspace/DESIGN.md#work-ownership-and-retirement).
+
+For a scan-driven move, [move_doc](store.py) accepts `expected_path`.
+Under the process lock it compares that path with the current document in
+the resolved checkout before writing. A mismatch raises `SchemaError`
+without a rename or commit. This covers both an inherited copy with the same
+ID and a concurrent column change. See the [owner regression](../../tests/workspace/test_integration_worktrees.py).
 
 [`list_board`](store.py) rejects two parseable files with the same work ID in one
 physical checkout, including stale backlog and completed copies. It does not
@@ -141,7 +159,7 @@ Use the available libyaml `CSafeLoader`, falling back to Python `SafeLoader`, wi
 unchanged schema parsing and safe-constructor restrictions. No loader may construct
 Python objects from a work document. The process caches parsed metadata for up to
 32,768 document paths across registered worktrees, evicting the least recently used entry at capacity. Each
-scan checks device, inode, size, modification time and change time before
+scan uses one `lstat` per file to exclude links and check device, inode, size, modification time and change time before
 reusing a copy. A changed document is parsed again on the next scan. Mutations
 still validate current authoritative state. Tests exercise
 both loaders, round trips and rejection of unsafe tags.

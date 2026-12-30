@@ -12,7 +12,6 @@ import pytest
 
 from cascade.lifecycle_review_gate import (
     require_lifecycle_review_gate,
-    require_task_reconciliation_closeout,
 )
 from cascade.workspace import (
     ArchitectureBaseline,
@@ -144,60 +143,19 @@ def test_stale_implementation_and_pending_split_promotion_hold_closeout(
         )
 
 
-def test_receipt_is_enforced_by_feature_and_task_terminal_lifecycle_paths(
-    tmp_path: Path,
-) -> None:
-    feature_project, feature_store, feature_design, feature_head = _reviewed_no_change(
-        tmp_path / "feature", "feature", "feat_034_006", "epic:epic_034"
-    )
-    feature_store.enable_gate_rollout(1)
-    feature_store.bind_gate_policy("feat_034_006", 1)
-    with pytest.raises(ArchitectureProposalError, match="missing_reconciliation"):
-        require_lifecycle_review_gate(
-            "feat_034_006", "closeout", root=feature_project.target.root
-        )
-    feature_current = feature_store.resolve_current(
-        "epic:epic_034", lineage_revision=feature_head
-    )
-    assert feature_current is not None
-    record_reconciliation_receipt(
-        feature_project,
-        _receipt(
-            feature_project, "feat_034_006", "feature", "epic:epic_034",
-            feature_head, feature_design, pointer=feature_current.pointer_id,
-            generation=feature_current.generation,
-        ),
-        review_store=feature_store,
-    )
-    assert require_lifecycle_review_gate(
-        "feat_034_006", "closeout", root=feature_project.target.root
-    ).rollout_version == 1
+@pytest.mark.parametrize("tier, owner, lineage", [
+    ("feature", "feat_034_006", "epic:epic_034"),
+    ("task", "task_034_006_003", "feature:feat_034_006"),
+])
+def test_feature_branch_progress_does_not_require_separate_receipts(tmp_path, tier, owner, lineage):
+    project, store, _, _ = _reviewed_no_change(tmp_path, tier, owner, lineage)
+    store.enable_gate_rollout(1)
+    store.bind_gate_policy(owner, 1)
+    for boundary in ("dispatch", "integration", "merge", "closeout"):
+        result = require_lifecycle_review_gate(owner, boundary, root=project.target.root)
+        assert result.gate_name == "feature_review"
+    assert store.gate_policy_version(owner) == 1
 
-    task_project, task_store, task_design, task_head = _reviewed_no_change(
-        tmp_path / "task", "task", "task_034_006_003", "feature:feat_034_006"
-    )
-    task_store.enable_gate_rollout(1)
-    task_store.bind_gate_policy("task_034_006_003", 1)
-    with pytest.raises(ArchitectureProposalError, match="missing_reconciliation"):
-        require_task_reconciliation_closeout(
-            "task_034_006_003", root=task_project.target.root
-        )
-    task_current = task_store.resolve_current(
-        "feature:feat_034_006", lineage_revision=task_head
-    )
-    assert task_current is not None
-    record_reconciliation_receipt(
-        task_project,
-        _receipt(
-            task_project, "task_034_006_003", "task", "feature:feat_034_006",
-            task_head, task_design, pointer=task_current.pointer_id,
-            generation=task_current.generation,
-        ),
-        review_store=task_store,
-    )
-    require_task_reconciliation_closeout(
-        "task_034_006_003", root=task_project.target.root
-    )
 
 @pytest.mark.parametrize("split", [False, True])
 def test_committed_legacy_initializes_target_runtime_and_live_readers_agree(tmp_path, split):

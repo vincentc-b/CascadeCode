@@ -108,11 +108,14 @@ def prune_completed_work_queues(*, root: Path | None = None) -> list[str]:
 
     from cascade.board.errors import SchemaError
     from cascade.board.work_ids import tier_of_work_id
-    from cascade.workspace.integration_worktree import merged_board
+    from cascade.workspace.integration_worktree import load_registry, merged_board
 
     from cascade.task.action_recovery import pending_recovery_team_ids
 
     board = merged_board(repo)
+    # Preserve dispatch and child-completion events until the team checkout
+    # retires, including the gap between local closeout and review recording.
+    teams = {entry.work_id for entry in load_registry(repo) if entry.kind in ("epic", "feature")}
     pending_recovery = pending_recovery_team_ids(root=repo)
     removable: list[str] = []
     for path in sorted(queue_dir.glob("*.jsonl")):
@@ -128,13 +131,8 @@ def prune_completed_work_queues(*, root: Path | None = None) -> list[str]:
             or meta.path.parent.name != "3_completed"
         ):
             continue
-        if meta.tier == "epic":
-            from cascade.workspace.integration_worktree import get_integration_worktree
-
-            if get_integration_worktree(repo, "epic", work_id) is not None:
-                # FeatureCompleted events still prove child integration until
-                # the parent close review lands and the Epic checkout retires.
-                continue
+        if work_id in teams:
+            continue
         if meta.tier == "feature":
             from cascade.review import feature_review_pending
 

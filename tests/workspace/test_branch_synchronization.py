@@ -1070,7 +1070,7 @@ def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatc
     git(root, "init", "--bare", str(remote))
     git(root, "remote", "add", "origin", str(remote))
     git(remote, "config", "core.logAllRefUpdates", "true")
-    git(join, "push", "origin", "feat/feat_003")
+    git(join, "push", "origin", "epic/epic_001", "feat/feat_003")
     prior_tips = git(root, "reflog", "show", "--format=%H", "feat/feat_004")
     opened = []
 
@@ -1107,7 +1107,7 @@ def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatc
         remote_refs = git(remote, "show-ref")
         requests = list(opened)
         invalid = "invalid_completed_task_receipt task_004"
-        changed = invalid if missing_at == "initial" else "task_receipts_changed"
+        changed = "task_receipts_changed" if missing_at == "registered" else invalid
         operations = [lambda: prepare_feature_publication("feat_004", root=root), validate]
         # A registered review lookup only returns the stored identity.
         if missing_at != "registered":
@@ -1158,45 +1158,30 @@ def test_late_stack_advances_require_current_coverage(tmp_path: Path, monkeypatc
     assert tree("feat/feat_004", root) == expected_tree
 
     pin = "refs/cascade/publication-recovery/feat_004-stack"
-    saved = git(root, "rev-parse", pin)
-    assert json.loads(git(root, "cat-file", "blob", saved))["evidence"]["receipts"] == {"task_004": evidence}
-
-    def check_restart():
-        ledger = root / ".cascade/executions.json"
-        original = ledger.read_bytes()
-        payload = json.loads(original)
-        metadata = payload["actions"]["task_004:queued_merge"]["metadata"]
-        for replacement in (None, dict(evidence, deliverable_sha=base)):
-            if replacement is None:
-                metadata.pop("final_validation")
-            else:
-                metadata["final_validation"] = replacement
-            ledger.write_text(json.dumps(payload))
-            with pytest.raises(StackPublicationRefusal):
-                prepare_feature_publication("feat_004", root=root)
-            assert git(root, "rev-parse", pin) == saved
-            assert git(final, "rev-parse", "HEAD") == history.tip_sha
-        ledger.write_bytes(original)
-        git(join, "commit", "--allow-empty", "-m", "advance target")
-        with pytest.raises(StackPublicationRefusal, match="target_changed"):
-            prepare_feature_publication("feat_004", root=root)
-        git(join, "reset", "--hard", base)
-        assert prepare_feature_publication("feat_004", root=root) == history
-
-    check_restart()
+    # Neither preparation nor a lost forge response replaces the working branch.
+    original = git(final, "rev-parse", "HEAD")
+    assert history.source_sha == original
+    assert not git(root, "for-each-ref", pin)
+    git(join, "commit", "--allow-empty", "-m", "advance local target")
+    assert prepare_feature_publication("feat_004", root=root).tip_sha == history.tip_sha
+    git(join, "reset", "--hard", base)
     with pytest.raises(OSError, match="lost forge response"):
         ensure_feature_review("feat_004", root=root)
     assert git(remote, "rev-parse", "feat/feat_004") == history.tip_sha
     if missing_at == "pushed":
         check_receipt_refusal()
         assert git(remote, "rev-parse", "feat/feat_004") == history.tip_sha
-    check_restart()
+    assert git(final, "rev-parse", "HEAD") == original
+    assert not git(root, "for-each-ref", pin)
     with ThreadPoolExecutor(max_workers=2) as pool:
         retries = [pool.submit(prepare_feature_publication, "feat_004", root=root) for _ in range(2)]
-        assert [retry.result() for retry in retries] == [history, history]
-    assert git(root, "rev-parse", pin) == saved
+        for retry in retries:
+            assert retry.result().tip_sha == history.tip_sha
+            assert retry.result().remote_lease_sha == history.tip_sha
     for _ in range(2):
         assert ensure_feature_review("feat_004", root=root) == opened[0]
+    saved = git(root, "rev-parse", pin)
+    assert json.loads(git(root, "cat-file", "blob", saved))["evidence"]["receipts"] == {"task_004": evidence}
     if missing_at == "registered":
         registered = reviews.stat()
         check_receipt_refusal()

@@ -230,7 +230,7 @@ def clear_provider_blocker(
         row = records.get(work_id)
         if not isinstance(row, dict) or not row.get("active"):
             return False
-        if result is None or not _successful_fresh_scope(row, result):
+        if result is None or not _successful_fresh_scope(row, result, root=repo):
             return False
         row = dict(row)
         row["active"] = False
@@ -243,7 +243,7 @@ def clear_provider_blocker(
 
 
 def _successful_fresh_scope(
-    row: dict[str, object], result: ProviderCapabilityBatchPreflight
+    row: dict[str, object], result: ProviderCapabilityBatchPreflight, *, root: Path,
 ) -> bool:
     if (
         not result.supported
@@ -270,6 +270,11 @@ def _successful_fresh_scope(
             return False
         previous_roles = set(role_scope(tier))
     current_roles = {check.role for check in result.checks}
+    # An older execution blocker may still include the former Task default.
+    if (row.get("tier") == "feature" and row.get("action") == "execution"
+            and not row.get("failed_action") and previous_roles - current_roles == {"swe"}
+            and read_doc_resolved(result.work_id, root=root).meta.status == "completed"):
+        previous_roles.remove("swe")
     return current_roles == previous_roles and all(
         check.result.supported for check in result.checks
     )

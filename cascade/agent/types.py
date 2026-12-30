@@ -230,6 +230,9 @@ class RoleTurn:
     # Required for any non-terminal recovery turn. Admission is performed in
     # ``run_role`` immediately before the provider adapter is invoked.
     incident_turn: IncidentProviderTurn | None = None
+    # Observation only. A review decision still requires the scoped tool.
+    review_id: str | None = None
+    integration_feature_id: str | None = None
 
 
 @dataclass(frozen=True)

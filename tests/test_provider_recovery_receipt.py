@@ -223,6 +223,10 @@ def test_revoked_feature_approval_refuses_preview_and_command(
     }
     doc.meta.flex_mode = True
     write_doc(doc, root=root)
+    # Start with the matching approval receipt before simulating its revocation.
+    from cascade.feature.readiness_evidence import write_approval_evidence
+
+    write_approval_evidence(doc.meta, root=root)
     inventory = _inventory()
     monkeypatch.setattr("cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory)
     monkeypatch.setattr(

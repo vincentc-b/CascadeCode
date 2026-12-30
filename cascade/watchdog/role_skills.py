@@ -7,7 +7,7 @@ from typing import Final
 
 from cascade.agent.types import RoleId
 from cascade.task.skills_context import load_skills_context
-from cascade.watchdog.skills import effective_skill_paths
+from cascade.watchdog.skills import SkillPathError, effective_skill_paths
 
 _FRUGAL = "skills/roles/frugal_engineering/SKILL.md"
 _PRODUCT = "skills/roles/product_manager/SKILL.md"
@@ -41,6 +41,10 @@ def resolve_effective_skills(
     """Merge role defaults with task skills (``swe`` only), dedupe, and validate."""
 
     merged: list[str] = list(RoleSkillDefaults[role])
+    # Older product branches can predate this optional planning guide.
+    planning = "skills/roles/feature_planning/SKILL.md"
+    if role in ("feature_lead", "feature_architect") and (root / planning).is_file():
+        merged.append(planning)
     if role == "swe":
         merged.extend(task_skills or [])
     seen: set[str] = set()

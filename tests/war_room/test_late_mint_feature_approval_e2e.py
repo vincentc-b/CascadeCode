@@ -21,6 +21,7 @@ from cascade.agent.discovery.types import DiscoveredModel
 from tests.support import approve_epic_plan_when_ready
 from cascade.automation import reconcile_approval_dispatch, reset_automation_memory
 from cascade.board.store import move_doc, read_doc
+from cascade.epic.checkout import epic_checkout_root
 from cascade.war_room.room_settings import write_stacked_pr_enabled
 from cascade.war_room.server import serve
 from cascade.watchdog import activate_epic, dispatch_feature, read_events
@@ -170,8 +171,10 @@ def test_late_minted_feature_approval_and_single_dispatch_e2e(
         root, epic_id="epic_051", feature_id="feat_051_005"
     )
     assert read_doc("feat_051_005", root=root).meta.path.parent.name == "2_active"
+    # Match mint_feature, which adds new scope to the live Epic checkout.
+    checkout = epic_checkout_root("epic_051", trunk=root)
     add_doc(
-        root,
+        checkout,
         id="feat_051_006",
         title="Approved but deferred child",
         tier="feature",
@@ -180,7 +183,7 @@ def test_late_minted_feature_approval_and_single_dispatch_e2e(
         children=["task_051_006_001"],
     )
     add_doc(
-        root,
+        checkout,
         id="task_051_006_001",
         title="Must not start before the Feature",
         tier="task",
@@ -188,7 +191,7 @@ def test_late_minted_feature_approval_and_single_dispatch_e2e(
     )
     _select_supported(root, "feat_051_006")
     _select_supported(root, "task_051_006_001")
-    commit_board(root)
+    commit_board(checkout)
     assert not feature_approved("feat_051_006", root=root)
 
     review_context = {
@@ -320,18 +323,17 @@ def test_late_mint_approval_blocked_by_unmerged_dependency_sibling(
     _initial_commit(root)
     _approve_initial_epic_plan(root)
     write_stacked_pr_enabled("epic_001", False, root=root)
-    epic_worktree = get_integration_worktree(root, "epic", "epic_001")
-    assert epic_worktree is not None
+    checkout = epic_checkout_root("epic_001", trunk=root)
     add_doc(
-        epic_worktree.path,
+        checkout,
         id="feat_003",
         title="Open sibling",
         tier="feature",
         parent="epic_001",
     )
-    commit_board(epic_worktree.path, "mint predecessor")
+    commit_board(checkout, "mint predecessor")
     add_doc(
-        root,
+        checkout,
         id="feat_002",
         title="Late mint",
         tier="feature",
@@ -339,7 +341,7 @@ def test_late_mint_approval_blocked_by_unmerged_dependency_sibling(
         depends_on=["feat_003"],
     )
     _select_supported(root, "feat_002")
-    commit_board(root)
+    commit_board(checkout)
 
     base, server, thread = _start_war_room(root)
     try:
@@ -416,6 +418,7 @@ def test_late_mint_approval_blocked_by_unmerged_dependency_sibling(
                 page.goto(base, wait_until="domcontentloaded")
                 row = page.locator('.board-row[data-id="feat_002"]')
                 row.wait_for(state="visible")
+                row.locator(".board-card-details > summary").click()
                 row.locator(".feature-readiness summary").click()
                 text = row.locator(".feature-readiness").inner_text()
                 assert "Another feature in this Epic is actively executing." in text
@@ -439,8 +442,9 @@ def test_late_mint_approval_blocked_when_dependency_sibling_in_review(
     _enable_automation(root)
     _initial_commit(root)
     _approve_initial_epic_plan(root)
+    checkout = epic_checkout_root("epic_001", trunk=root)
     add_doc(
-        root,
+        checkout,
         id="feat_003",
         title="Sibling in review",
         tier="feature",
@@ -461,7 +465,7 @@ def test_late_mint_approval_blocked_when_dependency_sibling_in_review(
         encoding="utf-8",
     )
     add_doc(
-        root,
+        checkout,
         id="feat_002",
         title="Late mint",
         tier="feature",
@@ -469,7 +473,7 @@ def test_late_mint_approval_blocked_when_dependency_sibling_in_review(
         depends_on=["feat_003"],
     )
     _select_supported(root, "feat_002")
-    commit_board(root)
+    commit_board(checkout)
 
     base, server, thread = _start_war_room(root)
     try:
@@ -483,5 +487,224 @@ def test_late_mint_approval_blocked_when_dependency_sibling_in_review(
         assert _has_blocker(blockers, "feature_awaiting_merge") or _has_blocker(
             blockers, "sibling_blocked"
         )
+    finally:
+        _shutdown(server, thread)
+
+
+@pytest.mark.parametrize("path", ("failed_dispatch", "before_dispatch"))
+def test_backlog_provider_change_then_reapproval_and_dispatch_e2e(tmp_path, monkeypatch, path):
+    """Exercise both ways to change a real backlog Feature in the Epic checkout."""
+    from cascade.agent.activation_readiness import ActivationSelection
+    from cascade.agent.execution_preflight import provider_blocker
+    from cascade.board.store import write_doc
+    from cascade.watchdog.dispatch import _meta_with_activation_selection
+    from cascade.watchdog.model_resolve import resolve_accepted_backend
+
+    playwright = pytest.importorskip("playwright.sync_api")
+    monkeypatch.setattr("cascade.watchdog.dispatch.invoke_boot", lambda *_args: None)
+    root = make_repo(tmp_path)
+    _initial_commit(root)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    _select_supported(root, "epic_001")
+    assert activate_epic("epic_001", "human", root=root).ok
+    owner = epic_checkout_root("epic_001", trunk=root)
+    feature = "feat_001_005"
+    doc = add_doc(owner, id=feature, title="Last Feature", tier="feature", parent="epic_001")
+    models = {"feature_lead": "offered", "feature_architect": "offered", "swe": "retired"}
+    doc.meta = _meta_with_activation_selection(doc.meta, ActivationSelection(
+        provider="codex", models=models, reasoning={}, flex_mode=False,
+        inventory_identity="previous", configuration_identity="previous",
+    ))
+    write_doc(doc, root=owner)
+
+    def catalog(*ids):
+        now = time.time()
+        return ProviderInventoryResult(
+            providers=(ProviderInventoryItem("codex", "Codex", tuple(
+                DiscoveredModel(id=name, display_name=name) for name in ids
+            )),),
+            failures=(), freshness=InventoryFreshness(False, now, now + 300, 300),
+        )
+
+    with monkeypatch.context() as previous:
+        previous.setattr("cascade.approvals.get_provider_inventory", lambda: catalog("offered", "retired"))
+        approve_epic_plan_when_ready("epic_001", root=root)
+    assert feature_approved(feature, root=root)
+    current = catalog("offered")
+    for module in ("cascade.war_room.serialize", "cascade.briefs", "cascade.agent.discovery.inventory"):
+        monkeypatch.setattr(module + ".get_provider_inventory", lambda **kwargs: current)
+    monkeypatch.setattr("cascade.provider_recovery_command.get_provider_inventory", lambda **kwargs: current)
+    if path == "failed_dispatch":
+        assert dispatch_feature(feature, "boss", root=root).reason == "provider_preflight_blocked"
+        assert provider_blocker(feature, root=root)["reason_code"] == "model_not_offered"
+    else:
+        assert provider_blocker(feature, root=root) is None
+
+    base, server, thread = _start_war_room(root)
+    try:
+        with playwright.sync_playwright() as runtime:
+            browser = runtime.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.set_default_timeout(12000)
+            page.goto(base, wait_until="domcontentloaded")
+            row = page.locator(f'.board-row[data-id="{feature}"]')
+            dialog = page.locator("#provider-recovery-dialog")
+            change = row.get_by_role("button", name="Change provider")
+            change.click()
+            swe = dialog.locator('select[data-kind="model"][data-role="swe"]')
+            playwright.expect(swe).to_have_value("retired")
+            submit = dialog.get_by_role("button", name="Change provider")
+            playwright.expect(submit).to_be_disabled()
+            if path == "failed_dispatch":
+                dialog.get_by_role("button", name="Use Epic settings").click()
+            else:
+                # An edit in another session must survive a stale dialog.
+                swe.select_option("offered")
+                other = read_doc(feature, root=owner)
+                other.body += "\nUpdated by the Epic team.\n"
+                write_doc(other, root=owner)
+                with page.expect_response(f"**/api/provider-recovery/{feature}/configure") as stale:
+                    submit.click()
+                assert stale.value.status == HTTPStatus.CONFLICT
+                playwright.expect(dialog).to_contain_text("Refresh and retry")
+                page.reload(wait_until="domcontentloaded")
+                change.click()
+                swe.select_option("offered")
+            playwright.expect(swe).to_have_value("offered")
+            assert read_doc(feature, root=owner).meta.models == models
+            with page.expect_response(f"**/api/provider-recovery/{feature}/configure") as response:
+                submit.click()
+            assert response.value.ok, response.value.text()
+            playwright.expect(dialog).to_be_hidden()
+            playwright.expect(row.locator(".team-activity")).to_contain_text("Awaiting approval")
+            saved = read_doc(feature, root=owner).meta
+            assert saved.status == "backlog"
+            if path == "before_dispatch":
+                assert "Updated by the Epic team." in read_doc(feature, root=owner).body
+            assert saved.models == {**models, "swe": "offered"}
+            assert resolve_accepted_backend("swe", saved, root=root).model.model_id == "offered"
+            assert canonical_feature_approval_state(feature, root=root) == "stale"
+            assert not _ready_to_plan_events(feature, root=root)
+            assert get_integration_worktree(root, "feature", feature) is None
+
+            page.reload(wait_until="domcontentloaded")
+            change.click()
+            playwright.expect(swe).to_have_value("offered")
+            dialog.get_by_role("button", name="Cancel").click()
+            row.get_by_role("button", name="Check approval readiness").click()
+            _enable_automation(root)
+            with page.expect_response("**/api/approve_feature") as approval:
+                row.get_by_role("button", name="Approve feature").click()
+            assert approval.value.ok, approval.value.text()
+            assert canonical_feature_approval_state(feature, root=root) == "approved"
+            assert read_doc(feature, root=root).meta.status == "active"
+            assert len(_ready_to_plan_events(feature, root=root)) == 1
+            browser.close()
+    finally:
+        _shutdown(server, thread)
+
+
+def test_stacked_parallel_reviews_release_queued_approval_in_browser(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A late Feature starts on one approval once the published refs are available."""
+    from cascade.feature.readiness_evidence import read_dispatch_attempt
+    from tests.test_stacked_dispatch_integration import _seed_predecessor_review
+
+    kickoffs = []
+    monkeypatch.setattr(
+        "cascade.workspace.kickoff._run_kickoff",
+        lambda reason, repo: kickoffs.append(reason.work_id),
+    )
+    playwright = pytest.importorskip("playwright.sync_api")
+    monkeypatch.setattr("cascade.watchdog.dispatch.invoke_boot", lambda *_args: None)
+    root = make_repo(tmp_path)
+    _initial_commit(root)
+    _enable_automation(root)
+    _approve_initial_epic_plan(root)
+    write_stacked_pr_enabled("epic_001", True, root=root)
+    owner = epic_checkout_root("epic_001", trunk=root)
+    move_doc("feat_001", "completed", root=root)
+    deps = ["feat_002", "feat_003", "feat_004"]
+    for pred in deps:
+        add_doc(owner, id=pred, title=pred, tier="feature", parent="epic_001", status="completed")
+    feature = "feat_005"
+    add_doc(owner, id=feature, title="Verify stack", tier="feature", parent="epic_001",
+            depends_on=deps)
+    _select_supported(root, feature)
+    commit_board(owner)
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    for pred in deps:
+        _seed_predecessor_review(root, pred)
+    registry = root / ".cascade" / "reviews.json"
+    reviews = json.loads(registry.read_text())
+    fork = git("rev-parse", "epic/epic_001")
+    for pred in deps:
+        sha = git("commit-tree", f"{fork}^{{tree}}", "-p", fork, "-m", pred)
+        git("branch", reviews[pred]["source_branch"], sha)
+        reviews[pred]["source_head"] = sha
+
+    base, server, thread = _start_war_room(root)
+    try:
+        with playwright.sync_playwright() as runtime:
+            browser = runtime.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(base, wait_until="domcontentloaded")
+            row = page.locator(f'.board-row[data-id="{feature}"]')
+            row.get_by_role("button", name="Check approval readiness").click()
+            with page.expect_response("**/api/approve_feature") as response:
+                row.get_by_role("button", name="Approve feature").click()
+            assert response.value.ok, response.value.text()
+            assert feature_approved(feature, root=root)
+            assert not reconcile_approval_dispatch(root)["features"]
+            assert read_dispatch_attempt(feature, root=root)["reason_code"] == "unsupported_topology"
+            assert not _ready_to_plan_events(feature, root=root)
+            assert read_doc(feature, root=root).meta.status == "backlog"
+
+            registry.write_text(json.dumps(reviews))
+            assert reconcile_approval_dispatch(root)["features"] == [feature], read_dispatch_attempt(
+                feature, root=root
+            )
+            assert not reconcile_approval_dispatch(root)["features"]
+            page.reload(wait_until="domcontentloaded")
+            row.wait_for(state="visible")
+            assert row.get_by_role("button", name="Approve feature").count() == 0
+            _, board = _get(f"{base}/api/board")
+            active = next(item for item in board["features"]["2_active"] if item["id"] == feature)
+            pins = dict(active["stacked_dispatch"]["stack_heads"])
+            entry = get_integration_worktree(root, "feature", feature)
+            for pred in deps:
+                sha = reviews[pred]["source_head"]
+                assert pins[reviews[pred]["source_branch"]] == sha
+                git("merge-base", "--is-ancestor", sha, entry.base_sha)
+            assert len(_ready_to_plan_events(feature, root=root)) == 1
+            assert kickoffs.count(feature) == 1
+            assert json.loads(registry.read_text()) == reviews
+
+            # The Lead revises acceptance after launch. The operator sees
+            # the original decision on both surfaces and the next Task runs.
+            from cascade.board.store import write_doc
+
+            receipt = root / ".cascade/feature_approvals.json"
+            original = receipt.read_bytes()
+            plan = read_doc(feature, root=entry.path)
+            plan.body += "\n## Acceptance\n\nReplay the integrated result with all three inputs.\n"
+            write_doc(plan, root=entry.path)
+            add_doc(entry.path, id="task_001", title="Replay stack", tier="task", parent=feature)
+            _select_supported(entry.path, "task_001")
+            message = "Review plan changes in the Feature PR."
+            playwright.expect(row).to_contain_text(message)
+            page.goto(f"{base}/plan/{feature}", wait_until="domcontentloaded")
+            host = page.locator("#epic-plan-readiness-host")
+            playwright.expect(host).to_contain_text(message, timeout=15000)
+            assert host.get_by_role("button").count() == 0
+            assert reconcile_approval_dispatch(root)["tasks"] == ["task_001"]
+            assert not reconcile_approval_dispatch(root)["tasks"]
+            assert kickoffs.count("task_001") == 1
+            assert receipt.read_bytes() == original
+            browser.close()
     finally:
         _shutdown(server, thread)

@@ -98,6 +98,10 @@ def test_real_receipt_gates_metered_owner_and_independent_postcheck(tmp_path, mo
     accepted = store.accept(unit.review_unit_id, integration_revision=head, expected_generation=None)
     store.enable_gate_rollout(1)
     store.bind_gate_policy(owner, 1)
+    if tier == "feature":
+        assert require_lifecycle_review_gate(owner, "closeout", root=root).gate_name == "feature_review"
+        assert not recovery_actions(root=root)
+        return
     with pytest.raises(ArchitectureProposalError, match="missing_reconciliation"):
         require_lifecycle_review_gate(owner, "closeout", root=root)
 

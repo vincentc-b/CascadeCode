@@ -4,7 +4,11 @@ import re
 import subprocess
 from pathlib import Path
 
+from tests.architecture.reconstruction_provenance import pinned_blob
 
+# The report inventories the documents and staged units at reconciliation.
+# Later reviews and cross-references belong to other deliveries.
+RECONCILIATION = "fff9e1f26af78a26ce31f0ffd0acc1f75d4f439b"
 ROOT = Path(__file__).resolve().parents[2]
 TARGET_KEY = "target-9f61bc6d6f8ae8cb7d196c8b327650d5"
 ARCHITECTURE = ROOT / "architecture" / TARGET_KEY
@@ -192,13 +196,15 @@ def test_requirement_and_decision_ids_have_one_design_home() -> None:
 
     for owner in evidence["directory_coverage"]["included"]:
         path = ROOT / owner / "DESIGN.md"
-        for identifier in pattern.findall(path.read_text()):
+        for identifier in pattern.findall(pinned_blob(RECONCILIATION, path).decode()):
             assert identifier not in homes, f"{identifier} is defined by both {homes.get(identifier)} and {path}"
             homes[identifier] = path
 
     assert homes["REQ-ROOT-002"] == ROOT / "DESIGN.md"
     assert homes["REQ-BOARD-001"] == ROOT / "cascade/board/DESIGN.md"
     assert homes["DEC-WORKSPACE-001"] == ROOT / "cascade/workspace/DESIGN.md"
+    for identifier in ("REQ-ROOT-002", "REQ-BOARD-001", "DEC-WORKSPACE-001"):
+        assert identifier in homes[identifier].read_text()
 
 
 def test_reconciliation_keeps_direct_mr_overlap_and_unavailable_provenance_honest() -> None:
@@ -238,7 +244,9 @@ def test_reconciliation_keeps_direct_mr_overlap_and_unavailable_provenance_hones
 
 def test_reconciliation_reuses_only_exact_staged_owner_proposals() -> None:
     report = _load("reconciliation-report.json")
-    store = json.loads((ROOT / "architecture/review-units.json").read_text())
+    registry = ROOT / "architecture/review-units.json"
+    store = json.loads(pinned_blob(RECONCILIATION, registry))
+    assert store["review_units"].keys() <= json.loads(registry.read_text())["review_units"].keys()
 
     assert report["proposal_outcome"] == {
         "new_owner_amendments": 0,

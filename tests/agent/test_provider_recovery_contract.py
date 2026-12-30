@@ -128,6 +128,24 @@ def test_every_provider_receives_one_recovery_identity_and_reports_one_contract(
     }
 
 
+@pytest.mark.parametrize("elapsed", [12.1, 1507.8])
+def test_missing_tokens_preserve_measured_runtime(monkeypatch, tmp_path, elapsed):
+    from types import SimpleNamespace
+    from cascade.agent import provider_metering as meter
+
+    bounded = _incident_turn(tmp_path)
+    turn = RoleTurn(role="swe", provider="codex", model_id="test", prompt="fix", cwd=tmp_path,
+                    incident_turn=bounded)
+    clock = iter([0, elapsed])
+    monkeypatch.setattr(meter, "time", SimpleNamespace(monotonic=lambda: next(clock)))
+    admission = meter.admit_provider_turn(turn, provider="codex")
+    meter.settle_provider_turn(admission, outcome="success")
+    budget = read_incident_budget(bounded.incident_id, root=bounded.root)
+    assert budget["charged"]["model_seconds"] == int(elapsed) + 1
+    assert budget["charged"]["paid_turns"] == 1
+    assert budget["consumption_quality"] == "unavailable"
+
+
 def test_active_recovery_without_incident_budget_refuses_before_dispatch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -584,7 +602,7 @@ def test_provider_can_run_one_linked_real_validator_while_competitor_waits(
     assert child["attributes"]["parent_operation_id"] == "provider:owner"
     assert "validator:competing" not in budget["operations"]
     assert budget["charged"]["paid_turns"] == 1
-    assert budget["charged"]["model_seconds"] == 300
+    assert budget["charged"]["model_seconds"] == budget["operations"]["provider:owner"]["observation"]["usage"]["model_seconds"]
     assert budget["charged"]["tool_attempts"] == 1
 
 

@@ -51,8 +51,14 @@ def augment_swe_prompt_with_work_context(task_id: str, prompt: str, *, root: Pat
 
     task = task_read_doc(task_id, task_id=task_id, root=root)
     sections = [
-        "Execute the Task below now. Implement the change in the worktree, run "
-        "relevant tests, and leave a deliverable commit. Commit the completed implementation "
+        "Execute the Task below now. Address the latest TaskChangesRequested feedback, "
+        "if still applicable to the current plan. Read the whole assignment. A missing heading, "
+        "placeholder or absent criterion ID alone does not prevent delivery. Ask the Feature "
+        "team to clarify genuine ambiguity. Use swe_commit for revisions so they amend your single implementation "
+        "commit. Implement the change in the worktree, run "
+        "focused checks while editing, and leave a deliverable commit. Reserve the wider "
+        "affected suite for supervised validation so it only runs once. Preserve and explain "
+        "any failures, including baseline failures. Commit the completed implementation "
         "with swe_commit, then call swe_run_tests on the clean committed tree as your final "
         "validation step. A green result must include final_validation before you finish. "
         "Any subsequent edit, commit or merge invalidates that evidence: rerun the tool. "
@@ -184,6 +190,11 @@ def _mandatory_child_turn(task_id: str, *, root: Path):
         raise ProviderBudgetRefusedError("owner_decision", "refresh_current_mandatory_check")
     execution = execution_view(task_id, root=root) or {}
     operation = f"mandatory-repair:{repair['action_id']}:{task_id}:{execution.get('attempt', 1)}:{execution.get('validation_failures', 0)}"
+    # A reviewed revision is new work even when the prior validation passed.
+    # Replaying that same decision must still hit the original receipt.
+    review = execution.get("task_review") or {}
+    if review.get("decision") in {"request_changes", "replan"} and review.get("review_id"):
+        operation += f":review:{review['review_id']}"
     return IncidentProviderTurn(budget, claim, operation, root)
 
 
@@ -204,6 +215,7 @@ async def run_swe_turn(
 ) -> SweTurnResult:
     """Run one SWE Cursor turn in the task worktree; gate paths and commit when allowed."""
 
+    from cascade.task.execution import mark_repair_blocked
     from cascade.task.wiring import clear_swe_turn_success, route_swe_turn_failure
 
     repo = Path(root).resolve()
@@ -263,8 +275,7 @@ async def run_swe_turn(
         try:
             incident_turn = _mandatory_child_turn(task_id, root=repo)
         except ProviderBudgetRefusedError as exc:
-            from cascade.task.failure import fail_task
-            fail_task(task_id, f"mandatory_repair_budget:{exc.reason}", root=repo)
+            mark_repair_blocked(task_id, exc.reason, root=repo)
             return SweTurnResult(failed_closed=True, failure_reason=exc.reason)
         if incident_turn is not None:
             turn = replace(turn, incident_turn=incident_turn)
@@ -275,7 +286,7 @@ async def run_swe_turn(
     async def keep_lease_alive() -> None:
         while True:
             await asyncio.sleep(15)
-            heartbeat(task_id, root=repo)
+            heartbeat(task_id, root=repo, activity=activity)
 
     lease_heartbeat = asyncio.create_task(keep_lease_alive())
     from cascade.workspace.in_flight_turn_watchdog import swe_task_turn_context
@@ -288,13 +299,12 @@ async def run_swe_turn(
             root=repo,
             reasoning_level=reasoning_level,
             flex_mode=flex_mode,
-        ):
+        ) as activity:
             role_result = await invoke(turn)
     except TurnCancelledForDrain:
         raise
     except ProviderBudgetRefusedError as exc:
-        from cascade.task.failure import fail_task
-        fail_task(task_id, f"mandatory_repair_budget:{exc.reason}", root=repo)
+        mark_repair_blocked(task_id, exc.reason, root=repo)
         return SweTurnResult(failed_closed=True, failure_reason=exc.reason)
     except CursorAgentError as exc:
         may_retry = route_swe_turn_failure(task_id, exc, root=repo)

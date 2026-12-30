@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import stat as file_stat
 import tempfile
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -87,7 +88,10 @@ def _copy_meta(meta: WorkMeta) -> WorkMeta:
 def _scan_meta(path: Path) -> WorkMeta:
     """Reuse unchanged frontmatter without sharing mutable metadata between scans."""
 
-    stat = path.stat()
+    # One lstat both checks the file type and supplies the cache key.
+    stat = path.lstat()
+    if not file_stat.S_ISREG(stat.st_mode):
+        raise OSError("not a regular board document")
     version = (
         stat.st_dev,
         stat.st_ino,
@@ -104,7 +108,7 @@ def _scan_meta(path: Path) -> WorkMeta:
     meta = parse_doc(path).meta
     # A concurrent writer can replace the file during parsing. Return this
     # scan's result, but cache it only if its identity is still unchanged.
-    after = path.stat()
+    after = path.lstat()
     if version == (
         after.st_dev,
         after.st_ino,
@@ -158,9 +162,7 @@ def list_board(root: Path) -> BoardIndex:
             directory = repo / "docs" / dirname / folder
             if not directory.is_dir():
                 continue
-            for path in sorted(directory.glob("*.md")):
-                if path.is_symlink() or not path.is_file():
-                    continue
+            for path in sorted(directory.glob("*.md"), key=lambda item: item.name):
                 try:
                     meta = _scan_meta(path)
                 except (SchemaError, OSError, UnicodeDecodeError):
@@ -370,9 +372,11 @@ def move_doc(
     *,
     root: Path | None = None,
     _physical_root: bool = False,
+    expected_path: Path | None = None,
 ) -> str | None:
     """Rename into the destination column and set that column's default status.
 
+    An expected path binds a scan to the exact source in the mutation owner.
     Does not check dispatch authority. Validation runs before the file moves.
     Commit message matches write_doc. Returns the SHA, or None when there is no git repo.
     ``_physical_root`` is reserved for synchronization of an intentional duplicate
@@ -382,7 +386,7 @@ def move_doc(
     if dest_column not in ("backlog", "active", "completed"):
         raise SchemaError(f"unknown column: {dest_column!r}")
     with process_lock:
-        return _move_doc(work_id, dest_column, root, physical_root=_physical_root)
+        return _move_doc(work_id, dest_column, root, physical_root=_physical_root, expected_path=expected_path)
 
 
 def _move_doc(
@@ -391,6 +395,7 @@ def _move_doc(
     root: Path | None,
     *,
     physical_root: bool,
+    expected_path: Path | None,
 ) -> str | None:
     from cascade.workspace.integration_worktree import resolve_mutation_owner
 
@@ -407,6 +412,8 @@ def _move_doc(
     if work_id not in board.by_id:
         raise NotFound(work_id)
     current = board.by_id[work_id]
+    if expected_path is not None and current.path.resolve() != expected_path.resolve():
+        raise SchemaError(f"{work_id} is no longer at the inspected path")
     doc = parse_doc(current.path)
     new_path = (
         repo / column_dir(doc.meta.tier, dest_column) / current.path.name

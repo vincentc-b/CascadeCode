@@ -700,7 +700,10 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                     deadline = PLAN_PREVIEW_DEADLINE_S
                 elif path == "/api/activate_epic":
                     deadline = ACTIVATION_DEADLINE_S
-                elif path in {"/api/attach", "/api/detach", "/api/retry_task"} or path.startswith("/api/chat/"):
+                elif path in {
+                    "/api/attach", "/api/detach", "/api/retry_task",
+                    "/api/open-reviews/recheck", "/api/open-reviews/repair", "/api/open-reviews/resume",
+                } or path.startswith("/api/chat/"):
                     deadline = TEAM_ACTION_DEADLINE_S
                 elif path in _APPROVAL_POST_PATHS:
                     deadline = APPROVAL_DEADLINE_S
@@ -1186,8 +1189,6 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                 if "review_context" in body else None
             payload = approve_feature(
                 feature_id, root=self.server.root, review_context=context,
-                **({"expected_scope_revision": body["expected_scope_revision"]}
-                   if "expected_scope_revision" in body else {}),
             )
         except ApprovalSelectionError as exc:
             payload = exc.to_dict()
@@ -1196,6 +1197,9 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                     feature_id,
                     code=str(payload.get("code") or "provider_preflight_refused"),
                     message=str(payload.get("message") or exc),
+                    affected_work_ids=tuple(
+                        item.result.work_id for item in exc.failures if item.result.work_id
+                    ),
                     approval_state=canonical_feature_approval_state(
                         feature_id, root=self.server.root
                     ),

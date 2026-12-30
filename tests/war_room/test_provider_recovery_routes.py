@@ -345,7 +345,7 @@ def test_post_start_provider_loss_survives_restart_and_retry_recovers_only_targe
     assert restarted is not None
     assert "never-persist" not in repr(restarted)
     monkeypatch.setattr(
-        "cascade.feature.recovery.recovery_status", lambda *_args, **_kwargs: None
+        "cascade.feature.recovery.project_task_recovery", lambda *_args, **_kwargs: None
     )
     board = board_view_from_index(list_board(root), root=root)
     row = board["tasks"]["2_active"][0]
@@ -407,3 +407,52 @@ def test_retry_refuses_a_non_stoppable_turn_without_replacing_stale_pins(
     assert handler.responses[0][1]["error_code"] == "lifecycle_busy"
     assert provider_blocker(work_id, root=root) is not None
     assert read_doc(work_id, root=root).meta.models == {"swe": "model-a"}
+
+
+def test_configure_backlog_requires_current_human_choice_and_updates_only_owned_tasks(
+    tmp_path, monkeypatch,
+):
+    from cascade.provider_recovery import ProviderRecoveryRequest
+    from cascade.provider_recovery_command import configure_backlog_feature_command
+    from cascade.war_room.provider_routes import provider_api_path_exists
+
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="Parent", tier="epic", status="active")
+    feature = add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+    sibling = add_doc(root, id="feat_002", title="Sibling", tier="feature", parent="epic_001")
+    add_doc(root, id="task_001", title="Queued", tier="task", parent="feat_001")
+    feature.meta.provider = "codex"
+    feature.meta.models = {"feature_lead": "offered", "feature_architect": "offered", "swe": "old"}
+    write_doc(feature, root=root)
+    inventory = _inventory(model="offered")
+    monkeypatch.setattr("cascade.war_room.serialize.get_provider_inventory", lambda: inventory)
+    monkeypatch.setattr("cascade.provider_recovery_command.get_provider_inventory", lambda **kwargs: inventory)
+    rows = board_view_from_index(list_board(root), root=root)["features"]["1_backlog"]
+    row = next(item for item in rows if item["id"] == "feat_001")
+    assert row["provider_recovery"] is None
+    assert row["provider_configuration"]["selection"]["models"]["swe"] == "old"
+    assert "epic_selection" not in row["provider_configuration"]
+    expected = row["provider_readiness"]["selection_fingerprint"]
+    models = {**feature.meta.models, "swe": "offered"}
+    refused = configure_backlog_feature_command(
+        "feat_001", ProviderRecoveryRequest("codex", models), actor="agent",
+        root=root, expected_selection_fingerprint=expected,
+    )
+    assert refused.error_code == "unauthorized"
+    path = "/api/provider-recovery/feat_001/configure"
+    assert provider_api_path_exists(path)
+    handler = _Handler(root, path)
+    payload = {"provider": "codex", "models": models, "expected_selection_fingerprint": expected}
+    assert try_handle_provider_post(handler, {**payload, "models": {"swe": "offered"}})
+    assert handler.responses[-1][0] == 409
+    assert read_doc("feat_001", root=root).meta.models["swe"] == "old"
+    assert read_doc("task_001", root=root).meta.models is None
+    assert try_handle_provider_post(handler, payload)
+    assert handler.responses[-1][0] == 200
+    assert read_doc("task_001", root=root).meta.models == {"swe": "offered"}
+    assert read_doc("feat_002", root=root).meta.models == sibling.meta.models
+    assert read_doc("epic_001", root=root).meta.models is None
+    assert not (root / ".cascade" / "provider_recoveries.json").exists()
+    move_doc("feat_001", "active", root=root)
+    assert try_handle_provider_post(handler, payload)
+    assert handler.responses[-1][1]["error_code"] == "lifecycle_changed"

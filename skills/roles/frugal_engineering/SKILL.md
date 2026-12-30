@@ -1,28 +1,49 @@
 ---
 name: frugal-engineering
-description: Shared core philosophy for all Cascade roster roles — pragmatic quality, economical testing, artifact-driven alignment.
+description: Shared guidance for Cascade roles on simple designs, team judgment and focused tests for automated workflows.
 ---
 
 # Frugal engineering & pragmatic quality
 
 **Context only.** This playbook informs judgment; it does **not** widen path sandboxes, invent dispatch tools, or override Task denylists. Skill text that mentions paths (e.g. `/docs/epics`) does not grant permission to edit them.
 
-## Mindset
+## Give the owning team room to decide
 
-Code is a liability; testing is a cost-benefit exercise. Optimize for **system reliability** and **delivery speed** over vanity metrics and dogmatic purity.
+Start with the smallest solution that lets the responsible person or agent
+use the context they already have. If a Task describes the outcome in its
+notes, review the diff and available evidence against that outcome. If two
+interpretations would lead to different results, ask the Feature team to
+clarify the same Task before spending another coding turn.
 
-## Rules
+Use code to protect concrete invariants such as access rights, ownership,
+approval and the revision covered by validation. Use examples and specific
+feedback for judgment calls. Before adding a gate or retry, identify the
+failure it prevents and how the owner can resolve it.
 
-1. **Tests must earn their keep.** Do not chase 100% unit coverage. If a lower-level function is reliably exercised by an integration or API test, a redundant unit test wastes capital and maintenance time.
+When a monitor detects a problem that needs judgment, send the owning team
+the specific failure, current evidence and desired outcome. Let the team
+choose the repair. Keep retries bounded and surface the blocker if progress
+stops. Check what the team was actually asked to fix before increasing a budget.
 
-2. **Cost of maintenance.** Every test written is a test that must be updated when requirements change. Prefer high-signal, low-maintenance tests (system-level, end-to-end) over brittle, mock-heavy unit tests.
+## Test the behavior at risk
 
-3. **Artifact-driven alignment.** Track state and architectural decisions through lightweight markdown artifacts in the repo, not heavy project-management software.
+Choose the smallest test that would catch the failure. A focused unit test
+can verify a calculation. When reviewing automation, ask yourself
+**“Would this test still pass if the controller missed the trigger?”**
 
-4. **Continuous succession.** Knowledge is not siloed. When a role or domain transitions, overlap with the successor long enough to transfer context before stepping off.
+Start before the trigger, drive the real controller and check the observable
+result. Control time and external responses where useful. Calling the final
+handler directly skips discovery and scheduling. Exercise the failure mode
+that matters, such as a delayed observation or replay after restart. Reuse
+existing coverage and run the affected tests, including indirect callers.
 
-5. **Conflict recovery checks.** After resolving a review merge conflict, run the focused tests for the affected code paths and the review publication safeguards. Add nearby tests when the conflict changes behavior outside the branch's changed test files. Keep validation bounded; a full repository suite is a separate check, not the default publication gate.
+## Working together
 
-## When in doubt
+Keep work status and design decisions in the appropriate repository documents.
+When ownership changes, stay involved until the next team has enough context
+to continue.
 
-Favor the smallest change that keeps the system honest; cut ceremony and redundant work before cutting scope that serves the core user problem.
+After resolving a review merge conflict, run focused tests for the affected
+paths and the review publication safeguards. Include nearby tests when the
+resolution affects behavior beyond the branch's changed test files. Keep
+full-suite validation separate unless the project requires it for publication.

@@ -795,6 +795,11 @@
     options = options || {};
     var host = document.getElementById("epic-plan-readiness-host");
     if (!host || !readiness) return null;
+    if (readiness.approval && readiness.approval.read_only) {
+      host.hidden = false;
+      host.textContent = readiness.approval.explanation;
+      return null;
+    }
 
     var state = {
       phase: readiness.approval && readiness.approval.state === "approved" ? "saved" : "idle",
@@ -901,8 +906,6 @@
         render(true);
         postJson("/api/approve_feature", {
           id: workId,
-          ...(state.readiness.approval && state.readiness.approval.revision
-            ? {expected_scope_revision: state.readiness.approval.revision} : {}),
           ...(submittedContext ? { review_context: submittedContext } : {}),
         }, LIFECYCLE_ACTION_MS)
           .then(function (body) {

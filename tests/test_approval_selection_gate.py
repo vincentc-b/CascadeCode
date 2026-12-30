@@ -88,6 +88,7 @@ def test_feature_approval_preflights_existing_tasks_before_timestamp(
     with pytest.raises(ApprovalSelectionError) as caught:
         approve_feature("feat_001", root=root, inventory=_inventory("offered"))
 
+    assert "task_001 (swe, future-model)" in str(caught.value)
     assert [item.result.work_id for item in caught.value.preflights] == [
         "feat_001",
         "task_001",

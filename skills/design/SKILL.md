@@ -7,6 +7,32 @@ description: Author and review C4 architecture and implementation diagrams in hi
 
 Use this skill when creating, updating, or reviewing repository design documents. Start from [templates/DESIGN.md](templates/DESIGN.md) unless the repository already has a compatible format.
 
+## Design for agent judgment
+
+Start with the failure a user would experience. Identify who has the context
+and authority to resolve it. Prefer a clearer assignment, a worked example or
+feedback through an existing review when that owner can make the decision.
+Keep the design as simple as the risk allows.
+
+For a workflow change, trace the trigger, who acts on it and what the user
+sees when the work is done. Look for a redundant decision or handoff you can
+remove. Prefer one owner for each transition and reuse the existing path for
+automatic and manual requests. Identify which follow-up work can finish
+independently. For example, a verified remote delivery can remain complete
+while local cleanup waits for a safe opportunity.
+
+For a proposed automatic check, explain what fact the system can verify,
+what harm a violation would cause and how the owner can recover. Preserve
+permissions, approval boundaries, dependencies and required validation.
+Avoid using headings, keyword counts or one test per criterion as proxies
+for understanding or completeness.
+
+For example, the Architect can judge a requirement written in Task notes
+from the change and its evidence. If the tested commit or its target moved,
+Cascade can detect that precisely and request fresh validation on the same
+Task. Record the division of responsibility and its rationale in the owning
+design. The team chooses how to present the evidence.
+
 ## Document contract and first use
 
 | Document | Owns | Does not own |
@@ -177,8 +203,9 @@ the diff, not a blanket "no architecture impact" claim.
 Epic planners assign ownership and budget work for affected levels, including
 Code. Feature planners name the affected native Code views, existing source
 anchors or intended entry points, and normal and failure/restart flows before
-publishing their plan's evidence. Make exact source links for newly implemented
-symbols and navigation verification part of Task acceptance criteria.
+publishing their plan's evidence. For affected views, describe the expected
+source links and navigation in the assignment. A reviewer can verify several
+links in one journey and reuse that evidence across related outcomes.
 Task implementers reconcile the model, source contract, code views and owning
 designs with actual code. Reviewers and Boss verify the inventory before
 recommending completion. If required edits exceed a Task's authorized scope,

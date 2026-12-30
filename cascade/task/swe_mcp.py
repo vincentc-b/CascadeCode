@@ -35,7 +35,7 @@ _SWE_TOOL_DESCRIPTIONS = {
     "read_architecture_amendments": "Read architecture amendment requests addressed to this Task owner.",
     "swe_run_tests": "Run pytest in the active task worktree. For delivery, commit first, then run on the clean tree and require a green result containing final_validation.",
     "swe_commit": "Commit all allowed task worktree changes on the task branch. This invalidates prior validation; call swe_run_tests after committing before finishing.",
-    "fail_task": "Block this task with a concrete reason when implementation cannot continue.",
+    "fail_task": "Return this attempt to the Feature with evidence and a concrete reason when implementation cannot continue.",
 }
 
 _SWE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
@@ -85,7 +85,7 @@ _SWE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
             "cmd": {
                 "type": "array",
                 "items": {"type": "string"},
-                'description': 'Complete argv, for example ["pytest", "tests/test_example.py", "-q"]. Commit first and rerun after any edit or commit. Omit to use configured validation.',
+                'description': 'Complete argv, for example ["pytest", "tests/test_example.py", "-q"]. Commit first and rerun after any edit or commit. Omit to use repository validation or changed and matching tests. Supply targets for indirect effects or when no match is found.',
             }
         },
     },

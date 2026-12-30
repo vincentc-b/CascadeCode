@@ -141,6 +141,7 @@ const BriefDefaultsUi = Object.assign({}, briefUi, {
 });
 
 const context = {
+  LIFECYCLE_ACTION_DEADLINE_MS: 120000,
   BriefDefaultsUi,
   ProviderRecoveryDialogUi,
   el,

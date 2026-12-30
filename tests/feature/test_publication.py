@@ -8,10 +8,10 @@ import pytest
 
 from cascade.agent.discovery.types import ProviderCompatibilityEvidence
 from cascade.board.errors import GitError
-from cascade.board.store import move_doc, read_doc
+from cascade.board.store import read_doc
 from cascade.boss.merge import merge_task_branch
 from cascade.boss.rollup import write_closeout
-from cascade.feature.publication import prepare_feature_publication, validate_feature_publication
+from cascade.feature.publication import adopt_feature_publication, prepare_feature_publication, validate_feature_publication
 from cascade.feature.publication import _build_publication_tail, _task_deliverable_commit
 from cascade.review import ensure_feature_review
 from cascade.task.git_tools import swe_commit
@@ -144,6 +144,35 @@ def test_prepare_feature_publication_folds_history_to_one_commit_per_task(
     assert feature.meta.path.parent.name == "2_active"
     assert _git(feature_entry.path, "status", "--porcelain", "--untracked-files=no") == ""
     assert prepare_feature_publication("feat_001", root=root).tip_sha == history.tip_sha
+
+
+def test_closeout_retry_preserves_dispatch_only_for_continuous_card(tmp_path):
+    from cascade.feature.publication import publication_original_tip
+
+    root, entry = _completed_feature(tmp_path)
+    owner = entry.path
+    original = _git(owner, "rev-parse", "HEAD")
+    adopt_feature_publication(owner, "feat_001", prepare_feature_publication("feat_001", root=root))
+    card = read_doc("feat_001", root=owner).meta.path
+    rel = card.relative_to(owner)
+    for turn in range(2):
+        card.write_text(card.read_text() + f"\nCloseout observation {turn}.\n")
+        _git(owner, "commit", "-am", "Record verification evidence")
+        adopt_feature_publication(owner, "feat_001", prepare_feature_publication("feat_001", root=root))
+        assert publication_original_tip("feat_001", root=owner, active_path=rel) == original
+    # An Epic-side update without the active card does not reintroduce
+    # the card that has remained on the Feature since dispatch.
+    side = _git(owner, "commit-tree", entry.base_sha + "^{tree}", "-p", entry.base_sha, "-m", "Epic update")
+    _git(owner, "merge", "--no-ff", "-m", "Integrate Epic history", side)
+    assert publication_original_tip("feat_001", root=owner, active_path=rel) == original
+    (owner / "product.py").write_text("VALUE = 2\n")
+    _git(owner, "commit", "-am", "Unverified product change")
+    with pytest.raises(GitError, match="requires a new Task"):
+        prepare_feature_publication("feat_001", root=root)
+    _git(owner, "rm", str(rel))
+    _git(owner, "commit", "-m", "Remove active card")
+    _git(owner, "revert", "--no-edit", "HEAD")
+    assert publication_original_tip("feat_001", root=owner, active_path=rel) is None
 
 
 def test_retired_task_survives_publication_without_delivery_credit(tmp_path):
@@ -405,8 +434,14 @@ def test_prepare_feature_publication_replaces_receipted_mixed_checkpoint(tmp_pat
     assert history.remote_lease_sha == remote_tip
     assert _git(entry.path, "rev-parse", "HEAD^{tree}") == final_tree
     assert prepare_feature_publication("feat_001", root=root) == history
-    assert _git(entry.path, "rev-parse", "refs/cascade/publication-recovery/feat_001-source") == original
-    assert _git(entry.path, "rev-parse", "refs/cascade/publication-recovery/feat_001-normalized") == history.tip_sha
+    assert _git(entry.path, "rev-parse", "HEAD") == original
+    # Simulate the three refs left by an interrupted pre-upgrade rewrite.
+    recovery = "refs/cascade/publication-recovery/feat_001"
+    _git(entry.path, "update-ref", recovery, remote_tip)
+    _git(entry.path, "update-ref", recovery + "-source", original)
+    _git(entry.path, "update-ref", recovery + "-normalized", history.tip_sha)
+    adopt_feature_publication(entry.path, "feat_001", history)
+    assert prepare_feature_publication("feat_001", root=root) == history
     # A same-tree, same-trailer replacement cannot borrow a previous lease.
     replacement = _git(entry.path, "commit-tree", final_tree, "-p", entry.base_sha,
                        "-m", "replacement", "-m", "Cascade-Task: task_001")
@@ -691,6 +726,8 @@ def test_normalization_keeps_integrated_stack_and_reuses_exact_tip(tmp_path, mon
     check_refusal()
     _git(root, "update-ref", "-d", "refs/remotes/origin/feat/feat_001")
     history = prepare_feature_publication("feat_001", root=root)
+    assert history.source_sha == _git(feature, "rev-parse", "HEAD")
+    adopt_feature_publication(feature, "feat_001", history)
     assert history.base_sha == _git(predecessor, "rev-parse", "HEAD")
     assert history.task_ids == ("task_001",)
     assert _git(feature, "rev-parse", "HEAD^{tree}") == tree
@@ -700,8 +737,8 @@ def test_normalization_keeps_integrated_stack_and_reuses_exact_tip(tmp_path, mon
     assert prepare_feature_publication("feat_001", root=root) == history
 
     _git(predecessor, "commit", "--allow-empty", "-m", "late movement")
-    with pytest.raises(GitError, match="target_changed"):
-        prepare_feature_publication("feat_001", root=root)
+    # Unpublished movement on the predecessor does not invalidate this tree.
+    assert prepare_feature_publication("feat_001", root=root).tip_sha == history.tip_sha
     assert _git(feature, "rev-parse", "HEAD") == history.tip_sha
     _git(predecessor, "reset", "--hard", history.base_sha)
 
@@ -727,8 +764,8 @@ def test_normalization_keeps_integrated_stack_and_reuses_exact_tip(tmp_path, mon
     _git(predecessor, "push", "origin", selection.base_branch)
     _git(feature, "push", "origin", "feat/feat_001")
     _git(predecessor, "commit", "--allow-empty", "-m", "movement after source push")
-    with pytest.raises(GitError, match="target_changed"):
-        prepare_feature_publication("feat_001", root=root)
+    # Unpublished movement on the predecessor does not invalidate this tree.
+    assert prepare_feature_publication("feat_001", root=root).tip_sha == history.tip_sha
     assert _git(remote, "rev-parse", "feat/feat_001") == history.tip_sha
     _git(predecessor, "reset", "--hard", history.base_sha)
     opened = ensure_feature_review("feat_001", root=root)
@@ -738,3 +775,88 @@ def test_normalization_keeps_integrated_stack_and_reuses_exact_tip(tmp_path, mon
     assert review.review_record_for_feature("feat_001", root=root)["target_head"] == history.base_sha
     assert ensure_feature_review("feat_001", root=root) == opened
     assert created == [opened]
+
+
+def test_unexpected_remote_push_preserves_both_branches_and_reports_once(tmp_path, monkeypatch):
+    from cascade import review
+    from cascade.feature.publication_status import publication_failure, publish_for_team, retry_deferred
+    from cascade.watchdog.events import read_events
+
+    root, entry = _completed_feature(tmp_path)
+    owner, branch = entry.path, entry.branch
+    original = _git(owner, "rev-parse", "HEAD")
+    remote = tmp_path / "remote.git"
+    _git(root, "init", "--bare", str(remote))
+    _git(root, "remote", "add", "origin", str(remote))
+    # Another writer creates the remote branch without updating our tracking ref.
+    _git(owner, "push", str(remote), f"{entry.base_sha}:refs/heads/{branch}")
+    monkeypatch.setattr(review, "review_enabled", lambda _: True)
+    monkeypatch.setattr(review, "create_merge_request", lambda *a, **k: pytest.fail("unexpected PR"))
+    for attempt in (1, 2):
+        with pytest.raises(GitError):
+            publish_for_team("feat_001", root, owner)
+        assert _git(owner, "rev-parse", "HEAD") == original
+        assert _git(remote, "rev-parse", branch) == entry.base_sha
+        assert not _git(owner, "for-each-ref", "refs/cascade/publication-dispatch/feat_001")
+        failure = publication_failure(root, "feat_001")
+        assert failure["attempts"] == attempt
+        assert "remote Feature branch changed" in failure["reason"]
+        assert retry_deferred(root, "feat_001")
+    events, _ = read_events("feat_001", 0, root=root)
+    assert sum(event.type == "FeaturePublicationFailed" for event in events) == 1
+
+
+def test_inherited_notes_keep_independent_edits_and_refuse_overlap(tmp_path):
+    from cascade.feature.publication import PublicationHistory, _exclude_predecessor_notes
+
+    root = make_repo(tmp_path)
+    design = root / "DESIGN.md"
+    design.write_text("shared\n" + "context\n" * 10)
+    _git(root, "add", "DESIGN.md")
+    _git(root, "commit", "-m", "Published")
+    published = _git(root, "rev-parse", "HEAD")
+    design.write_text(design.read_text().replace("shared", "private"))
+    _git(root, "commit", "-am", "Inherited notes")
+    fork = _git(root, "rev-parse", "HEAD")
+    commits = []
+    for i in range(2):
+        design.write_text(design.read_text() + f"dependent {i}\n")
+        _git(root, "commit", "-am", f"Task {i}")
+        commits.append(_git(root, "rev-parse", "HEAD"))
+    history = PublicationHistory(fork, commits[-1], ("task_001", "task_002"), tuple(commits))
+    clean, checkpoint = _exclude_predecessor_notes(root, "feat_001", history, published, commits[-1])
+    for i, commit in enumerate(clean.commits):
+        text = _git(root, "show", f"{commit}:DESIGN.md")
+        assert "private" not in text and "shared" in text and f"dependent {i}" in text
+    assert _git(root, "rev-parse", f"{checkpoint}^") == commits[-1]
+    assert _git(root, "rev-parse", f"{checkpoint}^{{tree}}") == _git(root, "rev-parse", f"{clean.tip_sha}^{{tree}}")
+    design.write_text(design.read_text().replace("private", "collision"))
+    _git(root, "commit", "-am", "Conflict")
+    tip = _git(root, "rev-parse", "HEAD")
+    conflict = PublicationHistory(fork, tip, ("task_001",), (tip,))
+    with pytest.raises(GitError, match="overlap"):
+        _exclude_predecessor_notes(root, "feat_001", conflict, published, tip)
+    assert _git(root, "rev-parse", "HEAD") == tip
+    assert not _git(root, "status", "--porcelain")
+
+
+def test_inherited_product_change_needs_reconciliation(tmp_path):
+    from cascade.feature.publication import PublicationHistory, _exclude_predecessor_notes
+    from cascade.feature.publication_status import _reason
+
+    root = make_repo(tmp_path)
+    source = root / "code.py"
+    source.write_text("version = 1\n")
+    _git(root, "add", "code.py")
+    _git(root, "commit", "-m", "Published")
+    published = _git(root, "rev-parse", "HEAD")
+    source.write_text("version = 2\n")
+    _git(root, "commit", "-am", "Unpublished product change")
+    fork = _git(root, "rev-parse", "HEAD")
+    _git(root, "commit", "--allow-empty", "-m", "Dependent Task")
+    tip = _git(root, "rev-parse", "HEAD")
+    history = PublicationHistory(fork, tip, ("task_001",), (tip,))
+    with pytest.raises(GitError, match="other files") as failure:
+        _exclude_predecessor_notes(root, "feat_001", history, published, tip)
+    assert "Reconcile the branches" in _reason(failure.value)
+    assert _git(root, "rev-parse", "HEAD") == tip

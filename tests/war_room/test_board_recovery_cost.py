@@ -37,13 +37,13 @@ def test_completed_task_board_row_skips_recovery_lookup(
     )
     calls: list[str] = []
 
-    def recovery_status(task_id: str, *, feature_id: str, root: Path, execution, delivery_actions) -> dict[str, str]:
+    def recovery_status(meta, *, root: Path, execution, delivery_actions) -> dict[str, str]:
         assert execution == {}
         assert delivery_actions is None
-        calls.append(task_id)
+        calls.append(meta.id)
         return {"action": "retry"}
 
-    monkeypatch.setattr("cascade.feature.recovery.recovery_status", recovery_status)
+    monkeypatch.setattr("cascade.feature.recovery.project_task_recovery", recovery_status)
 
     done_row = work_meta_to_dict(completed.meta, root=root, sidecars_preloaded=True)
     blocked_row = work_meta_to_dict(blocked.meta, root=root, sidecars_preloaded=True)
@@ -100,3 +100,20 @@ def test_completed_delivery_keeps_validation_and_action_without_recovery_control
     assert row["delivery_review"]["action"]["recovery_state"] == "completed"
     assert not row["delivery_review"]["queued"]
     assert row["recovery"] is None
+
+
+def test_active_task_card_uses_board_snapshot_without_resolving_mutation_owner(tmp_path, monkeypatch):
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", status="active", parent="epic_001")
+    task = add_doc(root, id="task_001", title="Task", tier="task", status="active", parent="feat_001")
+
+    def unexpected_lookup(*args, **kwargs):
+        raise AssertionError("A card must not rescan the registered checkouts for Task ownership")
+
+    monkeypatch.setattr("cascade.feature.recovery.doc_filesystem_root", unexpected_lookup)
+    row = work_meta_to_dict(
+        task.meta, root=root, sidecars_preloaded=True, delivery_actions={},
+        execution={"phase": "reviewing"},
+    )
+    assert row["recovery"]["phase"] == "reviewing"

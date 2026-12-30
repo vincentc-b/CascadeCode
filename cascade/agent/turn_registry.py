@@ -12,7 +12,10 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any
+
+from cascade.board_changes import board_changed
 
 CANCEL_GRACE_S = 5.0
 
@@ -32,10 +35,20 @@ class LiveTurn:
     task: asyncio.Task[Any]
     pid: int | None = None
     cancelled: bool = False
+    review_id: str | None = None
+    integration_feature_id: str | None = None
+    review_activity: dict | None = None
+
+
+def current_review() -> LiveTurn | None:
+    turn = _current_turn.get()
+    return turn if turn and turn.review_activity else None
 
 
 @contextmanager
-def register_turn(role: str) -> Iterator[LiveTurn]:
+def register_turn(
+    role: str, *, review_id: str | None = None, integration_feature_id: str | None = None,
+) -> Iterator[LiveTurn]:
     """Register the current asyncio task as a live turn (enter inside ``run_role``)."""
 
     loop = asyncio.get_running_loop()
@@ -49,18 +62,28 @@ def register_turn(role: str) -> Iterator[LiveTurn]:
         loop=loop,
         task=task,
     )
+    if role == "feature_architect":
+        live.review_id = review_id
+    if role == "feature_lead":
+        live.integration_feature_id = integration_feature_id
+    if live.review_id or live.integration_feature_id:
+        live.review_activity = {"started_at": datetime.now(timezone.utc).isoformat()}
     token = _current_turn.set(live)
     with _lock:
         _live[live.turn_id] = live
     try:
         from cascade.workspace.in_flight_turn_watchdog import notify_turn_registered
 
+        if live.review_activity:
+            board_changed()
         notify_turn_registered(live)
         yield live
     finally:
         with _lock:
             _live.pop(live.turn_id, None)
         _current_turn.reset(token)
+        if live.review_activity:
+            board_changed()
 
 
 def set_current_turn_pid(pid: int) -> None:

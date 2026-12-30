@@ -368,3 +368,67 @@ def test_claude_argv_includes_documented_flags() -> None:
         "claude-sonnet-4-6",
         "-",
     ]
+
+
+def test_codex_swe_reports_tools_on_heartbeat_without_persisting_output(tmp_path):
+    from cascade.task.execution import execution_view, heartbeat, mark_running
+    from cascade.workspace.in_flight_turn_watchdog import swe_task_turn_context
+    from tests.support import make_repo
+
+    root = make_repo(tmp_path, git=False)
+    task = "task_001"
+    mark_running(task, root=root)
+    help_text = _CODEX_EXEC_HELP + "\n  --json Print JSONL events"
+    turn = _turn(provider="codex", tools={"cascade_task": _mcp_tools()["cascade"]}, cwd=root)
+    argv = build_codex_argv(turn, exec_help=help_text)
+    assert "--json" in argv
+    assert "mcp_servers.cascade_task.tool_timeout_sec=900" in argv
+    assert "--json" not in build_codex_argv(_turn(provider="codex", role="feature_lead"), exec_help=help_text)
+    architect = _turn(provider="codex", role="feature_architect", review_id="pending")
+    assert "--json" in build_codex_argv(architect, exec_help=help_text)
+    lead = _turn(provider="codex", role="feature_lead", integration_feature_id="feat_001")
+    assert "--json" in build_codex_argv(lead, exec_help=help_text)
+    assert "--json" not in build_codex_argv(lead, exec_help=_CODEX_EXEC_HELP)
+    assert "--json" not in build_codex_argv(turn, exec_help=_CODEX_EXEC_HELP)
+
+    # Fake the CLI boundary with a real pipe, including a large result and a
+    # delayed final message, so monitoring must update before the process exits.
+    program = """
+import json, sys, time
+from pathlib import Path
+assert sys.stdin.read() == "implement feature"
+def send(event, kind, **details):
+    print(json.dumps(dict(type=event, item=dict(type=kind, **details))), flush=True)
+send("item.started", "command_execution")
+send("item.completed", "command_execution", aggregated_output="private" * 20000)
+send("item.completed", "mcp_tool_call")
+send("item.completed", "agent_message", text="Checking")
+while not Path("release").exists():
+    time.sleep(.01)
+print(json.dumps(dict(type="item.completed", item=dict(type="agent_message", text="Done"))), end="")
+"""
+    from cascade.agent.codex_cli import _read_events
+
+    async def scenario():
+        with swe_task_turn_context(task, root=root, provider="codex", model_id="fake") as activity:
+            proc = asyncio.create_task(run_subprocess_turn(
+                argv=[sys.executable, "-c", program], cwd=root, prompt=turn.prompt,
+                stream=_read_events, timeout=10,
+            ))
+            try:
+                for _ in range(250):
+                    if activity.get("completed_tool_calls") == 2:
+                        break
+                    await asyncio.sleep(.01)
+                heartbeat(task, root=root, activity=activity)
+                row = execution_view(task, root=root)["in_flight_turn"]
+                assert row["completed_tool_calls"] == 2 and row["last_tool_at"]
+                assert "private" not in str(row)
+                assert not proc.done()
+            finally:
+                (root / "release").touch()
+                result = await proc
+            assert result.text == "Done" and result.status == "finished"
+        assert execution_view(task, root=root)["session_tool_calls"] == 2
+
+    asyncio.run(scenario())

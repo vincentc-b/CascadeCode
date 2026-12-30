@@ -418,12 +418,15 @@ def _kickoff(
     if callback is not None:
         callback(task_id, root, feature_id)
         return
-    from cascade.workspace.kickoff import kickoff_turn
+    from cascade.workspace.kickoff import deferred_kickoffs, kickoff_turn
     from cascade.workspace.types import KickoffReason
 
-    kickoff_turn(
-        KickoffReason("queue_event", task_id, "watchdog", root, feature_id=feature_id)
-    )
+    # Recovery records its decision synchronously. The resumed SWE turn can
+    # take minutes and must not hold up the watchdog or the requesting team.
+    with deferred_kickoffs():
+        kickoff_turn(
+            KickoffReason("queue_event", task_id, "watchdog", root, feature_id=feature_id)
+        )
 
 
 def _execution_attempt(task_id: str, root: Path) -> int | None:

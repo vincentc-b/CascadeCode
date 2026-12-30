@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
-from dataclasses import dataclass
+import tempfile
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from cascade.board.types import BoardIndex, WorkMeta
@@ -23,6 +25,9 @@ class FeatureDispatchSelection:
     feature_id: str
     base_branch: str
     predecessor_id: str | None
+    # A parallel stack targets the Epic for review but starts at a local
+    # combination of this Epic revision and the published Feature revisions.
+    stack_heads: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -31,6 +36,7 @@ class FeatureDispatchPlan:
     reason: str | None = None
     selection: FeatureDispatchSelection | None = None
     detail: str | None = None
+    checkout_sha: str | None = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +111,10 @@ def read_feature_dispatch_selection(
         feature_id=feature_id,
         base_branch=base,
         predecessor_id=pred_id,
+        stack_heads=tuple(
+            (pin[0], pin[1]) for pin in (record.get("stack_heads") or [])
+            if isinstance(pin, list) and len(pin) == 2 and all(isinstance(part, str) for part in pin)
+        ),
     )
 
 
@@ -118,6 +128,8 @@ def persist_feature_dispatch_selection(
             "predecessor_id": selection.predecessor_id,
             "base_branch": selection.base_branch,
         }
+        if selection.stack_heads:
+            features[selection.feature_id]["stack_heads"] = list(selection.stack_heads)
         _save(trunk, features)
 
 
@@ -324,25 +336,30 @@ def plan_feature_dispatch(
             ok=False, reason="unsupported_topology",
             detail=f"Feature team must verify original predecessor branches for {feature_id}: {open_bases}",
         )
+    stack_heads = ()
     if stacked and len(preds) > 1 and open_bases:
         # Multiple declarations may describe one existing stack (A -> B,
         # C depends on A and B). Only select a head that actually contains all
         # required work; dependency declarations alone are not Git evidence.
         heads: dict[str, str] = {}
         covering = _covering_predecessor(
-            open_bases, observed=heads,
+            open_bases, observed=heads, board=board,
             epic_branch=integration_branch("epic", epic_id),
             require_epic=len(open_bases) < len(bases),
             root=root,
         )
-        if covering is None:
-            observed = ", ".join(f"{name} {sha or 'unavailable'}" for name, sha in sorted(heads.items()))
-            return FeatureDispatchPlan(
-                ok=False, reason="unsupported_topology",
-                detail=f"{feature_id} is waiting for the Feature team to integrate all prerequisites "
-                       f"on one branch. Check predecessor heads: {observed}",
-            )
-        open_bases = {covering: open_bases[covering]}
+        if covering is not None:
+            open_bases = {covering: open_bases[covering]}
+        else:
+            stack_heads = _parallel_stack_heads(open_bases, epic_id, board, root=root)
+            if not stack_heads:
+                observed = ", ".join(f"{name} {sha or 'unavailable'}" for name, sha in sorted(heads.items()))
+                return FeatureDispatchPlan(
+                    ok=False, reason="unsupported_topology",
+                    detail=f"Feature team must refresh the published prerequisite revisions for "
+                           f"{feature_id}. Check predecessor heads: {observed}",
+                )
+            open_bases = {}
 
     if not feature_dependency_ready(meta, board, root=root):
         return FeatureDispatchPlan(ok=False, reason="unmet_deps")
@@ -360,13 +377,59 @@ def plan_feature_dispatch(
             feature_id=feature_id,
             base_branch=base_branch,
             predecessor_id=predecessor_id,
+            stack_heads=stack_heads,
         ),
     )
 
 
+def _before_feature_relocations(
+    repo: Path, head: str, board: BoardIndex, epic_branch: str,
+) -> str:
+    """Peel only single-parent backlog removals with a live destination owner."""
+    from cascade.board.errors import SchemaError
+    from cascade.board.parse import parse_text
+    from cascade.board.paths import filename_work_id
+    from cascade.workspace.integration_worktree import get_integration_worktree
+
+    seen: set[str] = set()
+    while True:
+        log = subprocess.check_output(
+            ["git", "log", "-1", "--format=%P%n%s", "--name-status", "--no-renames", head],
+            cwd=repo, text=True, timeout=5,
+        ).splitlines()
+        if len(log) != 4 or len(log[0].split()) != 1 or not log[3].startswith("D\t"):
+            return head
+        path = Path(log[3][2:])
+        if path.parent != Path("docs/features/1_backlog") or path.suffix != ".md":
+            return head
+        moved = filename_work_id(path)
+        if not moved or moved in seen or log[1] != f"docs: relocate {moved}":
+            return head
+        owner = board.by_id.get(moved)
+        if (not owner or owner.tier != "feature" or owner.status not in {"active", "completed"}
+                or not owner.parent or integration_branch("epic", owner.parent) != epic_branch):
+            return head
+        checkout = get_integration_worktree(repo, "feature", moved)
+        if not checkout or not owner.path.is_relative_to(checkout.path) or not owner.path.is_file():
+            return head
+        original = subprocess.check_output(
+            ["git", "show", f"{log[0]}:{path}"], cwd=repo, text=True, timeout=5,
+        )
+        try:
+            prior = parse_text(original, path).meta
+        except SchemaError:
+            return head
+        if (prior.id, prior.tier, prior.parent, prior.status) != (
+            moved, "feature", owner.parent, "backlog",
+        ):
+            return head
+        seen.add(moved)
+        head = log[0]
+
+
 def _covering_predecessor(
     branches: dict[str, str], *, epic_branch: str, require_epic: bool, root: Path,
-    observed: dict[str, str] | None = None,
+    observed: dict[str, str] | None = None, board: BoardIndex | None = None,
 ) -> str | None:
     """Prove one local review head includes every required predecessor head."""
     repo = locate_trunk(root)
@@ -397,13 +460,94 @@ def _covering_predecessor(
         # Git returns the minimal set of heads unreachable from any other.
         # Only one independent head can cover the entire declared stack.
         independent = git("merge-base", "--independent", *heads.values())
+        if independent.returncode:
+            return None
+        if len(independent.stdout.split()) > 1 and board is not None:
+            # Activation moves a sibling card out of its old checkout after
+            # the next branch was cut. Keep the actual branch for dispatch.
+            for name in branches.values():
+                heads[name] = _before_feature_relocations(repo, heads[name], board, epic_branch)
+            independent = git("merge-base", "--independent", *heads.values())
         if independent.returncode or len(independent.stdout.split()) != 1:
             return None
         candidates = [pred for pred, name in branches.items()
                       if heads[name] == independent.stdout.strip()]
-    except (OSError, subprocess.TimeoutExpired):
+    except (OSError, subprocess.SubprocessError, UnicodeError):
         return None
     return candidates[0] if len(candidates) == 1 else None
+
+
+def _parallel_stack_heads(
+    branches: dict[str, str], epic_id: str, board: BoardIndex, *, root: Path,
+) -> tuple[tuple[str, str], ...]:
+    """Use published commits, excluding private work above each review."""
+    from cascade.review import review_record_for_feature
+
+    repo = locate_trunk(root)
+    epic = integration_branch("epic", epic_id)
+    try:
+        base = subprocess.check_output(
+            ["git", "rev-parse", "--verify", f"refs/heads/{epic}"],
+            cwd=repo, text=True, stderr=subprocess.DEVNULL, timeout=5,
+        ).strip()
+        pins = [(epic, base)]
+        for pred, branch in sorted(branches.items()):
+            record = review_record_for_feature(pred, root=repo) or {}
+            sha = record.get("source_head")
+            if (board.by_id[pred].parent != epic_id or record.get("closed")
+                    or record.get("source_branch") != branch or not record.get("url")
+                    or not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", sha)):
+                return ()
+            if subprocess.run(
+                ["git", "merge-base", "--is-ancestor", sha, f"refs/heads/{branch}"],
+                cwd=repo, capture_output=True, timeout=5,
+            ).returncode:
+                return ()
+            pins.append((branch, sha))
+        return tuple(pins)
+    except (OSError, subprocess.SubprocessError):
+        return ()
+
+
+def _combine_stack_heads(plan: FeatureDispatchPlan, *, root: Path) -> FeatureDispatchPlan:
+    """Merge in a disposable detached checkout. Only the dependent takes the result."""
+    assert plan.selection and plan.selection.stack_heads
+    (_, epic_sha), *sources = plan.selection.stack_heads
+    repo = locate_trunk(root)
+
+    def git(path: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["git", "-c", "core.hooksPath=/dev/null", "-c", "rerere.enabled=false",
+             "-c", "commit.gpgSign=false", "-c", "user.name=Cascade",
+             "-c", "user.email=cascade@localhost", *args],
+            cwd=path, capture_output=True, text=True, check=check, timeout=60,
+        )
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="cascade-stack-") as tmp:
+            checkout = Path(tmp) / "join"
+            git(repo, "worktree", "add", "--detach", str(checkout), epic_sha)
+            try:
+                for branch, sha in sources:
+                    merge = git(checkout, "merge", "--no-ff", "-m",
+                                f"Stack {branch} for {plan.selection.feature_id}", sha, check=False)
+                    if merge.returncode:
+                        paths = git(checkout, "diff", "--name-only", "--diff-filter=U").stdout.splitlines()
+                        if paths:
+                            return FeatureDispatchPlan(
+                                False, "stack_merge_conflict",
+                                detail=f"Resolve conflicts with {branch} in " + ", ".join(paths),
+                            )
+                        raise subprocess.CalledProcessError(merge.returncode, merge.args)
+                tip = git(checkout, "rev-parse", "HEAD").stdout.strip()
+                return replace(plan, checkout_sha=tip)
+            finally:
+                git(repo, "worktree", "remove", "--force", str(checkout))
+    except (OSError, subprocess.SubprocessError):
+        return FeatureDispatchPlan(
+            False, "stack_merge_failed",
+            detail="Could not combine the published prerequisite commits in a temporary checkout.",
+        )
 
 
 def ensure_feature_dispatch_selection(
@@ -419,6 +563,12 @@ def ensure_feature_dispatch_selection(
             # Replan before branch creation; never silently change an existing
             # worktree's base after an interrupted activation.
             if get_integration_worktree(root, "feature", feature_id) is not None:
+                return FeatureDispatchPlan(ok=False, reason="stale_dispatch_selection")
+        if plan.selection.stack_heads:
+            plan = _combine_stack_heads(plan, root=root)
+            if not plan.ok:
+                return plan
+            if plan_feature_dispatch(feature_id, meta, board, root=root).selection != plan.selection:
                 return FeatureDispatchPlan(ok=False, reason="stale_dispatch_selection")
         if existing != plan.selection:
             persist_feature_dispatch_selection(plan.selection, root=root)
@@ -441,11 +591,16 @@ def _verified_unpublished_target(
     predecessor = selection.predecessor_id
     assert predecessor is not None
     before = review_record_for_feature(predecessor, root=trunk)
-    if not before or not (before.get("accepted_merge_sha") or before.get("closed") or before.get("forge_acceptance")):
+    if not before:
         if (_dispatch_record(trunk, selection.feature_id) or {}).get("integrated_predecessor"):
             raise GitError("refresh_stack_identity: restore the accepted predecessor before publishing")
         return selection.base_branch
     target = integration_branch("epic", epic_id)
+    recorded = before.get("accepted_merge_sha") or before.get("closed") or before.get("forge_acceptance")
+    if not recorded and (_dispatch_record(trunk, selection.feature_id) or {}).get("integrated_predecessor"):
+        raise GitError("refresh_stack_identity: restore the accepted predecessor before publishing")
+    if not recorded and before.get("target_branch") != target:
+        return selection.base_branch
     if before.get("target_branch") != target:
         raise GitError(f"Verify {predecessor} integration into {target} before changing the review target")
 
@@ -459,9 +614,25 @@ def _verified_unpublished_target(
 
     selected_head = git("rev-parse", "--verify", f"refs/heads/{target}")
     observed = _read_merge_observation(trunk, before)
+    if not recorded and (not observed or observed.get("state") != "merged"):
+        return selection.base_branch
+    evidence_record = before
     identity = _exact_accepted_observation(before, observed, trunk) if observed else None
+    if (not identity and observed and observed.get("state") == "merged"
+            and not before.get("current_generation") and not before.get("publication_action_id")
+            and not before.get("candidate_proof_required") and not before.get("exact_candidate_proof")):
+        from datetime import datetime, timezone
+        from cascade.review import _external_source_observation, _observe_external_merge
+
+        evidence = _observe_external_merge(before, observed, trunk)
+        if evidence:
+            external = _external_source_observation(
+                before, observed, evidence, observed_at=datetime.now(timezone.utc).isoformat(),
+            )
+            evidence_record = {**before, "external_source_observations": [external]}
+            identity = _exact_accepted_observation(evidence_record, observed, trunk)
     if not identity or before.get("source_branch") != selection.base_branch:
-        raise GitError(f"Refresh the accepted source, merge and checks for {predecessor} on {target}")
+        raise GitError(f"Refresh the accepted source and merge for {predecessor} on {target}")
 
     from cascade.workspace.branch_synchronization import stack_objects_current
 
@@ -469,7 +640,7 @@ def _verified_unpublished_target(
                                  identity["observed_target_head"], target):
         raise GitError(f"Refresh the remote {target} and accepted commits before publishing")
     fresh = _read_merge_observation(trunk, before)
-    if not fresh or _exact_accepted_observation(before, fresh, trunk) != identity:
+    if not fresh or _exact_accepted_observation(evidence_record, fresh, trunk) != identity:
         raise GitError("Predecessor evidence changed. Refresh before publishing.")
     with task_lifecycle_lock(root=trunk):
         current = read_feature_dispatch_selection(selection.feature_id, root=trunk)
@@ -621,6 +792,8 @@ def feature_stacked_dispatch_view(feature_id: str, *, root: Path) -> dict[str, o
         "base_branch": base,
         "predecessor_id": pred_id,
     }
+    if record.get("stack_heads"):
+        view["stack_heads"] = record["stack_heads"]
     if isinstance(retarget, dict):
         state = str(retarget.get("state") or "").strip()
         if state:
@@ -634,7 +807,7 @@ def feature_stacked_dispatch_view(feature_id: str, *, root: Path) -> dict[str, o
     return view
 
 
-def reconcile_stacked_native_retargeting(root: Path) -> dict[str, list[str]]:
+def reconcile_stacked_native_retargeting(root: Path, *, review_ids: set[str] | None = None) -> dict[str, list[str]]:
     """Verify forge-native base retargeting after a stacked predecessor merges.
 
     Does not edit pull requests on the provider. Updates durable dispatch state
@@ -647,17 +820,25 @@ def reconcile_stacked_native_retargeting(root: Path) -> dict[str, list[str]]:
     stale: list[str] = []
     blocked: list[str] = []
     from cascade.review import (
+        _load as load_reviews,
         live_merge_request_target_branch,
         persist_review_target_branch,
-        review_record_for_feature,
     )
 
-    for feature_id, record in list(_load(trunk).items()):
+    reviews = load_reviews(trunk)
+    for feature_id, record in _load(trunk).items():
+        if review_ids is not None and feature_id not in review_ids:
+            continue
         predecessor_id = record.get("predecessor_id")
         if not isinstance(predecessor_id, str) or not predecessor_id.strip():
             continue
         predecessor_id = predecessor_id.strip()
-        if not _predecessor_review_merged(predecessor_id, root=trunk):
+        review_record = reviews.get(feature_id)
+        # A closed PR cannot change its base. Preserve the original route
+        # for completion replay without re-reading closed reviews from GitHub.
+        if review_record and review_record.get("closed"):
+            continue
+        if not reviews.get(predecessor_id, {}).get("closed"):
             continue
 
         meta = board.by_id.get(feature_id)
@@ -674,11 +855,6 @@ def reconcile_stacked_native_retargeting(root: Path) -> dict[str, list[str]]:
             continue
 
         expected_base = integration_branch("epic", epic_id)
-        review_record = review_record_for_feature(feature_id, root=trunk)
-        if review_record and review_record.get("closed") and review_record.get("integration_target_branch") == expected_base:
-            # A merged stacked review keeps its historical forge base. Its
-            # separately proven Epic integration is enough; do not retarget it.
-            continue
         if review_record is None or not str(review_record.get("url") or "").strip():
             blocked.append(feature_id)
             record = dict(record)

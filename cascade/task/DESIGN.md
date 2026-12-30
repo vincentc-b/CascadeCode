@@ -4,7 +4,87 @@ Purpose: run one bounded implementation team in an isolated worktree with superv
 
 Evidence: source and test references are linked from the implementation, navigation, turn-lifecycle, and delivery-collaborator sections below.
 
+## Resuming an interrupted Task
+
+[Supervisor recovery](supervisor_recovery.py) records the incident and
+reserves the resume under the lifecycle lock. After unlocking, `_kickoff`
+uses the [existing background queue](../workspace/kickoff.py) for the
+original Task. Both a health sweep and a Feature team can request recovery.
+They receive the recovery decision without waiting for the coding turn.
+The original dispatch and worktree survive. See the
+[Watchdog requirement](../watchdog/DESIGN.md) `REQ-WATCHDOG-RECOVERY-TURN-001`.
+
+## Feature review
+
+**REQ-TASK-REVIEW-001**. In automated workspaces, the Feature owns review of
+each proposed commit. [request_task_review](../feature/task_review.py) uses
+the existing execution ledger and the Feature queue. An exhausted validation
+retry or failed attempt also goes to the Feature. A failed attempt cannot be
+accepted. Review consumes no SWE slot and has no operator approval step.
+
+A refused mandatory repair launch produces no engineering work to review.
+[The SWE runner](swe_turn.py) records `repair_blocked` without consuming a
+revision, creating a replacement or starting another provider on restart.
+[Execution views](execution.py) recognize the same refusal in legacy pending
+reviews without rewriting the ledger. A real request for changes or replan
+adds its persisted review ID to the paid operation identity. Repeating the
+same decision cannot spend twice. All revisions share the original incident
+limits. See the [launch and replay tests](../../tests/task/test_swe_turn.py).
+
+**DEC-TASK-REVIEW-001**. [review_task](../feature/task_review.py) is an
+owning Feature tool. The review ID distinguishes successive requests, even
+for identical failures. Replaying a decision returns its saved result. An
+accepted decision applies only to its validated pair. A later base or
+implementation change goes through revalidation before review resumes.
+The supervisor resumes a pending review from the ledger and queue after
+restart, without relaunching the SWE.
+
+**REQ-TASK-HANDOFF-001**. On a coding turn,
+[augment_swe_prompt_with_work_context](swe_turn.py) gives the SWE the current
+Task and its pinned Feature plan. These take precedence over older feedback.
+A late `TeamMessage` during `reviewing` or `awaiting_merge` must preserve
+the pending handoff.
+
+**DEC-TASK-HANDOFF-001**. A message sent during validation can arrive after
+the SWE has finished. [_swe_role_content](graph.py) checks the execution phase
+and keeps that input in the checkpoint without invoking the provider. A later
+`TaskChangesRequested` can resume coding with both the message and the
+[clarified assignment](../feature/DESIGN.md#writing-and-clarifying-assignments).
+See [`cascade-task-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+and [graph tests](../../tests/task/test_graph.py).
+
+The first `automation.task_review_rounds` requests for changes (default two)
+send feedback to the same Task. [swe_commit](git_tools.py) amends the
+existing single implementation commit where possible. Another rejection
+retires that attempt and mints a new Task with the original plan, skills,
+dependencies and revised prompt. Outstanding dependents follow the replacement.
+The replacement inherits the exhausted allowance. The Feature can use
+`replan` with a different approach to resume that same child. A repeated
+decision can neither create another child nor queue a second revision.
+The rejected branch stays out of the Feature. [Rollup](../boss/rollup.py)
+and [publication](../feature/publication.py) count the replacement as
+required work. See the [lifecycle scenarios](../../tests/lifecycle/test_approval_to_rollup_scenario.py)
+and [validation cases](../../tests/task/test_delivery_blocker_validation.py).
+
+[The supervisor](../workspace/DESIGN.md) offers queued work to the owning
+Feature after the coding checkpoint finishes. A busy team or changed commit
+still goes through the existing delivery checks.
+
 ## Validation activity
+
+**REQ-TASK-SCOPE-TESTS-001**. Keep routine validation local to the behavior
+changed by the Task. The SWE can name the pytest targets that best exercise
+the plan, including indirect effects and changes to shared code.
+
+**DEC-TASK-SCOPE-TESTS-001**. [The runner](git_tools.py) honors an explicit
+guarded command first, then the repository's `validation.command`. Otherwise
+it compares the Task tree to the synchronized Feature base for final delivery
+or to the Task starting revision during editing, including untracked files.
+[Selection](../validation_command.py) uses changed pytest files and existing
+tests named for changed Python modules. If nothing matches, the SWE chooses
+a target in the same turn. Only an actual green run on the clean deliverable
+can enter the queue. [Git tests](../../tests/task/test_git_tools.py) cover
+selection, focused overrides and commit evidence.
 
 **REQ-TASK-ACTIVITY-001**. [swe_run_tests](git_tools.py) brackets supervised
 checks with [validation_activity](execution.py). A running execution records
@@ -13,6 +93,15 @@ clock. The lifecycle lock covers only the writes. Cleanup checks the original
 marker before updating an attempt. A delayed result cannot overwrite the next
 attempt. The activity signal grants no delivery evidence. Only the existing
 exact commit and base checks can authorize delivery.
+
+**DEC-TASK-TOOL-ACTIVITY-001**. [The coding session](swe_turn.py) shares
+observed tool counts and timestamps with the existing heartbeat. A matching
+session start token protects the [execution record](execution.py) from late
+updates. Check counts cover supervised validation. Tool counts cover the
+provider's reported completions, including unsuccessful calls. Neither
+measurement establishes correctness. Failed check counts stay with the
+attempt even after a later pass resets the retry budget. Commands and output
+stay out of the activity fields.
 
 Atomic execution and [action](action_recovery.py) ledger replacements signal
 [board subscribers](../board_changes.py) without waiting for a browser. A
@@ -215,7 +304,7 @@ first actual execution lease only when dispatch succeeds.
 
 Known gaps: minting and boot entry points require pinned-symbol validation against the reconstructed Code view.
 
-`REQ-TASK-MODEL-001`: [`boot_task`](boot.py) validates the inherited accepted
+`REQ-TASK-MODEL-001`: [`boot_task`](boot.py) validates the current accepted
 selection after its parent-revision fence and before checkpoint seeding or the
 `TaskActivated` event. The SWE model, reasoning, provider, and team Flex come
 from the accepted record. Missing preference-era state, fingerprint drift, or a
@@ -224,6 +313,11 @@ path and launches no provider; a supervised retry repeats the same checks.
 The [integrated lifecycle scenario](../../tests/watchdog/test_accepted_selection_lifecycle.py)
 checks the inherited SWE checkpoint and proves readiness-identity drift leaves
 lifecycle evidence unchanged.
+
+When the Feature SWE changes, [provider recovery](../DESIGN.md#provider-selection-recovery)
+updates the Task document and any existing checkpoint between turns.
+A backlog Task without a checkpoint reads the new selection at boot.
+The update preserves the assignment, checkpointed queue offset and review history.
 
 ## Durable incident lineage and policy
 
@@ -276,7 +370,7 @@ waits, while proven-dead or uncertain work requires authoritative reconciliation
 [settle_incident_operation](incident_budget.py) removes the exact in-flight
 reservation and adds actual known or estimated process attempts, paid turns,
 process/model seconds, and known tokens exactly once. Interrupted or unknown
-work charges its full reservation and retains the claim for reconciliation.
+work charges at least its full reservation and retains the claim for reconciliation.
 Elapsed time is measured from the original incident start rather than summed as
 runtime. Nested provider, MCP, tool, and validator work reuse the top-level claim
 but receive separate serialized receipts. A provider child must cite the live
@@ -309,9 +403,12 @@ The record meters both process work and paid provider work; this component does
 not itself launch a provider turn. The Agent boundary's
 [admit_provider_turn / settle_provider_turn](../agent/provider_metering.py)
 uses the same operation API immediately around physical provider dispatch.
-Known tokens are charged only from provider evidence, while unavailable usage
-remains honest and retains the reserved paid-turn/runtime/token bounds without
-publishing those bounds as observed token totals. The lifecycle
+A completed provider call uses the measured local duration, rounded up to
+whole seconds, even when token counts are missing. Unknown token usage keeps
+the token reservation. A five-minute reservation can therefore settle at
+13 seconds for a short call or above five minutes when a call overruns.
+[Provider recovery tests](../../tests/agent/test_provider_recovery_contract.py)
+cover both cases. The lifecycle
 flock serializes ledger mutation across local processes; permits bound allowance
 but do not claim operating-system, network, or remote-provider isolation.
 Unknown legacy use is marked unavailable rather than inferred, and caller-
@@ -463,8 +560,8 @@ action; Feature uses a stable `review_repair_validation` anchor linked by its
 repair receipt. [`_mandatory_repair_turn`](../agent/graph_turn.py) resolves the
 canonical action for an owning team event and constructs an
 `IncidentProviderTurn`; [`_mandatory_child_turn`](swe_turn.py) binds the
-reserved repair Task to that same allowance using its durable attempt and
-validation-retry identity. Both entry points require a fresh actionable
+reserved repair Task to that same allowance using its durable attempt,
+validation retry and any review decision that returned the work. Both entry points require a fresh actionable
 persisted observation of the same material; an expired observation cannot
 launch a paid turn even if its digest is unchanged. A fresh matching observation
 retains the same budget and claim. The provider boundary reserves the operation before
@@ -506,7 +603,7 @@ The [C4 team view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/vi
 `cascade-team-components`; the parent view is `cascade-supervisor-components`.
 See the [cross-team execution diagram](../DESIGN.md#team-execution).
 This team is a checkpointed LangGraph, not a separate operating-system service.
-The SWE execute within the supervisor's bounded turn lifecycle.
+The SWE executes within the supervisor's bounded turn lifecycle.
 
 ```mermaid
 flowchart LR
@@ -524,7 +621,7 @@ flowchart LR
 | [graph.py](graph.py) | Compiles the graph, ingests events, and executes role turns. |
 | [state.py](state.py) | Defines checkpointed role, message, and queue state. |
 | [checkpoint.py](checkpoint.py) | SQLite state under `.cascade/checkpoints/<work-id>.sqlite`; thread ID is the work ID. |
-| [registry.py](registry.py) and [wiring.py](wiring.py) | Scoped tool registration and execution wiring. |
+| [registry.py](registry.py) and [wiring.py](wiring.py) | [SWE tools](swe_mcp.py) cover scoped file access, commit, supervised validation, failure handoff, messages to the Feature and reads of related evidence and architecture requests. The [provider tests](../../tests/agent/test_swe_turn.py) verify the exact Cursor tool set and CLI host. |
 | [role skills](../watchdog/role_skills.py) | Resolves the default playbooks, including design authoring/review. |
 
 ## Turn lifecycle
@@ -532,7 +629,13 @@ flowchart LR
 ```mermaid
 flowchart LR
     Start --> Ingest
-    Ingest --> SWE
+    Ingest --> Input{Late TeamMessage during review or merge?}
+    Input -->|yes| Context[Save context and preserve the handoff]
+    Context --> End
+    Input -->|no| Turn[Check turn eligibility]
+    Turn -->|admitted| Plan[Read current Task and pinned Feature]
+    Plan --> SWE
+    Turn -->|blocked| End
     SWE --> End
     End["End of this invocation"]
 ```
@@ -562,7 +665,7 @@ budget admission launches no provider.
 
 Verification: [graph and lifecycle tests](../../tests/task/).
 
-Task graphs use one SWE node. Delivery additionally passes supervised validation and integration gates in [graph.py](graph.py); checkpoint cleanup is explicit in [checkpoint.py](checkpoint.py).
+Task graphs use one SWE node. Automated delivery requires supervised validation, [Architect acceptance](#feature-review) and the [integration checks](../task_rollup.py). Checkpoint cleanup is explicit in [checkpoint.py](checkpoint.py).
 
 Libraries, provider/MCP wiring, and the precise sandbox boundaries are described in [Team libraries, wiring, and isolation](../DESIGN.md#team-libraries-wiring-and-isolation).
 
@@ -640,46 +743,15 @@ action to the Watchdog postcheck. It does not treat a request, worker completion
 or local status move as verification; original action and incident history remain
 inspectable after authoritative resolution.
 
-`REQ-TASK-DELIVERY-003`: A downstream delivery blocked by an upstream open
-review stores the upstream blocker identity and its material evidence generation
-separately from the downstream Task failure and attempt history. Repeated polls
-of unchanged evidence do not claim the Task action or consume another attempt.
-A changed generation admits one reevaluation through the ordinary delivery,
-dependency and recovery gates. An unrelated Task failure remains owned by its
-normal recovery classification.
+`REQ-TASK-DELIVERY-003`. An upstream PR problem belongs to that Feature team.
+Local Task delivery on a dependent branch proceeds independently while the
+owning Feature monitors the stack.
 
-`DEC-TASK-DELIVERY-003`: Keep the fence as additive metadata on the existing
-queued action. [record_upstream_review_observation](../task_rollup.py) receives
-the Watchdog's normalized blocker and evidence identities, while
-[retry_pending_task_merges](../task_rollup.py) records the generation it actually
-evaluated without claiming the Task action or charging its incident budget.
-Release requires the matching Feature repair action's independent `verified`
-postcheck; a green poll alone is not merge or intended-target evidence. This adds
-neither a ledger nor a scheduler. The observer selects only Tasks whose direct
-Feature owner declares the observed Feature as a dependency in the same Epic,
-and only when the review route is exactly `feat/{upstream}` to
-`epic/{shared-parent}`. The relationship is rechecked before every wait, so
-removed dependencies or changed ownership cannot retain a stale fence. The
-Watchdog-to-Task edge in `cascade-team-components` exposes the observation
-interface, and `cascade-task-code` exposes its persistence and dependency-proof
-entry points. Verification: [queued-delivery tests](../../tests/task/test_rollup_queue.py)
-cover exact-route selection, unchanged evidence, changed generations, verified
-release and unrelated Task failure ownership.
-
-```mermaid
-flowchart TD
-    Red[Normalized upstream blocker and evidence generation] --> Persist[Queued Task action metadata]
-    Persist --> Relationship{Route and declared dependency still current?}
-    Relationship -->|no| Gates[Ordinary recovery gates]
-    Relationship -->|yes| Verify{Exact repair postcheck verified?}
-    Verify -->|yes| Gates
-    Verify -->|no| Compare{Already evaluated?}
-    Compare -->|same| Wait[Retain queue; no claim or attempt]
-    Compare -->|changed| Evaluate[Record evaluated generation without claim]
-    Evaluate --> Wait
-    Gates -->|eligible| Attempt[Ordinary Task action claim]
-    Gates -->|unrelated Task failure| TaskOwner[Keep normal Task recovery actionable]
-```
+`DEC-TASK-DELIVERY-003`. [record_upstream_review_observation](../task_rollup.py)
+keeps the Watchdog's observations on the existing queued action for diagnostics.
+Only direct dependents of the reviewed Feature in the same Epic receive them.
+[Queued delivery tests](../../tests/task/test_rollup_queue.py) verify that
+observations leave local delivery available.
 
 `REQ-TASK-DELIVERY-002`: A queued delivery is valid only for its exact Task
 source and Feature target heads. [retry_pending_task_merges](../task_rollup.py)
@@ -709,7 +781,13 @@ after the tracking owner has completed the parent.
 ```mermaid
 flowchart LR
     Queue[Queued Task action + green pair] --> Compare[Read source and target heads]
-    Compare -->|exact| Merge[Boss merge gate]
+    Compare -->|exact| Review{Feature review}
+    Review -->|accept| Merge[Merge into Feature]
+    Review -->|revise| Feedback[Return feedback to SWE]
+    Review -->|original at limit| Replace[One replacement with revised prompt]
+    Replace --> Retry
+    Review -->|replan replacement| Feedback
+    Feedback --> Retry
     Compare -->|moved| Sync[Guarded branch synchronization]
     Sync -->|refused| Retain[Retain checkout, action and old evidence]
     Sync -->|clean| Retry[Queue exact replacement pair for supervised tests]
@@ -857,8 +935,8 @@ sequenceDiagram
     end
 ```
 
-The first queue timestamp survives retries within one attempt. When an
-architecture or approval refusal precedes dispatch, the next attempt retains
+The first queue timestamp survives retries within one attempt. When a
+checkout or approval refusal precedes dispatch, the next attempt retains
 the first observation of that blocker. This measures only the observed wait.
 The [SWE session](../workspace/in_flight_turn_watchdog.py) includes tool calls.
 A matching context exit records elapsed time and count on the existing

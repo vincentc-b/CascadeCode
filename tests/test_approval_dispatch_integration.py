@@ -553,3 +553,57 @@ def test_approved_waiting_feature_flows_after_handoff_and_dependency_completion(
     assert read_doc("feat_002", root=root).meta.approved_at > accepted_at
     assert len(_ready_to_plan_events("feat_002", root=root)) == 1
     assert not reconcile_approval_dispatch(root)["features"]
+
+
+def test_sibling_snapshot_cannot_reopen_approval_for_an_active_feature(tmp_path, monkeypatch):
+    """Approve, fork a sibling, revise before launch, then plan and run a Task."""
+    from cascade.approvals import canonical_feature_approval_state
+    from cascade.task.execution import execution_view
+    from cascade.workspace.integration_worktree import create_integration_worktree, merged_board_readonly
+
+    root = make_repo(tmp_path)
+    _quiet_dispatch(monkeypatch)
+    _enable_automation(root, enabled=False)
+    _active_epic(root, ["feat_001"])
+    epic = get_integration_worktree(root, "epic", "epic_001")
+    add_doc(epic.path, id="feat_002", title="Verify", tier="feature", parent="epic_001")
+    approve_feature("feat_002", root=root)
+    sibling = create_integration_worktree(
+        "feature", "feat_001", branch="feat/feat_001", base_ref=epic.branch, trunk=root,
+    )
+    inherited = read_doc("feat_002", root=sibling.path)
+    original = inherited.meta.path.read_bytes()
+    current = read_doc("feat_002", root=epic.path)
+    current.meta.title = "Verify integrated delivery"
+    write_doc(current, root=epic.path)
+    assert approve_feature("feat_002", root=root)["newly_approved"]
+    approved_at = read_doc("feat_002", root=epic.path).meta.approved_at
+    assert approved_at != inherited.meta.approved_at
+    ledger = root / ".cascade/feature_approvals.json"
+    approved_bytes = ledger.read_bytes()
+
+    _enable_automation(root)
+    assert reconcile_approval_dispatch(root)["features"] == ["feat_002"]
+    owner = get_integration_worktree(root, "feature", "feat_002")
+    feature = read_doc("feat_002", root=owner.path)
+    feature.body += "\n## Acceptance\n\nVerify the integrated result under a second workload.\n"
+    write_doc(feature, root=owner.path)
+    task = add_doc(owner.path, id="task_001", title="Replay", tier="task", parent="feat_002")
+    task.meta.provider = "codex"
+    task.meta.models = {"swe": "offered"}
+    write_doc(task, root=owner.path)
+    reset_automation_memory()
+
+    for scan in (merged_board, merged_board_readonly):
+        selected = scan(root).by_id["feat_002"]
+        assert selected.path == feature.meta.path
+        assert selected.approved_at == approved_at
+    assert canonical_feature_approval_state("feat_002", root=root) == "approved"
+    rows = board_view_from_index(merged_board(root), root=root)["features"]["2_active"]
+    assert next(row for row in rows if row["id"] == "feat_002")["readiness"]["approved"]
+    assert reconcile_approval_dispatch(root)["tasks"] == ["task_001"]
+    assert not reconcile_approval_dispatch(root)["tasks"]
+    assert "dispatch_blocker" not in execution_view("task_001", root=root)
+    assert sum(e.type == "TaskDispatched" for e in read_events("task_001", 0, root=root)[0]) == 1
+    assert ledger.read_bytes() == approved_bytes
+    assert inherited.meta.path.read_bytes() == original

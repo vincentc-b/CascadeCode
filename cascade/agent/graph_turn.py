@@ -276,7 +276,8 @@ async def run_planning_role_turn(
         return no_input_message(role)
 
     messages = state.get("messages") or []
-    if latest_input(messages) is None:
+    latest = latest_input(messages)
+    if latest is None:
         return no_input_message(role)
 
     model_id, model_source = model_for_role(state, role)
@@ -364,10 +365,9 @@ async def run_planning_role_turn(
         from cascade.epic.dependency_status import dependency_status_chat_summary
 
         prompt = f"{prompt}\n\n{dependency_status_chat_summary(live_epic_id, root=repo)}"
-    latest = latest_input(messages)
     bounded_repair = None
     if (production_runner and role == "feature_lead" and isinstance(scope_id, str)
-            and latest and latest["kind"] == "event"
+            and latest["kind"] == "event"
             and latest["text"].startswith("FeatureRepairAuthorized ")):
         import json
         from cascade.feature.repair import bounded_owner_turn_material
@@ -384,12 +384,38 @@ async def run_planning_role_turn(
         latest=latest,
         bounded_repair=bounded_repair,
     )
+    if role in _FEATURE_PLANNING_ROLES and isinstance(scope_id, str) and not bounded_repair:
+        from cascade.feature.task_review import replacement_context
+
+        if context := replacement_context(scope_id, root=repo):
+            prompt += "\n\n" + context
+    if (role == "feature_lead" and latest["kind"] == "event"
+            and latest["text"].startswith("TaskMerged ")):
+        turn_kwargs["integration_feature_id"] = scope_id
+    if role == "feature_architect" and isinstance(scope_id, str) and not bounded_repair:
+        import json
+        from cascade.feature.task_review import pending_task_reviews
+
+        # Only the triggering event identifies the subject of this turn.
+        # Other pending reviews in the prompt may still be queued.
+        event, _, payload = latest["text"].partition(" ")
+        requested = None
+        if latest["kind"] == "event" and event == "TaskReviewRequested":
+            try:
+                requested = json.loads(payload)
+            except ValueError:
+                pass
+        for review in pending_task_reviews(scope_id, root=repo):
+            if isinstance(requested, dict) and requested.get("review_id") == review["review_id"]:
+                turn_kwargs["review_id"] = review["review_id"]
+            if review["review_id"] not in prompt:
+                prompt += "\nOutstanding TaskReviewRequested " + json.dumps(review)
     if isinstance(scope_id, str) and scope_id:
         from cascade.task.action_recovery import acknowledge_team_recovery
         acknowledge_team_recovery(scope_id, root=repo)
         if production_runner:
             try:
-                incident_turn, check_request = _mandatory_repair_turn(scope_id, latest_input(messages), role, root=repo)
+                incident_turn, check_request = _mandatory_repair_turn(scope_id, latest, role, root=repo)
             except ProviderBudgetRefusedError as exc:
                 return f"{role}: provider blocked — {exc.reason} ({exc.state})"
             if incident_turn is not None:
@@ -599,7 +625,9 @@ _FEATURE_DISPATCH_DIRECTIVE = (
     "This feature was just dispatched; the team should start work now without waiting for a human. "
     "Break the spec into tasks: call list_children first, then call mint_task once for each task "
     "that is not minted yet, in dependency order, passing depends_on with the task ids returned "
-    "by earlier mint_task calls. Finish by listing the task ids you minted."
+    "by earlier mint_task calls. Write the assignment in body as Markdown with an objective, "
+    "observable outcomes and focused verification ideas. Adapt the structure to the work. "
+    "Finish by listing the task ids you minted."
 )
 
 
@@ -642,17 +670,55 @@ def _append_planning_tool_directive(
         return "\n\n".join(parts)
     if role in _FEATURE_PLANNING_ROLES:
         parts.append(
-            "Keep the approved Scope text and acceptance criteria intact. Put design links, "
-            "technical constraints and sequencing in delegated planning sections such as "
-            "API contracts or Task breakdown. Route actual scope changes for approval. "
+            "Own this Feature from planning through PR monitoring. Keep the approved plan stable. "
+            "If an unforeseen issue requires a plan or requirement change, edit your Feature "
+            "document on its branch and explain why in the PR. No renewed approval is needed. "
+            "Resolve CI failures and conflicts on this branch and verify the correction. "
             "Task teams own product source and test implementation delegated to them. "
             "Do not independently implement, patch, or commit a child Task's scope in the "
-            "Feature checkout, including during merge recovery or review. Review committed "
-            "Task changes read-only and send corrections through the existing Task recovery "
-            "or fixer-Task path. Keep the Feature integration checkout clean for child delivery; "
+            "Feature checkout, including during merge recovery or review. Read the entire Task. "
+            "Use judgment about evidence. Missing headings or criterion IDs alone are no reason "
+            "to reject a change. Clarify real ambiguity with revise_task between coding turns "
+            "before requesting further work. Review committed "
+            "Task changes read-only. "
+            "Keep the Feature integration checkout clean for child delivery; "
             "if competing uncommitted work already exists, preserve it and report the owning "
             "Feature checkout blocker rather than overwriting or duplicating the Task."
         )
+        if role == "feature_architect":
+            parts.append(
+                "You own technical Task review. For each outstanding TaskReviewRequested, "
+                "inspect the proposed diff, validation evidence and relevant design changes. "
+                "Call review_task with task_id and review_id. Accept if satisfactory or "
+                "request_changes with specific feedback. At the revision limit Cascade issues "
+                "one replacement. For a replacement accept or replan the same Task with a new "
+                "approach. Never mint a duplicate. Leave integrated acceptance to the Lead."
+            )
+        if latest and latest["kind"] == "event":
+            event = latest["text"].partition(" ")[0]
+            if role == "feature_lead" and event == "FeatureReviewConflict":
+                parts.append(
+                    "The forge reports a conflict on your open PR. Check the live PR and "
+                    "both published branches. Reproduce the merge in isolation. Resolve "
+                    "and verify any conflict through the existing review workflow. If the "
+                    "merge is clean, investigate stale forge evidence. Preserve local work "
+                    "and report your findings and any concrete blocker. This notice does "
+                    "not authorize a push, PR edit, merge into the target or new scope."
+                )
+                return "\n\n".join(parts)
+            if role == "feature_lead" and event == "TaskMerged":
+                parts.append(
+                    "You own the final integration review. Compare the integrated result with "
+                    "the Feature criteria and Epic intent. Rely on the Architect's Task decisions "
+                    "and existing verification. Check cross-Task interactions and uncovered risks. "
+                    "Run targeted checks only for concrete gaps. Mint a focused fix if needed. "
+                    "Otherwise give a concise summary and finish. Cascade handles closeout and PR "
+                    "publication automatically. No routine Epic handoff or extra sign-off is needed."
+                )
+                return "\n\n".join(parts)
+            if role == "feature_architect" and event == "TaskReviewRequested":
+                parts.append("Reuse current test evidence. Rerun checks only to resolve a specific concern.")
+                return "\n\n".join(parts)
     else:
         parts.append(
             "Feature and Task teams own implementation delegated to them. Do not independently "
@@ -699,7 +765,7 @@ def _append_planning_tool_directive(
             "architecture_impact=no_diagram_change with a concrete full-stack rationale only "
             "when the existing C4 views cover the proposal. Give a separate "
             "design_no_change_reason if DESIGN.md needs no edit. Publish the Feature evidence "
-            "after minting its Tasks and before implementation dispatch. "
+            "alongside its Tasks. Implementation can proceed during evidence publication. "
             "A pending result is durable: repeat the identical call on a later turn to "
             "discover completion, and never substitute newer unreviewed references."
         )

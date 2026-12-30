@@ -8,6 +8,7 @@ import threading
 import urllib.error
 import urllib.request
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from http import HTTPStatus
 from pathlib import Path
 from typing import Iterator
@@ -15,6 +16,7 @@ from typing import Iterator
 import pytest
 
 import cascade.feature_attention as attention_store
+from cascade.board.store import write_doc
 from cascade.feature_attention import feature_attention_paths
 from cascade.war_room.human_auth import LocalHumanIdentityVerifier
 from cascade.war_room.server import serve
@@ -251,7 +253,9 @@ def test_corrective_features_attention_browser_journey_survives_stale_poll_and_r
 ) -> None:
     playwright = pytest.importorskip("playwright.sync_api")
     root = make_repo(tmp_path, git=False)
-    add_doc(root, id="epic_001", title="Active", tier="epic", status="active")
+    epic = add_doc(root, id="epic_001", title="Active", tier="epic", status="active")
+    epic.meta.plan_approved_at = datetime.now(timezone.utc)
+    write_doc(epic, root=root)
     add_doc(
         root,
         id="feat_001_001",
@@ -295,7 +299,7 @@ def test_corrective_features_attention_browser_journey_survives_stale_poll_and_r
                 )
                 aggregate.wait_for(state="visible")
                 aggregate.press("Enter")
-                assert page.evaluate("document.activeElement.textContent") == "View plan"
+                assert page.evaluate("document.activeElement.textContent") == "Review scope"
                 assert page.get_by_text(
                     "Dismissing a New badge clears it for everyone in this workspace. Approval is a separate action."
                 ).is_visible()
@@ -317,7 +321,7 @@ def test_corrective_features_attention_browser_journey_survives_stale_poll_and_r
                     ).is_visible()
 
                     with page.expect_navigation():
-                        row.get_by_role("button", name="View plan").click()
+                        row.get_by_role("button", name="Review scope").click()
                     assert page.url.endswith("/plan/" + feature_id + "#plan-comments")
                     page.go_back(wait_until="domcontentloaded")
                     page.locator(f'.board-row[data-id="{feature_id}"]').wait_for()
@@ -355,9 +359,9 @@ def test_corrective_features_attention_browser_journey_survives_stale_poll_and_r
                     "button",
                     name="Mark feat_001_002 seen for everyone using this workspace",
                 ).click()
-                first.get_by_role("button", name="View plan").wait_for()
+                first.get_by_role("button", name="Review scope").wait_for()
                 page.wait_for_function(
-                    "document.activeElement && document.activeElement.textContent === 'View plan'"
+                    "document.activeElement && document.activeElement.textContent === 'Review scope'"
                 )
                 page.wait_for_timeout(3500)
                 assert page.locator(
@@ -372,7 +376,7 @@ def test_corrective_features_attention_browser_journey_survives_stale_poll_and_r
                     "button",
                     name="Mark feat_001_003 seen for everyone using this workspace",
                 ).click()
-                second.get_by_role("button", name="View plan").wait_for()
+                second.get_by_role("button", name="Review scope").wait_for()
                 page.wait_for_function(
                     "document.querySelectorAll('.feature-new-marker').length === 0"
                 )

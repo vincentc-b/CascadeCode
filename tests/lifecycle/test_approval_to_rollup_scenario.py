@@ -106,7 +106,7 @@ def _close_feature_review_and_rollup(scenario, feature_id: str, forge) -> dict[s
         "source_revision": source,
         "target_revision": merge,
         "merge_sha": merge,
-        "post_merge_ci": _green_post_merge_ci(merge, merge),
+        # Feature merges have no separate integration-branch CI run.
     }
     # A delayed callback and a current callback with mismatched identity
     # must both leave the current generation unaccepted.
@@ -224,7 +224,7 @@ def _install_epic_review_observation(monkeypatch, scenario) -> dict[str, dict]:
     return forge
 
 
-def _scripted_swe(scenario, task_id: str, *, rel: str, replay: bool = False, recovery=None, regression=False, war_room=None, work=()) -> None:
+def _scripted_swe(scenario, task_id: str, *, rel: str, replay: bool = False, recovery=None, regression=False, war_room=None, work=(), before_accept=None) -> None:
     """Replace only the SWE decisions. Use real commits, validation and queued delivery."""
     root = scenario.root
     run = get_task_run(task_id)
@@ -254,6 +254,12 @@ def _scripted_swe(scenario, task_id: str, *, rel: str, replay: bool = False, rec
         validated_peer = peer_result["final_validation"]["deliverable_sha"]
         assert validated_peer == _git(peer_run.worktree, "rev-parse", "HEAD")
         assert pending_task_merges(root) == {sibling}
+        from cascade.feature.task_review import review_task
+        from cascade.task_rollup import retry_pending_task_merges
+
+        assert retry_pending_task_merges(root) == []
+        peer_review = execution_view(sibling, root=root)["task_review"]
+        review_task(sibling, peer_review["review_id"], "accept", feature_id=feature, root=root)
     write(
         f"test_{task_id}.py",
         "from pathlib import Path\n\n"
@@ -261,7 +267,12 @@ def _scripted_swe(scenario, task_id: str, *, rel: str, replay: bool = False, rec
     )
 
     def validate():
-        result = swe_run_tests(task_id=task_id, task_run=run, root=root)
+        # The sibling introduces an indirect constraint on gate.txt. Include
+        # its check once the sibling has landed on the Feature branch.
+        cmd = None
+        if regression and (run.worktree / "test_sibling.py").exists():
+            cmd = ["pytest", "-q", f"test_{task_id}.py", "test_sibling.py"]
+        result = swe_run_tests(task_id=task_id, task_run=run, root=root, cmd=cmd)
         on_tests_finished(task_id, result, root=root)
         return result
 
@@ -369,6 +380,16 @@ def _scripted_swe(scenario, task_id: str, *, rel: str, replay: bool = False, rec
         assert pending_task_merges(root) == {task_id}
     if regression or recovery:
         merge_calls = work[1].call_count
+    from cascade.feature.task_review import review_task
+    from cascade.task_rollup import retry_pending_task_merges
+
+    assert retry_pending_task_merges(root) == []
+    execution = execution_view(task_id, root=root)
+    assert execution["phase"] == "reviewing"
+    if before_accept:
+        before_accept()
+    review_task(task_id, execution["task_review"]["review_id"], "accept",
+                feature_id=read_doc(task_id, root=root).meta.parent, root=root)
     advance_work(root)
     if regression or recovery:
         assert work[1].call_count == merge_calls + 1
@@ -596,7 +617,7 @@ def test_unpublished_stack_rechecks_accepted_merge_before_retarget(lifecycle_sce
     persist_feature_dispatch_selection(selection, root=root)
     accepted = forge[record["url"]]
     for invalid in ({"state": "closed"}, {"state": "open"}, {"target_branch": "main"},
-                    {"merge_sha": "1" * 40}, {"post_merge_ci": {}}):
+                    {"merge_sha": "1" * 40}, {"target_revision": None}):
         forge[record["url"]] = {**accepted, **invalid}
         with pytest.raises(GitError):
             review_target_branch(ids.feature_follow, ids.epic, root=root, refresh=True)
@@ -623,8 +644,28 @@ def test_unpublished_stack_rechecks_accepted_merge_before_retarget(lifecycle_sce
         assert review_target_branch(ids.feature_follow, ids.epic, root=root, refresh=True) == f"epic/{ids.epic}"
     assert review.review_record_for_feature(ids.feature_gate, root=root) == record
 
+    # Simulate a registry still at the original open generation when the
+    # forge merges a descendant and removes the predecessor branch.
+    persist_feature_dispatch_selection(selection, root=root)
+    source = accepted["source_revision"]
+    original = _git(root, "rev-parse", source + "^")
+    stale = {k: record[k] for k in ("url", "number", "forge", "source_branch", "target_branch")}
+    stale.update(source_head=original, closed=False, current_generation=0)
+    saved = review.review_record_for_feature
+    monkeypatch.setattr(review, "review_record_for_feature",
+                        lambda fid, *, root: stale if fid == ids.feature_gate else saved(fid, root=root))
+    identity = {"available": True, "review_url": record["url"],
+                "source_branch": record["source_branch"], "target_branch": record["target_branch"],
+                "source_revision": source, "merge_sha": accepted["merge_sha"],
+                "observed_target_head": accepted["target_revision"]}
+    forge[record["url"]] = {**accepted, "accepted_merge_identity": identity,
+                             "post_merge_ci": {"state": "pending"}}
+    assert review_target_branch(ids.feature_follow, ids.epic, root=root, refresh=True) == f"epic/{ids.epic}"
+    assert saved(ids.feature_gate, root=root) == record
 
-def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkeypatch):
+
+@pytest.mark.parametrize("inherited_notes", [False, True])
+def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkeypatch, inherited_notes):
     """Run both scripted deliveries with an unavailable predecessor review at publication."""
     from cascade.war_room.room_settings import write_stacked_pr_enabled
     from cascade.watchdog.loop import _authorized, _tick_scan_active
@@ -682,10 +723,20 @@ def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkey
     gate = created[0].source_branch
     advertised = _git(remote, "rev-parse", gate)
     assert _git(root, "rev-parse", gate) != advertised
+    if inherited_notes:
+        # The owner edited the completed plan and a design after its PR opened,
+        # before the dependent was dispatched from the local checkout.
+        card = next((predecessor / "docs/features/3_completed").glob(f"{ids.feature_gate}_*.md"))
+        card.write_text(card.read_text() + "\nPrivate closeout notes.\n")
+        (predecessor / "DESIGN.md").write_text("Unpublished design notes.\n")
+        _git(predecessor, "add", "DESIGN.md")
+        _git(predecessor, "commit", "-am", "Finish predecessor documentation")
+        local = _git(predecessor, "rev-parse", "HEAD")
     write_stacked_pr_enabled(ids.epic, True, root=root)
     reconcile_approval_dispatch(root)
     assert task_dispatched_count(ids.task_follow, root=root) == 1
-    assert not inherited.exists()
+    # Dispatch relocates the Epic-owned plan without editing its predecessor.
+    assert inherited.exists()
     assert _git(remote, "show", f"{advertised}:docs/features/1_backlog/{plan.name}")
     available = False
     # Force the rewritten introduction outside the dispatch skew without sleeping.
@@ -696,10 +747,9 @@ def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkey
     _scripted_swe(scenario, ids.task_follow, rel="follow.txt")
     reconcile_completion_with_prompts(root=root)
     follow = f"feat/{ids.feature_follow}"
-    normalized = _git(root, "rev-parse", follow)
+    original = _git(root, "rev-parse", follow)
     prefix = f"refs/cascade/publication-dispatch/{ids.feature_follow}"
-    assert _git(root, "rev-parse", prefix + "/normalized") == normalized
-    original = _git(root, "rev-parse", prefix + "/original")
+    assert not _git(root, "for-each-ref", prefix)
     meta = read_doc(ids.feature_follow, root=root).meta
     dispatch_time = next(
         event.ts for event in read_events(ids.feature_follow, 0, root=root)[0]
@@ -714,31 +764,104 @@ def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkey
 
             clock.setattr("cascade.watchdog.loop.datetime", ScanClock)
             assert _authorized(root, meta)
-    # An unrelated tree or stale normalized pin cannot authorize this introduction.
-    for suffix, expected in (("/original", original), ("/normalized", normalized)):
-        _git(root, "update-ref", prefix + suffix, advertised, expected)
-        assert not _authorized(root, meta)
-        _git(root, "update-ref", prefix + suffix, expected, advertised)
+    assert _git(root, "rev-parse", follow) == original
     assert len(created) == 1
     reset_automation_memory()
     _tick_scan_active(root)
     assert read_doc(ids.feature_follow, root=root).meta.status == "active"
-    available = True
-    # An unrelated content change must still stop the same publication.
+    # The lead adds closeout evidence after preparation while the review
+    # is still unavailable. A restart must retain the original dispatch.
+    owner = integration_worktree_path("feature", ids.feature_follow, trunk=root)
+    from cascade.feature.mint import mint_task
+    from cascade.feature.publication import prepare_feature_publication, adopt_feature_publication
+    from cascade.feature.publication_status import publication_failure, retry_deferred
+    from cascade.war_room.serialize import board_view_from_index
+    from cascade.workspace.integration_worktree import merged_board
+
+    failure = publication_failure(root, ids.feature_follow)
+    assert "predecessor PR" in failure["reason"]
+    assert retry_deferred(root, ids.feature_follow)
+    view = board_view_from_index(merged_board(root), root=root)
+    row = next(r for r in view["features"]["2_active"] if r["id"] == ids.feature_follow)
+    assert row["publication_failure"] == failure
+    reconcile_completion_with_prompts(root=root)
+    assert publication_failure(root, ids.feature_follow) == failure
+    errors = [event for event in read_events(ids.feature_follow, 0, root=root)[0]
+              if event.type == "FeaturePublicationFailed"]
+    assert len(errors) == 1
+
+    if inherited_notes:
+        from cascade.feature.publication import publication_original_tip
+        from cascade.feature.publication_status import publish_for_team
+        from tests.support import add_doc, approve_board_feature
+
+        monkeypatch.delenv("GIT_COMMITTER_DATE")
+        epic = integration_worktree_path("epic", ids.epic, trunk=root)
+        sibling = "feat_092"
+        add_doc(epic, id=sibling, title="Next sibling", tier="feature",
+                parent=ids.epic, depends_on=[ids.feature_gate])
+        approve_board_feature(root, sibling)
+        assert ready_to_plan_event_count(sibling, root=root) == 0
+        assert _git(owner, "rev-parse", "HEAD") == original
+        assert "Private closeout notes" in (owner / card.relative_to(predecessor)).read_text()
+        assert not _git(remote, "branch", "--list", follow)
+        available = True
+        assert publish_for_team(ids.feature_follow, root, owner)
+        assert publication_failure(root, ids.feature_follow) is None
+        assert len(created) == 2 and created[-1].target_branch == gate
+        assert _git(remote, "rev-parse", gate) == advertised
+        assert _git(predecessor, "rev-parse", "HEAD") == local
+        assert _git(remote, "rev-list", "--count", f"{advertised}..{follow}") == "1"
+        assert _git(remote, "show", f"{follow}:follow.txt") == ids.task_follow
+        assert not _git(remote, "diff", "--name-only", advertised, follow, "--",
+                        "DESIGN.md", str(card.relative_to(predecessor)))
+        assert not _git(owner, "status", "--porcelain")
+        tip = _git(remote, "rev-parse", follow)
+        assert _git(owner, "rev-parse", "HEAD") == tip
+        assert publication_original_tip(ids.feature_follow, root=owner)
+        assert prepare_feature_publication(ids.feature_follow, root=root).tip_sha == tip
+        assert _authorized(root, read_doc(ids.feature_follow, root=root).meta)
+        reconcile_completion_with_prompts(root=root)
+        assert len(created) == 2 and task_dispatched_count(ids.task_follow, root=root) == 1
+        assert _git(owner, "rev-parse", "HEAD^") == tip
+        assert read_doc(ids.feature_follow, root=owner).meta.status == "completed"
+        # Publication restored the gate's *active* plan on the dependent.
+        # Restarting must never demote the actual gate or occupy the Epic slot.
+        inherited_gate = owner / "docs/features/2_active" / card.name
+        assert inherited_gate.is_file()
+        for _ in range(2):
+            reset_automation_memory()
+            _tick_scan_active(root)
+            assert merged_board(root).by_id[ids.feature_gate].path == card
+            reconcile_approval_dispatch(root)
+            assert ready_to_plan_event_count(sibling, root=root) == 1
+            assert _git(predecessor, "rev-parse", "HEAD") == local
+            assert inherited_gate.is_file()
+        return
+
+    # Reproduce an old supervisor that rewrote the first delivery before the
+    # failed push. The lead can still request and accept a subsequent Task.
+    prior = prepare_feature_publication(ids.feature_follow, root=root)
+    adopt_feature_publication(owner, ids.feature_follow, prior)
+    assert not retry_deferred(root, ids.feature_follow)
+    extra = mint_task("Follow-up verification", depends_on=[ids.task_follow],
+                      feature_id=ids.feature_follow, root=root)
+    reconcile_approval_dispatch(root)
+    assert task_dispatched_count(extra, root=root) == 1
+    _scripted_swe(scenario, extra, rel="extra.txt")
+    assert _git(root, "rev-parse", prefix + "/normalized") == prior.tip_sha
+    active = meta.path
+    active.write_text(active.read_text() + "\nIndependent verification pending.\n")
+    _git(owner, "commit", "-am", "Record the outstanding verification")
+    reset_automation_memory()
+    _tick_scan_active(root)
+    assert read_doc(ids.feature_follow, root=root).meta.status == "active"
+    assert ready_to_plan_event_count(ids.feature_follow, root=root) == 1
+    # The predecessor updates documentation outside the shared history.
     (predecessor / "other.txt").write_text("unreviewed change")
     _git(predecessor, "add", "other.txt")
     _git(predecessor, "commit", "-m", "Unrelated local edit")
-    reconcile_completion_with_prompts(root=root)
-    assert len(created) == 1
-    assert not _git(remote, "branch", "--list", follow)
-    _git(predecessor, "revert", "--no-edit", "HEAD")
-    # The owner can finish its local closeout after the dependent forks.
     card = next((predecessor / "docs/features/3_completed").glob(f"{ids.feature_gate}_*.md"))
-    card.write_text(card.read_text() + "\n## Acceptance criteria\n\nChanged requirements.\n")
-    _git(predecessor, "commit", "-am", "Change predecessor acceptance")
-    reconcile_completion_with_prompts(root=root)
-    assert not _git(remote, "branch", "--list", follow)
-    _git(predecessor, "revert", "--no-edit", "HEAD")
     card.write_text(card.read_text() + "\nOwner-only closeout notes.\n")
     _git(predecessor, "commit", "-am", "Finish local closeout")
     # Benign local movement still requires a current, open predecessor.
@@ -747,13 +870,211 @@ def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkey
     assert len(created) == 1
     assert not _git(remote, "branch", "--list", follow)
     available = True
-    for _ in range(2):
-        reconcile_completion_with_prompts(root=root)
+    from cascade.completion_reconcile import reconcile_completion
+
+    # A directed retry is immediate even during automatic backoff.
+    reconcile_completion(root=root, owner_id=ids.feature_follow)
+    reconcile_completion_with_prompts(root=root)
     assert len(created) == 2
+    assert "other.txt" not in _git(remote, "ls-tree", "--name-only", follow).splitlines()
+    assert publication_failure(root, ids.feature_follow) is None
+    assert _git(remote, "show", f"{follow}:extra.txt") == extra
+    assert _git(remote, "log", "--format=%B", f"{prior.base_sha}..{follow}").count("Cascade-Task:") == 2
+    assert task_dispatched_count(extra, root=root) == 1
     assert created[1].target_branch == gate
     assert _git(remote, "rev-parse", gate) == advertised
-    assert _git(remote, "rev-parse", follow) == normalized
+    assert "Independent verification pending." in _git(
+        remote, "show", f"{follow}:{active.relative_to(owner)}",
+    )
     assert "Owner-only" not in _git(remote, "show", f"{follow}:{card.relative_to(predecessor)}")
     assert review.review_record_for_feature(ids.feature_follow, root=root)["target_head"] == advertised
     assert ready_to_plan_event_count(ids.feature_follow, root=root) == 1
     assert task_dispatched_count(ids.task_follow, root=root) == 1
+
+
+def test_feature_returns_feedback_then_replaces_rejected_task(lifecycle_scenario, monkeypatch):
+    from cascade.boss.view import compute_boss_view
+    from cascade.feature.mint import mint_task
+    from cascade.feature.task_review import review_task
+    from cascade.task.failure import fail_task
+    from cascade.workspace.kickoff import kickoff_graph_queue_event
+    from cascade.feature.graph import _first_feature_role, ensure_feature_graph
+    from cascade.feature.checkpoint import thread_config
+    from cascade.task.graph import ensure_task_graph
+    from cascade.task.checkpoint import thread_config as task_config
+
+    root, ids = lifecycle_scenario.root, lifecycle_scenario.ids
+    task, feature = ids.task_gate, ids.feature_gate
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
+    install_scenario_review_recording(monkeypatch, lifecycle_scenario)
+    get_task_run(task).state = "coding"  # the fixture suppresses provider boot
+    config = root / "cascade.toml"
+    config.write_text(config.read_text().replace("[automation]", "[automation]\ntask_review_rounds = 1"))
+    fail_task(task, "tests_red", root=root)
+    assert compute_boss_view(root=root).slots_free == 4
+    kickoff_graph_queue_event(feature, root=root)
+    messages = ensure_feature_graph(feature, root=root).get_state(thread_config(feature)).values["messages"]
+    assert sum(m.get("name") == "TaskReviewRequested" for m in messages) == 1
+    state = {"messages": messages, "feature_id": feature}
+    assert _first_feature_role(state) == "feature_architect"
+    first = execution_view(task, root=root)["task_review"]["review_id"]
+    with pytest.raises(ValueError, match="validated"):
+        review_task(task, first, "accept", feature_id=feature, root=root)
+    review_task(task, first, "request_changes", "Fix the parser", feature_id=feature, root=root)
+    kickoff_graph_queue_event(task, root=root)
+    messages = ensure_task_graph(task, root=root).get_state(task_config(task)).values["messages"]
+    assert any(m.get("name") == "TaskChangesRequested" and "Fix the parser" in m["content"] for m in messages)
+    assert task not in pending_task_merges(root)
+    assert compute_boss_view(root=root).slots_free == 3
+    dependent = mint_task(
+        "Dependent check", depends_on=[task], body_stub=f"See original {task}.",
+        feature_id=feature, root=root,
+    )
+    fail_task(task, "tests_red", root=root)
+    second = execution_view(task, root=root)["task_review"]["review_id"]
+    with pytest.raises(ValueError, match="stale"):
+        review_task(task, first, "request_changes", "Replay", feature_id=feature, root=root)
+    args = task, second, "request_changes", "Use the standard library parser"
+    replacement = review_task(*args, feature_id=feature, root=root)["replacement_id"]
+    assert review_task(*args, feature_id=feature, root=root)["replacement_id"] == replacement
+    assert read_doc(task, root=root).meta.status == "cancelled"
+    assert "Use the standard library parser" in read_doc(replacement, root=root).body
+    successor = read_doc(dependent, root=root)
+    assert successor.meta.depends_on == [replacement]
+    assert f"- {replacement}" in successor.body and f"See original {task}." in successor.body
+    dispatched = reconcile_approval_dispatch(root)["tasks"]
+    assert replacement in dispatched and dependent not in dispatched
+
+    # A replaced Task must not leave the Feature waiting on cancellation consent.
+    _scripted_swe(lifecycle_scenario, replacement, rel="replacement.txt")
+    assert task_dispatched_count(dependent, root=root) == 1
+    _scripted_swe(lifecycle_scenario, dependent, rel="dependent.txt")
+    reconcile_completion_with_prompts(root=root)
+    assert feature_review_pending(feature, root=root)
+    assert read_doc(feature, root=root).meta.status == "completed"
+
+
+def test_replacement_chain_returns_to_feature_then_publishes_once(lifecycle_scenario, monkeypatch):
+    """An older product checkout must not cause recursive supervisor repair work."""
+    import asyncio
+    from unittest.mock import Mock
+
+    from cascade.agent.graph_turn import run_planning_role_turn
+    from cascade.agent.types import RoleResult
+    from cascade.feature.graph import ingest_queue, invoke_tool
+    from cascade.feature.publication import normalized_task_commit_id, prepare_feature_publication
+    from cascade.feature.wiring import load_feature_tools
+    from cascade.task.failure import fail_task
+    from cascade.war_room.serialize import board_view_from_index
+    from cascade.workspace.integration_worktree import refresh_merged_board
+
+    root, ids = lifecycle_scenario.root, lifecycle_scenario.ids
+    original, feature = ids.task_gate, ids.feature_gate
+    owner = integration_worktree_path("feature", feature, trunk=root)
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    install_scenario_review_recording(monkeypatch, lifecycle_scenario)
+    publish = Mock(wraps=review.ensure_feature_review)
+    monkeypatch.setattr(review, "ensure_feature_review", publish)
+    load_feature_tools()
+    monkeypatch.setattr("cascade.workspace.kickoff.model_turn_authorized", lambda: True)
+    monkeypatch.setattr("cascade.watchdog.role_skills.load_role_skills_context", lambda *_: [])
+    config = root / "cascade.toml"
+    config.write_text(config.read_text().replace("[automation]", "[automation]\ntask_review_rounds = 0"))
+    get_task_run(original).state = "coding"
+    fail_task(original, "tests_red", root=root)
+
+    def answer(task, decision, feedback):
+        review = execution_view(task, root=root)["task_review"]
+        return invoke_tool(feature, "review_task", {
+            "task_id": task, "review_id": review["review_id"],
+            "decision": decision, "feedback": feedback,
+        }, root=root)
+
+    successor = answer(original, "request_changes", "Use a fresh implementation.")["replacement_id"]
+    assert reconcile_approval_dispatch(root)["tasks"] == [successor]
+    get_task_run(successor).state = "coding"
+    fail_task(successor, "tests_red", root=root)
+    pending = execution_view(successor, root=root)["task_review"]
+    assert pending["replacement_of"] == original
+    reset_automation_memory()
+    for _ in range(2):
+        with pytest.raises(ValueError, match="budget exhausted"):
+            answer(successor, "request_changes", "Try again")
+        assert reconcile_approval_dispatch(root)["tasks"] == []
+        assert execution_view(successor, root=root)["task_review"] == pending
+    assert read_doc(feature, root=root).meta.children == [original, successor]
+    board = board_view_from_index(refresh_merged_board(root), root=root, focused=True, feature_id=feature)
+    parent = next(item for item in board["features"]["2_active"] if item["id"] == feature)
+    assert parent["reviewing_task_ids"] == [successor]
+    assert parent["team_phase"] == board["tasks"]["2_active"][0]["execution"]["phase"] == "reviewing"
+
+    async def reviewer(role, model_id, prompt, **kwargs):
+        # Model the old checkout's refusal of a cancellation without a disposition.
+        # Even after normalization its answer disagrees with the running supervisor.
+        retired = read_doc(original, root=owner).meta
+        assert retired.status == "cancelled"
+        assert not any(entry.child_id == original for entry in read_doc(feature, root=owner).meta.cancellation_feedback)
+        assert f"{original} → {successor}" in prompt
+        if "Child delivery is complete." in prompt:
+            assert "review_id" not in kwargs
+            return RoleResult(text="Ready for Feature review", status="finished")
+        assert kwargs["review_id"] == pending["review_id"]
+        assert pending["review_id"] in prompt and "Child delivery is incomplete." in prompt
+        with pytest.raises(ValueError, match="new implementation approach"):
+            answer(successor, "replan", "Use a fresh implementation.")
+        # Clarify the replacement in the same review, without a new dispatch.
+        from cascade.task.swe_turn import augment_swe_prompt_with_work_context
+        revised = "Return the expected output directly. Verify with a focused test."
+        assert invoke_tool(feature, "revise_task", {
+            "task_id": successor, "body": revised,
+        }, root=root)
+        updated = read_doc(successor, root=root)
+        assert updated.meta.parent_rev == read_doc(feature, root=root).sha
+        assert revised in augment_swe_prompt_with_work_context(successor, "", root=root)
+        assert execution_view(successor, root=root)["task_review"] == pending
+        for _ in range(2):
+            answer(successor, "replan", "Write the expected output directly and verify it.")
+        return RoleResult(text="Replanned", status="finished")
+
+    def run_reviewer(role):
+        state = ingest_queue(feature, root=root)
+        state.update(model_ids={role: "fixture"}, provider_ids={role: "codex"})
+        return asyncio.run(run_planning_role_turn(
+            role, state, root=root, run_turn=reviewer, feature_id=feature,
+        ))
+
+    assert run_reviewer("feature_architect") == "Replanned"
+    assert execution_view(successor, root=root)["phase"] == "queued"
+    events, _ = read_events(successor, 0, root=root)
+    assert sum(event.type == "TaskChangesRequested" for event in events) == 1
+
+    def resume_legacy_review():
+        # A pre-upgrade review with no predecessor in the execution ledger
+        # still has the handoff on the cancelled child in the Feature branch.
+        from cascade.task.execution import _read, _write
+
+        records = _read(root)
+        records.pop(original)
+        records[successor]["task_review"].pop("replacement_of")
+        _write(root, records)
+        reset_automation_memory()
+        with pytest.raises(ValueError, match="budget exhausted"):
+            answer(successor, "request_changes", "One more replacement")
+        assert successor in pending_task_merges(root)
+        assert read_doc(feature, root=root).meta.children == [original, successor]
+
+    _scripted_swe(lifecycle_scenario, successor, rel="replacement.txt", before_accept=resume_legacy_review)
+    reconcile_completion_with_prompts(root=root)
+    assert feature_review_pending(feature, root=root)
+    history = prepare_feature_publication(feature, root=root)
+    assert history.task_ids == (successor,)
+    assert [normalized_task_commit_id(owner, sha) for sha in history.commits] == [successor]
+    assert _git(owner, "show", "HEAD:replacement.txt") == successor
+    reset_automation_memory()
+    assert run_reviewer("feature_lead") == "Ready for Feature review"
+    reconcile_completion_with_prompts(root=root)
+    publish.assert_called_once()
+    assert task_dispatched_count(successor, root=root) == 1
+    assert read_doc(feature, root=root).meta.children == [original, successor]

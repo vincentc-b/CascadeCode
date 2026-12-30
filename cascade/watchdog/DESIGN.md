@@ -1,12 +1,34 @@
 # Watchdog design
 
+During startup [run_watchdog](loop.py) offers pending validated Tasks to
+[their owning teams](../workspace/kickoff.py) before remote review
+reconciliation. The durable delivery queue remains available for later
+maintenance passes.
+
 Purpose: observe canonical state, admit dependency-ready work, and coordinate bounded recovery. Interfaces are dispatch/activation, queues, poll loop, capability registry, incidents/reservations, health audit, and model resolution. Owns `REQ-WATCHDOG-001` (automation obeys lifecycle gates) and `DEC-WATCHDOG-001` (generation-bound reservations converge recovery).
 
 Evidence: source and test references are linked from the recovery-admission, active-path authority, runtime-fence, and health-audit sections below.
 
 Known gaps: runtime resolution, restart, and recovery symbols require pinned-symbol validation against the reconstructed Code view.
 
-The watchdog retains the Epic queue and its child completion events while the completed Epic document is staged in its review checkout. Queue pruning resumes after the completed document belongs to trunk.
+**REQ-WATCHDOG-QUEUE-RETENTION-001**. A local completion move must preserve
+Feature dispatch evidence and Epic child completion events through review.
+
+**DEC-WATCHDOG-QUEUE-RETENTION-001**. [Queue cleanup](events.py) reads the
+registered Epic and Feature IDs once per pass. Retain their queues until
+checkout retirement, including the interval before a review is recorded.
+For retired teams the existing pending review and recovery checks still
+apply. Completed Task queues remain independently eligible for cleanup.
+
+**REQ-WATCHDOG-RECOVERY-TURN-001**. A health sweep that resumes a Task
+must let the watchdog finish its pass while the agent is still working.
+Review monitoring, sequencing and startup health must remain available.
+
+**DEC-WATCHDOG-RECOVERY-TURN-001**. Keep the recovery decision synchronous
+and [queue the model turn](../task/DESIGN.md#resuming-an-interrupted-task)
+after releasing the lifecycle lock. The [slow-agent regression](../../tests/watchdog/test_watchdog.py)
+holds the resumed turn open until the tick returns. This exercises the
+same background delivery contract as an ordinary queue event.
 
 ## Accepted-selection runtime fence
 
@@ -56,9 +78,23 @@ requests the [verified original tip](../feature/DESIGN.md#stacked-publication-hi
 and checks the same relative path and dispatch time there. This proof is
 available whenever ordinary timing would refuse the move, even if the
 watchdog scans within the first two seconds of dispatch. Missing pins,
-a different checkout or tip, unequal trees or a missing original introduction
-cannot establish authority. The fallback never creates an event or renews
+a different checkout, divergent history, unequal rewrite trees or a missing
+original introduction cannot establish authority. A later closeout edit
+preserves dispatch when the active path survives each intervening first-parent commit on the Feature branch.
+A deletion followed by restoration, even with identical bytes, breaks that
+continuity. Each repeated rewrite must prove its own pair of trees. The fallback never creates an event or renews
 approval. Repair, Task and Epic authorization remain independent.
+
+**REQ-WATCHDOG-PUBLICATION-002**. A scan may revert only the active path
+it inspected. A stale copy or a plan that moved during verification cannot
+send the current owner to backlog.
+
+**DEC-WATCHDOG-PUBLICATION-002**. The scan checks the
+[merged board](../workspace/DESIGN.md#work-ownership-and-retirement) before
+testing dispatch authority. [_try_revert](loop.py) passes the inspected path
+to the [Board move](../board/DESIGN.md#lifecycle-mutation-owner-interface).
+The move checks the resolved owner's current path under its existing lock.
+A mismatch leaves both paths alone. The next scan reads the current board.
 
 ## Task planning evidence recovery
 
@@ -69,9 +105,7 @@ canonical eligibility pass with a local monotonic clock and records one bounded
 allowlisted outcome after releasing the lifecycle lock. Refused results retain
 the normalized reason and accountable Watchdog owner without creating an
 execution attempt. An admitted result is promoted by Task `mark_queued` into the
-new immutable attempt before boot. Authorization, dependency, approval,
-architecture, capacity, scope and supersession gates remain unchanged and are
-always evaluated before a provider launch.
+new immutable attempt before boot. The observation records the admission decision without changing it.
 
 `DEC-WATCHDOG-JOURNEY-001` — Dispatch instrumentation uses the Task-owned
 execution ledger rather than an observer database or per-row callback. Its
@@ -81,57 +115,25 @@ merge. The native
 view retains `_dispatch_task` as the gate implementation and connects the public
 dispatch boundary to the Task-owned `record_dispatch_observation` writer.
 
-`REQ-WATCHDOG-DISPATCH-002` — A blocked Task must show its current
-admission failure and stay in backlog until all gates pass. Renewed approval
-must expose any subsequent checkout defect. Recovery must avoid duplicate
-Architect turns for the same evidence.
+`REQ-WATCHDOG-DISPATCH-002` — Eligible Tasks proceed under an approved Feature.
+A changed plan, a new diagram or an upstream PR health issue does not require
+an operator to release an individual Task. If execution cannot start, show the
+current reason, owner and next step.
 
-`DEC-WATCHDOG-DISPATCH-002` — At canonical Task admission, [`_dispatch_task`](dispatch.py) requires the owning
-Feature's current planning architecture and, for a previously approved Feature,
-its current approval receipt or the exact admitted repair-child authority. The
-Feature repair receipt must authorize that direct child and its live generation;
-the persisted authority event and introduction proof remain required. This
-preserves original-review repair admission without treating the reopened Feature
-as newly scope-approved. Dependencies, capacity, provider and comment gates
-remain independent. When architecture is missing or stale, the Task stays in
-backlog and [`_record_task_planning_wait`](dispatch.py) retains the refusal in
-the execution ledger before an execution attempt exists. A durable
-`TaskPlanningEvidenceRefreshRequested` event routes the exact plan revision and
-completed child inventory to the owning Feature Architect. Its architecture
-generation excludes the transient refusal code, so missing, stale, and changed
-artifact observations for the same material plan share one owner request.
-Repeated sweeps or restart reuse that generation already present in the Feature
-queue, including queue events written before the explicit architecture-generation
-field existed. A pending render or operator approval wait does not start another
-team turn or repeat provider discovery. Provider capability is checked only after
-architecture and scope authority are current. The War Room shows the dispatch
-refusal and allows explicit active Feature approval renewal. The next eligible
-supervisor sweep re-enters canonical dispatch, and successful admission archives
-the prior refusal with the execution attempt history.
+`DEC-WATCHDOG-DISPATCH-002` — [Feature dispatch](dispatch.py) checks approval
+once and moves the admitted document intact. Its newly created checkout
+may initially contain a predecessor's historical copy. [Task dispatch](dispatch.py)
+reuses ordinary active Feature admission and checks dependencies, provider,
+capacity and explicit holds. Corrective Features retain exact approval and
+live repairs still require direct-child authority. A refused checkout stays queued. The execution
+record retains the latest defect until admission. The next eligible sweep
+updates the parent pin and archives the wait when dispatch succeeds.
+[Dispatch tests](../../tests/watchdog/test_dispatch.py) cover changed plans,
+verification after closeout and recovery after malformed Markdown.
 
-If checkout history validation refuses a Task after approval, dispatch records
-the current board defect and its path in place of the superseded approval
-warning. A refusal keeps the Task in backlog and permits other work to
-continue. A changed defect refreshes the diagnostic. A clean retry must pass
-the original checkout proof before the execution record clears the wait.
-[Dispatch regression](../../tests/watchdog/test_dispatch.py) covers approval
-renewal, malformed Markdown, correction and one successful dispatch.
-
-```mermaid
-flowchart TD
-    Attempt[Eligible Task sweep] --> Gate{Planning evidence result}
-    Gate -->|missing or stale architecture| Request[Queue one Architect refresh per generation]
-    Gate -->|publication pending| Wait[Retain current wait in backlog]
-    Gate -->|approval renewal required| Operator[Show operator action]
-    Request --> Wait
-    Operator --> Wait
-    Wait -->|next eligible sweep| Attempt
-    Gate -->|authorized| Other[Check remaining admission gates]
-    Other -->|eligible| Proof{Checkout history valid?}
-    Proof -->|CheckoutHistoryRefused| Defect[Replace prior warning with current defect and path]
-    Defect --> Wait
-    Proof -->|yes| Start[Record attempt and archive prior wait]
-```
+A Task awaiting [Feature review](../feature/task_review.py) releases its
+execution slot. Review feedback returns through the Task queue. Upstream CI
+observations remain available to the Feature team for PR repair.
 
 The [board evidence rules](../board/DESIGN.md) govern both the physical
 scan and pinned predecessor lookup used in checkout validation.
@@ -249,14 +251,9 @@ returns `not_retryable` even if a later attempt has also blocked.
 this race. Planning status is unchanged and does not
 claim that delivery is verified.
 
-In projects requiring planning architecture evidence, Task dispatch also
-checks the parent Feature's owner-published C4 and DESIGN.md evidence against
-its current plan revision before execution. The Feature team can start
-planning under the ordinary scope approval.
-
 Serial Feature admission uses
 [`feature_dispatch_blockers`](../stacked_dispatch.py) with the same delivery
-predicate. When stacked dispatch is explicitly enabled, a dependent Feature may
+predicate. With stacked dispatch enabled (the default), a dependent Feature may
 instead use the supported predecessor branch as its base; this is an execution
 contract exception, not fabricated Epic-target integration. Current verified
 intended-target evidence releases an eligible consumer through the normal
@@ -503,10 +500,12 @@ The bounded War Room consumer is owned by
 ## Architecture authoring skill delivery
 
 `REQ-WATCHDOG-SKILLS-001`: Epic Manager, Epic Architect, Feature Lead, Feature
-Architect, SWE and Boss defaults include the repository design skill. Task-specific
-skills extend and deduplicate SWE defaults; missing or escaping skill paths fail
-validation. Planning and Boss prompts load effective playbook text; Task activation
-loads SWE playbooks into graph state for subsequent turns.
+Architect, SWE and Boss defaults include [Frugal Engineering](../../skills/roles/frugal_engineering/SKILL.md)
+and [Design](../../skills/design/SKILL.md). Both guide decisions about what to
+automate and where to rely on team judgment. Task-specific skills extend and
+deduplicate SWE defaults. Missing required or assigned files and paths outside
+the checkout fail validation. Planning and Boss prompts load effective playbook
+text. Task activation loads SWE playbooks into graph state for subsequent turns.
 
 `DEC-WATCHDOG-SKILLS-001`: [role_skills.py](role_skills.py) owns defaults and
 resolution. [The design skill](../../skills/design/SKILL.md) owns the authoring
@@ -517,6 +516,11 @@ explicitly require an impact inventory through integrated Code views and Task
 acceptance criteria; SWE, self-review and Boss playbooks reference the same
 depth contract. Merely having
 a rendered diagram is not proof of completeness.
+
+Both Feature roles share the [planning guide](../../skills/roles/feature_planning/SKILL.md)
+when present in their checkout. Older checkouts can still plan using the tool
+description and dispatch prompt. [Prompt tests](../../tests/feature/test_graph.py)
+cover delivery to both roles.
 
 [resolve_effective_skills](role_skills.py) selects defaults and additive SWE
 paths, then delegates confinement and file-presence checks to
@@ -550,6 +554,31 @@ automatic investigations. This is a repository operational choice, not a
 requirement for responsive architecture rendering.
 
 ## Open-review observation
+
+**REQ-WATCHDOG-CONFLICT-001** The owning Feature team must hear about an
+open PR conflict even after completion or a native stack move. When the repair
+workflow cannot take the conflict, [_notify_feature_conflict](../review_health.py)
+queues `FeatureReviewConflict` for the Lead. The notice carries the PR URL,
+branches, published commits, any differing GitHub base commit and the reason
+repair is waiting. The existing queue records delivery once per URL, branch
+pair and commit pair across polls and restarts. A changed pair can wake the
+Lead again. An active repair keeps ownership.
+
+**DEC-WATCHDOG-CONFLICT-001** Separate evidence sufficient to contact the
+owner from evidence sufficient to change a branch. The [forge adapter](../tracking.py)
+confirms the open PR, source and branch names and reads the target branch twice.
+If GitHub reports an older base SHA, the monitor retains it as a diagnostic
+and withholds CI credit. For a conflicting Feature PR, the [repair workflow](../feature/repair.py)
+uses the verified live branch heads. A clean merge in isolation still leaves
+GitHub blocked until the source branch includes the current target. Cascade
+validates that candidate before publishing on the existing PR. The Epic stays
+unchanged. If repair cannot start, the Lead receives the notice.
+[Native retargeting](../stacked_dispatch.py) follows the verified branch name.
+A different source or an unconfirmed route cannot wake the old owner.
+[Recovery tests](../../tests/test_review_recovery_journey.py) cover the
+mechanical update, write refusal and restart after publication. The
+[Lead handoff test](../../tests/test_late_repair_convergence.py) covers
+unpublished local work, restart and a single conflict notice.
 
 **REQ-WATCHDOG-ACCEPTED-REPLAY**. [Accepted health](../review_health.py)
 passes the current observation to the [Boss sweep](../review.py) only while
@@ -606,10 +635,46 @@ single-writer and incident-budget gates.
 
 The [Watchdog Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 includes [poll_reviews](../automation.py), the periodic entry point. When automation
-is enabled, it checks the workspace's monotonic deadline before invoking review
-reconciliation. Restart clears the in-memory cadence and preserves the review
-registry and repair claims. Each health pass rotates through at most eight live
-reviews and one historical review; an explicit owner check selects that owner.
+is enabled, [_due_reviews](../automation.py) wakes an open review when its
+publication changes or a Feature or Epic merge changes its source or target
+branch. A single Git advertisement for the watched refs runs each automation
+interval while an Epic PR is open (15 seconds by default). Otherwise the
+minimum interval is one minute. A changed head wakes the affected review.
+Git can advertise a new target while the forge still reports the PR open.
+The monitor checks each affected open Epic once more on the next probe,
+then resumes the normal fallback cadence. If the first Git probe failed,
+the first successful probe also refreshes the open Epic. A branch change
+alone never marks a PR merged. The [scheduling tests](../../tests/boss/test_completion_wiring.py)
+bound these retries. The [Git journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
+drives the poll through event publication and the HTTP board.
+A direct push to the same Epic PR can advance its stored source if the
+registered checkout matches that fast-forward and there is no owned repair.
+Only the Epic's own review recovery actions need a publication lookup.
+The monitor compares
+heads in memory. An unchanged ref or a failed lookup creates no event.
+A local closure wakes siblings and stacked dependents on the next tick.
+Only the normal forge observation can route a conflict or check failure.
+
+**DEC-WATCHDOG-REVIEW-CADENCE-001**. [review_poll_interval](../review.py)
+gives pending GitHub CI and active failures a five-minute fallback, transient
+outages ten minutes, and green, approval-only and historical reviews thirty
+minutes. [review_poll_state](../review.py) keeps unfinished Feature
+integration and pending product-trunk CI on the five-minute cadence.
+[Review rotation](../review_health.py) uses the existing verification slot for a
+completed Epic with a pending push job, including on startup. Settled Epics
+share the historical slot. [Restart coverage](../../tests/test_review_health.py)
+checks both queues with an older completed Epic present. A completed Feature never waits for an Epic branch job. Slower
+configured intervals and the large-board allowance of 15 seconds per open
+review plus two verification slots still apply to periodic reads. New events
+can wake a review earlier. The stored next check and expiry use the same
+cadence, with expiry after two intervals. Manual rechecks stay available.
+
+Lifecycle, health, stack retargeting and completion share the selected review
+IDs. Open observations are reused within the sweep. An explicit GitHub rate
+limit response stops further REST calls for that snapshot. Planning recovery
+keeps its own clock. Restart clears timers and preserves the review registry
+and repair claims. [Review monitor tests](../../tests/test_review_health.py)
+exercise remote pushes, sibling closure and fallback timing against a Git remote.
 The default forge snapshot transport shares a 30-second deadline across its
 queries; remote pair fetches for Epic admission are limited to 15 seconds.
 
@@ -789,8 +854,7 @@ a downstream Task. Task admits the observation only when the route names the
 observed Feature and its Epic and the queued Task's direct owner declares that
 same-Epic Feature dependency. The
 [Task delivery contract](../task/DESIGN.md#durable-delivery-collaborators) owns
-generation comparison, attempt charging and release after the independent
-verified repair postcheck. The Watchdog-to-Task observation edge is visible in
+local delivery independently of the upstream repair. The Watchdog-to-Task observation edge is visible in
 `cascade-supervisor-components` and `cascade-team-components`; each endpoint
 opens its owning Code view. Task persistence nodes retain their Task component
 ownership.
@@ -850,19 +914,30 @@ published source and review generation and the original or accountable Epic
 target. [reconcile_review_observation](../tracking.py) classifies against the
 reconciled route. A moved target with only source-bound check results retains
 a current-candidate-pair prerequisite for that source across repeated polls;
-native retarget cannot turn an old source run into a proven pair. The observer
+native retarget cannot turn an old source run into a proven pair. A missing
+branch response during an outage leaves the previous target evidence intact.
+For a previously uncertain pair, the [GitHub adapter](../tracking.py) compares
+the check run's pull request URL, number, branch names and both commit IDs
+with the current review. Every failed mandatory check in the request must
+match by GitHub App run ID. This permits repair only. Success still requires
+the ordinary candidate proof. The observer
 retains the registered conflict and feedback paths independently. It routes
-only after the refreshed evidence is persisted. Confirmed conflict material
+a repair writer only after the refreshed evidence is persisted. Confirmed conflict material
 also includes the local owner heads, so an unadmitted stale observation cannot
 deduplicate a materially newer repair. The Feature admission gate independently
-checks exact local pins and ancestry; a dirty or divergent checkout still waits.
+checks exact local pins and ancestry. It pairs the deleted active card with
+the completed card even when the predecessor never held the active card.
+For a stacked target, [clean_review_pins](../review.py) reuses the publication
+proof for later risk and closeout notes. The dependent must retain the exact
+completion at the common ancestor and its current tip. A dirty checkout,
+changed scope or unique product edit still blocks admission.
+
 
 `REQ-WATCHDOG-STACK-OBSERVATION-001`: A stacked review observation binds the
 original URL and source, current review generation, live target ref and commit,
 and current required-check results before the evidence writer can refresh a
 route. A moved target or changed source between observation and registry write
-keeps a typed wait; a prior green source pair cannot satisfy the new target or
-the accepted merge CI. Restart reobserves the same original review and joins
+keeps a typed wait; a prior green source pair cannot satisfy the new target. Restart reobserves the same original review and joins
 the retained registry generation. [Boss](../boss/DESIGN.md#delivery-and-closeout)
 owns intended-Epic integration and completion; Watchdog publishes observations
 without inventing acceptance.
@@ -871,7 +946,7 @@ without inventing acceptance.
 [`reconcile_open_review_health`](../review_health.py) and the compare-and-set
 [`record_feature_review_evidence`](../review.py) writer. The existing registry
 is the durable replay boundary. The [native Watchdog Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
-links these functions to forge snapshots and exact post-merge checks;
+links these functions to forge snapshots and accepted identities;
 [review-health tests](../../tests/test_review_health.py) exercise the observation
 boundary. [`_reconcile_accepted_review_health`](../review_health.py)
 passes the polled row to the writer. Only the next evidence revision with
@@ -882,7 +957,7 @@ retirement.
 ```mermaid
 flowchart TD
     Poll[Poll original review] --> CAS{Generation and evidence revision match?}
-    CAS -->|yes| Join[Join exact merge checks and sibling observations]
+    CAS -->|yes| Join[Join accepted merge identity and sibling observations]
     CAS -->|no| Wait[Refresh on next sweep]
     Join --> Gate{Boss integration and canonical closure proven?}
     Gate -->|no| Hold[Report registry prerequisite]
@@ -905,29 +980,21 @@ The postcheck cases in
 cover changed heads, red results and malformed generations without weakening the
 exact repair-generation fence.
 
-`REQ-WATCHDOG-REVIEW-002`: Accepted reviews remain observable until their exact
-merge-SHA checks are green. `reconcile_open_review_health` persists the fresh
-accepted identity and post-merge result before it retires earlier health work.
-Pending or unavailable evidence remains a typed polling wait. Red accepted work
-is not sent through the open-review repair action, because that action cannot
-process a closed review; the projection retains the original Feature or Epic
-owner, accepted URL, merge SHA and target and reports
-`authorize_supported_corrective_scope_on_current_target`. This preserves the
-accepted lineage and makes the missing human approval/capability explicit
-without reopening unchanged work or enqueueing an unprocessable action.
+`REQ-WATCHDOG-REVIEW-002` assigns integration checks to the open Epic PR.
+A confirmed failure uses the existing Epic team notification and repair
+budget. The team decides how to resolve it, including whether to plan a new
+Feature. The accepted Feature stays closed. Watchdog skips completed Feature
+receipts during background health rotation. It continues observing unfinished
+integration and the exact product-trunk merge checks. A verified Epic merge
+closes the Epic even when that push job is pending. Red product-trunk
+checks require a separate corrective scope and leave the Epic closed.
 
-Each untargeted review-health pass visits live work first, then one historical
-review. Historical work comprises completed Epic reviews and closed Feature
-reviews with an accepted merge SHA whose parent Epic review has completed.
-The worker advances through those IDs in sorted order and wraps around, so
-late post-merge CI stays observable as the archive grows. An explicit check
+Each untargeted pass rotates through up to eight live reviews, one accepted
+review awaiting verification and one historical review. An explicit check
 for one owner goes directly to that review.
 
-The independent `reconcile_open_review_repair` postcheck also requires green
-post-merge CI bound to the accepted merge and observed target, current exact
-approval and the accepted architecture tuple when the work is bound to the
-revision-bound architecture rollout. Policy-zero work still applies the normal
-lifecycle gate, including claimed-model validation and applicable review holds.
+The independent `reconcile_open_review_repair` postcheck verifies the corrected
+PR source checks, accepted identity, target ancestry and applicable approvals.
 With an active repair it retains the generation and owner fence before
 verification. With an externally advanced
 original review and no active repair, `_recheck_original_review_acceptance`
@@ -935,8 +1002,7 @@ re-reads the merge first parent, tree and target reachability through the saved
 external-source row and re-matches the exact validation receipt. A
 `superseded_unexecuted` action is not active repair authority and is never marked
 verified; its existence neither satisfies nor replaces this original-review
-postcheck. A source-head green result does not verify delivery when the merged
-object is red, pending or unavailable. Polling and GET projections remain
+postcheck. Polling and GET projections remain
 read-only; only the existing producer lane persists observations or changes an
 exact repair generation.
 
@@ -945,7 +1011,7 @@ flowchart TD
     Start[Closeout or retirement replay] --> Active{Active repair generation?}
     Active -->|yes| Repair[Recheck review, action owner and exact generation]
     Active -->|no; external observation| Original[Re-read merge parent, tree and target reachability]
-    Repair --> Gates[Exact candidate, merge CI, approval and architecture]
+    Repair --> Gates[Exact candidate, merge identity, approval and architecture]
     Original --> Gates
     Gates -->|current| Verified[Return fresh matching postcheck]
     Gates -->|missing or changed| Refuse[Typed prerequisite; preserve records]
@@ -959,12 +1025,12 @@ and repair identity before the postcheck can verify. Boss does not move a
 terminal target document until the exact current postcheck succeeds.
 
 `REQ-WATCHDOG-REVIEW-003`: The producer publishes one bounded current generation
-containing prospective source/target identity, accepted merge identity, exact
-merge-SHA CI and observed target. The existing content identity, current review
+containing prospective source/target identity, accepted merge identity, observed
+target and product-trunk CI where applicable. The existing content identity, current review
 generation and action backoff fence unchanged evidence, so repeated dashboard
-reads cannot trigger another model turn or validation. Epic closeout persists
-trunk sync, physical-board and verified-closure receipts separately after the
-same accepted evidence. War Room consumes only those persisted projections;
+reads cannot trigger another model turn or validation. Epic closeout persists the remote physical board proof and
+verified delivery together. It publishes completion before attempting local
+sync and recording the separate sync receipt. War Room consumes only those persisted projections;
 unavailable persistence remains an observation prerequisite rather than a
 license to recompute evidence on the GET path.
 
@@ -1171,25 +1237,20 @@ the original source ancestry, the second merge parent, resulting tree and
 reachability from the observed target. An unprotected GitHub target with no
 required review decision or outstanding feedback permits the operator’s explicit
 decision for the exact original review URL, merged source and merge commit.
-A protected target continues to require its forge approval. If the Feature
-published architecture on its Epic lineage, the accepted pointer at the merge
-must identify its approved tuple and matching review decision.
-
+A protected target continues to require its forge approval.
 
 A byte-exact ordinary Feature completion move follows the
 [shared source-equivalence decision](../DESIGN.md#review-publication-safeguards).
-The independent original-review postcheck recomputes this proof from Git and
-requires green exact merge-SHA CI. It accepts a local Epic descendant for an
+The independent original-review postcheck recomputes this proof from Git. It accepts a local Epic descendant for an
 original review when the local target contains the exact observed remote head
 and that remote head contains the accepted merge. For an external code or
-plan advance, exact revision approval and architecture gates still apply.
-Scoped repairs retain their exact target requirement.
-
-The [original review postcheck](incident_postcheck.py) verifies required
-check generations twice: against the corrected source and against the actual
-accepted merge. The evidence fence includes the candidate receipt and registry
-evidence revision. A verified repair still rechecks its accountable owner when
-the checkout is retained; missing or stale merge checks leave it unreleased.
+plan advance, exact delivery approval still applies.
+Scoped repairs use the same ancestry check before and during the locked
+postcheck. This permits subsequent local closeout commits. Both the observed
+remote target and its accepted merge must be reachable in order. The required checks remain
+bound to the corrected PR source. The independent postcheck binds the
+candidate receipt and registry evidence revision. A verified repair still
+rechecks its accountable owner while the checkout is retained.
 The newest open-review repair generation is authoritative even when blocked,
 refused or superseded; its disposition cannot expose an older verified action.
 
@@ -1200,6 +1261,11 @@ refused or superseded; its disposition cannot expose an older verified action.
 classifying a closeout obligation. A cancelled child supplies a digest of its
 resolved evidence after the proof passes. Delivered children still require the
 consumed completion handoffs and their independent acceptance evidence.
+For forge delivery, the observer ignores private commits on local trunk and
+legacy checkout refusals before publication. Only local promotion checks
+ancestry against the local product branch. An unresolved post-merge sync
+still belongs to the operator. [Delivery tests](../../tests/watchdog/test_team_delivery_check.py)
+cover both delivery modes.
 An interrupted cleanup, missing feedback or moved review generation remains a
 prerequisite on the next observation. `cascade-watchdog-code` links the recheck to
 the Epic gate and Feature rollup. [Supersession and replay tests](../../tests/board/test_child_supersession.py)
@@ -1318,6 +1384,12 @@ Verification covers [real-board Epic planning recovery](../../tests/watchdog/tes
 [delivery observation and queue replay](../../tests/watchdog/test_team_delivery_check.py)
 and [independent delivery receipts](../../tests/watchdog/test_team_delivery_receipt_journey.py).
 
+When an accepted repair reaches `review_pending`, the publisher owns the
+next step. [Queue staging](team_delivery.py) consumes its exact TaskMerged
+receipt without starting another Lead and Architect cycle. Unrelated merges
+and comments still reach the team. The [repair journey](../../tests/test_late_repair_convergence.py)
+checks that the accepted repair retains budget for validation and publication.
+
 ## Direct-child supersession dispatch
 
 [`dispatch_feature` and `dispatch_task`](dispatch.py) read the
@@ -1336,11 +1408,21 @@ exercise direct entry at both tiers while an admitted child still appears in bac
 
 ## Dependent Feature retries
 
-**REQ-WATCHDOG-STACK-001** requires a unique declared predecessor branch that
-contains every required head. [Stack selection](../stacked_dispatch.py) reads
-the named refs together and uses Git's independent heads to test coverage.
-A mixed open and integrated stack also requires the Epic head. Missing refs,
-divergent history and ambiguous winners cannot authorize dispatch.
+**REQ-WATCHDOG-STACK-001** requires the dependent checkout to contain
+all prerequisite implementations when stacking is enabled. [Stack selection](../stacked_dispatch.py)
+reads the named refs together and uses Git's independent heads to test coverage.
+If several heads remain, it retries the comparison after walking back consecutive
+single-parent `docs: relocate` commits on Feature branches. Each must delete
+exactly one backlog card. The original ID, tier and parent must match the active
+or completed Feature in its registered checkout under the same Epic.
+A commit that also changes product files remains part of the ancestry proof.
+
+Only the comparison uses those earlier revisions. If one branch covers the
+stack, dispatch selects its current head. Otherwise [parallel stack selection](../DESIGN.md#unpublished-stacked-review-selection)
+combines the actual Epic head and the published prerequisite commits.
+[dispatch_feature](dispatch.py) records the resulting commit as the checkout
+base. Missing revisions, a changed selection or a Git conflict stop activation
+before a dependent checkout is created.
 
 **DEC-WATCHDOG-STACK-001** records the observed branches and revisions with
 the failed admission. The [automation sweep](../automation.py) rechecks

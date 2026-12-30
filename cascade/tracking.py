@@ -449,10 +449,19 @@ def merge_request_snapshot(
     transport = runner
     host = urlsplit(mr.url).hostname
     if host:
+        rate_limited = False
+
         def runner(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+            nonlocal rate_limited
             if args[:2] in (["gh", "api"], ["glab", "api"]):
                 args = [*args[:2], "--hostname", host, *args[2:]]
-            return transport(args, cwd)
+            if rate_limited and args[:2] == ["gh", "api"]:
+                return subprocess.CompletedProcess(args, 1, "", "GitHub API rate limit exceeded")
+            result = transport(args, cwd)
+            if result.returncode and args[:2] == ["gh", "api"]:
+                detail = (result.stderr or result.stdout or "").lower()
+                rate_limited = "rate limit exceeded" in detail or "secondary rate limit" in detail
+            return result
     if mr.forge == "github":
         args = [
             "gh",
@@ -649,6 +658,7 @@ def merge_request_snapshot(
     if state in {"open", "opened"}:
         _effective_review_policy(root, out)
         # Confirm the same review and branch heads after the check reads.
+        base_sha = None
         if mr.forge == "github":
             location = _github_location(mr.url)
             if location:
@@ -665,7 +675,8 @@ def merge_request_snapshot(
                 head_row.get("ref") if isinstance(head_row, Mapping) else None,
                 base_row.get("ref") if isinstance(base_row, Mapping) else None,
             )
-            if not isinstance(base_row, Mapping) or base_row.get("sha") != out.get("target_revision"):
+            base_sha = base_row.get("sha") if isinstance(base_row, Mapping) else None
+            if not isinstance(base_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", base_sha):
                 error = "current_target_head_unavailable"
         else:
             confirmed, error, _ = _run_json(runner, args, root)
@@ -684,6 +695,12 @@ def merge_request_snapshot(
             or confirmed_route != (observed_url, source_branch, target_branch)
             or not _confirm_open_target(root, mr, out, runner)):
             out["observation_prerequisite"] = "current_review_heads_unavailable"
+        elif mr.forge == "github" and base_sha != out["target_revision"]:
+            # Both branch reads agree. A stale PR base cannot prove CI, but
+            # Feature repair independently validates the current merge tree.
+            out["reported_base_sha"] = base_sha
+            if not (mr.source_branch.startswith("feat/") and out.get("mergeability") == "conflicting"):
+                out.setdefault("observation_prerequisite", "github_base_revision_mismatch")
     out["review_health"] = _review_health(out)
     return out
 
@@ -1154,6 +1171,75 @@ def _review_commit_sha(review: Mapping[str, object]) -> str | None:
     )
 
 
+def _github_pair_runs(rows, mr: MergeRequest, source: str, target: str | None) -> list[int]:
+    """Keep only check IDs linked by GitHub to this PR and both exact commits."""
+    location = _github_location(mr.url)
+    if not location or not target:
+        return []
+    owner, repo, number = location
+    url = f"https://api.github.com/repos/{owner}/{repo}/pulls/{number}"
+    matched = []
+    for row in rows:
+        links = row.get("pull_requests")
+        if (not isinstance(links, list) or row.get("head_sha") != source
+                or type(row.get("id")) is not int):
+            continue
+        for link in links:
+            if not isinstance(link, Mapping) or link.get("url") != url or link.get("number") != int(number):
+                continue
+            head, base = link.get("head"), link.get("base")
+            if (isinstance(head, Mapping) and isinstance(base, Mapping)
+                    and (head.get("ref"), head.get("sha")) == (mr.source_branch, source)
+                    and (base.get("ref"), base.get("sha")) == (mr.target_branch, target)):
+                matched.append(row["id"])
+                break
+    return matched
+
+
+def _feature_integration(mr: MergeRequest) -> bool:
+    """An integration branch gets its next CI result on the parent PR."""
+    return mr.source_branch.startswith("feat/") and mr.target_branch.startswith(("epic/", "feat/"))
+
+
+def _github_pr_checks(rows, mr, source, target, root, runner):
+    """Disambiguate a push and a PR run of the same Actions workflow on one SHA."""
+    if any(not isinstance(row, Mapping) or not isinstance(row.get("name"), str)
+           or not isinstance(row.get("app"), Mapping) or type(row["app"].get("id")) is not int
+           for row in rows):
+        return rows
+    names = [row["name"] for row in rows]
+    if len(names) == len(set(names)) or not any(row.get("check_suite") for row in rows):
+        return rows
+    location = _github_location(mr.url)
+    if not location:
+        return rows
+    owner, repo, number = location
+    payload, error, _ = _run_json(runner, [
+        "gh", "api", f"repos/{owner}/{repo}/actions/runs?head_sha={source}&per_page=100",
+    ], root)
+    if error or not isinstance(payload, Mapping) or not isinstance(payload.get("workflow_runs"), list):
+        return rows
+    runs = {run["check_suite_id"]: run for run in payload["workflow_runs"]
+            if isinstance(run, Mapping) and type(run.get("check_suite_id")) is int
+            and run.get("head_sha") == source and type(run.get("workflow_id")) is int}
+    linked = _github_pair_runs(rows, mr, source, target)
+    def run_for(row):
+        suite = row.get("check_suite")
+        return runs.get(suite.get("id")) if isinstance(suite, Mapping) and type(suite.get("id")) is int else None
+
+    def key(row, run):
+        return row["name"], row["app"]["id"], run["workflow_id"]
+
+    pr_jobs = {key(row, run) for row in rows if row.get("id") in linked
+               and (run := run_for(row)) and run.get("event") == "pull_request"
+               and isinstance(run.get("pull_requests"), list)
+               and any(isinstance(pr, Mapping) and pr.get("number") == int(number)
+                       for pr in (run.get("pull_requests") or []))}
+    return [row for row in rows if not (
+        (run := run_for(row)) and run.get("event") == "push" and key(row, run) in pr_jobs
+    )]
+
+
 def _add_github_review_evidence(
     root: Path,
     mr: MergeRequest,
@@ -1236,11 +1322,20 @@ def _add_github_review_evidence(
         check_payload, status_payload, source_head=source_head, target_head=target_head,
         current=current,
     )
+    if (current and not check_error and not status_error
+            and results.get("reason") == "ambiguous_current_check_name_or_producer"):
+        selected = _github_pr_checks(check_rows, mr, source_head, target_head, root, runner)
+        results = _github_check_results(
+            {"check_runs": selected}, status_payload, source_head=source_head,
+            target_head=target_head, current=True,
+        )
     if check_error or status_error:
         results = _unavailable(
             check_error or status_error or "check_results_unavailable"
         )
         results.update(source_head=source_head, target_head=target_head)
+    if current and results.get("available") and check_rows:
+        out["github_pair_runs"] = _github_pair_runs(check_rows, mr, source_head, target_head)
     out["required_check_results"] = results
     feedback = _github_feedback(raw, out.get("comments"))
     # The local operator may confirm a delivered revision only when the forge
@@ -1255,6 +1350,8 @@ def _add_github_review_evidence(
     if str(out.get("state") or "") != "merged":
         return
     _effective_review_policy(root, out)
+    if _feature_integration(mr):
+        return
     policy = out["required_check_policy"]
     merge_sha = out.get("merge_sha")
     if not isinstance(merge_sha, str):
@@ -1531,7 +1628,9 @@ def _add_gitlab_review_evidence(
     if current and not matching and pipelines:
         results = _unavailable("current_source_pipeline_unavailable")
     out["required_check_results"] = results
-    if str(out.get("state") or "") == "merged":
+    if str(out.get("state") or "") == "merged" and _feature_integration(mr):
+        _effective_review_policy(root, out)
+    elif str(out.get("state") or "") == "merged":
         merge_sha = out.get("merge_sha")
         exact_results: dict[str, object]
         if not isinstance(merge_sha, str):
@@ -1721,12 +1820,23 @@ def reconcile_review_observation(snapshot: Mapping[str, object], record: Mapping
         and out.get("source_revision") == record.get("source_head")
         and target == intended_target and target != record.get("target_branch")):
         out["review_identity"] = {**identity, "target_branch": target}
-    moved = (record.get("target_head") and record.get("target_head") != out.get("target_revision")
-             or record.get("target_branch") != target
+    # An unavailable branch during a forge outage is not evidence of movement.
+    moved = (record.get("target_head") and out.get("target_revision")
+             and record.get("target_head") != out.get("target_revision")
+             or target and record.get("target_branch") != target
              or record.get("unproven_target_source") == out.get("source_revision"))
     if moved:
         out["unproven_target_source"] = out.get("source_revision")
     health = _review_health(out)
+    # Recover a confirmed failure even if an earlier poll lost the target.
+    # Preserve the fence for source-only checks and all success decisions.
+    if health.get("state") == "failed" and out.get("github_pair_runs"):
+        checks = out["required_check_results"]["checks"]
+        if all(checks[name]["identity"]["producer"] == "github_app"
+               and checks[name]["generation"] in out["github_pair_runs"]
+               for name in health["checks"]):
+            out["review_health"] = health
+            return out
     if out.get("unproven_target_source") and policy.get("required") and health.get("state") in {"green", "failed", "missing", "pending", "approval_only_wait"}:
         health = {"state": "conflict_or_moving_target", "reason": "current_candidate_pair_unproven"}
     out["review_health"] = health

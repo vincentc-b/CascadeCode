@@ -120,7 +120,8 @@
     const closure = delivery.verified_closure || {};
     return "Prospective: " + (prospective.state || "unavailable") +
       " · Accepted: " + (accepted.merge_sha || accepted.state || "pending") +
-      " · Merge CI: " + (mergeCi.state || "unavailable") +
+      (mergeCi.state === "not_applicable" ? " · Integration checks on the Epic PR" :
+        " · Merge CI: " + (mergeCi.state || "unavailable")) +
       " · Trunk: " + (sync.state || "unavailable") +
       " · Board: " + (board.state || "unavailable") +
       " · Closure: " + (closure.state || "pending");
@@ -128,6 +129,8 @@
 
   function actionResultLabel(result) {
     if (!result) return "";
+    if (result.outcome === "queued") return "Repair queued";
+    if (result.outcome === "already_requested") return "Continuation already requested";
     const state = result.verified ? "Verified" :
       result.executing ? "Executing" :
       result.admitted ? "Admitted" :
@@ -150,8 +153,8 @@
     if (pending) next = restoration.reason || "verify_original_mandatory_checks";
     if (check.outcome === "unavailable" && check.next_prerequisite) next = check.next_prerequisite;
     if (review.next_prerequisite === "refresh_review_observation") next = review.next_prerequisite;
-    const stage = repair.phase === "verified" && !repair.verified ?
-      "verification_unavailable" : repair.phase || review.delivery_status;
+    const stage = repair.blocker?.label || (repair.phase === "verified" && !repair.verified ?
+      "verification_unavailable" : repair.phase || review.delivery_status);
     const operations = {
       publish_repair_review: "Publish the repair to the original review",
       independent_review_repair_postcheck_pending: "Independently verify the published repair",
@@ -169,7 +172,7 @@
     };
     const lines = [
       "Owner: " + owner + " · Stage: " + (stage || "unknown").replaceAll("_", " "),
-      "Next: " + (Object.hasOwn(operations, next) ? operations[next] : next),
+      "Next: " + (repair.blocker?.detail || (Object.hasOwn(operations, next) ? operations[next] : next)),
       "Last evidence: " + (evidence.observed_at || check.observed_at || "unavailable") +
         " · " + (evidence.freshness || check.freshness || "unknown"),
     ];
@@ -203,7 +206,7 @@
       " · Action: " + (repair.action_id || "none") +
       " · Generation: " + String(repair.generation || 0) +
       " · Admission: " + (repair.admitted ? "admitted" : "not admitted") +
-      " · Execution: " + (repair.executing ? "executing" : (repair.phase || "not observed")) +
+      " · Execution: " + (repair.blocker?.label || (repair.executing ? "executing" : repair.phase || "not observed")) +
       " · Verification: " + (repair.verified ? "verified" : "not verified");
   }
 
@@ -214,6 +217,11 @@
         return typeof identity[field] === "string" && identity[field].length > 0;
       }) && Number.isInteger(identity.observed_review_generation) &&
       identity.observed_review_generation >= 0;
+  }
+
+  function publishedReview(review) {
+    return review?.url && (review.draft === false || (review.accountable_feature_id === null && review.draft !== true)) && review.implementation_complete === true &&
+      ["awaiting_review", "awaiting_integration", "awaiting_closeout", "merged", "closed_unmerged"].includes(review.state);
   }
 
   function renderOpenReviewCard(review, options) {
@@ -238,7 +246,7 @@
 
     const state = document.createElement("p");
     state.className = "open-review-state";
-    state.textContent = reviewStateLabel(review.state);
+    state.textContent = review.repair?.blocker?.label || reviewStateLabel(review.state);
     li.appendChild(state);
 
     const lifecycle = document.createElement("p");
@@ -260,12 +268,12 @@
     prerequisite.appendChild(detail);
     li.appendChild(prerequisite);
 
-    if (review.url) {
+    if (publishedReview(review)) {
       li.appendChild(actionLink("Open review", review.url));
     } else {
       const missing = document.createElement("p");
       missing.className = "open-review-missing-url";
-      missing.textContent = "Review URL unavailable.";
+      missing.textContent = review.url ? "Waiting for team publication." : "Review URL unavailable.";
       li.appendChild(missing);
     }
 
@@ -306,6 +314,7 @@
     }
     if (review.accountable_feature_id === null) return li;
 
+    const resume = review.repair?.blocker?.resume_task_id;
     const form = document.createElement("form");
     form.className = "open-review-repair-form";
     const requestId = document.createElement("input");
@@ -322,10 +331,15 @@
     reason.setAttribute("aria-label", "Repair reason for " + (review.id || "Feature"));
     const submit = document.createElement("button");
     submit.type = "submit";
-    submit.textContent = "Request repair";
-    submit.disabled = !repairIdentityComplete(review) || typeof options.onRepair !== "function";
-    form.appendChild(requestId);
-    form.appendChild(reason);
+    const label = resume ? "Extend and resume " + resume : "Request repair";
+    submit.textContent = label;
+    submit.disabled = (resume ? !review.repair.action_id : !repairIdentityComplete(review)) || typeof options.onRepair !== "function";
+    if (resume) {
+      form.append("One extension adds up to 3 paid turns and 45 minutes of model time, with a 90-minute window. ");
+    } else {
+      form.appendChild(requestId);
+      form.appendChild(reason);
+    }
     form.appendChild(submit);
     const actionStatus = document.createElement("p");
     actionStatus.className = "open-review-repair-result";
@@ -350,7 +364,7 @@
         actionStatus.textContent = error.message || "Repair request failed";
         actionStatus.classList.add("error");
         submit.disabled = false;
-        submit.textContent = "Request repair";
+        submit.textContent = label;
       });
     });
     li.appendChild(form);
@@ -603,7 +617,12 @@
         approval_reference: "authenticated-human:" + featureId,
         scope_reference: "open-review:" + identity.review_url,
       });
-      const response = await apiPost("/api/open-reviews/repair", payload);
+      const task = review.repair?.blocker?.resume_task_id;
+      const response = task
+        ? await apiPost("/api/open-reviews/resume", {
+            feature_id: featureId, action_id: review.repair.action_id, task_id: task,
+          })
+        : await apiPost("/api/open-reviews/repair", payload);
       if (actionTokens[featureId] !== token) return;
       actionResults[featureId] = response && response.body ? response.body : response;
       if (lastData) {
@@ -616,7 +635,8 @@
       setOpenReviewsStatus,
       refreshOpenReviews,
       renderOpenReviews,
-      renderOpenReviewCard,
+      publishedReview,
+    renderOpenReviewCard,
       reviewStateLabel,
       submitRepair,
       submitRecheck,
@@ -631,6 +651,7 @@
     appendReviewDecision,
     periodicSummary,
     appendPeriodicCheck,
+    publishedReview,
     renderOpenReviewCard,
     reviewStateLabel,
     deliverySummary,

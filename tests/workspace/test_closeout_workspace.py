@@ -302,31 +302,70 @@ def test_trunk_inspection_material_paths_and_restart(tmp_path: Path) -> None:
     assert (root / "README.md").read_text() == "different unstaged\n"
 
 
-def test_preflight_refusal_is_durable_before_review_staging(tmp_path: Path, monkeypatch) -> None:
-    from cascade.review import (
-        EpicTrunkPreflightError, ensure_epic_review, epic_review_snapshot,
-        preflight_epic_review_trunk, refresh_epic_review_snapshot,
-    )
+def test_epic_review_does_not_fall_back_to_local_main_when_remote_is_missing(tmp_path, monkeypatch):
+    from cascade.review import ensure_epic_review, epic_review_snapshot
+    from cascade.workspace.integration_worktree import create_integration_worktree
 
     root = _remote_operator(tmp_path)
-    _advance_remote(root, tmp_path)
-    (root / "operator.txt").write_text("preserve")
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    commit_board(root)
+    _git(root, "push", "origin", "main")
+    entry = create_integration_worktree("epic", "epic_001", branch="epic/epic_001",
+                                        base_ref="main", trunk=root)
+    before = _git(entry.path, "rev-parse", "HEAD")
+    _git(root, "remote", "set-url", "origin", str(tmp_path / "unavailable.git"))
     monkeypatch.setattr("cascade.review.review_enabled", lambda _: True)
-    monkeypatch.setattr("cascade.review.get_integration_worktree",
-                        lambda *a: pytest.fail("must not access publication owner"))
-    with pytest.raises(EpicTrunkPreflightError):
+    monkeypatch.setattr("cascade.review.push_branch", lambda *a, **kw: pytest.fail("cannot publish"))
+    with pytest.raises(GitError, match="unavailable"):
         ensure_epic_review("epic_001", root=root)
-    blocked = epic_review_snapshot("epic_001", root=root)
-    assert blocked and blocked.stage == "blocked" and blocked.review_url is None
-    assert blocked.sync_receipt["inspection"]["paths"] == [["??", "operator.txt"]]
-    assert refresh_epic_review_snapshot("epic_001", root=root) == blocked
-    with pytest.raises(EpicTrunkPreflightError):
-        ensure_epic_review("epic_001", root=root)
-    assert epic_review_snapshot("epic_001", root=root) == blocked
-    # Explicit operator reconciliation retains the bytes outside the checkout.
-    (root / "operator.txt").rename(tmp_path / "preserved.txt")
-    assert preflight_epic_review_trunk("epic_001", root=root).ok
-    assert (tmp_path / "preserved.txt").read_text() == "preserve"
+    assert _git(entry.path, "rev-parse", "HEAD") == before
+    assert not _git(entry.path, "status", "--porcelain")
+    assert epic_review_snapshot("epic_001", root=root) is None
+
+
+def test_epic_review_uses_configured_remote_with_diverged_dirty_operator(tmp_path: Path, monkeypatch) -> None:
+    from cascade.review import ensure_epic_review
+    from cascade.tracking import MergeRequest
+    from cascade.workspace.integration_worktree import create_integration_worktree
+
+    root = _remote_operator(tmp_path)
+    (root / "cascade.toml").write_text('[automation]\nenabled = true\nremote = "product"\n')
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    commit_board(root)
+    _git(root, "push", "origin", "main")
+    entry = create_integration_worktree("epic", "epic_001", branch="epic/epic_001",
+                                        base_ref="main", trunk=root)
+    remote = _advance_remote(root, tmp_path)
+    _git(root, "remote", "rename", "origin", "product")
+    (root / "README.md").write_text("private commit")
+    _git(root, "commit", "-am", "private")
+    local = _git(root, "rev-parse", "HEAD")
+    (root / "README.md").write_text("staged")
+    _git(root, "add", "README.md")
+    (root / "README.md").write_text("working")
+    (root / "notes").write_text("untracked")
+    index = (root / ".git/index").read_bytes()
+    opened = []
+
+    def create(path, **kwargs):
+        assert path == entry.path and kwargs["remote"] == "product"
+        assert kwargs["target_branch"] == "main" and kwargs["source_branch"] == entry.branch
+        opened.append(MergeRequest("https://github.example/pull/1", "1", "github", entry.branch, "main", False))
+        return opened[0]
+
+    monkeypatch.setattr("cascade.review.forge_ready", lambda _, name: name == "product")
+    monkeypatch.setattr("cascade.review.find_merge_request", lambda *a, **kw: opened[0] if opened else None)
+    monkeypatch.setattr("cascade.review.create_merge_request", create)
+    for _ in range(2):
+        assert ensure_epic_review("epic_001", root=root) == opened[0]
+    assert len(opened) == 1
+    assert _git(root, "rev-parse", "HEAD") == local
+    assert (root / ".git/index").read_bytes() == index
+    assert (root / "README.md").read_text() == "working" and (root / "notes").read_text() == "untracked"
+    assert _git(root, "ls-remote", "product", "refs/heads/main").split()[0] == remote
+    published = _git(root, "ls-remote", "product", f"refs/heads/{entry.branch}").split()[0]
+    assert published == _git(entry.path, "rev-parse", "HEAD")
+    assert _git(root, "show", f"{published}:README.md") == "trunk"
 
 
 def test_trunk_inspection_conflict_and_clean_local_commit(tmp_path: Path) -> None:

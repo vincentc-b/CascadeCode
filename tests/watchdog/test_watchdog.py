@@ -30,8 +30,9 @@ def _select_team(root, monkeypatch):
         configure_planning_selection(read_doc(work_id, root=root), root=root, selection=selection)
 
 
+@pytest.mark.parametrize("source", ["queue", "health_recovery"])
 def test_watchdog_queue_kickoff_does_not_wait_for_model_turn(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: str
 ) -> None:
     root = make_repo(tmp_path, git=False)
     entered = threading.Event()
@@ -50,7 +51,15 @@ def test_watchdog_queue_kickoff_does_not_wait_for_model_turn(
         kickoff_turn(KickoffReason(kind="queue_event", work_id="task_001", by="watchdog", root=repo))
 
     monkeypatch.setattr("cascade.workspace.kickoff._run_kickoff", slow_turn)
-    monkeypatch.setattr("cascade.workspace.kickoff.deliver_queue_kickoffs", deliver)
+    if source == "health_recovery":
+        from cascade.task.supervisor_recovery import _kickoff
+
+        monkeypatch.setattr(
+            "cascade.watchdog.health.maybe_sweep_supervisor_health",
+            lambda repo: _kickoff("task_001", repo, "feat_001", None),
+        )
+    else:
+        monkeypatch.setattr("cascade.workspace.kickoff.deliver_queue_kickoffs", deliver)
     monkeypatch.setattr("cascade.automation.advance_work", lambda _root: {})
     monkeypatch.setattr("cascade.automation.poll_reviews", lambda _root: None)
     monkeypatch.setattr("cascade.automation.maybe_sync_briefs", lambda _root: None)
@@ -61,6 +70,7 @@ def test_watchdog_queue_kickoff_does_not_wait_for_model_turn(
         assert not finished.is_set()
     finally:
         release.set()
+        assert finished.wait(timeout=2)
 
 
 def test_watchdog_tick_advance_work_does_not_run_turn_on_calling_thread(
@@ -425,6 +435,28 @@ def test_stale_authorization_and_blocked_edit(tmp_path: Path, monkeypatch) -> No
     toasts, _offset = read_events("war_room", 0, root=root)
     assert any(event.type == "Toast" and event.payload["id"] == "task_001" for event in toasts)
     assert not any(event.type == "Toast" and event.payload.get("id") == "task_002" for event in toasts)
+
+
+def test_transient_dispatch_read_failure_preserves_card_and_retries(tmp_path, monkeypatch):
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="In progress", tier="epic", status="active")
+    attempts = []
+
+    def verify(*_args):
+        attempts.append(True)
+        if len(attempts) < 3:
+            raise OSError("queue unavailable")
+        return True
+
+    monkeypatch.setattr("cascade.watchdog.loop._authorized", verify)
+    for _ in range(3):
+        watchdog_tick(root)
+        assert read_doc("epic_001", root=root).meta.status == "active"
+    assert len(attempts) == 3
+    events, _ = read_events("war_room", 0, root=root)
+    assert [event.payload["kind"] for event in events if event.type == "Toast"] == [
+        "dispatch_verification_unavailable"
+    ]
 
 
 def test_duplicate_toast_suppressed_when_revert_blocked(tmp_path: Path) -> None:

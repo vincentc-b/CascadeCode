@@ -25,8 +25,11 @@
     var closure = delivery.verified_closure || {};
     var summary = document.createElement("div");
     summary.className = "task-activity";
-    if (closure.verified === true) {
-      summary.textContent = "Merge checks, local checkout and board verified.";
+    if (stage === "completed" && closure.verified === true) {
+      summary.textContent = "Merged and verified on the target branch.";
+      if (mergeCi.state === "red") summary.textContent += " A post-merge check failed. Review the failing check.";
+      if (mergeCi.state === "pending") summary.textContent += " Post-merge checks are running.";
+      if (sync.state !== "succeeded") summary.textContent += " Local checkout sync is deferred.";
     } else if (mergeCi.state === "red") {
       summary.textContent = "A required check failed on the merged commit. Review the failing check.";
     } else if (mergeCi.state === "pending") {
@@ -34,7 +37,10 @@
     } else if (sync.state === "failed") {
       summary.textContent = "The local checkout could not be updated. Check the files and branch below.";
     } else if (review.forge_state === "open") {
-      summary.textContent = "Waiting for review and merge. Cascade will check the merged commit next.";
+      var health = review.recovery?.evidence?.health_state;
+      summary.textContent = health === "pending" ? "CI is running. You can review the Epic PR now." :
+        health === "failed" ? "CI failed on the Epic PR. The Epic team owns the follow-up." :
+        "Cascade closes the Epic automatically when the reviewed merge lands.";
     } else if (stage !== "completed" && !review.blocker) {
       summary.textContent = "Waiting for current delivery evidence.";
     }
@@ -84,7 +90,8 @@
       row.appendChild(next);
     }
 
-    if (stage !== "completed" && review.review_url) {
+    if (stage !== "completed" && review.review_url && review.draft !== true &&
+        ["open", "merged", "closed"].includes(review.forge_state)) {
       actions.appendChild(helpers.actionLink(
         "Open implementation review",
         review.review_url

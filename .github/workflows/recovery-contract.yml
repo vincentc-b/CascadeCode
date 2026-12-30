@@ -3,7 +3,8 @@ name: Recovery contract
 on:
   pull_request:
   push:
-    branches: [main, "epic/**"]
+    # Epic integration runs on its PR, including each new push to that PR.
+    branches: [main]
 
 permissions:
   contents: read
@@ -12,16 +13,20 @@ jobs:
   recovery-contract:
     name: Recovery contract
     runs-on: ubuntu-latest
-    timeout-minutes: 27
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: python -m pip install -e '.[dev]'
+      - name: Set up the test environment
+        run: |
+          git config --global user.name 'Cascade CI'
+          git config --global user.email 'cascade-ci@users.noreply.github.com'
+          python -m pip install -e '.[dev]'
       - name: Verify proposed Epic delivery against its base before merge
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'epic/')
         env:
@@ -47,46 +52,12 @@ jobs:
               raise SystemExit(f"{history.reason}. {history.owner_action}")
           print(f"Verified proposed delivery tree {candidate.result_tree}, board {history.fingerprint}")
           PYTHON
-      - name: Exercise the bounded recovery contract
+      - name: Run Feature, full regression or merged main checks
         shell: bash
         run: |
           set -o pipefail
           mkdir -p .recovery-contract
-          timeout --kill-after=10s 22m \
-            python -m pytest -q \
-              tests/test_late_repair_convergence.py \
-              tests/task/test_incident_budget.py \
-              tests/agent/test_provider_recovery_contract.py \
-              tests/test_review_publication_safeguards.py \
-              tests/test_review_recovery_journey.py \
-              tests/test_review_health.py \
-              tests/test_review_rebase.py \
-              tests/test_resolution_actions.py \
-              tests/watchdog/test_reservations.py \
-              tests/watchdog/test_audit_investigation.py \
-              tests/watchdog/test_parent_lifecycle_postcheck.py \
-              tests/feature/test_publication.py::test_review_recovers_remote_creation_before_local_registry_write \
-              tests/watchdog/test_epic_planning_recovery.py::test_architect_hands_new_receipt_back_to_manager_without_idle_delay \
-              tests/workspace/test_architecture_publication.py::test_mixed_ancestor_owners_refused_before_render_then_local_proposal_admitted \
-              tests/workspace/test_feat_017_restart_convergence.py::test_first_planning_turn_restarts_after_tool_write_at_queue_eof \
-              tests/watchdog/test_dispatch.py::test_ready_task_recovers_stale_architecture_and_scope_approval \
-              tests/task/test_supervisor_recovery.py::test_validated_commit_is_requeued_once_and_restart_replays_ledger \
-              tests/task/test_supervisor_recovery.py::test_concurrent_resume_requests_share_one_mutation_and_kickoff \
-              tests/feature/test_repair.py::test_admission_refuses_missing_approval_without_moving_feature \
-              tests/feature/test_repair.py::test_open_review_repair_mint_mcp_refuses_unproven_verifier \
-              tests/feature/test_repair.py::test_concurrent_open_review_replays_one_writer_and_one_event \
-              tests/feature/test_review_generations.py::test_exact_candidate_receipt_is_shared_by_acceptance_and_fenced_on_drift \
-              tests/feature/test_review_generations.py::test_post_merge_evidence_is_independent_bounded_and_generation_fenced \
-              tests/lifecycle/test_approval_to_rollup_scenario.py \
-              tests/feature/test_review_generations.py::test_changed_review_target_head_is_refused_before_repair_publication \
-              tests/feature/test_review_generations.py::test_changed_original_review_identity_refuses_before_push \
-              tests/test_review_health.py::test_failed_check_reuses_material_repair_identity_and_changed_run_reevaluates_once \
-              tests/task/test_action_recovery.py::test_restart_and_concurrent_retry_preserve_one_logical_lifecycle_effect \
-              tests/test_review_rebase.py::test_owned_resolution_conflict_and_restart \
-              tests/war_room/test_dispatch_routes.py::test_concurrent_retry_requests_resume_once_and_board_converges \
-              tests/war_room/test_dispatch_routes.py::test_activate_epic_human_success \
-              tests/war_room/test_dispatch_routes.py::test_interrupted_local_feature_close_retries_terminal_delivery \
-              --tb=short 2>&1 | tee .recovery-contract/pytest.raw.log
+          timeout --kill-after=10s 165m python -m tests.ci github 2>&1 | tee .recovery-contract/pytest.raw.log
       - name: Sanitize bounded failure evidence
         if: failure()
         shell: bash
@@ -97,6 +68,7 @@ jobs:
           from pathlib import Path
 
           source = Path(".recovery-contract/pytest.raw.log")
+          source.parent.mkdir(exist_ok=True)
           text = source.read_text(encoding="utf-8", errors="replace") if source.exists() else "pytest produced no retained output\n"
           text = text.replace(str(Path.cwd()), "<checkout>")
           text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", text)

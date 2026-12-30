@@ -328,6 +328,8 @@ def restore_active_task_runs(root: Path) -> list[tuple[str, str]]:
             continue
         execution = execution_view(task_id, root=repo)
         if execution is not None and execution.get("phase") in {
+            "repair_blocked",
+            "reviewing",
             "awaiting_merge",
             "merge_blocked",
         }:

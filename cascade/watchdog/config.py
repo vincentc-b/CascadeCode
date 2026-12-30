@@ -67,6 +67,7 @@ class AutomationConfig:
     enabled: bool = True
     poll_seconds: float = 15.0
     remote: str = "origin"
+    task_review_rounds: int = 2
 
 
 @dataclass(frozen=True)
@@ -244,7 +245,11 @@ def read_automation_config(root: Path) -> AutomationConfig:
         raise ConfigError("automation.poll_seconds must be a number >= 1")
     if not isinstance(remote, str) or not remote.strip():
         raise ConfigError("automation.remote must be a non-blank string")
-    return AutomationConfig(enabled=enabled, poll_seconds=float(poll_seconds), remote=remote.strip())
+    rounds = raw.get("task_review_rounds", 2)
+    if type(rounds) is not int or rounds < 0:
+        raise ConfigError("automation.task_review_rounds must be a non-negative integer")
+    return AutomationConfig(enabled=enabled, poll_seconds=float(poll_seconds), remote=remote.strip(),
+                            task_review_rounds=rounds)
 
 
 @dataclass(frozen=True)

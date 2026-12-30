@@ -52,6 +52,7 @@ def _planning_tool_names(sandbox: PlanningSandbox) -> list[str]:
         names = _feature_tool_names()
         if sandbox.role != "feature_architect":
             names.discard("publish_architecture_review")
+            names.discard("review_task")
         return sorted(names | {"publish_operator_request"})
     return sorted(_BOSS_TOOL_NAMES)
 
@@ -203,7 +204,7 @@ def dispatch_planning_tool(
     if name == "mint_task" and ("repair_request_id" in args or "repair_verifier" in args):
         if tier != "feature" or role not in {"feature_lead", "feature_architect"} or not scope_id:
             raise PermissionError("owning Feature planning role required for repair assignment")
-        if set(args) - {"title", "depends_on", "skills", "body_stub", "repair_request_id", "repair_verifier"}:
+        if set(args) - {"title", "depends_on", "skills", "body", "body_stub", "repair_request_id", "repair_verifier"}:
             raise PermissionError("repair assignment does not accept caller scope overrides")
     if name == "publish_review_resolution":
         roles = {"epic": {"epic_manager", "epic_architect"},
@@ -395,6 +396,25 @@ def mcp_tool_catalog(
 
 
 def _planning_tool_description(tier: PlanningToolTier, name: str) -> str:
+    if name == "mint_task":
+        return (
+            "Create a child Task. Give the SWE a clear Markdown assignment in body. "
+            "Include observable outcomes and proportionate verification guidance. "
+            "Title, parent, dependencies and skills are supplied separately."
+        )
+    if name == "revise_task":
+        return (
+            "Replace a direct child's full Markdown body, including during active review "
+            "between coding turns. Preserve useful context. Answer a pending failure "
+            "with review_task after clarification."
+        )
+    if name == "review_task":
+        return (
+            "Answer a TaskReviewRequested event. Inspect the proposed change against the task. "
+            "Accept a validated result or request changes with specific feedback. Cascade "
+            "assigns one replacement after the revision limit. For a replacement, accept or "
+            "replan the same Task with a new approach in feedback."
+        )
     if name in {"supersede_feature", "supersede_task"}:
         return "Retire an unstarted direct child using a current, authenticated supersession decision. Omit the decision identifiers to get the evidence reference for operator review."
     if name == "publish_operator_request":
@@ -702,6 +722,23 @@ _EPIC_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
 }
 
 _FEATURE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
+    "revise_task": {
+        "type": "object",
+        "properties": {"task_id": {"type": "string"}, "body": {"type": "string"}},
+        "required": ["task_id", "body"],
+        "additionalProperties": False,
+    },
+    "review_task": {
+        "type": "object",
+        "properties": {
+            "task_id": {"type": "string"},
+            "review_id": {"type": "string"},
+            "decision": {"type": "string", "enum": ["accept", "request_changes", "replan"]},
+            "feedback": {"type": "string"},
+        },
+        "required": ["task_id", "review_id", "decision"],
+        "additionalProperties": False,
+    },
     "supersede_task": _SUPERSESSION_SCHEMA,
     "publish_architecture_review": _EPIC_TOOL_SCHEMAS["publish_architecture_review"],
     "refresh_dependency_status": {
@@ -715,7 +752,8 @@ _FEATURE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
             "title": {"type": "string"},
             "depends_on": {"type": "array", "items": {"type": "string"}},
             "skills": {"type": "array", "items": {"type": "string"}},
-            "body_stub": {"type": "string"},
+            "body": {"type": "string", "description": "Task assignment in free-form Markdown."},
+            "body_stub": {"type": "string", "description": "Legacy alias for body."},
             "repair_request_id": {"type": "string", "description": "Admitted repair request identity"},
             "repair_verifier": {"type": "boolean", "description": "Reserve the distinct independent verifier after implementation delivery"},
         },

@@ -14,7 +14,7 @@ from cascade.task_rollup import (
     delivery_evidence_is_current, pending_task_merges, retry_pending_task_merges,
 )
 from cascade.watchdog.events import read_events
-from tests.task.test_delivery_blocker_validation import _delivery, _git
+from tests.task.test_delivery_blocker_validation import _accept_delivery, _delivery, _git
 from tests.task.test_delivery_blocker_validation import _isolate_runs as _isolate_runs
 
 
@@ -68,6 +68,8 @@ def test_later_edits_preserved_then_same_task_revalidated_and_merged(tmp_path, e
     replacement = _validate(root)
     assert replacement["deliverable_sha"] != evidence["deliverable_sha"]
     _auto_merge_finished_task("task_001", root)
+    _accept_delivery(root)
+    assert retry_pending_task_merges(root) == ["task_001"]
     assert read_doc("task_001", root=root).meta.status == "completed"
     assert (feature.path / path.name).read_text() == content
     assert not task.path.exists()
@@ -112,6 +114,7 @@ def test_real_pending_task_checkpoint_fences_delivery(tmp_path, messages):
     assert _git(feature.path, "rev-parse", "HEAD") == before
     graph.update_state(thread_config("task_001"), {}, as_node="task_swe")
     assert not _graph_has_inflight_turn("task_001", "task", root=root, feature_id="feat_001")
+    _accept_delivery(root)
     assert retry_pending_task_merges(root) == ["task_001"]
     assert read_doc("task_001", root=root).meta.status == "completed"
 
@@ -120,6 +123,7 @@ def test_write_arriving_after_queue_preflight_returns_to_same_task(tmp_path, mon
     from cascade.boss import merge
     root, feature, task = _delivery(tmp_path)
     _validate(root)
+    _accept_delivery(root)
     original = merge.merge_task_branch
 
     def write_before_locked_merge(task_id, *, root):
@@ -144,3 +148,41 @@ def test_dirty_source_check_from_owned_checkout_without_process_cache(tmp_path):
     assert task_worktree_has_changes("task_001", root=task.path)
     assert task_worktree_has_changes("task_001", root=feature.path)
     assert not (task.path / ".cascade/worktrees.lock").exists()
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_finished_swe_requests_review_before_next_watchdog_tick(tmp_path, monkeypatch, restart):
+    from cascade.workspace.kickoff import _invoke_role_turn
+
+    root, feature, task = _delivery(tmp_path, gate="clean")
+
+    def swe(state):
+        _validate(root)
+        _auto_merge_finished_task("task_001", root)
+        assert execution_view("task_001", root=root)["phase"] == "awaiting_merge"
+        return "Validated"
+
+    owners = []
+    monkeypatch.setattr("cascade.workspace.kickoff._submit_queue_delivery",
+                        lambda owner, *_args, **_kwargs: owners.append(owner))
+    if restart:
+        from cascade.watchdog.loop import run_watchdog
+
+        _validate(root)
+        monkeypatch.setattr("cascade.completion_reconcile.reconcile_completion_with_prompts",
+                            lambda **kw: owners.append("reconcile"))
+        monkeypatch.setattr("cascade.automation.reconcile_approval_dispatch", lambda _root: {})
+        run_watchdog(root=root, stop_when=lambda: True)
+        assert owners == ["feat_001", "reconcile"]
+    else:
+        monkeypatch.setattr("cascade.task.wiring.refresh_task_playbooks", lambda *_a, **_kw: True)
+        monkeypatch.setattr("cascade.task.graph._swe_role_content", swe)
+        _invoke_role_turn("task_001", "task", root=root, feature_id="feat_001")
+        assert owners == ["feat_001"]
+    row = execution_view("task_001", root=root)
+    assert row["phase"] == "reviewing"
+    assert row["task_review"]["evidence"]["deliverable_sha"] == _git(task.path, "rev-parse", "HEAD")
+    retry_pending_task_merges(root)
+    events, _ = read_events("feat_001", 0, root=root)
+    assert sum(event.type == "TaskReviewRequested" for event in events) == 1
+    assert not (feature.path / "implementation.py").exists()

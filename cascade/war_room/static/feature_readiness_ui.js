@@ -36,7 +36,7 @@
     host.appendChild(affected);
   }
 
-  function appendReason(document, list, reason) {
+  function appendReason(document, list, reason, allowLink) {
     const item = document.createElement("li");
     const message = document.createElement("span");
     message.textContent = reason.message || "Required readiness evidence is missing.";
@@ -53,9 +53,9 @@
     if (Array.isArray(reason.links) && reason.links.length) {
       const links = document.createElement("span");
       links.className = "feature-readiness-links";
-      reason.links.forEach(function (link, index) {
-        if (!link || !link.href || !link.label) return;
-        if (index > 0) links.appendChild(document.createTextNode(" · "));
+      reason.links.forEach(function (link) {
+        if (!link || !link.href || !link.label || (allowLink && !allowLink(link.href))) return;
+        if (links.children.length) links.appendChild(document.createTextNode(" · "));
         const anchor = document.createElement("a");
         anchor.href = link.href;
         anchor.textContent = link.label;
@@ -102,7 +102,7 @@
     body.appendChild(context);
   }
 
-  function render(document, readiness, featureId) {
+  function render(document, readiness, featureId, allowLink) {
     const explanation = readiness && readiness.explanation;
     if (!explanation || explanation.version !== 1) return null;
 
@@ -135,8 +135,9 @@
 
     const body = document.createElement("div");
     body.className = "feature-readiness-details-body";
-    appendSection(document, body, "Primary reason", "feature-readiness-reasons", primary ? [primary] : [], appendReason);
-    appendSection(document, body, "Additional reasons", "feature-readiness-reasons", additional, appendReason);
+    const renderReason = (doc, list, reason) => appendReason(doc, list, reason, allowLink);
+    appendSection(document, body, "Primary reason", "feature-readiness-reasons", primary ? [primary] : [], renderReason);
+    appendSection(document, body, "Additional reasons", "feature-readiness-reasons", additional, renderReason);
     appendSection(document, body, "Satisfied prerequisites", "feature-readiness-satisfied", satisfied, appendSatisfied);
     appendAttempt(document, body, attempt);
     details.appendChild(body);

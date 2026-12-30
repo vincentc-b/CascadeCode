@@ -12,6 +12,44 @@ provider/model settings through `RoleTurn`; authoring, persistence, and any
 preference resolution remains read-only until selection admission succeeds. A
 brief read or edit cannot launch provider discovery or a role turn.
 
+## Coding session activity
+
+**DEC-AGENT-ACTIVITY-001**. When the local CLI advertises JSON events, the
+[Codex adapter](codex_cli.py) reads completed tool items during SWE turns.
+It keeps a count and the latest timestamp for [Task monitoring](../task/DESIGN.md#validation-activity)
+and returns the final agent message. Plain planning turns and older CLI versions keep
+the text path. Architect Task reviews and Lead integration reviews also use JSON
+when available. The Task MCP server has a 15-minute call deadline so
+long validation can return its result within the provider turn. The
+[CLI test](../../tests/agent/test_claude_codex_cli.py) checks a large result
+and a final message through a subprocess pipe.
+
+## Feature review context
+
+[Planning turns](graph_turn.py) supply both Feature roles with the running
+supervisor's replacement and delivery status. The Architect also receives any
+pending review IDs missing from recent messages. The [review tool](mcp_wrappers.py)
+appears in the Architect’s catalog and supports replanning the same replacement. See [Feature review](../feature/DESIGN.md#approval-evidence-and-readiness).
+
+**REQ-AGENT-REVIEW-ACTIVITY-001**. Attribute live review activity only to
+the pending Task review that triggered the Architect invocation or the
+integrated Feature that triggered the Lead invocation.
+Other requests supplied as prompt context remain pending. No command,
+argument, output or model text may enter the progress snapshot.
+
+**DEC-AGENT-REVIEW-ACTIVITY-001**. [The planning runner](planning_turn.py)
+carries the Task review ID or integration Feature ID on [RoleTurn](types.py). [register_turn](turn_registry.py)
+records the UTC start on the existing live turn. The [Codex reader](codex_cli.py)
+matches test invocations in command start events and tracks their item IDs
+until completion. Overlapping suites share one interval. Providers without
+command events expose review time alone. The registry drops the observation
+on return, failure, cancellation or process exit. This avoids stale activity
+after restart and avoids a write to the Task ledger for each tool event.
+
+See `cascade-agent-code` in the [native views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl),
+the [review handoff scenario](../../tests/lifecycle/test_approval_to_rollup_scenario.py)
+and the [live browser scenario](../../tests/war_room/test_ui_render.py).
+
 ## Activation inventory and mapping
 
 `REQ-AGENT-MODEL-001`: Activation uses explicit provider/role/size mappings and
@@ -80,6 +118,15 @@ document rather than a retained historical trunk backlog copy; stale launch
 pins still fail closed. Inventory identity binds normalized capabilities rather
 than the refresh timestamp; freshness is checked separately at admission.
 
+[Execution preflight](execution_preflight.py) checks the full role selection
+during active work. For a completed Feature the [selection check](selection_preflight.py)
+covers the retained Lead and Architect. A retired SWE default cannot block
+open PR review. A fresh successful check of both planning roles clears an
+older execution blocker that included that default. Stored failed actions
+retain their recovery scope. Reopening the Feature restores the full check
+before Task dispatch. [Provider tests](../../tests/agent/test_execution_preflight.py)
+cover the transition and rejection of unavailable planning models.
+
 ## Implementation and navigation
 
 The [package component index](../DESIGN.md#architecture-navigation) connects
@@ -96,7 +143,7 @@ contain real implementation declarations; the sequence below supplements them.
 | [dispatch_planning_tool](mcp_wrappers.py) | Dispatch through the role catalog and owning tier's guard. A tool result establishes only that operation's outcome. |
 | [RoleTurn / RoleResult](types.py) | Carry launch settings, canonical incident-turn identity and validated direct/manual/periodic/audit/briefing/provider-switch/parent/replacement-action route, text/status, tool effects, recovery report and normalized physical invocation receipt. |
 | [ProviderInvocationReceipt](types.py) | Preserve provider/model/invocation ID; independently qualified input, output and cached-input usage; cancellation/output bounds; and outcome. Cached input is evidence within input usage, never an added token total. |
-| [admit_provider_turn / settle_provider_turn](provider_metering.py) | Reserve a paid turn and worst-case model runtime immediately before dispatch, then durably settle provider evidence or conservative interrupted or unavailable use against the same operation. |
+| [admit_provider_turn / settle_provider_turn](provider_metering.py) | Reserve a paid turn and worst-case model runtime immediately before dispatch, then charge measured runtime and settle each usage dimension on the same operation. |
 | [run_role](adapter.py) | Suppress terminal reconciled launches, check installation/credentials, register a live turn, enforce incident admission and dispatch Cursor, Claude, Codex or the test provider. |
 | [run_codex_role](codex_cli.py) / [run_subprocess_turn](cli_common.py) | Check CLI tool-host support, pass per-turn MCP settings and execute the CLI. Unsupported tool hosting fails before the repair turn. |
 | [register_turn / cancel_live_turns](turn_registry.py) | Track in-process task/PID identities and request cancellation during worker drain. This registry is not a durable incident ledger. |
@@ -150,7 +197,10 @@ material authorizes the owner to reconcile the exact pair and commit only the
 admitted resolution. The planning directive conveys the pins and conflict paths,
 leaves project sandbox policy intact, and routes unavailable capability to its
 accountable owner.
-The [planning directive](graph_turn.py) supplies this rule at each role turn.
+For a `FeatureReviewConflict` notice, the [planning directive](graph_turn.py)
+asks the Lead to verify the live PR, reproduce the merge in isolation and
+handle the result through the existing review workflow. The notice supplies
+diagnostic evidence without granting a write or publication action.
 This is a coordination rule; it does not claim OS-level enforcement against
 arbitrary provider shell access. The independent merge cleanliness gate remains
 authoritative. See [Feature delivery ownership](../feature/DESIGN.md#delegated-task-delivery-ownership).
@@ -164,8 +214,13 @@ formats their paths and text into the role prompt using the admitted planning
 checkout selected by [planning_skill_root](../watchdog/role_skills.py). [mcp_tool_catalog and
 build_planning_custom_tools](mcp_wrappers.py) expose planning schemas through
 the MCP and Cursor transports respectively, including the optional `skills`
-string array for `mint_task` and the optional `repair_request_id` and
-`repair_verifier` arguments. The authenticated Feature Lead or Feature Architect
+string array and Markdown `body` for `mint_task`. `body_stub` remains a legacy
+alias. Both Feature roles can use `revise_task(task_id, body)` for a full
+[assignment update](../feature/DESIGN.md#writing-and-clarifying-assignments).
+Only the Architect is offered `review_task`. See the [transport tests](../../tests/agent/test_mcp_stdio_transport.py).
+
+The optional `repair_request_id` and
+`repair_verifier` arguments apply to repairs. The authenticated Feature Lead or Feature Architect
 may supply these repair arguments; the dispatcher binds the invoking Feature
 and repository and rejects caller authority overrides. `publish_review_resolution`
 requires a role of the invoking Epic or Feature tier and accepts only the action
@@ -186,9 +241,10 @@ See [Watchdog skill resolution](../watchdog/DESIGN.md#architecture-authoring-ski
 
 ### Planning authority
 
-[Planning prompts](graph_turn.py) direct Feature roles to retain the approved
-Scope and acceptance text. Place implementation details and proposal links
-in the delegated planning sections. A scope change requires renewed approval.
+[Planning prompts](graph_turn.py) direct the active Feature team to update
+its plan when implementation reveals a necessary change. Explain differences
+from the approved Epic plan in the Feature PR. Shared Epic constraints remain
+with the Epic owner.
 The [publication tool](mcp_wrappers.py) explains that the design reference
 selects the proposal owner. Use the planning work ID for a local review and
 retain the declared C4 fragment owners. A design owned by an ancestor selects
@@ -241,11 +297,10 @@ descendant processes or remote provider spending. For an active recovery turn,
 `IncidentProviderTurn` is mandatory: the adapter reserves one paid turn and a
 finite model-runtime bound under the original incident before dispatch. A replay,
 competing operation, provider switch, exhausted allowance or ambiguous claim is
-refused without invoking the provider. Known or estimated success and ordinary
-error charge observed local model time plus any provider-reported known tokens;
-unavailable usage retains the complete reservation without inventing a token
-total. Interruption or timeout also retains the complete reservation and requires
-reconciliation. A synchronous production tool may reserve one explicitly linked
+refused without invoking the provider. For a completed invocation, charge one turn and the locally measured model
+seconds even if the CLI omits token counts. Missing token usage retains its
+own reservation. An interrupted or unknown invocation retains at least its
+reservation and requires reconciliation. Measured overruns remain visible. A synchronous production tool may reserve one explicitly linked
 child receipt under the same claim while the provider receipt is live; unrelated
 or further nested operations wait. Review validator
 process-group cleanup is a separate

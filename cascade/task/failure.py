@@ -126,11 +126,15 @@ def maybe_retry(task_id: str, kind: ErrorKind, attempt: int, *, root: Path) -> b
 
 
 def fail_task(task_id: str, reason: str, *, root: Path) -> None:
-    """Emit failure events, block the task in place, and tear down the graph."""
+    """Return automated work to its Feature, retaining the manual recovery path."""
 
     repo = Path(root).resolve()
     from cascade.task.execution import mark_terminal
 
+    from cascade.feature.task_review import request_task_review
+
+    if request_task_review(task_id, failure=reason, root=repo):
+        return
     mark_terminal(task_id, "failed", root=repo, error=reason)
     try:
         task = read_doc(task_id, root=repo)

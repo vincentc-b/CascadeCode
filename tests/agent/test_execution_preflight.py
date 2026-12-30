@@ -606,3 +606,30 @@ def test_execution_preflight_uses_live_epic_not_retained_backlog(tmp_path, monke
     result = recheck_provider_capability("epic_028", tier="epic", root=root, selections=selections)
     assert result.supported, result.to_dict()
     assert all("2_active" in check.result.document_path for check in result.checks)
+
+
+def test_completed_feature_retains_planning_roles_without_future_task_default(tmp_path, monkeypatch):
+    from cascade.board.store import move_doc
+
+    root = make_repo(tmp_path, git=False)
+    _feature(root)
+    doc = read_doc("feat_001", root=root)
+    doc.meta.models["feature_architect"] = "offered-model"
+    write_doc(doc, root=root)
+    plans = tuple(ProviderSelection(r, "codex", "offered-model")
+                  for r in ("feature_lead", "feature_architect"))
+    monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory",
+                        lambda: _inventory(model_id="offered-model"))
+
+    def check():
+        return recheck_provider_capability("feat_001", tier="feature", selections=plans, root=root)
+
+    assert check().affected_roles == ("swe",)
+    move_doc("feat_001", "completed", root=root)
+    result = check()
+    assert result.supported
+    assert [c.role for c in result.checks] == ["feature_lead", "feature_architect"]
+    assert provider_blocker("feat_001", root=root) is None
+    monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory",
+                        lambda: _inventory(model_id="missing-model"))
+    assert check().affected_roles == ("feature_lead", "feature_architect")

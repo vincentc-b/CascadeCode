@@ -26,7 +26,7 @@ from cascade.task.lifecycle_lock import (
 )
 
 ExecutionPhase = Literal[
-    "queued", "running", "awaiting_merge", "merge_blocked", "terminal"
+    "queued", "running", "repair_blocked", "reviewing", "awaiting_merge", "merge_blocked", "terminal"
 ]
 ExecutionOutcome = Literal["succeeded", "failed"]
 StageQuality = Literal["measured", "estimated", "unknown"]
@@ -686,6 +686,52 @@ def mark_running(
         return dict(record)
 
 
+def mark_repair_blocked(task_id: str, reason: str, *, root: Path) -> None:
+    """A refused launch has no SWE work for the Architect to review."""
+    with task_lifecycle_lock(root=root):
+        records = _read(root)
+        row = records.setdefault(task_id, {"task_id": task_id})
+        if row.get("phase") in {"terminal", "awaiting_merge", "reviewing"}:
+            return
+        row.update(phase="repair_blocked", last_error=f"mandatory_repair_budget:{reason}",
+                   owner_pid=None, owner_start_token=None)
+        _write(root, records)
+
+
+def repair_blocker(row: dict[str, Any]) -> dict[str, str] | None:
+    """Older supervisors filed pre-launch refusals as pending Task reviews."""
+    if row.get("phase") == "reviewing":
+        review = row.get("task_review") or {}
+        if review.get("decision") != "pending" or review.get("evidence"):
+            return None
+        error = review.get("failure")
+    elif row.get("phase") == "repair_blocked":
+        error = row.get("last_error")
+    else:
+        return None
+    if not isinstance(error, str) or not error.startswith("mandatory_repair_budget:"):
+        return None
+    reason = error.split(":", 1)[1]
+    return repair_refusal(reason)
+
+
+BUDGET_EXHAUSTION_REASONS = frozenset({
+    "bounded_extension_required", "cumulative_allowance_exhausted", "elapsed_deadline_exhausted",
+})
+
+
+def repair_refusal(reason: str) -> dict[str, str]:
+    if reason in BUDGET_EXHAUSTION_REASONS:
+        return {"reason": reason, "label": "Repair budget exhausted",
+                "detail": "An operator must authorize a bounded extension before another paid turn."}
+    detail = {
+        "serialized_operation_in_flight": "Another operation held the repair budget at launch.",
+        "operation_identity_replayed": "This repair turn was already reserved. Check its result before retrying.",
+        "refresh_current_mandatory_check": "Refresh the mandatory check for the current PR heads.",
+    }.get(reason, reason.replace("_", " "))
+    return {"reason": reason, "label": "Repair blocked", "detail": detail}
+
+
 def mark_awaiting_merge(
     task_id: str, *, root: Path, now: datetime | None = None
 ) -> None:
@@ -1003,7 +1049,9 @@ def validation_activity(task_id: str, *, root: Path, preflight_started: float | 
                     _write(repo, records)
 
 
-def heartbeat(task_id: str, *, root: Path, now: datetime | None = None) -> None:
+def heartbeat(
+    task_id: str, *, root: Path, now: datetime | None = None, activity: dict | None = None,
+) -> None:
     repo = resolve_root(root)
     current = now or _now()
     with task_lifecycle_lock(root=repo):
@@ -1011,6 +1059,11 @@ def heartbeat(task_id: str, *, root: Path, now: datetime | None = None) -> None:
         record = records.get(task_id)
         if record is None or record.get("phase") == "terminal":
             return
+        if activity:
+            turn = record.get("in_flight_turn") or {}
+            if turn.get("started_ns") != activity["started_ns"]:
+                return
+            turn.update(activity)
         record["heartbeat_at"] = _iso(current)
         records[task_id] = record
         _write(repo, records)
@@ -1033,6 +1086,8 @@ def record_running_error(
             return
         if error == "tests_red":
             record["phase"] = "running"
+            # Attempt history survives a later pass. The retry budget is separate.
+            record["failed_check_count"] = record.get("failed_check_count", 0) + 1
         record["heartbeat_at"] = _iso(current)
         record["last_error"] = error
         records[task_id] = record
@@ -1190,12 +1245,15 @@ def _execution_view_from_record(
     health: str
     age_seconds: float | None = None
     phase = record.get("phase")
+    if blocker := repair_blocker(record):
+        return {**record, "phase": "repair_blocked", "health": "repair_blocked",
+                "repair_blocker": blocker, "heartbeat_age_seconds": None}
     if phase is None and "heartbeat_at" not in record:
         # A Feature team can revise a Task contract before its first dispatch.
         health = "idle"
     elif phase == "terminal":
         health = str(record.get("outcome") or "failed")
-    elif phase in {"awaiting_merge", "merge_blocked"}:
+    elif phase in {"reviewing", "awaiting_merge", "merge_blocked"}:
         health = phase
     else:
         try:
@@ -1302,7 +1360,7 @@ def patch_in_flight_turn(
 
 
 def clear_in_flight_turn(
-    task_id: str, *, root: Path, started_ns: int | None = None,
+    task_id: str, *, root: Path, started_ns: int | None = None, activity: dict | None = None,
 ) -> None:
     repo = resolve_root(root)
     with task_lifecycle_lock(root=repo):
@@ -1315,6 +1373,7 @@ def clear_in_flight_turn(
             active = record.get("in_flight_turn") or {}
             if active.get("started_ns") != started_ns:
                 return
+        if started_ns is not None and not (activity or {}).get("launch_refused"):
             elapsed = max(0, time.monotonic_ns() - started_ns) / 1e9
             record["session_seconds"] = round(record.get("session_seconds", 0) + elapsed, 3)
             record["session_count"] = record.get("session_count", 0) + 1
@@ -1331,6 +1390,8 @@ def clear_in_flight_turn(
                 )
                 row.update(attempt=record["attempt"], attempt_id=record["attempt_id"])
                 _append_stage_row(record, row)
+            if activity and activity.get("completed_tool_calls"):
+                record["session_tool_calls"] = record.get("session_tool_calls", 0) + activity["completed_tool_calls"]
         record.pop("in_flight_turn", None)
         records[task_id] = record
         _write(repo, records)

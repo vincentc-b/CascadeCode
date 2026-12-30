@@ -4,10 +4,155 @@
 
 **REQ-WARROOM-PROGRESS-001**. The selected Task shows the recorded phase,
 attempt and last heartbeat age. A live lease indicates worker availability.
-Only an observed [validation interval](../task/DESIGN.md#validation-activity)
-identifies a running check. The board names unmet dependencies, merge conflicts,
+An observed [validation interval](../task/DESIGN.md#validation-activity)
+identifies a supervised implementation check. The board names unmet dependencies, merge conflicts,
 parent-turn waits and local edits separately. An operator can draft a request
 to the owning Feature without sending it or changing retry eligibility.
+
+**REQ-WARROOM-TEAM-PHASE-001**. An active Epic or Feature displays its
+phase beside its local activity and completed child count. A Feature can be
+monitoring a PR while its team is idle. Only a live local turn earns the
+Team active label. A healthy Task execution can separately show Worker active.
+The Feature card identifies the current review and lists pending requests
+in its details. Each Task appears once in **Feature review**, with its revision count or predecessor. A replaced
+Task identifies its successor. A review of child work is distinct from PR
+monitoring.
+
+**DEC-WARROOM-TEAM-PHASE-001**. [The board](static/war_room.js) groups
+reviewing Tasks by execution phase while their documents stay in the active
+folder. The review row omits worker heartbeats and merge controls. A change
+request or replan moves it back to the queue on the next board event.
+
+The Task, Feature and [Open reviews pane](static/open_reviews_pane.js) show
+a refused repair launch as blocked. The [PR view](../review.py) reads the
+reserved child and incident budget from the same [snapshot](../feature/repair.py).
+An exhausted allowance takes precedence over pending delivery and names the
+operator decision needed for another paid turn. The independent check keeps
+its own outcome and freshness, including when the target branch has moved.
+For a refused SWE launch the operator can choose **Extend and resume**
+in Open reviews. [POST /api/open-reviews/resume](review_routes.py) accepts
+only the displayed Feature, action and Task identifiers under local human
+authentication. The [Feature service](../feature/repair.py) grants up to three
+additional paid turns and 45 minutes of model time with a 90-minute execution
+window from the grant, subject to incident maxima. Prior spend remains in the
+ledger. A stale failure requires a recheck. The [browser journey](../../tests/war_room/test_ui_render.py)
+checks the submitted identity and passive refresh. [HTTP tests](../../tests/war_room/test_open_reviews_api.py)
+reject unauthorized requests, stale actions and caller-supplied allowances.
+
+**REQ-WARROOM-TOOL-ACTIVITY-001**. A live coding session shows its elapsed
+time, reported tool count and age of its last result when available. Show
+revision work and elapsed supervised validation separately. Attempt timing
+includes completed sessions, observed tool results, supervised checks and failed check counts.
+A long check can have no new tool results while the worker stays connected.
+The [browser test](../../tests/war_room/test_ui_render.py) exercises these
+transitions using the existing board event stream.
+
+[board_view_from_index](serialize.py) groups children once and reads execution
+evidence for visible Tasks and active Tasks under visible Features in one batch.
+[feature_phase](../feature/phase.py) projects the workflow from this snapshot.
+Planning covers an empty task list. Implementation and review alternate as
+new changes arrive. Once all remaining Tasks are complete the next phase is
+PR preparation. The review record identifies monitoring and closeout. A repair
+or replacement is reflected on the next read. The projection owns no transition
+or approval and needs no restart recovery. See the [board browser
+tests](../../tests/war_room/test_ui_render.py).
+
+## Epic and Feature cards
+
+**REQ-WARROOM-CARD-001**. Every Epic and Feature card names its current
+stage and highlights its position on a connected row of bubbles. The text,
+ring and accessible current step convey the same state. Keep team activity,
+child progress and attention cues visible while explanations and supporting
+evidence stay in keyboard-expandable **Details**. Preserve open disclosures
+during live updates. On narrow cards the full path is readable in Details.
+Cancellation and unknown states must never look like successful completion.
+
+**REQ-WARROOM-CARD-PUBLICATION**. If preparation fails, display **PR preparation
+failed** on the current step and expose a reason and last attempt time in
+Details. [Board serialization](serialize.py) reads the local
+[publication failure](../feature/publication_status.py) only for Features
+preparing a PR. Board change events refresh the card without a forge lookup.
+Keep the review action disabled until the published review is available.
+
+**REQ-WARROOM-CARD-002**. Offer Epic plan review after team sign-off or
+recorded approval. Before individual approval, **Review scope** opens the
+Feature's portion of that reviewable Epic plan. Once authorized, a Feature's
+**View plan** waits until the team has progressed beyond Task planning.
+Readiness links respect the same availability. Enable **Approve plan** only
+with positive readiness. A refused Feature eligibility disables approval.
+Approval from the written scope requires that scope to be reviewable.
+Offer **Close epic** only after planning and child completion. Pending closeout has its own retry action. A draft or a URL
+alone cannot enable an implementation review link.
+
+**DEC-WARROOM-CARD-001**. [buildRow](static/war_room.js) renders the current
+board snapshot using an ordered list, `aria-current="step"`, native disabled
+controls and a disclosure keyed by work ID. The path can move back from
+review to implementation. A highlighted position records no permanent
+transition. [Epic planning](../epic/plan_readiness.py) supplies sign-off.
+[Feature phases](../feature/phase.py) distinguish permission to plan from
+Task work underway. [Publication](../review.py) supplies completion and
+non-draft review evidence. Epic closure publishes a non-draft review and
+[the close panel](static/epic_close_review_ui.js) requires a known forge
+state. [Review links](static/open_reviews_pane.js) use team publication as
+the handoff to human review. These are presentation rules with no new
+permission, ledger or per-card request. The [dashboard Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+connects board refresh, card rendering and projection. The Task lens passes
+its existing metadata and execution records to [project_task_recovery](../feature/recovery.py)
+so each active row avoids a separate scan of registered checkouts. See [browser
+coverage](../../tests/war_room/test_ui_render.py) and [readiness
+coverage](../../tests/war_room/test_board_feature_readiness.py).
+
+## Live Task review
+
+**REQ-WARROOM-REVIEW-ACTIVITY-001**. A pending Task shows **Awaiting Feature
+review**. Both the Task and its parent identify an active review and show
+elapsed time even when the Task list is collapsed. During a reported test
+interval the clock measures **Running tests** from the first start until
+the last completion. Then it measures the whole review again. A test exit
+alone cannot signal a pass or acceptance. Identify the Architect on a live
+Task review. Show **Lead · Reviewing integration** on the Feature during its
+final review. Keep PR preparation distinct and require publication evidence
+before enabling the review link.
+
+**DEC-WARROOM-REVIEW-ACTIVITY-001**. [board_view_from_index](serialize.py)
+joins the batched execution snapshot to [live turns](../agent/turn_registry.py)
+by pending review ID for an Architect and by Feature ID for a Lead reviewing
+integration. The latter keeps the review bubble active while the Lead checks
+the combined result. The Feature stage or a busy team alone cannot identify
+the Task under review. The board receives changes through its existing event
+stream. [appendReviewActivity](static/war_room.js) advances the visible clocks
+on the browser's existing timer, without per-card reads. The
+`cascade-dashboard-code` and `cascade-agent-code` [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+show both ends of this in-process exchange.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Queued: Feature decision requested
+    Queued --> Reviewing: Matching Architect turn starts
+    Reviewing --> Testing: First recognized test starts
+    Testing --> Reviewing: Last test exits
+    Reviewing --> Queued: Turn ends without decision
+    Testing --> Queued: Interrupted without decision
+    Reviewing --> Integration: Accepted
+    Integration --> LeadReview: Last Task integrated and Lead active
+    LeadReview --> Implementation: Corrective Task
+    LeadReview --> PreparingPR: Turn ends with all children complete
+    Reviewing --> Implementation: Revision, replacement or replan
+```
+
+The [browser scenario](../../tests/war_room/test_ui_render.py)
+`test_live_task_progress_in_real_browser` exercises overlapping commands,
+clock updates, turn cleanup and revision dispatch with a simulated reviewer.
+The [architecture browser journey](../../tests/war_room/test_architecture_browsing_browser_journey.py)
+opens pinned sources for the registry, event reader and clock in the
+`delivery-performance` scenario. Read-only navigation cases share a single
+pinned repository, server and cold render per pytest worker. Each case opens
+a fresh Chromium context. The suite checks every linked symbol, parsing each
+Python file once per workspace, and verifies that reloads reuse the render.
+Count the shared cold time once when summing traversal measurements. Journeys
+that change revisions or repository layout keep their own repositories.
+
+## Local change notifications
 
 **DEC-WARROOM-PROGRESS-001**. Successful lifecycle commands request a fresh
 board immediately. [checkLocalChanges](static/war_room.js) opens one
@@ -26,9 +171,10 @@ responses preserve the old board and schedule a retry. The server limits
 streams to four of sixteen request slots. Only admitted streams bypass
 the ordinary request deadline. Socket writes remain bounded. A three-second
 keepalive checks for drain without recalculating board state. Hidden tabs
-disconnect. Transport reconnects begin with a fresh hint. The existing
-ten-second board refresh covers missed events, external changes, elapsed
-time and browsers without a stream. Forge observation is unchanged.
+disconnect. Transport reconnects begin with a fresh hint. A fallback read
+covers missed events and external changes once per minute while connected.
+The fallback runs every ten seconds when disconnected or when the selected
+Task lens needs fresh heartbeat ages. Forge observation remains independent.
 
 **REQ-WARROOM-CLOSE-001**. A human close with `background: true` returns a
 receipt. [WarRoomHTTPServer.start_close](server.py) joins repeated requests for
@@ -234,14 +380,14 @@ a passive wait, and restored checks do not establish delivery acceptance.
 Restoration requires the current publication action, pair and material generation;
 the repair and delivery gates remain independently visible. A legacy positive
 receipt without explicit pass evidence projects as stale until the next poll.
-The shared delivery prerequisite distinguishes publication, exact merge checks
+The shared delivery prerequisite distinguishes publication, PR checks
 and independent verification while retaining the completed implementation status.
 
 `DEC-WARROOM-REVIEW-OBLIGATION`: [feature_review_views](../review.py) reads
 the stored generation, action update time and bounded operation alongside the
 independent restoration receipt. [recoveryObligation](static/open_reviews_pane.js)
 keeps implementation completion visible through original publication, mandatory
-run restoration, accepted merge checks and independent closeout. Elapsed time
+run restoration, accepted merge identity and independent closeout. Elapsed time
 measures age since the displayed stage update or check observation. Missing
 times remain unknown. The [board and room](static/war_room.js) and open list
 recompute the display on reload. The open card joins the current unsaved
@@ -325,12 +471,12 @@ validation, accepted merge identity, exact merge-SHA CI, product-trunk sync,
 physical-board proof, accountable repair owner/prerequisite and independently
 verified closure as separate persisted dimensions. Exact revisions remain
 visible. Pending, unavailable, stale and failed evidence are distinct, and only
-the complete matching generation can display verified closure. A persisted
-verified flag fails closed unless its CI policy and newest result generations
-name the accepted merge and observed target, its local and remote trunk heads
-both equal that target, and both physical-board receipts are present. Legacy
-rows missing any identity remain readable but display unavailable evidence and
-a refresh prerequisite. Feature rows
+the matching remote delivery evidence can establish verified closure.
+The Epic moves to Done and reports `team_phase=closed` once the original
+merge, physical history and completed plan are verified on the remote target. The panel reports pending or failed post-merge
+checks and deferred local sync separately. An unmerged closure stays open
+with its blocker. Legacy records without the landed source must still prove
+their original CI and sync receipts. Feature rows mark merge CI as inapplicable and
 name product-trunk and physical-board evidence unavailable because those facts
 belong to Epic closeout; Epic rows expose the bounded persisted sync and board
 receipts. The original review URL and accountable Feature remain unchanged.
@@ -349,6 +495,13 @@ persisted review disposition; the display does not change the owning plan status
 | Merged into the Epic target, verification pending | Merged · verification pending | No |
 | Accepted merge, checkout retained | Merged · team closing | No |
 | Accepted merge, completed plan, team stopped and checkout retired | Team closed | No |
+
+The Epic card progresses from coordinating Features to **Preparing PR**
+and **Monitoring PR**. Once published, the implementation link stays usable
+through running, failing and passing checks. [The board](static/war_room.js)
+uses the stored review observation and exposes the Epic as the owner of
+integration failures. The [browser test](../../tests/war_room/test_ui_render.py)
+exercises these transitions without triggering a forge read on GET.
 
 Preparing a review keeps the staged Feature in Active. A live team without a
 merged review also remains Active. Review-disabled and historical completed
@@ -388,7 +541,11 @@ forge query; unavailable publication remains a typed health wait rather than
 allowing an action to proceed with evidence that readers cannot inspect.
 [`_post_merge_delivery_projection`](../review.py) validates the current Feature
 generation and its bounded prospective, acceptance and merge-CI payload without
-Git or forge observation. [`epic_review_snapshot_to_dict`](serialize.py) applies
+Git or forge observation. Only the candidate SHAs and fingerprint from the
+validation proof enter the response. A large private board history inside
+the proof cannot hide a valid merge. Once the Feature is verified on its
+Epic, an expired open-PR poll leaves the verified repair and Done label intact.
+[`epic_review_snapshot_to_dict`](serialize.py) applies
 the same fail-closed presentation rule to the Epic close receipt, including
 local/remote heads, sync result, physical-board fingerprint and closure flag.
 Epic recovery route identities are checked without truncation; a malformed or
@@ -436,10 +593,11 @@ sequenceDiagram
     else Oversized or malformed current, legacy, request, or postcheck evidence
         R-->>UI: Unavailable, not fresh or verified; refresh_review_observation
     end
-    alt Accepted Epic close receipt
-        R-->>UI: Merge CI, local/remote trunk, board proof and closure
-    else Missing, stale or failed dimension
-        R-->>UI: Explicit state and actionable next prerequisite
+    alt Verified remote Epic receipt
+        R-->>UI: Done, team closed and verified delivery
+        R-->>UI: Independent post-merge checks and local sync status
+    else Review pending or remote proof incomplete
+        R-->>UI: Active Epic with review status or next prerequisite
     end
     Note over UI,A: No forge query, provider start, queue write, or lifecycle mutation
 ```
@@ -516,8 +674,7 @@ owns the classification; unknown ownership includes mixed/unproved changes.
 The view never infers provenance from paths and never offers repair of these
 operator changes. Remote acceptance, merge CI, local synchronization and
 physical board/closure remain separate evidence; a successful remote merge
-does not authorize a local rewrite. Missing or inconsistent sync evidence must
-not establish verified closure.
+does not authorize a local rewrite. A sync receipt alone cannot prove remote delivery.
 
 `DEC-WARROOM-CHECK-002`: Reuse the authenticated POST
 `/api/open-reviews/recheck` ([handle_post_review_recheck](review_routes.py)).
@@ -936,11 +1093,13 @@ loads and visibly presents its scoped review tuple, then submits that same tuple
 Its row-local status renders the typed approval result, canonical approval state,
 explanation, affected work IDs, execution state, and readiness reasons. A timeout
 or disconnect requires a fresh canonical board read before retry becomes available.
-The same approval control is available on an ordinary active Feature when its
-scope receipt is stale or unavailable. Renewal submits the displayed scope
-revision and retains the previous approval history without changing the plan
-commit. Backlog Task rows show the persisted planning dispatch refusal, including
-architecture publication and approval waits, before an execution attempt exists.
+For an ordinary active Feature, [the board and plan page](serialize.py)
+show the original approval as read-only and direct the operator to the PR
+for plan changes. An unavailable record is reported separately from execution
+and offers no renewal action. Corrective Features retain exact approval.
+Backlog Task rows show checkout refusals before an attempt exists.
+The [browser journey](../../tests/war_room/test_late_mint_feature_approval_e2e.py)
+checks both surfaces and automatic Task dispatch after plan edits.
 
 `DEC-WARROOM-LIFECYCLE-FEEDBACK-001`: The 10-second read deadline is not a
 suitable mutation deadline: recorded activation and approval requests lasted
@@ -1035,9 +1194,9 @@ completed-Epic staging, retains full pending-review revision evidence when a
 backlog Feature requires readiness, and otherwise projects only the selected
 Features' delivery evidence. [`loadBoardView`](static/war_room.js) shares an
 in-flight read for the same scope and queues a fresh read after a scope change
-or lifecycle action. A response for a superseded scope is discarded. Ordinary
-visible-tab board polling waits ten seconds after a successful read and backs
-off to at most sixty seconds on failure. For a busy board (HTTP 503 with an
+or lifecycle action. A response for a superseded scope is discarded.
+[Live updates](#local-progress-and-long-running-closeout) drive board reads.
+The fallback backs off to at most sixty seconds on failure. For a busy board (HTTP 503 with an
 integer `Retry-After` of one to sixty seconds), the browser keeps the last
 rows, announces the wait and schedules that delay on the existing timer.
 This also covers the first load. Stream hints during the delay are covered
@@ -1046,7 +1205,11 @@ visible rows retains open activation readiness details by Feature ID so
 operators can read a changed blocker without reopening the disclosure.
 Selection, relevant new toasts and
 confirmed actions can request an immediate read. Open Reviews refreshes when
-its panel is open and the projected review membership changes. Initial toast
+its panel is open and the projected review membership changes. Amendments
+load on expansion. A collapsed Health audit panel suspends background reads.
+[Architecture navigation](static/architecture_tab.js) loads the Markdown
+parser and shared viewer on first use, including a direct architecture link.
+Initial toast
 history is the most recent 100 toasts; later reads use the acknowledged byte
 cursor, and the browser retains the most recent 200 displayed toasts. The
 unscoped toast API continues to expose the full event history.
@@ -1635,6 +1798,9 @@ server-side and 50 seconds in the browser, retaining single-flight polling as
 specified in `DEC-WARROOM-REFRESH-003`. A cold scan under startup recovery can
 exceed the generic ten-second read limit. On-demand dispatch-summary and
 open-review reads allow 85 seconds server-side and 90 seconds in the browser.
+Open-review recheck, repair and resume use the team action deadline of
+90 seconds on the server and 120 seconds in the browser. The [route tests](../../tests/war_room/test_dispatch_routes.py)
+exercise responses that outlast the generic request deadline.
 Lifecycle admission continues to use its own fresh checks.
 
 A missing architecture review exposes written-plan approval only when review policy permits it and current corrective sign-offs are present. Readiness checks show the missing prerequisite. The approval POST rechecks the current policy.
@@ -1769,8 +1935,8 @@ publication untouched.
 
 For checkout requests, [operator_request_verification](team_checks.py) reads
 the outcome retained on the exact decision. The detail shows local application,
-the review prerequisite and Boss verification independently. A preflight pass
-permits a separate review preparation check. Boss verification records the
+historical preflight results and Boss verification independently. New Epic
+PRs proceed without local checkout decisions. Boss verification records the
 accepted-review gate readback after exact-merge CI, physical history and local
 trunk convergence. An older decision shows its recorded outcome. The
 [Workspace checkout handoff](../workspace/DESIGN.md#checkout-generation-handoff)
@@ -1964,6 +2130,32 @@ and cold render per pytest worker. Each case opens a fresh Chromium context.
 Source coverage checks every symbol and parses each Python file once per
 workspace. Count the shared cold time once when measuring the suite. Journeys
 that change revisions or repository layout keep separate repositories.
+
+## Provider recovery and approval feedback
+
+The [provider dialog](static/provider_recovery_dialog_ui.js) shows all five
+roles on an Epic, the Lead, Architect and SWE on a Feature, and the SWE on a
+Task. It shows the effective inherited model when a saved pin is missing
+and warns that a Feature SWE change replaces unfinished Task overrides. The
+[recovery command](../DESIGN.md#provider-selection-recovery) owns persistence.
+The board reports a saved selection separately from approval and execution.
+
+For a queued Feature under an active Epic, [the board](serialize.py)
+projects `provider_configuration` independently of a failed launch.
+**Use Epic settings** copies the applicable parent choices into the dialog.
+The [configure route](provider_routes.py) accepts an explicit save with the
+displayed selection fingerprint. An open backlog form cannot resume a team
+if dispatch wins the race. The card uses the current approval evidence to
+offer scope review after a change, even when an earlier approval timestamp
+remains. A failed attempt stays visible until execution checks the new
+settings. See the [end-to-end tests](../../tests/war_room/test_late_mint_feature_approval_e2e.py).
+
+If an unavailable model blocks approval, [the HTTP handler](server.py)
+returns the affected work IDs and the role and model from the failed checks.
+[The Feature card](static/war_room.js) displays the explanation and lets the
+operator retry approval after correcting the selection. See the
+[operator guide](../../README.md#replacing-an-unavailable-model) and
+[approval tests](../../tests/test_approval_selection_gate.py).
 
 ## Attempt timing on the Task board
 

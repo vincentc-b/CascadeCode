@@ -111,6 +111,9 @@ def test_build_swe_role_turn_uses_worktree_cwd(tmp_path: Path) -> None:
     assert turn.tools == []
     assert turn.custom_tools is not None
     assert set(turn.custom_tools) == {
+        "message_team",
+        "read_historical_evidence",
+        "read_architecture_amendments",
         "swe_read",
         "swe_write",
         "read_doc",

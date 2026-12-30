@@ -22,8 +22,15 @@ You are a **product engineer**. Ship the simplest code that solves the current p
 
 ## Delivery
 
-- Run the task test plan; fix failures before claiming done.
-- Surface blockers in the task report with evidence, not assumptions.
+- Target the changed behavior and its dependencies. With no command,
+  `swe_run_tests` uses configured validation or selects changed and matching
+  tests. Supply focused pytest arguments when the plan covers indirect
+  effects or no file matches. Explain your selection and fix failures.
+- Treat `TaskChangesRequested` as feedback on your current implementation.
+  Use `swe_commit` to amend the Task commit, then rerun the scoped checks on the
+  clean checkout with `swe_run_tests`. Explain what changed.
+- If you cannot finish, send the Feature team concrete evidence and what you
+  need to proceed. The team can redirect or replace the assignment.
 - Apply the design skill's document-contract and review/closeout checks to changed
   designs, including documentation-only work. Record reviewed paths and evidence
   in the task report; remove delivery attribution and chronology from design prose.

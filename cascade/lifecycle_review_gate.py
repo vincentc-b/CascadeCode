@@ -62,6 +62,16 @@ def require_lifecycle_review_gate(
     semantic_blockers = affected_blocking_threads(
         work_id, boundary, root=root, store=store
     )
+    # Human approval covers the plan. Its descendants change together on
+    # the Feature branch and are reviewed together in the PR. Explicit human
+    # holds still apply, but an evolving design cannot freeze implementation.
+    if boundary != "approval" and work_id.startswith(("task_", "feat_")):
+        if semantic_blockers or (blocked and boundary != "integration"):
+            raise ArchitectureProposalError(
+                "review_required", "Resolve open blocking review threads for "
+                + ", ".join([*blocked, *(item.thread_id for item in semantic_blockers)])
+            )
+        return ReviewGateResult(work_id, boundary, "feature_review", 0, None, None)
     result = validate_review_gate(
         project,
         work_id=work_id,
@@ -79,40 +89,6 @@ def require_lifecycle_review_gate(
     return result
 
 
-def require_published_delivery_architecture(
-    feature_id: str, epic_id: str | None, merge_sha: str, *, root: Path,
-) -> None:
-    """Bind review of a published Feature architecture to its actual delivery."""
-    from cascade.workspace.architecture_review import ArchitectureProposalError
-
-    project = get_project_context() or ProjectContext.colocated(root)
-    store = ArchitectureReviewStore(project)
-    lineage = f"epic:{epic_id}"
-    if not any(unit.owner_work_id == feature_id and unit.integration_lineage == lineage
-               for unit in store.units_affecting(feature_id)):
-        return
-    pointer = store.resolve_current(lineage, lineage_revision=merge_sha)
-    unit = store.get(pointer.accepted_review_unit_id) if pointer else None
-    decision = store.get_review(unit.review_unit_id) if unit else None
-    if not (pointer and unit and decision and unit.owner_work_id == feature_id
-            and pointer.accepted_code_head == merge_sha and unit.status == "approved"
-            and decision.decision == "reviewed" and decision.tuple_digest == unit.reviewed_tuple_digest
-            and pointer.accepted_tuple_digest == unit.reviewed_tuple_digest):
-        raise ArchitectureProposalError("review_required", "Review and accept the architecture at the delivered merge")
-
-
-def require_task_reconciliation_closeout(work_id: str, *, root: Path) -> None:
-    """Apply the closeout receipt at Task's terminal merge boundary."""
-
-    project = get_project_context() or ProjectContext.colocated(root)
-    store = ArchitectureReviewStore(project)
-    if (store.gate_policy_version(work_id) or 0) <= 0:
-        return
-    from cascade.workspace.reconciliation import validate_reconciliation_closeout
-
-    validate_reconciliation_closeout(project, work_id, "task", review_store=store)
-
-
 def _work_tier(work_id: str, project: ProjectContext):
     from cascade.workspace.doc_root import read_doc_resolved
 
@@ -122,4 +98,4 @@ def _work_tier(work_id: str, project: ProjectContext):
     return tier
 
 
-__all__ = ["require_lifecycle_review_gate", "require_task_reconciliation_closeout"]
+__all__ = ["require_lifecycle_review_gate"]

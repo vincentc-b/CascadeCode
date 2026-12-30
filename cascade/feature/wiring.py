@@ -31,6 +31,8 @@ def load_feature_tools() -> None:
 
     from cascade.feature.registry import feature_tools, register_feature_tool, supersede_task
 
+    from cascade.feature.task_review import review_task
+    register_feature_tool("review_task", review_task)
     register_feature_tool("supersede_task", supersede_task)
     from cascade.team_supervision import message_team, supervise_child
     from cascade.architecture_context_tools import (
@@ -53,7 +55,7 @@ def load_feature_tools() -> None:
         "mint_task", "list_children", "record_decision", "read_doc", "write_doc",
         "reply_comment", "escalate_comment_to_epic", "propose_epic_amendment", "ack_amendment",
         "reply_merge_request_comment", "revise_task", "retry_task", "recovery_status",
-        "recover_task",
+        "recover_task", "review_task",
         "feature_repair",
         "refresh_dependency_status",
         "retry_integration_branch_update",

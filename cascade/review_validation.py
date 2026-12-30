@@ -1370,6 +1370,11 @@ def _materialize_pinned_revision(
             )
             return
         probe = _candidate_git(checkout, "rev-parse", "--verify", f"{value}^{{commit}}")
+        if probe.returncode:
+            # A fetched trunk tip can exist only under refs/remotes in the
+            # local repository. A clone advertises heads and tags only.
+            _candidate_git(checkout, "fetch", "--quiet", "--no-tags", "origin", value)
+            probe = _candidate_git(checkout, "rev-parse", "--verify", f"{value}^{{commit}}")
         exact = probe.stdout.strip()
         if probe.returncode or re.fullmatch(r"[0-9a-f]{40,64}", exact) is None:
             yield MergeCandidateRefusal(

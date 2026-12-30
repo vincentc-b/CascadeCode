@@ -7,7 +7,7 @@ from cascade.task import invoke_tool
 from cascade.task.action_recovery import load_action
 from cascade.task_rollup import retry_pending_task_merges
 from cascade.team_supervision import supervise_child
-from tests.task.test_delivery_blocker_validation import _delivery
+from tests.task.test_delivery_blocker_validation import _accept_delivery, _delivery
 from tests.task.test_delivery_blocker_validation import _isolate_runs as _isolate_runs
 
 
@@ -35,6 +35,7 @@ def test_real_parent_inspection_explains_yield_then_delivery_converges(tmp_path)
     assert read_doc("task_001", root=root).meta.status == "active"
 
     graph.update_state(config, {}, as_node="feature_architect")
+    _accept_delivery(root)
     assert retry_pending_task_merges(root) == ["task_001"]
     assert read_doc("task_001", root=root).meta.status == "completed"
     assert retry_pending_task_merges(root) == []

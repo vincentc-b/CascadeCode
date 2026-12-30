@@ -22,6 +22,18 @@ from cascade.board import read_doc
 from tests.support import add_doc, make_repo
 
 
+def test_task_review_rounds_accept_zero_and_reject_invalid_limits(tmp_path: Path) -> None:
+    config = tmp_path / "cascade.toml"
+    config.write_text("[automation]\n")
+    assert read_automation_config(tmp_path).task_review_rounds == 2
+    config.write_text("[automation]\ntask_review_rounds = 0\n")
+    assert read_automation_config(tmp_path).task_review_rounds == 0
+    for invalid in ("-1", "true", "1.5"):
+        config.write_text(f"[automation]\ntask_review_rounds = {invalid}\n")
+        with pytest.raises(ConfigError, match="task_review_rounds"):
+            read_automation_config(tmp_path)
+
+
 def test_health_audit_config_defaults_independently_of_automation(tmp_path: Path) -> None:
     root = make_repo(tmp_path, git=False)
     assert read_automation_config(root).enabled is False

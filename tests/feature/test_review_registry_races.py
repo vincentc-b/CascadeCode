@@ -56,7 +56,7 @@ def test_stale_review_poll_preserves_parallel_close_retarget_and_new_review(
     thread.start()
     try:
         assert polling.wait(5)
-        review.persist_review_target_branch("feat_001", "epic/epic_002", root=root)
+        assert review._update_record(root, "feat_001", {"target_branch": "epic/epic_002"})
         # Establish the competing durable writes through the real registry
         # lock. This race exercises persistence, independent of the full
         # accepted-merge proof and closeout workflow.

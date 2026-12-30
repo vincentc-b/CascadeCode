@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import time
 
 import pytest
 
@@ -408,7 +407,8 @@ subprocess.run(['git', '-c', 'user.name=Test User', '-c', 'user.email=test@examp
     assert _git(root, 'ls-remote', 'origin', 'refs/heads/feat/feat_035_001').split()[0] == turn.observed_source_sha
 
 
-def test_mechanical_feature_repair_rejoins_exact_pushed_candidate(tmp_path, monkeypatch):
+@pytest.mark.parametrize("retargeted", [False, True])
+def test_mechanical_feature_repair_rejoins_exact_pushed_candidate(tmp_path, monkeypatch, retargeted):
     from cascade import review
     from cascade.feature import repair
     from cascade.feature.readiness_evidence import write_approval_evidence
@@ -439,6 +439,7 @@ def test_mechanical_feature_repair_rejoins_exact_pushed_candidate(tmp_path, monk
             source_checkout = checkout
     source_sha = _git(source_checkout, "rev-parse", "HEAD")
     target_sha = _git(target_checkout, "rev-parse", "HEAD")
+    old_target = _git(target_checkout, "rev-parse", "HEAD^") if retargeted else target_sha
     _git(tmp_path, "init", "--bare", str(tmp_path / "origin.git"))
     _git(root, "remote", "add", "origin", str(tmp_path / "origin.git"))
     _git(root, "push", "origin", source, target)
@@ -452,25 +453,54 @@ def test_mechanical_feature_repair_rejoins_exact_pushed_candidate(tmp_path, monk
     url = "https://github.com/example/project/pull/7"
     review._store_review_generation(root, feature, {
         "url": url, "number": "7", "forge": "github", "source_branch": source,
-        "target_branch": target, "source_head": source_sha, "target_head": target_sha,
+        "target_branch": target, "source_head": source_sha, "target_head": old_target,
         "seen_comments": ["original-comment"], "closed": False,
     }, generation=0, action_id=None)
 
     def observe(_root, mr):
         assert mr.url == url
         head = _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0]
+        if retargeted:
+            from cascade.tracking import merge_request_snapshot
+            from tests.test_tracking_find import _github_evidence_runner
+
+            runner = _github_evidence_runner(
+                mr, policy={"contexts": []}, checks=[], source_sha=head, target_sha=target_sha,
+            )
+
+            def transport(args, cwd):
+                result = runner(args, cwd)
+                if head != source_sha:
+                    return result
+                row = json.loads(result.stdout)
+                if args[:3] == ["gh", "pr", "view"]:
+                    row.update(mergeable="CONFLICTING", mergeStateStatus="DIRTY")
+                elif args[-1].endswith("/pulls/7"):
+                    row["base"]["sha"] = old_target
+                return subprocess.CompletedProcess(args, 0, json.dumps(row), "")
+
+            return merge_request_snapshot(root, mr, runner=transport)
         return {"state": "open", "url": url, "source_branch": source,
                 "target_branch": target, "source_revision": head, "target_revision": target_sha}
 
     monkeypatch.setattr(review, "merge_request_snapshot", observe)
     monkeypatch.setattr(review, "forge_ready", lambda *_: True)
-    admitted = repair.admit_open_review_repair(
-        feature, "mechanical-advance", root=root, requesting_parent_id=epic,
-        reason="merge_reconciliation", evidence={}, approval_reference="approved-feature",
-        scope_reference="original-review", review_url=url, review_forge="github",
-        source_ref=source, target_ref=target, observed_source_head=source_sha,
-        observed_target_head=target_sha, observed_review_generation=0,
-    )
+    if retargeted:
+        monkeypatch.setattr("cascade.review_health.detect_forge", lambda _: "github")
+        monkeypatch.setattr("cascade.review_health.merge_request_snapshot", observe)
+        admitted, = reconcile_open_review_health(root)
+        assert admitted["outcome"] == "routed", admitted
+        repeated, = reconcile_open_review_health(root)
+        assert repeated["action_id"] == admitted["action_id"]
+        assert not any(e.type == "FeatureReviewConflict" for e in read_events(feature, 0, root=root)[0])
+    else:
+        admitted = repair.admit_open_review_repair(
+            feature, "mechanical-advance", root=root, requesting_parent_id=epic,
+            reason="merge_reconciliation", evidence={}, approval_reference="approved-feature",
+            scope_reference="original-review", review_url=url, review_forge="github",
+            source_ref=source, target_ref=target, observed_source_head=source_sha,
+            observed_target_head=target_sha, observed_review_generation=0,
+        )
     assert admitted["classification"]["lane"] == "mechanical", admitted
     action_id = admitted["action_id"]
     store = review._store_review_generation

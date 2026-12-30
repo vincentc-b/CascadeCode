@@ -18,7 +18,7 @@ from cascade.resolution_actions import (
     admit_resolution_action,
     normalize_epic_031_recovery_request,
 )
-from cascade.review import record_feature_review_evidence, review_record_for_feature
+from cascade.review import ReviewObservations, record_feature_review_evidence, review_record_for_feature
 from cascade.task.action_recovery import capture_and_route_action_failure
 from cascade.team_review_recovery import (
     local_review_resolution_ready,
@@ -105,6 +105,7 @@ def _fetch_review_heads(
 # to live work while continuing to observe late post-merge CI on closed Epics.
 _last_historical_review: dict[Path, str] = {}
 _last_live_review: dict[Path, str] = {}
+_last_verifying_review: dict[Path, str] = {}
 _MAX_LIVE_REVIEWS = 8
 
 
@@ -113,25 +114,42 @@ def _poll_order(
 ) -> list[str]:
     live = []
     historical = []
+    verifying = []
     for work_id, record in sorted(records.items()):
         owner = board.by_id.get(work_id)
+        if work_id.startswith("feat_") and record.get("closed") and record.get("completion_receipt"):
+            continue
         parent = records.get(owner.parent, {}) if owner and owner.parent else {}
-        if record.get("stage") == "completed" or (
+        # A delivered Epic can still have a running push job. Rotate it
+        # with unfinished verification even on a startup sweep of all history.
+        ci = record.get("post_merge_ci")
+        if (record.get("kind") == "epic_close" and record.get("stage") == "completed"
+                and isinstance(ci, dict) and ci.get("state") == "pending"):
+            verifying.append(work_id)
+        elif record.get("stage") == "completed" or (
             record.get("closed") and record.get("accepted_merge_sha")
             and parent.get("stage") == "completed"
         ):
             historical.append(work_id)
-        else:
+        elif (record.get("accepted_merge_sha") and record.get("closed")) or (
+            str(record.get("state") or record.get("forge_state")).lower() == "merged"
+        ):
+            verifying.append(work_id)
+        elif not record.get("closed"):
             live.append(work_id)
     if live:
         index = bisect_right(live, _last_live_review.get(trunk, ""))
         live = (live[index:] + live[:index])[:_MAX_LIVE_REVIEWS]
         _last_live_review[trunk] = live[-1]
-    if historical:
-        index = bisect_right(historical, _last_historical_review.get(trunk, ""))
-        selected = historical[index % len(historical)]
-        _last_historical_review[trunk] = selected
-        live.append(selected)
+    for queue, cursor in (
+        (verifying, _last_verifying_review),
+        (historical, _last_historical_review),
+    ):
+        if queue:
+            index = bisect_right(queue, cursor.get(trunk, ""))
+            selected = queue[index % len(queue)]
+            cursor[trunk] = selected
+            live.append(selected)
     return live
 
 
@@ -144,6 +162,7 @@ _manual_review_passes: set[Path] = set()
 
 def reconcile_open_review_health(
     root: Path, *, owner_id: str | None = None, recheck_token: str | None = None,
+    observed: ReviewObservations | None = None, review_ids: set[str] | None = None,
 ) -> list[dict[str, object]]:
     """Share one deterministic observation pass with explicit human rechecks."""
     trunk = locate_trunk(root)
@@ -176,7 +195,7 @@ def reconcile_open_review_health(
                          "reason": "registered_open_review_required"}]
             if review_recheck_token(record) != recheck_token:
                 return [_health_wait(owner_id, "coalesced", "review_observation_changed_refresh")]
-        return _reconcile_open_review_health(trunk, owner_id=owner_id, recheck_token=recheck_token)
+        return _reconcile_open_review_health(trunk, owner_id=owner_id, recheck_token=recheck_token, observed=observed, review_ids=review_ids)
     finally:
         with _review_pass_guard:
             if manual:
@@ -185,7 +204,8 @@ def reconcile_open_review_health(
 
 
 def _reconcile_open_review_health(
-    root: Path, *, owner_id: str | None = None, recheck_token: str | None = None
+    root: Path, *, owner_id: str | None = None, recheck_token: str | None = None,
+    observed: ReviewObservations | None = None, review_ids: set[str] | None = None,
 ) -> list[dict[str, object]]:
     """Admit each conflicting open review and route or publish it exactly once."""
 
@@ -197,6 +217,8 @@ def _reconcile_open_review_health(
     results: list[dict[str, object]] = []
     records = _review_records(trunk)
     if owner_id is None:
+        if review_ids is not None:
+            records = {key: row for key, row in records.items() if key in review_ids}
         owners = _poll_order(trunk, records, board)
     else:
         owners = [owner_id] if owner_id in records else []
@@ -249,7 +271,8 @@ def _reconcile_open_review_health(
             draft=bool(record.get("draft", False)),
         )
         try:
-            snapshot = merge_request_snapshot(trunk, review)
+            prior = observed.get(owner_id) if observed and recheck_token is None else None
+            snapshot = prior[1] if prior and prior[0] == record else merge_request_snapshot(trunk, review)
         except (GitError, OSError, ValueError):
             results.append(
                 _health_wait(owner_id, "transient_outage", "review_snapshot_failed")
@@ -262,21 +285,41 @@ def _reconcile_open_review_health(
 
             if (snapshot.get("state") == "open" and snapshot.get("source_revision")
                 and snapshot.get("source_revision") != record.get("source_head")):
-                for action in recovery_actions(root=trunk):
-                    observed = reconcile_review_publication(
+                from cascade.review import _git_ancestor, record_epic_check_publication
+
+                # Each publication replay reloads the ledger under the write lock.
+                # Only this Epic's publication can explain its new head.
+                owned = [action for action in recovery_actions(root=trunk)
+                         if action.get("action_kind") == "review_rebase"
+                         and (action.get("recovery") or {}).get("owning_team")
+                         == {"kind": "epic_team", "work_id": owner_id}]
+                for action in owned:
+                    publication = reconcile_review_publication(
                         action["action_id"], team_kind="epic_team", team_id=owner_id,
                         root=trunk, snapshot=snapshot,
                     )
-                    if observed:
-                        from cascade.review import record_epic_check_publication
-
+                    if publication:
                         updated = record_epic_check_publication(
-                            trunk, owner_id, record, source_head=observed["published_head"],
-                            action_id=observed["action_id"],
+                            trunk, owner_id, record, source_head=publication["published_head"],
+                            action_id=publication["action_id"],
                         )
                         record = updated or record
                         break
-            record = reconcile_epic_check_publication(owner_id, record, snapshot, root=trunk)
+                if not owned and not record.get("publication_action_id") and record.get("source_head"):
+                    # An operator can push a follow-up directly to the registered
+                    # Epic checkout. Observe that fast-forward on the same PR.
+                    head = snapshot["source_revision"]
+                    entry = get_integration_worktree(trunk, "epic", owner_id)
+                    if (entry and entry.branch == source_ref and not snapshot.get("observation_prerequisite")
+                            and snapshot.get("url") == url and snapshot.get("source_branch") == source_ref
+                            and snapshot.get("target_branch") == target_ref
+                            and snapshot.get("target_revision") == record.get("target_head")
+                            and head == _git(entry.path, "rev-parse", "HEAD")
+                            and _git_ancestor(trunk, record["source_head"], head)):
+                        record = record_epic_check_publication(
+                            trunk, owner_id, record, source_head=head, action_id=None,
+                        ) or record
+            record = reconcile_epic_check_publication(owner_id, record, snapshot, root=trunk) or record
         snapshot = reconcile_review_observation(
             snapshot, record,
             intended_target=f"epic/{owner.parent}" if owner.tier == "feature" and owner.parent else None,
@@ -310,7 +353,8 @@ def _reconcile_open_review_health(
                                                            snapshot.get(f"{role}_revision"), record.get(f"{other}_head")):
                                 reason = f"material_{role}_change"
                                 break
-            results.append(_health_wait(owner_id, "evidence_unavailable", reason))
+            wait = _health_wait(owner_id, "evidence_unavailable", reason)
+            results.append(_notify_feature_conflict(trunk, owner, record, snapshot, wait))
             continue
         # Route against the persisted pair, not the pre-observation stack base.
         prior_revision = int(record.get("review_evidence_revision") or 0)
@@ -320,6 +364,12 @@ def _reconcile_open_review_health(
             continue
         if record.get("open_source_observation") and record.get("source_head") == snapshot.get("source_revision"):
             snapshot = {**snapshot, "review_health": record.get("review_health")}
+        if ((record.get("review_health") or {}).get("state") == "failed"
+                and (snapshot.get("review_health") or {}).get("reason") in {
+                    "github_base_revision_mismatch", "current_candidate_pair_unproven"
+                }):
+            # Persistence matched the admitted writer's original failing run.
+            snapshot = {**snapshot, "observation_prerequisite": None, "review_health": record["review_health"]}
         if snapshot.get("state") == "merged":
             results.append(_merged_health_outcome(owner_id, trunk))
             continue
@@ -359,16 +409,10 @@ def _reconcile_open_review_health(
                 health_state == "conflict_or_moving_target"
                 and health_reason == "merge_conflict"
             ):
-                results.append(
-                    _route_actionable_review_health(
-                        trunk,
-                        owner,
-                        record,
-                        snapshot,
-                        health,
-                        forge=forge,
-                    )
+                route = _route_actionable_review_health(
+                    trunk, owner, record, snapshot, health, forge=forge,
                 )
+                results.append(_notify_feature_conflict(trunk, owner, record, snapshot, route))
                 continue
             results.append(_health_wait(owner_id, health_state, health_reason, health))
             continue
@@ -569,17 +613,7 @@ def _reconcile_accepted_review_health(
             owner_id, "evidence_unavailable", "accepted_merge_identity_unavailable"
         )
     merge_sha = accepted.get("merge_sha")
-    if (
-        not isinstance(post_merge, Mapping)
-        or post_merge.get("merge_sha") != merge_sha
-        or post_merge.get("observed_target_sha") != accepted.get("observed_target_head")
-    ):
-        return _health_wait(
-            owner_id, "evidence_unavailable", "post_merge_evidence_stale"
-        )
-    state = str(post_merge.get("state") or "unknown")
-    reason = str(post_merge.get("reason") or f"post_merge_ci_{state}")
-    if getattr(owner, "tier", None) == "feature" and owner.parent:
+    if getattr(owner, "tier", None) == "feature" and owner.parent and not record.get("completion_receipt"):
         from cascade.boss.epic_complete import resume_requested_closeout
         from cascade.review import reconcile_feature_review_completions
         from cascade.workspace.integration_worktree import merged_board
@@ -601,6 +635,16 @@ def _reconcile_accepted_review_health(
             root, feature_ids=siblings, observed={owner_id: (current, dict(snapshot))},
         )
         resume_requested_closeout(owner.parent, root=root)
+    if owner_id.startswith("feat_"):
+        return {**_merged_health_outcome(owner_id, root), "merge_sha": merge_sha}
+    if (
+        not isinstance(post_merge, Mapping)
+        or post_merge.get("merge_sha") != merge_sha
+        or post_merge.get("observed_target_sha") != accepted.get("observed_target_head")
+    ):
+        return _health_wait(owner_id, "evidence_unavailable", "post_merge_evidence_stale")
+    state = str(post_merge.get("state") or "unknown")
+    reason = str(post_merge.get("reason") or f"post_merge_ci_{state}")
     if state == "green":
         return {**_merged_health_outcome(owner_id, root), "merge_sha": merge_sha,
                 "post_merge_ci": "green"}
@@ -702,6 +746,33 @@ def original_check_failure_current(snapshot: Mapping[str, object], request: Mapp
     except (AttributeError, ValueError, TypeError):
         return False
     return True
+
+
+def repair_source_failure(snapshot, repair):
+    """Recognize an existing failed source job across a lagging GitHub base.
+
+    This can only continue the same writer. Passing CI and new admissions
+    still require independent evidence for the current pair.
+    """
+    from cascade.tracking import _review_health
+
+    if (not repair or repair.get("phase") not in {"delivery_pending", "review_pending"}
+            or not repair.get("reserved_task_id") or repair.get("publication_receipt")
+            or snapshot.get("observation_prerequisite") not in {None, "github_base_revision_mismatch"}
+            or any(snapshot.get(key) != repair.get(field) for key, field in (
+                ("url", "review_url"), ("source_branch", "source_ref"),
+                ("target_branch", "target_ref"), ("source_revision", "source_head")))):
+        return None
+    request = (repair.get("request_evidence") or {}).get("check_request")
+    obligations = (repair.get("classification") or {}).get("acceptance_obligations") or {}
+    if (not request or not original_check_failure_current(snapshot, request)
+            or review_check_obligations(snapshot.get("required_check_policy"))
+            != review_check_obligations(obligations.get("required_check_policy"))):
+        return None
+    health = _review_health({**snapshot, "observation_prerequisite": None})
+    if health.get("state") == "failed" and set(health["checks"]) == set(request["mandatory_runs"]):
+        return health
+    return None
 
 
 def _actionable_evidence_identity(
@@ -1068,6 +1139,43 @@ def _route_epic_mandatory(root, owner, request, mandatory):
         return {"owner_id": owner.id, "action_id": key, "outcome": "routed"}
 
 
+def _notify_feature_conflict(
+    root: Path, owner: Any, record: Mapping[str, object],
+    snapshot: Mapping[str, object], route: dict[str, object],
+) -> dict[str, object]:
+    """Give unresolved conflicts to the Lead even when a writer cannot start."""
+    from cascade.feature.repair import current_feature_repair_record
+    from cascade.review import _native_route_matches
+    from cascade.watchdog.events import append_event, read_events
+    from cascade.watchdog.types import Event
+
+    if (owner.tier != "feature" or route.get("outcome") != "waiting"
+            or snapshot.get("mergeability") != "conflicting"
+            or snapshot.get("state") not in {"open", "opened"}
+            or snapshot.get("target_branch") not in {record.get("target_branch"), f"epic/{owner.parent}"}
+            or not _native_route_matches(record, snapshot)
+            or review_record_for_feature(owner.id, root=root) != record
+            or current_feature_repair_record(owner.id, root=root)):
+        return route
+
+    # The retained queue survives worker restarts. A poll timestamp, check run
+    # or a change in the writer's blocker is not a new conflict.
+    pair = {k: snapshot[k] for k in (
+        "url", "source_branch", "source_revision", "target_branch", "target_revision",
+    )}
+    events, _ = read_events(owner.id, 0, root=root)
+    if any(e.type == "FeatureReviewConflict" and all(e.payload.get(k) == v for k, v in pair.items())
+           for e in reversed(events)):
+        return route
+    append_event(owner.id, Event(
+        type="FeatureReviewConflict", dest=owner.id, ts=datetime.now(timezone.utc),
+        payload={**pair, "reported_base_sha": snapshot.get("reported_base_sha"),
+                 "repair_wait": route.get("reason")},
+    ), root=root)
+    return {"owner_id": owner.id, "outcome": "routed", "reason": "merge_conflict",
+            "event": "FeatureReviewConflict"}
+
+
 def _route_actionable_review_health(
     root: Path,
     owner: Any,
@@ -1079,6 +1187,8 @@ def _route_actionable_review_health(
 ) -> dict[str, object]:
     """Route confirmed Epic conflicts or join the Feature repair writer."""
 
+    if snapshot.get("observation_prerequisite"):
+        return _health_wait(owner.id, "evidence_unavailable", snapshot["observation_prerequisite"])
     mandatory = None
     if health.get("state") == "failed" and record.get("periodic_check") is not None:
         mandatory = _mandatory_request(owner, record)
@@ -1117,6 +1227,10 @@ def _route_actionable_review_health(
     for action in reversed(feature_repair_actions(owner.id, root=root)):
         if action.get("phase") in {"parent_enabled", "delivery_pending",
                                   "review_pending", "integration_pending", "retirement_pending"}:
+            if mandatory and action.get("target_head") != record.get("target_head"):
+                from cascade.feature.repair import refresh_reserved_repair_target
+
+                action = refresh_reserved_repair_target(action, record, mandatory, root=root)
             for role in ("source", "target"):
                 evidence[f"local_{role}_head"] = action.get(f"local_{role}_head", action.get(f"{role}_head"))
             writer_identity = hashlib.sha256(

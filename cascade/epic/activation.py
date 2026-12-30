@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from cascade.board.gitutil import commit_paths, has_git
-from cascade.board.paths import column_dir
+from cascade.board.paths import column_dir, filename_work_id
 from cascade.board.store import move_doc, read_doc, write_doc
 from cascade.board.types import WorkDoc
 from cascade.board.validate import missing_required_headings
@@ -48,15 +48,41 @@ _(see integration worktree)_
 """
 
 
+def completed_task_parents(root: Path) -> set[str]:
+    """Feature plans required to keep completed Task history readable in this checkout."""
+    from cascade.board.store import list_board
+
+    return {
+        meta.parent for meta in list_board(root).by_id.values()
+        if meta.tier == "task" and meta.parent and meta.path.parent.name == "3_completed"
+    }
+
+
 def prepare_epic_checkout(epic_root: Path) -> None:
-    """Remove inherited child specs before exposing a single-repo Epic checkout."""
+    """Prepare inherited work records before the first live board scan."""
     from cascade.board.context import get_project_context
 
     project = get_project_context()
     if project is not None and project.target.root.resolve() != project.tracking.root.resolve():
         # Product and tracking files are separate in split projects.
         return
-    _scrub_child_specs(epic_root)
+    from cascade.workspace.integration_worktree import locate_trunk
+
+    if automated_product_checkout(locate_trunk(epic_root)):
+        return
+    # Manual boards keep their pending assignments in the operator checkout.
+    # Keep completed records together with their parents on both branches.
+    retained = completed_task_parents(epic_root)
+    removed = []
+    for tier in ("features", "tasks"):
+        for column in ("1_backlog", "2_active"):
+            for path in (epic_root / "docs" / tier / column).glob("*.md"):
+                if filename_work_id(path) in retained:
+                    continue
+                path.unlink()
+                removed.append(path)
+    if removed and has_git(epic_root):
+        commit_paths(epic_root, removed, "docs: keep pending assignments in the manual board")
 
 
 def committed_lifecycle_input(work_id: str, checkout: Path) -> WorkDoc:
@@ -148,7 +174,6 @@ def activate_epic_on_worktree(
     # last touched the live path, and that commit must hold exactly one epic copy.
     _drop_stale_copies(work_id, tier="epic", keep=live.meta.path, board_root=live_root)
     write_doc(live, root=live_root)
-    _scrub_child_specs(live_root)
 
     if old_path.exists():
         old_path.unlink()
@@ -197,7 +222,6 @@ def _activate_snapshot_epic_on_worktree(
     live.meta.path = (live_root / column_dir("epic", "active") / old_name).resolve()
     _drop_stale_copies(work_id, tier="epic", keep=live.meta.path, board_root=live_root)
     write_doc(live, root=live_root)
-    _scrub_child_specs(live_root)
 
 
 def _plan_body(brief_body: str) -> str:
@@ -246,19 +270,3 @@ def _drop_stale_copies(
         from cascade.workspace.integration_worktree import invalidate_merged_board, locate_trunk
 
         invalidate_merged_board(locate_trunk(board_root))
-
-
-def _scrub_child_specs(epic_root: Path) -> None:
-    """Drop feature/task markdown copied onto the epic branch checkout."""
-
-    removed: list[Path] = []
-    for dirname in ("features", "tasks"):
-        for column in ("1_backlog", "2_active", "3_completed"):
-            folder = epic_root / "docs" / dirname / column
-            if not folder.is_dir():
-                continue
-            for path in folder.glob("*.md"):
-                path.unlink()
-                removed.append(path)
-    if removed and has_git(epic_root):
-        commit_paths(epic_root, removed, "docs: scrub child specs from epic worktree")

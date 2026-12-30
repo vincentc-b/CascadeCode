@@ -1,4 +1,4 @@
-"""Atomic provider-selection recovery for active Epic, Feature, and Task work.
+"""Atomic provider-selection recovery for backlog Features and active work.
 
 This module deliberately does not start a turn.  The lifecycle command owns
 quiescence and uses the returned disposition to either resume its checkpoint
@@ -8,11 +8,13 @@ boundary usable by HTTP and restart recovery alike.
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Mapping
 
+from cascade.agent.capability_contract import role_scope
 from cascade.agent.discovery.inventory import ProviderInventoryResult, refresh_provider_inventory
 from cascade.agent.preflight import (
     RoleCapabilityPreflight,
@@ -22,11 +24,12 @@ from cascade.agent.preflight import (
 from cascade.board.context import resolve_root
 from cascade.board.gitutil import has_git
 from cascade.board.store import write_doc
-from cascade.watchdog.lock import process_lock
+from cascade.board.types import WorkDoc
+from cascade.task.lifecycle_lock import task_lifecycle_lock
 from cascade.workspace.doc_root import read_doc_resolved
-from cascade.workspace.integration_worktree import git_root_for_path
+from cascade.workspace.integration_worktree import git_root_for_path, merged_board
 
-RecoveryDisposition = Literal["resume_compatible", "fresh_role_turn", "validation_failed", "rolled_back"]
+RecoveryDisposition = Literal["saved", "resume_compatible", "fresh_role_turn", "validation_failed", "rolled_back"]
 
 _ROLES = {
     "epic": ("epic_manager", "epic_architect"),
@@ -37,7 +40,7 @@ _ROLES = {
 
 @dataclass(frozen=True)
 class ProviderRecoveryRequest:
-    """A complete replacement selection for every role on the active item."""
+    """A complete replacement selection for every role on the work item."""
 
     provider: str
     models: Mapping[str, str]
@@ -61,6 +64,27 @@ class ProviderRecoveryResult:
         return self.disposition == "resume_compatible"
 
 
+def affected_feature_tasks(
+    doc: WorkDoc, request: ProviderRecoveryRequest, *, root: Path,
+) -> tuple[str, ...]:
+    """A Feature SWE change covers unfinished direct children, including backlog."""
+    meta = doc.meta
+    if meta.tier != "feature" or "swe" not in request.models:
+        return ()
+    if (
+        meta.provider == request.provider
+        and (meta.models or {}).get("swe") == request.models["swe"]
+        and (meta.reasoning or {}).get("swe") == (request.reasoning or {}).get("swe")
+        and meta.flex_mode == request.flex_mode
+    ):
+        return ()
+    return tuple(sorted(
+        child.id for child in merged_board(root).by_id.values()
+        if child.tier == "task" and child.parent == meta.id
+        and child.status in {"backlog", "ready_to_plan", "active", "blocked"}
+    ))
+
+
 def recover_active_item_provider(
     work_id: str,
     request: ProviderRecoveryRequest,
@@ -78,53 +102,93 @@ def recover_active_item_provider(
     """
 
     repo = resolve_root(root)
-    with process_lock:
+
+    available = inventory if inventory is not None else refresh_provider_inventory()
+    with task_lifecycle_lock(root=repo):
         doc = read_doc_resolved(work_id, root=repo)
-        doc_root = git_root_for_path(doc.meta.path) if has_git(repo) else repo
-        roles = _ROLES[doc.meta.tier]
-        checks = _validate_request(doc.meta.tier, roles, request, inventory)
-        batch = batch_provider_capability_preflight(checks)
-        if not batch.supported:
+        return apply_provider_selection(doc, request, root=repo, inventory=available)
+
+
+def apply_provider_selection(
+    doc: WorkDoc, request: ProviderRecoveryRequest, *, root: Path,
+    inventory: ProviderInventoryResult, backlog: bool = False,
+) -> ProviderRecoveryResult:
+    """Apply a selection while the caller holds the lifecycle lock."""
+    from cascade.task.checkpoint import checkpoint_path
+    from cascade.task.execution import execution_lease_is_live
+
+    work_id = doc.meta.id
+    # The graph runs only its own roles. Its document also supplies
+    # defaults for future children, which preflight checks at this tier.
+    roles = _ROLES[doc.meta.tier]
+    scope = role_scope(doc.meta.tier)
+    # Legacy documents and clients may only have direct role pins.
+    if not backlog and doc.meta.accepted_selection is None and not (
+        (set(request.models) | set(doc.meta.models or {})) & (set(scope) - set(roles))
+    ):
+        scope = roles
+    checks = _validate_request(doc.meta.tier, scope, request, inventory)
+    batch = batch_provider_capability_preflight(checks)
+    if not batch.supported:
+        return ProviderRecoveryResult(
+            "validation_failed", work_id, roles, checks, False, batch.outcome
+        )
+
+    children = affected_feature_tasks(doc, request, root=root)
+    for child in children:
+        if execution_lease_is_live(child, root=root):
             return ProviderRecoveryResult(
-                "validation_failed", work_id, roles, checks, False, batch.outcome
+                "validation_failed", work_id, roles, checks, False,
+                f"{child} is running. Retry the Feature change between turns.",
             )
 
-        before_doc = deepcopy(doc)
-        before_pins = _read_pins(work_id, doc.meta.tier, doc.meta.parent, repo)
-        compatible = _pins_match(before_pins, roles, request)
-        _apply_document_selection(doc, roles, request)
-        try:
-            # ``write_doc`` is itself atomic at the file boundary.  The
-            # compensating write only runs if checkpoint persistence failed.
-            write_doc(doc, root=doc_root)
-            _write_pins(work_id, doc.meta.tier, doc.meta.parent, repo, roles, request)
-        except Exception:
-            try:
-                _restore_document(before_doc, doc_root)
-                _restore_pins(work_id, doc.meta.tier, doc.meta.parent, repo, before_pins)
-            except Exception:
-                # The original exception is more useful to lifecycle callers;
-                # best-effort restoration is intentionally contained here.
-                pass
-            return ProviderRecoveryResult("rolled_back", work_id, roles, checks, False, "persistence_failed")
+    # Save the parent last. Until it changes, retrying an interrupted
+    # request still finds the pending propagation. Never boot a child.
+    tasks = [read_doc_resolved(child, root=root) for child in children]
+    try:
+        with ExitStack() as rollback:
+            for item in [*tasks, doc]:
+                meta = item.meta
+                direct = _ROLES[meta.tier]
+                before = deepcopy(item)
+                owner = git_root_for_path(meta.path) if has_git(root) else root
+                _apply_document_selection(
+                    item, scope if item is doc else direct, request,
+                    root=root, inventory=inventory,
+                )
+                write_doc(item, root=owner)
+                rollback.callback(_restore_document, before, owner)
+                if item is doc and backlog:
+                    continue
+                if item is not doc and not checkpoint_path(meta.id, root=root).is_file():
+                    continue
+                pins = _read_pins(meta.id, meta.tier, meta.parent, root)
+                if item is doc:
+                    compatible = _pins_match(pins, roles, request)
+                rollback.callback(_restore_pins, meta.id, meta.tier, meta.parent, root, pins)
+                _write_pins(meta.id, meta.tier, meta.parent, root, direct, request)
+            rollback.pop_all()
+    except Exception:
+        return ProviderRecoveryResult("rolled_back", work_id, roles, checks, False, "persistence_failed")
 
-        return ProviderRecoveryResult(
-            "resume_compatible" if compatible else "fresh_role_turn",
-            work_id,
-            roles,
-            checks,
-            True,
-            "checkpoint_pins_unchanged" if compatible else "checkpoint_pins_replaced",
-        )
+    if backlog:
+        return ProviderRecoveryResult("saved", work_id, scope, checks, True, "selection_saved")
+    return ProviderRecoveryResult(
+        "resume_compatible" if compatible else "fresh_role_turn",
+        work_id,
+        roles,
+        checks,
+        True,
+        "checkpoint_pins_unchanged" if compatible else "checkpoint_pins_replaced",
+    )
 
 
 def _validate_request(
     tier: str,
     roles: tuple[str, ...],
     request: ProviderRecoveryRequest,
-    inventory: ProviderInventoryResult | None,
+    inventory: ProviderInventoryResult,
 ) -> tuple[RoleCapabilityPreflight, ...]:
-    available = inventory if inventory is not None else refresh_provider_inventory()
     checks: list[RoleCapabilityPreflight] = []
     for role in roles:
         model = str(request.models.get(role) or "").strip()
@@ -133,7 +197,7 @@ def _validate_request(
             provider=request.provider,
             model_id=model,
             tier=tier,
-            inventory=available,
+            inventory=inventory,
             reasoning_level=reasoning.strip() if isinstance(reasoning, str) else None,
             flex_mode=request.flex_mode,
         )
@@ -141,10 +205,11 @@ def _validate_request(
     return tuple(checks)
 
 
-def _apply_document_selection(doc, roles: tuple[str, ...], request: ProviderRecoveryRequest) -> None:
+def _apply_document_selection(
+    doc, roles: tuple[str, ...], request: ProviderRecoveryRequest, *,
+    root: Path, inventory: ProviderInventoryResult,
+) -> None:
     doc.meta.provider = request.provider
-    # The item owns these role overrides.  Do not walk children or alter their
-    # stamped choices; their documents remain untouched by this transaction.
     doc.meta.models = {role: str(request.models[role]).strip() for role in roles}
     reasoning = {
         role: value.strip()
@@ -153,6 +218,24 @@ def _apply_document_selection(doc, roles: tuple[str, ...], request: ProviderReco
     }
     doc.meta.reasoning = reasoning or None
     doc.meta.flex_mode = request.flex_mode
+    if doc.meta.accepted_selection is not None:
+        # Reuse activation's projection so a restart sees exactly the
+        # selection validated here, including the refreshed catalog.
+        from cascade.agent.activation_readiness import (
+            ActivationSelection, configuration_identity, inventory_identity,
+        )
+        from cascade.watchdog.config import read_providers_config
+        from cascade.watchdog.dispatch import _meta_with_activation_selection
+
+        doc.meta = _meta_with_activation_selection(doc.meta, ActivationSelection(
+            provider=request.provider,
+            models=doc.meta.models,
+            reasoning=reasoning,
+            flex_mode=bool(request.flex_mode),
+            document_revision=doc.sha,
+            inventory_identity=inventory_identity(inventory),
+            configuration_identity=configuration_identity(read_providers_config(root)),
+        ))
 
 
 def _graph(work_id: str, tier: str, parent: str | None, root: Path):

@@ -446,17 +446,10 @@ def _accepted_epic_retarget(
         return False
     if len(parents) != 2 or parents[1] != source_head:
         return False
-    post_merge = snapshot.get("post_merge_ci")
     return bool(
         _required_checks(snapshot, source_head, target_head).get("verified")
-        and isinstance(post_merge, Mapping)
-        and post_merge.get("state") == "green"
-        and post_merge.get("merge_sha") == merge_sha
-        and post_merge.get("observed_target_sha") == target_head
-        and _required_checks(post_merge, merge_sha, target_head).get("verified")
         and _intended_target_contains(
             root, str(record["target_branch"]), target_head, merge_sha,
-            allow_local_descendant=True,
         ) is True
     )
 
@@ -464,7 +457,7 @@ def _accepted_epic_retarget(
 def retire_obsolete_review_request(
     feature_id: str, record: dict[str, object], snapshot: dict[str, object], *, root: Path,
 ) -> None:
-    """Only a proven parent-owned original review can obsolete passive intent."""
+    """Retire a repair when its original PR merged before publication."""
     from cascade.review import (
         _exact_accepted_observation, _external_review_approval_is_exact,
         matching_exact_result_receipt,
@@ -473,14 +466,19 @@ def retire_obsolete_review_request(
 
     action = latest_feature_repair_records([feature_id], root=root).get(feature_id)
     if (
-        not action or action.get("phase") not in {"prepared", "waiting", "refused"}
+        not action or action.get("publication_receipt")
         or action.get("repair_route") != "open_review"
         or action.get("review_generation") != int(record.get("current_generation") or 0)
         or action.get("review_url") != record.get("url")
         or action.get("source_ref") != record.get("source_branch")
         or action.get("review_forge") != record.get("forge")
-        or not _accepted_epic_retarget(action, record, snapshot, root=root)
     ):
+        return
+    passive = action.get("phase") in {"prepared", "waiting", "refused"}
+    if (passive and action.get("target_ref") != record.get("target_branch")
+        and not _accepted_epic_retarget(action, record, snapshot, root=root)):
+        return
+    if not passive and action.get("phase") not in _ACTIVE_PHASES:
         return
     feature = merged_board(root).by_id.get(feature_id)
     identity = _exact_accepted_observation(record, snapshot, root)
@@ -492,6 +490,44 @@ def retire_obsolete_review_request(
     ):
         return
     if not isinstance(action.get("action_id"), str) or type(action.get("generation")) is not int:
+        return
+    if record.get("target_branch") != f"epic/{feature.parent}":
+        return
+    if not passive:
+        # A merged PR cannot accept another push. Keep any local changes on
+        # their branch and send the decision to the Epic reviewing that merge.
+        # Never label this unpublished repair verified.
+        from cascade.review import review_record_for_feature
+        from cascade.team_supervision import message_team
+
+        repo = lifecycle_root(root)
+        with task_lifecycle_lock(root=repo):
+            payload = _read_payload(repo)
+            actions = _actions(payload)
+            current = review_record_for_feature(feature_id, root=root)
+            if (actions.get(action["action_id"]) != action or not current
+                or any(current.get(key) != record.get(key) for key in (
+                    "url", "current_generation", "source_branch", "target_branch", "source_head", "target_head",
+                ))):
+                return
+            for child_id in (action.get("reserved_task_id"), action.get("reserved_verifier_task_id")):
+                if child_id:
+                    child = merged_board(root).by_id.get(child_id)
+                    if not child or child.status != "completed" or execution_lease_is_live(child_id, root=root):
+                        return
+            message_team(
+                feature.parent,
+                f"{record['url']} merged before the repair for {action.get('reason')} was published. "
+                f"Inspect {record['source_branch']} for unpublished work and carry any needed "
+                f"changes into the Epic PR. The merge was {identity['merge_sha']}.",
+                f"merged-before-publication:{action['action_id']}", feature_id=feature_id, root=root,
+            )
+            action.update(phase="superseded", blocker=None, next_action=None,
+                          superseded_by_merge=identity["merge_sha"],
+                          updated_at=datetime.now(timezone.utc).isoformat())
+            actions[action["action_id"]] = action
+            payload["actions"] = actions
+            _write_payload(repo, payload)
         return
     supersede_unexecuted_feature_repair(
         feature_id, action["action_id"], action["generation"], expected_action=action,
@@ -822,6 +858,7 @@ def reserve_repair_child(
     request_digest: str,
     root: Path,
     verifier: bool = False,
+    replacing: str | None = None,
 ) -> dict[str, Any]:
     """Persist one child identity and exact spec before either parent write.
 
@@ -850,7 +887,15 @@ def reserve_repair_child(
     reservation = "reserved_verifier" if verifier else "reserved"
     existing_id = action.get(f"{reservation}_task_id")
     existing_digest = action.get(f"{reservation}_task_spec_digest")
-    if existing_id is not None or existing_digest is not None:
+    if replacing and existing_id == replacing:
+        prefix = "verifier_" if verifier else ""
+        if action.get(prefix + "delivery_receipt"):
+            raise FeatureRepairError("delivered repair cannot be replaced")
+        # Keep the same action and budget. The rejected commit's validation
+        # must never transfer to the next implementer.
+        action.pop(prefix + "final_validation", None)
+        action[prefix + "child_persisted"] = False
+    elif existing_id is not None or existing_digest is not None:
         if (
             existing_id != task_id
             or existing_digest != spec_digest
@@ -976,7 +1021,8 @@ def latest_feature_repair_records(
     if not wanted:
         return {}
     try:
-        actions = _actions(_read_payload(lifecycle_root(root)))
+        ledger = _read_payload(lifecycle_root(root))
+        actions = _actions(ledger)
     except ActionRecoveryUnavailable:
         return {}
 
@@ -996,6 +1042,24 @@ def latest_feature_repair_records(
         previous = latest.get(str(feature_id))
         if previous is None or generation(action) > generation(previous):
             latest[str(feature_id)] = _copy(action)
+
+    from cascade.task.execution import BUDGET_EXHAUSTION_REASONS, repair_blocker, repair_refusal
+
+    # Read the reservation and its owner from the same snapshot. A pending
+    # delivery by itself says nothing about whether a worker can proceed.
+    for action in latest.values():
+        if action.get("phase") not in {"parent_enabled", "delivery_pending"}:
+            continue
+        child = (ledger.get("executions") or {}).get(action.get("reserved_task_id")) or {}
+        budget = (ledger.get("incident_budgets") or {}).get(action.get("incident_budget_id")) or {}
+        if budget.get("status") == "exhausted" and child.get("phase") not in {"awaiting_merge", "merge_blocked"}:
+            action["repair_blocker"] = repair_refusal("bounded_extension_required")
+            if ((repair_blocker(child) or {}).get("reason") in BUDGET_EXHAUSTION_REASONS
+                    and action.get("phase") == "delivery_pending"
+                    and not budget.get("extensions")):
+                action["repair_blocker"]["resume_task_id"] = action["reserved_task_id"]
+        elif blocker := repair_blocker(child):
+            action["repair_blocker"] = blocker
     return latest
 
 
@@ -1270,6 +1334,110 @@ def start_bounded_review_resolution(
     if _run(["rev-parse", "--quiet", "--verify", "MERGE_HEAD"], owner, check=False).stdout.strip() == target_sha:
         return "semantic_conflict_requires_decision"
     return "merge_failed"
+
+
+def resume_exhausted_repair(feature_id: str, action_id: str, task_id: str, *,
+                            human: AuthenticatedHuman, root: Path) -> str:
+    """Grant one finite continuation to a refused SWE launch on the same incident."""
+    from cascade.agent.errors import ProviderBudgetRefusedError
+    from cascade.board.store import read_doc
+    from cascade.task.execution import BUDGET_EXHAUSTION_REASONS, execution_view, mark_stall_recovery_queued
+    from cascade.task.incident_budget import extend_incident_budget, read_incident_budget
+    from cascade.task.swe_turn import _mandatory_child_turn
+    from cascade.workspace.kickoff import deferred_kickoffs, kickoff_graph_queue_event
+
+    with task_lifecycle_lock(root=root):
+        action = current_feature_repair_record(feature_id, root=root)
+        if (not action or action["action_id"] != action_id
+                or action.get("reserved_task_id") != task_id or not action.get("incident_budget_id")
+                or action.get("phase") != "delivery_pending" or not action.get("child_persisted")):
+            raise FeatureRepairError("The reserved repair has changed. Refresh the review.")
+        budget_id = action["incident_budget_id"]
+        budget = read_incident_budget(budget_id, root=root) or {}
+        evidence = {"action_id": action_id, "task_id": task_id, "generation": action["generation"]}
+        extensions = budget.get("extensions") or []
+        if extensions and extensions[-1].get("evidence") != evidence:
+            raise FeatureRepairError("The incident already has an extension.")
+        events, _ = read_events(task_id, 0, root=root)
+        if extensions and any(event.payload.get("extension_id") == extensions[-1]["receipt_id"] for event in events):
+            return "already_requested"
+        task = read_doc(task_id, root=root).meta
+        row = execution_view(task_id, root=root) or {}
+        if (task.status != "active" or task.parent != feature_id or row.get("phase") != "repair_blocked"
+                or (row.get("repair_blocker") or {}).get("reason") not in BUDGET_EXHAUSTION_REASONS
+                or (not extensions and budget.get("status") != "exhausted")):
+            raise FeatureRepairError("Only an exhausted repair waiting for SWE launch can resume.")
+        try:
+            turn = _mandatory_child_turn(task_id, root=root)
+        except ProviderBudgetRefusedError as exc:
+            raise FeatureRepairError("Recheck the current mandatory failure before resuming.") from exc
+        if not turn or turn.incident_id != budget_id or turn.operation_id in budget["operations"]:
+            raise FeatureRepairError("The original repair turn is unavailable or already ran.")
+        now = datetime.now(timezone.utc)
+        if not extensions:
+            age = (now - datetime.fromisoformat(budget["original_admitted_at"])).total_seconds()
+            # The original wall clock continues during operator wait.
+            additions = {"paid_turns": 3, "model_seconds": 2700}
+            extra = int(age) + 5400 - budget["policy"]["limits"]["elapsed_seconds"]
+            if extra > 0:
+                additions["elapsed_seconds"] = extra
+            budget = extend_incident_budget(
+                budget_id, human, "Resume the reserved mandatory check repair after a refused launch",
+                evidence, additions, root=root, now=now,
+            )
+        if budget["status"] != "active":
+            raise FeatureRepairError("The incident still needs operator attention.")
+        append_event(task_id, Event(type="TaskResumeRequested", dest=task_id, ts=now, payload={
+            "task_id": task_id, "feature_id": feature_id,
+            "extension_id": budget["extensions"][-1]["receipt_id"],
+            "instruction": "Resume the existing CI repair. Reuse the previous work and address the Feature feedback.",
+        }), root=root)
+        mark_stall_recovery_queued(task_id, root=root, now=now)
+    with deferred_kickoffs():
+        kickoff_graph_queue_event(task_id, root=root, by="human")
+    return "queued"
+
+
+def refresh_reserved_repair_target(action, record, request, *, root: Path):
+    """Keep a handed-off repair on its original failed job as the target advances."""
+    from cascade.review import _git_ancestor, registered_review_checkouts, review_record_for_feature
+    from cascade.review_health import review_check_obligations
+
+    prior = (action.get("request_evidence") or {}).get("check_request")
+    target = record.get("target_head")
+    if (not prior or not action.get("reserved_task_id")
+            or action.get("phase") not in {"delivery_pending", "review_pending"}
+            or action.get("publication_receipt") or action.get("owner_delivery_receipt")
+            or request["review"] != {**prior["review"], "target_head": target}
+            or request["mandatory_runs"] != prior["mandatory_runs"]
+            or request["policy"] != prior["policy"]
+            or not _git_ancestor(root, action.get("target_head"), target)):
+        return action
+    feature_id = action["feature_id"]
+    prior_policy = action["classification"]["acceptance_obligations"]["required_check_policy"]
+    if review_check_obligations(record["required_check_policy"]) != review_check_obligations(prior_policy):
+        return action
+    with task_lifecycle_lock(root=root):
+        ledger = _read_payload(root)
+        if ((ledger.get("actions") or {}).get(action["action_id"]) != action
+                or review_record_for_feature(feature_id, root=root) != record):
+            return action
+        source, checkout = registered_review_checkouts(feature_id, action["target_ref"], root=root)
+        if head_sha(checkout) != target:
+            return action
+        refreshed = _copy(action)
+        refreshed.setdefault("original_check_request", prior)
+        refreshed.update(target_head=target, local_target_head=target)
+        refreshed["request_evidence"]["check_request"] = request
+        try:
+            refreshed["classification"] = classify_open_review_repair(refreshed, owner_root=source, record=record)
+        except _FeatureRepairRefusal:
+            return action
+        if refreshed["classification"]["lane"] != "substantial_task":
+            return action
+        ledger["actions"][action["action_id"]] = refreshed
+        _write_payload(root, ledger)
+        return refreshed
 
 
 def scoped_repair_publication_authorized(parent: WorkMeta, action: Mapping[str, Any], *, root: Path) -> bool:
@@ -2717,6 +2885,12 @@ def _repair_authority_event_matches(action: Mapping[str, Any], event: Event) -> 
         "intended_active_path": event.payload.get("intended_active_path"),
         "intended_document_digest": event.payload.get("document_digest"),
     }
+    # The authorization names the target at introduction, before any
+    # same-job continuation. Publication always checks the latest exact pair.
+    original = action.get("original_check_request")
+    if original:
+        if bindings.pop("target_head") != original["review"]["target_head"]:
+            return False
     return all(action.get(key) == value for key, value in bindings.items())
 
 

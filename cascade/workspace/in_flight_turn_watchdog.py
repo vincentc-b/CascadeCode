@@ -6,10 +6,12 @@ import contextvars
 import hashlib
 import json
 import time
+from datetime import datetime, timezone
 from contextlib import contextmanager
 from collections.abc import Iterator
 from pathlib import Path
 
+from cascade.agent.errors import ProviderBudgetRefusedError
 from cascade.agent.turn_registry import LiveTurn, get_live_turn
 from cascade.task.execution import (
     clear_in_flight_turn,
@@ -26,6 +28,13 @@ from cascade.workspace.turn_progress import (
     observe_turn_progress,
     task_worktree_content_fingerprint,
 )
+
+_tool_activity: contextvars.ContextVar[dict | None] = contextvars.ContextVar("swe_tool_activity", default=None)
+
+
+def current_tool_activity() -> dict | None:
+    return _tool_activity.get()
+
 
 _current_swe_task: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "_current_swe_task",
@@ -79,19 +88,22 @@ def swe_task_turn_context(
     root: Path,
     reasoning_level: str | None = None,
     flex_mode: bool = False,
-) -> Iterator[None]:
+) -> Iterator[dict]:
     """Mark the current asyncio SWE invoke as belonging to ``task_id``."""
 
     started_ns = time.monotonic_ns()
     from cascade.task.execution import execution_view
 
     execution = execution_view(task_id, root=root) or {}
+    activity = {"started_ns": started_ns, "started_at": datetime.now(timezone.utc).isoformat()}
     token = _current_swe_task.set(task_id)
     root_token = _current_swe_task_root.set(Path(root).resolve())
     patch_in_flight_turn(
         task_id,
         {
-            "started_ns": started_ns,
+            **activity,
+            "tool_reporting": False,
+            "last_tool_at": None,
             "attempt": execution.get("attempt"),
             "attempt_id": execution.get("attempt_id"),
             "provider": provider,
@@ -115,12 +127,17 @@ def swe_task_turn_context(
         },
         root=root,
     )
+    activity_token = _tool_activity.set(activity)
     try:
-        yield
+        yield activity
+    except ProviderBudgetRefusedError:
+        activity["launch_refused"] = True
+        raise
     finally:
+        _tool_activity.reset(activity_token)
         _current_swe_task.reset(token)
         _current_swe_task_root.reset(root_token)
-        clear_in_flight_turn(task_id, root=root, started_ns=started_ns)
+        clear_in_flight_turn(task_id, root=root, started_ns=started_ns, activity=activity)
 
 
 def notify_turn_registered(live: LiveTurn) -> None:

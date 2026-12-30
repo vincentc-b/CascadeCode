@@ -38,9 +38,16 @@ class ApprovalSelectionError(ValueError):
         first = self.failures[0]
         self.preflight = first.result
         self.selections = first.selections
-        super().__init__(
-            first.result.message or "selected configuration is not supported"
-        )
+        message = first.result.message or "selected configuration is not supported"
+        if first.result.reason_code == "model_not_offered":
+            unavailable = [
+                f"{item.result.work_id} ({check.role}, {check.result.model_id})"
+                for item in self.failures
+                for check in item.result.checks
+                if check.result.reason_code == "model_not_offered"
+            ]
+            message = "Model unavailable for " + ", ".join(unavailable) + "."
+        super().__init__(message)
 
     def to_dict(self) -> dict[str, object]:
         first = self.failures[0]
@@ -114,7 +121,6 @@ def approve_feature(
     root: Path,
     inventory: ProviderInventoryResult | None = None,
     review_context: ReviewApprovalContext | None = None,
-    expected_scope_revision: str | None = None,
 ) -> dict[str, object]:
     repo = resolve_root(root)
     from cascade.task.lifecycle_lock import task_lifecycle_lock
@@ -130,7 +136,7 @@ def approve_feature(
             current = evidence.board.by_id.get(feature_id)
             if current is None or current.tier != "feature":
                 raise ValueError("feature approval requires a feature on the board")
-            if _feature_needs_approval(current, root=repo, allow_active_scope_renewal=True):
+            if _feature_needs_approval(current, root=repo):
                 from cascade.epic.change_dispositions import (
                     require_corrective_feature_ready_for_approval,
                 )
@@ -157,10 +163,7 @@ def approve_feature(
                     feature_id, root=repo, prior=evidence
                 )
                 assert evidence.board is not None
-            newly = _set_feature_approved(
-                feature_id, root=repo, allow_active_scope_renewal=True,
-                expected_scope_revision=expected_scope_revision,
-            )
+            newly = _set_feature_approved(feature_id, root=repo)
     result: dict[str, object] = {
         "ok": True, "feature_id": feature_id, "newly_approved": newly
     }
@@ -380,46 +383,26 @@ def _evaluate_approval_meta(
     )
 
 
-def _feature_needs_approval(
-    meta: WorkMeta, *, root: Path, allow_active_scope_renewal: bool = False
-) -> bool:
+def _feature_needs_approval(meta: WorkMeta, *, root: Path) -> bool:
     if meta.approved_at is None:
         return True
     backlog = meta.status in {"backlog", "ready_to_plan"} and meta.path.parent.name == "1_backlog"
     if not backlog:
         from cascade.epic.change_dispositions import is_corrective_feature
 
-        if meta.status != "active" or not (
-            allow_active_scope_renewal or is_corrective_feature(meta.id, root=root)
-        ):
+        if meta.status != "active" or not is_corrective_feature(meta.id, root=root):
             return False
     from cascade.feature.readiness_evidence import approval_evidence
 
     return approval_evidence(meta, root=root)[0] != "current"
 
 
-def _set_feature_approved(
-    feature_id: str, *, root: Path, allow_active_scope_renewal: bool = False,
-    expected_scope_revision: str | None = None,
-) -> bool:
+def _set_feature_approved(feature_id: str, *, root: Path) -> bool:
     doc = read_doc(feature_id, root=root)
-    if not _feature_needs_approval(
-        doc.meta, root=root, allow_active_scope_renewal=allow_active_scope_renewal
-    ):
+    if not _feature_needs_approval(doc.meta, root=root):
         return False
-    from cascade.feature.readiness_evidence import _revision, write_approval_evidence
-    from cascade.epic.change_dispositions import is_corrective_feature
+    from cascade.feature.readiness_evidence import write_approval_evidence
 
-    if (allow_active_scope_renewal and doc.meta.status == "active"
-            and doc.meta.approved_at is not None
-            and not is_corrective_feature(feature_id, root=root)):
-        if expected_scope_revision is not None and _revision(doc, scope=True) != expected_scope_revision:
-            raise ValueError("feature scope changed before approval renewal")
-        # Retain the original lifecycle timestamp and the exact reviewed plan
-        # commit. A renewal receipt records the new operator decision without
-        # invalidating architecture merely by editing approval metadata.
-        write_approval_evidence(doc.meta, root=root, renewal_revision=_revision(doc))
-        return True
     doc.meta.approved_at = datetime.now(timezone.utc)
     write_doc(doc, root=root)
     write_approval_evidence(doc.meta, root=root)

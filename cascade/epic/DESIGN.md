@@ -8,15 +8,38 @@ Known gaps: persistence and activation declarations require validation against t
 
 
 
+## Integration review
+
+Under [REQ-EPIC-INTEGRATION-CI-001](../../DESIGN.md#scripted-feature-delivery),
+the Epic team owns integration checks on the open Epic PR. Once the Features
+are delivered, [Boss](../boss/DESIGN.md#epic-remote-acceptance) publishes the
+review against the configured remote trunk. The operator can review while
+checks run. In CascadeCode the required GitHub check runs full pytest
+discovery, including browser and diagram journeys, before merge. The
+product push runs a small board and rollup check while Cascade tracks
+the landed revision. The monitor closes the Epic after verifying the remote
+merge, history and plan. It then attempts a safe local fast-forward. [Watchdog](../review_health.py) sends a confirmed failure to the
+Epic team with the original review and failing check. The team chooses a
+scoped correction or plans a follow-up Feature when the work needs its own
+scope. Completed Feature reviews stay closed. Normal scope limits and repair
+budgets still apply.
+
 ## Initial activation checkout preparation
 
 `REQ-EPIC-ACTIVATION-001`: An approved brief can share its remote base tree
-with historical Feature and Task copies. In a single repository, prepare the
-new Epic checkout by dropping inherited child specs before publishing its
-integration registration or scanning it as a live board. This prevents duplicate
-historical IDs from aborting initial activation. The reviewed base remains the
-branch's registered base; child specs in product trunk are not modified. Split
-product/tracking projects retain their separate document ownership.
+with historical Feature and Task records. [Checkout preparation](activation.py)
+preserves committed history and the automated board's pending assignments.
+A manual board keeps pending work on trunk. If a completed Task still
+references a pending Feature, retain its parent plan alongside it in the
+Epic checkout. Split projects keep the tracking
+checkout as the board owner. Invalid duplicate IDs fail before activation.
+Fix the source and refresh to retry, including after interrupted provisioning.
+
+**DEC-EPIC-ACTIVATION-HISTORY**. Both [checkout preparation](activation.py)
+and [Feature relocation](../watchdog/dispatch.py) use `completed_task_parents`
+to avoid orphaning a completed Task in the base for the next Feature.
+[Workspace selection](../workspace/DESIGN.md#work-ownership-and-retirement)
+gives the active checkout priority over the preserved plan.
 
 The [Watchdog activation contract](../watchdog/DESIGN.md#interrupted-epic-provisioning)
 controls reuse of a previously provisioned checkout. Only after live Epic
@@ -523,8 +546,8 @@ and [approval preflight and read models](../../tests/epic/test_plan_readiness.py
 
 For delivery closeout, Watchdog uses the Epic's consumed FeatureCompleted events
 and current independently verified child delivery to identify a missing
-reconciliation receipt. Open or merged-but-unverified review and operator trunk
-synchronization remain separate prerequisites.
+reconciliation receipt. An open review or an unverified merge keeps the Epic open. Local
+synchronization can defer checkout removal after remote completion.
 
 ## Direct Feature supersession
 

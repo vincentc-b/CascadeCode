@@ -364,14 +364,11 @@ def require_supersession_replacement(
         review = feature_review_view(replacement_id, root=product) or {}
         delivery = review.get("post_merge_delivery") or {}
         proof = delivery.get("accepted_merge") or {}
-        checks = delivery.get("merge_ci") or {}
         verified = (
             review.get("delivery_status") == "verified_integrated"
             and delivery.get("freshness") == "current"
             and proof.get("state") == "accepted"
             and proof.get("merge_sha") == accepted_delivery
-            and checks.get("state") == "green"
-            and checks.get("merge_sha") == accepted_delivery
         )
     else:
         from cascade.watchdog.events import read_events

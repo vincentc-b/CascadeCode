@@ -47,6 +47,26 @@ def register_review_routes(handler_cls: type[WarRoomRequestHandler]) -> None:
     handler_cls.register_get_route("/api/open-reviews", handle_get_open_reviews)
     handler_cls.register_post_route(REVIEW_REPAIR_PATH, handle_post_review_repair)
     handler_cls.register_post_route(REVIEW_RECHECK_PATH, handle_post_review_recheck)
+    handler_cls.register_post_route("/api/open-reviews/resume", handle_post_review_resume)
+
+
+def handle_post_review_resume(handler: WarRoomRequestHandler, body: dict[str, object]) -> None:
+    from cascade.feature.repair import resume_exhausted_repair
+
+    human = _authenticated_human(handler)
+    if human is None:
+        return
+    if (set(body) != {"feature_id", "action_id", "task_id"}
+            or not all(isinstance(value, str) and 0 < len(value) <= 200 for value in body.values())
+            or not _FEATURE_ID.fullmatch(body["feature_id"])):
+        handler._json_error(HTTPStatus.BAD_REQUEST, "Provide the current Feature, repair and Task.")
+        return
+    try:
+        outcome = resume_exhausted_repair(**body, human=human, root=handler.server.root)
+    except ValueError as exc:
+        handler._json_error(HTTPStatus.CONFLICT, str(exc))
+        return
+    handler._json_response(HTTPStatus.OK, {"ok": True, "outcome": outcome})
 
 
 def handle_get_open_reviews(handler: WarRoomRequestHandler) -> None:

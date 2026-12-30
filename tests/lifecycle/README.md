@@ -3,10 +3,71 @@
 See the [requirements, design choices and sequence](../../DESIGN.md#scripted-feature-delivery) for the assertions and coverage limits.
 
 The [Recovery contract](../../.github/workflows/recovery-contract.yml) runs
-the two-Feature journey on pull requests and pushes to main and Epic branches.
-It also runs the War Room activation and interrupted local delivery tests.
-The latter interrupts the handoff between a completed Feature and the Epic
-branch and checks that reconciliation announces completion exactly once.
+the two-Feature journey on Feature PRs and in the full Epic suite. The scripted
+forge supplies no merge-commit CI for Features. It supplies exact product
+merge checks after the Epic lands. [The scope test](../test_ci.py) exercises
+the three CI paths in a temporary Git repository. See [local reproduction](../../README.md#run-the-recovery-contract-locally).
+
+## Automatic Epic closure
+
+Run the [monitor and checkout journey](test_operator_trunk_closure_journey.py)
+and [single-review recovery journey](test_single_review_epic_closure.py) with
+`python -m pytest -q tests/lifecycle/test_operator_trunk_closure_journey.py tests/lifecycle/test_single_review_epic_closure.py tests/boss/test_completion_wiring.py`.
+
+[Feature CI](../ci.py) includes these journeys, the wiring tests and Epic
+review state tests when a PR changes automation, completion reconciliation,
+Epic completion, review persistence or review health. Epic completion changes
+also run [merge-target tests](../boss/test_merge_targets.py). The full Epic
+suite discovers them normally.
+
+The monitor reads a real bare Git remote with a scripted forge and clock.
+The reviewer advances only the target. The controller must close the Epic
+on detection, including when the forge lags Git by one tick. The HTTP board
+must show the closed team while CI is pending and local edits prevent sync.
+Restart must recover a missing event and leave an existing event unique.
+An unmerged PR or missing remote proof must leave the Epic open.
+
+## Historical reconstruction fixture
+
+A full clone supplies the accepted design files. Five historical references
+and their source ancestry also need Git metadata from retired Task branches.
+[The architecture fixture](../architecture/conftest.py) indexes a small
+[pack](../architecture/fixtures/reconstruction.pack) in a temporary object
+directory for these tests. It contains only commit and tree objects. No
+refs or objects are installed in the checkout. The tests still read file
+contents from the accepted history and check the exact revisions and hashes.
+To inspect the fixture, copy it to a temporary directory, run
+`git index-pack reconstruction.pack` there and inspect the results with
+`git verify-pack -v reconstruction.idx`. To reproduce it from the original
+archive with the retired branches' objects still available, run
+
+```bash
+{
+  git rev-list 1e1a1c945 d932f487 ^c4aceee22
+  git rev-parse 50b9c0f19 50b9c0f19: 50b9c0f19:architecture \
+    50b9c0f19:architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5 \
+    a911fb1e1 a911fb1e1: c645e6fdf c645e6fdf: 714c8a515 714c8a515: cb146d357
+} | git pack-objects --stdout > reconstruction.pack
+```
+
+## Interrupted coding sessions
+
+The [Task restart test](../workspace/test_kickoff.py) interrupts the coding
+role after the graph checkpoint. Recovery runs it once and preserves new
+feedback in the same or a later queue batch. The [Codex transport test](../agent/test_claude_codex_cli.py)
+checks that the board receives tool counts before the scripted process exits,
+even when a single result exceeds the default stream buffer.
+
+## Rejected Task and replacement
+
+[The review scenarios](test_approval_to_rollup_scenario.py) exercise the
+registered Feature tool, a scripted Lead, real Git worktrees, validation and
+a fake forge. A failed replacement survives a restart without another
+dispatch. A revised approach is delivered once. Even when the checkout has
+no operator disposition for the superseded child, the Lead receives the
+supervisor's delivery result and publication contains only the accepted
+successor. The [browser regression](../war_room/test_ui_render.py) follows
+the same handoff through board events.
 
 ## Planning failure before approval
 
@@ -50,18 +111,22 @@ Run the following case separately or with the Recovery contract suite.
 python -m pytest -q tests/lifecycle/test_approval_to_rollup_scenario.py::test_stacked_publication_retry_preserves_dispatch
 ```
 
-Two scripted SWEs deliver tiny changes through real Task validation and Git
-publication. The dependent plan gains a standalone diagram inventory after
-approval. Verify that the original approval still admits one dispatch, even
-for this older heading format. The predecessor completes locally and its inherited backlog card
-moves to the dependent checkout. The simulated forge loses visibility of the
-open predecessor review during dependent publication. The active-path scan
-must retain the normalized Feature without a second dispatch. An unrelated
-local edit or a new acceptance section must still prevent a push. Local
-closeout notes added after the dependent branched stay with the predecessor.
-Check that one dependent review opens against the unchanged remote head
-without publishing the notes. Only review
-creation and observation are simulated at the forge boundary.
+Scripted agents deliver real Git commits and run the Task validation and
+acceptance path. The mock forge temporarily loses visibility of the open
+predecessor. Verify the working branch, one team notification, board error
+and retry delay. Reproduce a pre-upgrade rewrite and accept another Task.
+The dependent review must include both deliveries and updated closeout notes,
+exclude the predecessor's private work and open once against its advertised
+head. The original dispatch survives restart and the error clears on success.
+
+The second case commits private predecessor plan and design notes before
+dispatch. It verifies that an unavailable forge leaves the dependent checkout
+intact, the retry publishes one Task commit directly on the advertised head,
+and local closeout advances only the dependent plan. Approve a third Feature
+while the dependent holds the active slot. Leave the inherited active
+predecessor plan in place, clear automation memory and repeat the Watchdog
+scan and approval reconciliation twice. Both predecessor heads must remain
+unchanged and the third Feature must receive exactly one `FeatureReadyToPlan`.
 
 ## Prerequisites
 
@@ -120,8 +185,10 @@ the original Task.
    Pytest must report an assertion failure. The result handler must leave the
    merge queue empty.
 3. The SWE fixes the file and runs the same check. The queue must identify
-   the tested commit and Feature base. A production `advance_work` pass must
-   consume it and the execution must succeed.
+   the tested commit and Feature base. The Feature team accepts that proposal
+   through `review_task`. A production `advance_work` pass consumes it.
+   The replacement scenario rejects a failed attempt, verifies feedback in the
+   Task graph, exhausts the configured allowance and redirects dependents.
 4. The fake forge models an open review, a closed flag without proof, an old
    generation, mismatched evidence and an accepted merge. The second Feature
    must wait for the correct merge on the Epic branch and fresh verification.

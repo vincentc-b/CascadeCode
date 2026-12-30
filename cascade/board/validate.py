@@ -39,16 +39,8 @@ _REQUIRED_HEADINGS: dict[WorkTier, tuple[str, ...]] = {
         "Risks & upward questions",
         "Decision log",
     ),
-    "task": (
-        "Parent Feature",
-        "Depends on",
-        "Acceptance criteria",
-        "Files likely touched",
-        "Implementation notes",
-        "Skills",
-        "Test plan",
-        "Out of scope",
-    ),
+    # The Feature team owns the assignment. Relationships live in frontmatter.
+    "task": (),
 }
 _TIER_DIR = {"epic": "epics", "feature": "features", "task": "tasks"}
 _SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")

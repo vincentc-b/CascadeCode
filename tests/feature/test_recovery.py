@@ -165,7 +165,7 @@ def test_retry_preserves_dispatch_preflight_response(
     )
     monkeypatch.setattr(
         "cascade.feature.recovery.recovery_status",
-        lambda *_args, **_kwargs: {"action": "retry"},
+        lambda *_args, **_kwargs: {"action": "retry", "attempt_count": 1},
     )
     monkeypatch.setattr(
         "cascade.feature.recovery.dispatch_task",
@@ -429,3 +429,16 @@ def test_semantic_conflict_blocker_clears_only_its_matching_incident(
     assert [(item.incident_id, item.reason) for item in blockers] == [
         ("task_001:delivery:other", "another recovery")
     ]
+
+
+def test_clarifying_active_task_preserves_live_implementation(tmp_path: Path) -> None:
+    from cascade.task.execution import mark_running
+
+    root = _board(tmp_path)
+    task = read_doc("task_001", root=root)
+    task.meta.status = "active"
+    write_doc(task, root=task.meta.path.parents[3])
+    mark_running("task_001", root=root)
+    with pytest.raises(ValueError, match="live execution"):
+        revise_task("task_001", "A different outcome.", feature_id="feat_001", root=root)
+    assert read_doc("task_001", root=root).body == task.body
