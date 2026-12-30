@@ -35,7 +35,7 @@ from cascade.agent.activation_readiness import (
 )
 from cascade.agent.discovery.inventory import get_provider_inventory
 from cascade.board.errors import NotFound
-from cascade.board.types import BoardIndex, MODEL_PREFERENCE_ROLES
+from cascade.board.types import BoardIndex, MODEL_PREFERENCE_ROLES, WorkDoc
 from cascade.workspace.doc_root import read_doc_resolved
 from cascade.workspace.integration_worktree import merged_board, merged_board_snapshot
 from cascade.workspace.launcher_protocol import ProtocolPrerequisite
@@ -688,7 +688,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                 return  # Admitted streams have bounded slots and socket write timeouts.
             deadline = REQUEST_DEADLINE_S
             if getattr(self, "command", "") == "GET" and (
-                path == "/api/board" or path.startswith(("/api/doc/", "/plan/"))
+                path == "/api/board" or path.startswith(("/api/doc/", "/api/plan/", "/plan/"))
             ):
                 deadline = BOARD_READ_DEADLINE_S
             elif getattr(self, "command", "") == "GET" and path in {"/api/boss_view", "/api/open-reviews"}:
@@ -755,7 +755,20 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             if not work_id or "/" in work_id:
                 self._json_error(HTTPStatus.NOT_FOUND, "not found")
                 return
-            self._handle_doc(work_id)
+            if "?" in self.path:
+                if urllib.parse.urlsplit(self.path).query != "view=content":
+                    self._json_error(HTTPStatus.BAD_REQUEST, "invalid document view")
+                    return
+                self._handle_plan_resource(work_id, "content")
+            else:
+                self._handle_doc(work_id)
+            return
+        if path.startswith("/api/plan/"):
+            match = re.fullmatch(r"/api/plan/([^/]+)/(review-state|brief-comparison)", path)
+            if not match:
+                self._json_error(HTTPStatus.NOT_FOUND, "not found")
+                return
+            self._handle_plan_resource(*match.groups())
             return
         if path.startswith("/api/comments/"):
             doc_id = path.removeprefix("/api/comments/").strip("/")
@@ -2034,6 +2047,83 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             {"ok": True, **_backlog_epic_priority_to_dict(priority)},
         )
 
+    def _handle_plan_resource(self, work_id: str, resource: str) -> None:
+        from cascade.board.store import board_scan_snapshot
+        from cascade.board.errors import GitError, SchemaError
+        from cascade.board.gitutil import read_blob
+        from cascade.board.parse import parse_text
+        from cascade.board.paths import infer_repo_root
+        from cascade.war_room.serialize import plan_content_to_dict
+        from cascade.workspace.integration_worktree import merged_board_readonly
+
+        root = self.server.root
+        if resource != "content":
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query, keep_blank_values=True)
+            revisions = query.get("document_sha", [])
+            if set(query) != {"document_sha"} or len(revisions) != 1 or not re.fullmatch(
+                r"[0-9a-f]{40}", revisions[0]
+            ):
+                self._json_error(HTTPStatus.BAD_REQUEST, "expected one document_sha")
+                return
+
+        def stale(sha: str | None) -> None:
+            self._json_response(HTTPStatus.CONFLICT, {
+                "state": "stale", "work_id": work_id, "document_sha": sha,
+            })
+
+        def committed_document(live: WorkDoc) -> WorkDoc | None:
+            # Use the resolved checkout and exact path, including relocated specs.
+            path = live.meta.path
+            repo = infer_repo_root(path)
+            if repo is None or not live.sha:
+                return None
+            try:
+                text = read_blob(repo, live.sha, path.resolve().relative_to(repo).as_posix())
+                pinned = parse_text(text, path)
+            except (GitError, SchemaError, ValueError):
+                return None
+            pinned.sha = live.sha
+            return pinned if pinned.meta.id == work_id else None
+
+        try:
+            with board_scan_snapshot():
+                board = merged_board_readonly(root)
+                with merged_board_snapshot(root, board):
+                    doc = read_doc_resolved(work_id, root=root)
+        except NotFound:
+            self._json_error(HTTPStatus.NOT_FOUND, f"not found: {work_id}")
+            return
+        committed = committed_document(doc) if resource != "brief-comparison" else None
+        if resource == "content":
+            if doc.sha and committed is None:
+                stale(doc.sha)
+                return
+            self._json_response(HTTPStatus.OK, plan_content_to_dict(committed or doc))
+            return
+        if doc.sha != revisions[0] or (resource == "review-state" and doc != committed):
+            stale(doc.sha)
+            return
+        if resource == "brief-comparison":
+            from cascade.war_room.plan_comparison import brief_comparison
+
+            payload = brief_comparison(root, work_id)
+        else:
+            with board_scan_snapshot(), merged_board_snapshot(root, board):
+                payload = self._review_state(doc, board)
+        # Resolve again outside the projection snapshot, including column moves.
+        try:
+            with board_scan_snapshot(), merged_board_snapshot(root, merged_board_readonly(root)):
+                current = read_doc_resolved(work_id, root=root)
+        except NotFound:
+            stale(None)
+            return
+        if current != doc:
+            stale(current.sha)
+            return
+        self._json_response(HTTPStatus.OK, {
+            "work_id": work_id, "document_sha": doc.sha, **payload,
+        })
+
     def _handle_doc(self, work_id: str) -> None:
         # Like the board route, keep all read-only projections on one request
         # snapshot. A plan load must not re-scan every registered checkout
@@ -2051,13 +2141,19 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         except NotFound:
             self._json_error(HTTPStatus.NOT_FOUND, f"not found: {work_id}")
             return
-        payload = work_doc_to_dict(doc, root=self.server.root, board_snapshot=board)
         from cascade.war_room.plan_comparison import plan_comparison
+
+        payload = self._review_state(doc, board)
+        payload.update(body=doc.body, sha=doc.sha, comparison=plan_comparison(self.server.root, work_id))
+        self._json_response(HTTPStatus.OK, payload)
+
+    def _review_state(self, doc: WorkDoc, board: BoardIndex) -> dict:
+        work_id = doc.meta.id
+        payload = {"meta": work_doc_to_dict(doc, root=self.server.root, board_snapshot=board)["meta"]}
 
         from cascade.war_room.team_checks import work_delivery_views
 
         payload["meta"].update(work_delivery_views(self.server.root, [doc.meta]).get(work_id, {}))
-        payload["comparison"] = plan_comparison(self.server.root, work_id)
         meta = doc.meta
         if meta.tier in {"epic", "feature"}:
             from cascade.war_room.architecture_routes import review_envelope
@@ -2108,7 +2204,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                     if isinstance(row.get("readiness"), dict):
                         payload["feature_readiness"] = row["readiness"]
                     break
-        self._json_response(HTTPStatus.OK, payload)
+        return payload
 
     def _handle_architecture_get(self, path: str) -> None:
         from cascade.war_room.architecture_routes import (

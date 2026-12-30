@@ -133,7 +133,7 @@ custom "cascade-diagram-review-code" {
     properties {
         "cascade.codeComponent" "element.component.diagram-review"
     }
-    include code_review_pair code_review_navigation code_review_svg code_review_preview code_review_documents code_review_document_body code_review_document_changes
+    include code_review_plan_sides code_review_brief code_review_pair code_review_navigation code_review_svg code_review_preview code_review_documents code_review_document_body code_review_document_changes
     include code_review_git_pair
     include code_review_selected_text
     autoLayout lr
@@ -252,7 +252,7 @@ custom "cascade-war-room-http-code" {
     properties {
         "cascade.codeComponent" "element.component.war-room-http"
     }
-    include code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection code_http_attempt_evidence
+    include code_http_plan_resource code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection code_http_attempt_evidence
     include code_http_dependency_ping
     include code_http_json_response
     include code_http_dependency_approval
@@ -297,7 +297,7 @@ custom "cascade-dashboard-code" {
     include code_dashboard_checkout_decision
     include code_dashboard_cancellation
     include code_dashboard_cancellation_ui
-    include code_dashboard_board_load_success code_dashboard_board_refresh_host code_dashboard_plan_dependency_mount code_dashboard_dependency_settle code_dashboard_dependency_reconcile code_dashboard_dependency_read code_dashboard_dependency_retire code_dashboard_plan_readiness_update code_dashboard_document_read code_dashboard_document_serialize
+    include code_dashboard_plan_state code_dashboard_content code_dashboard_board_load_success code_dashboard_board_refresh_host code_dashboard_plan_dependency_mount code_dashboard_dependency_settle code_dashboard_dependency_reconcile code_dashboard_dependency_read code_dashboard_dependency_retire code_dashboard_plan_readiness_update code_dashboard_document_read code_dashboard_document_serialize
     include code_dashboard_envelope
     include code_dashboard_active_scope
     include code_dashboard_board_load_failure code_dashboard_plan_bootstrap code_dashboard_provider_dialog code_dashboard_provider_state code_dashboard_dependency_feedback

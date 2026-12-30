@@ -1022,7 +1022,7 @@ review_workspace = diagram_review -> workspace_component "Requests bounded compa
     }
 }
 
-code_review_documents = element "Committed document comparison" "Function" "Owns the Git comparison boundary for metadata-only discovery and a bounded diff of the selected path at the same committed pair." {
+code_review_documents = element "Committed document comparison" "Function" "Builds the legacy full plan and design comparison at the registered pair." {
     properties {
         "cascade.semanticId" "element.code.code-review-documents"
         "cascade.parent" "element.component.diagram-review"
@@ -11161,7 +11161,7 @@ code_dashboard_envelope = element "review_envelope" "Function" "Returns review s
     }
 }
 
-code_dashboard_document_read = element "WarRoomRequestHandler._handle_doc_with_snapshot" "Method" "Returns the selected work document and essential identity for independent review reads." {
+code_dashboard_document_read = element "WarRoomRequestHandler._handle_doc_with_snapshot" "Method" "Builds the compatible full response with review and design comparison." {
     properties {
         "cascade.semanticId" "element.code.dashboard.document-read"
         "cascade.parent" "element.component.dashboard"
@@ -11258,11 +11258,6 @@ rel_dashboard_router_to_dashboard_document_read = code_dashboard_router -> code_
     }
 }
 
-rel_dashboard_document_read_to_dashboard_document_serialize = code_dashboard_document_read -> code_dashboard_document_serialize "Serializes canonical document" {
-    properties {
-        "cascade.semanticId" "relationship.rel-dashboard-document-read-to-dashboard-document-serialize"
-    }
-}
 
 rel_dashboard_document_serialize_to_dashboard_review_serialization = code_dashboard_document_serialize -> code_dashboard_review_serialization "Shares metadata with Board" {
     properties {
@@ -12446,7 +12441,7 @@ code_comparison_semantic_inventory = element "Semantic view classification" "Fun
     }
 }
 
-plan_bootstrap_threads = code_dashboard_plan_bootstrap -> code_dashboard_plan_comments "Mounts comments for the displayed plan" {
+plan_bootstrap_threads = code_dashboard_plan_bootstrap -> code_dashboard_plan_comments "Mounts revision-anchored comments independently after content is visible" {
     properties {
         "cascade.semanticId" "relationship.plan-bootstrap-threads"
     }
@@ -12470,14 +12465,114 @@ review_documents_pair = code_review_documents -> code_review_git_pair "Authorize
     }
 }
 
-review_documents_selected_text = code_review_documents -> code_review_selected_text "Compares the selected file on demand" {
-    properties {
-        "cascade.semanticId" "relationship.review-documents-selected-text"
-    }
-}
 
 review_preview_view_inventory = code_review_preview -> code_comparison_semantic_inventory "Classifies the authorized pair for browsing" {
     properties {
         "cascade.semanticId" "relationship.review-preview-view-inventory"
+    }
+}
+
+code_http_plan_resource = element "WarRoomRequestHandler._handle_plan_resource" "Method" "Dispatches content and fences secondary reads by document revision." {
+    properties {
+        "cascade.semanticId" "element.code.code-http-plan-resource"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._handle_plan_resource"
+    }
+}
+
+code_dashboard_content = element "plan_content_to_dict" "Function" "Returns Markdown and navigation without review enrichment." {
+    properties {
+        "cascade.semanticId" "element.code.code-dashboard-content"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "plan_content_to_dict"
+    }
+}
+
+code_dashboard_plan_state = element "WarRoomRequestHandler._review_state" "Method" "Shares canonical readiness, delivery and paired evidence with legacy reads." {
+    properties {
+        "cascade.semanticId" "element.code.code-dashboard-plan-state"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._review_state"
+    }
+}
+
+code_review_brief = element "brief_comparison" "Function" "Reads the committed work pair without design discovery." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-brief"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "brief_comparison"
+    }
+}
+
+code_review_plan_sides = element "_committed_brief" "Function" "Loads committed plans and strips frontmatter." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-plan-sides"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "_committed_brief"
+    }
+}
+
+code_http_handler_to_code_http_plan_resource = code_http_handler -> code_http_plan_resource "Routes independent plan reads" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-handler-to-code-http-plan-resource"
+    }
+}
+
+code_http_plan_resource_to_code_dashboard_content = code_http_plan_resource -> code_dashboard_content "Returns lightweight content" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-plan-resource-to-code-dashboard-content"
+    }
+}
+
+code_http_plan_resource_to_code_dashboard_plan_state = code_http_plan_resource -> code_dashboard_plan_state "Requests review evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-plan-resource-to-code-dashboard-plan-state"
+    }
+}
+
+code_http_plan_resource_to_code_review_brief = code_http_plan_resource -> code_review_brief "Requests original brief" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-plan-resource-to-code-review-brief"
+    }
+}
+
+code_dashboard_document_read_to_code_dashboard_plan_state = code_dashboard_document_read -> code_dashboard_plan_state "Reuses review projection" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-document-read-to-code-dashboard-plan-state"
+    }
+}
+
+code_dashboard_plan_state_to_code_dashboard_document_serialize = code_dashboard_plan_state -> code_dashboard_document_serialize "Projects shared metadata" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-plan-state-to-code-dashboard-document-serialize"
+    }
+}
+
+code_review_brief_to_code_review_git_pair = code_review_brief -> code_review_git_pair "Checks registered ownership and ancestry" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-brief-to-code-review-git-pair"
+    }
+}
+
+code_review_brief_to_code_review_plan_sides = code_review_brief -> code_review_plan_sides "Reads the committed work document" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-brief-to-code-review-plan-sides"
+    }
+}
+
+code_review_documents_to_code_review_plan_sides = code_review_documents -> code_review_plan_sides "Reads the committed work document" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-documents-to-code-review-plan-sides"
+    }
+}
+
+code_review_plan_sides_to_code_review_selected_text = code_review_plan_sides -> code_review_selected_text "Compares Markdown bodies" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-plan-sides-to-code-review-selected-text"
     }
 }

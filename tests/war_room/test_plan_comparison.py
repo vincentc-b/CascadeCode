@@ -2,7 +2,7 @@
 import subprocess
 
 from cascade.board.store import read_doc, write_doc
-from cascade.war_room.plan_comparison import plan_comparison, compare_document
+from cascade.war_room.plan_comparison import brief_comparison, plan_comparison, compare_document
 from cascade.workspace.integration_worktree import IntegrationWorktree, save_registry
 from tests.support import make_repo, add_doc
 
@@ -46,8 +46,21 @@ def test_draft_keeps_full_context_and_all_designs_across_multiple_commits(tmp_pa
         assert path != "stable/DESIGN.md"
         return read_blob(root, revision, path)
 
+    sides = []
+
+    def plan_side(root, revision, path):
+        assert path and path.startswith("docs/epics/")
+        sides.append(revision)
+        return read_blob(root, revision, path)
+
+    monkeypatch.setattr(comparison, "_blob", plan_side)
+    brief = comparison.brief_comparison(root, "epic_001")
+    assert sides == [base, proposed]
+    assert "designs" not in brief and "design_tree" not in brief
+    assert not brief["plan"]["current"].startswith("---")
     monkeypatch.setattr(comparison, "_blob", changed_blob)
     result = plan_comparison(root, 'epic_001')
+    assert brief["plan"] == result["plan"]
     assert result['state'] == 'draft'
     assert result['current_revision'] == base
     assert result['proposed_revision'] == proposed
@@ -72,7 +85,10 @@ def test_undispatched_feature_uses_owning_epic_branch(tmp_path):
     add_doc(root, id='epic_001', title='Recovery', tier='epic')
     base = commit(root, 'baseline')
     save_registry(root, [IntegrationWorktree('epic', 'epic_001', git(root, 'branch', '--show-current'), root, base)])
-    add_doc(root, id='feat_001_001', title='Repair', tier='feature', parent='epic_001')
+    feature = add_doc(root, id='feat_001_001', title='Repair', tier='feature', parent='epic_001')
+    git(root, "rm", "--cached", str(feature.meta.path.relative_to(root)))
+    git(root, "commit", "-qm", "leave brief only in checkout")
+    assert brief_comparison(root, "feat_001_001")["state"] == "unavailable"
     commit(root, 'feature brief')
     result = plan_comparison(root, 'feat_001_001')
     assert result['state'] == 'draft'

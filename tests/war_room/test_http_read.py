@@ -257,6 +257,112 @@ def test_get_board_marks_approved_epic(war_room_server):
     assert epic["plan_approved"] is True
 
 
+def test_plan_content_is_independent(war_room_server, monkeypatch):
+    base, _, _ = war_room_server
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("expensive projection during content read")
+
+    for target in (
+        "server.work_doc_to_dict", "serialize.work_meta_to_dict",
+        "team_checks.work_delivery_views", "architecture_routes.review_envelope",
+        "plan_comparison.plan_comparison", "plan_comparison._blob",
+        "plan_comparison.compare_document", "plan_comparison.draft_diagrams",
+    ):
+        monkeypatch.setattr(f"cascade.war_room.{target}", forbidden)
+    for tier in ("epic", "feat", "task"):
+        work_id = f"{tier}_001"
+        _, content, _ = _get(f"{base}/api/doc/{work_id}?view=content")
+        assert set(content) == {"meta", "body", "sha"}
+        assert content["meta"]["id"] == work_id
+        assert content["body"]
+        assert "readiness" not in content["meta"]
+    assert _get_expect_error(f"{base}/api/doc/task_999?view=content")[0] == 404
+    assert _get_expect_error(f"{base}/api/doc/task_001?view=content&view=full")[0] == 400
+    assert _get_expect_error(f"{base}/api/plan/task_001/review-state?document_sha=x")[0] == 400
+
+
+def test_plan_secondary_reads_fence_revision(tmp_path, monkeypatch):
+    from cascade.board.store import read_doc, write_doc
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Root epic", tier="epic")
+    add_doc(root, id="feat_001_001", title="Feature", tier="feature", parent="epic_001")
+    server = serve(root=root, host="127.0.0.1", port=_free_port())
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base = f"http://127.0.0.1:{server.server_port}/api"
+        _, legacy, _ = _get(f"{base}/doc/feat_001_001")
+        _, feature, _ = _get(
+            f"{base}/plan/feat_001_001/review-state?document_sha={legacy['sha']}"
+        )
+        for field in ("approval", "blockers"):
+            assert feature["feature_readiness"][field] == legacy["feature_readiness"][field]
+        assert feature["paired_review"] == legacy["paired_review"]
+        _, content, _ = _get(f"{base}/doc/epic_001?view=content")
+        query = "?document_sha=" + content["sha"]
+        plan = f"{base}/plan/epic_001/"
+        _, brief, _ = _get(plan + "brief-comparison" + query)
+        assert brief["state"] == "unavailable"
+        assert "designs" not in brief
+        review = plan + "review-state" + query
+        _, evidence, _ = _get(review)
+        assert evidence["document_sha"] == content["sha"]
+        assert evidence["work_id"] == "epic_001"
+        assert "paired_review" in evidence and "comparison" not in evidence
+
+        # An edit completed before the next request escapes a request-local fence.
+        from cascade.board.gitutil import commit_paths
+
+        path = read_doc("epic_001", root=root).meta.path
+        content_url = f"{base}/doc/epic_001?view=content"
+        path.write_text(path.read_text().replace("Root epic", "Edited epic"))
+        assert _get(content_url)[1] == content
+        status, stale = _get_expect_error(review)
+        assert status == 409
+        assert stale == {
+            "state": "stale", "work_id": "epic_001", "document_sha": content["sha"],
+        }
+        path.write_text(path.read_text() + "\nDraft line\n")
+        assert _get(content_url)[1] == content
+        status, stale = _get_expect_error(review)
+        assert status == 409 and stale["state"] == "stale"
+        assert "paired_review" not in stale
+        assert _get(plan + "brief-comparison" + query)[1] == brief
+
+        commit_paths(root, [path], "Update plan")
+        _, refreshed, _ = _get(content_url)
+        assert refreshed["sha"] != content["sha"]
+        assert refreshed["meta"]["title"] == "Edited epic"
+        assert "Draft line" in refreshed["body"]
+        assert _get_expect_error(review)[0] == 409
+        query = "?document_sha=" + refreshed["sha"]
+        review = plan + "review-state" + query
+        _, recovered, _ = _get(review)
+        assert recovered["document_sha"] == refreshed["sha"]
+        assert "paired_review" in recovered
+
+        original = WarRoomRequestHandler._review_state
+
+        def advance(handler, doc, board):
+            result = original(handler, doc, board)
+            changed = read_doc("epic_001", root=root)
+            changed.body += "\nNew plan\n"
+            write_doc(changed, root=root)
+            return result
+
+        monkeypatch.setattr(WarRoomRequestHandler, "_review_state", advance)
+        for url in (review, plan + "brief-comparison" + query):
+            status, stale = _get_expect_error(url)
+            assert status == 409 and stale["state"] == "stale"
+            assert "paired_review" not in stale
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
 def test_get_doc_and_missing(war_room_server):
     base, _root, _server = war_room_server
     status, doc, _ = _get(f"{base}/api/doc/task_001")
