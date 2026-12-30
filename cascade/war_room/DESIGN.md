@@ -861,57 +861,51 @@ agree on active Feature approval. A pending architecture publication must
 identify the outstanding work without asking for another scope approval.
 A slow plan must identify the selected work and offer retry on failure.
 
-`DEC-WARROOM-PLAN-READ-001` — Plan document GETs reuse a request-local physical board scan and merged board
-snapshot across document resolution, metadata, readiness and comparison
-projections. A backlog Feature plan requests its parent Epic's focused board
-projection when it needs the shared Feature readiness result. The top-level
-Epic readiness field reuses the metadata projection. An active Feature with
-an approval receipt uses [active_feature_readiness](serialize.py) on the
-board and plan. It evaluates the selected scope and dependencies directly,
-without projecting unrelated recovery ledgers, Epic return actions or other
-Feature cards. A current scope can still be waiting for the Feature Architect
-to publish planning evidence. That wait gives the operator no new approval
-obligation. Approval mutations always revalidate their inputs.
+`DEC-WARROOM-PLAN-READ-001` — Each resource that needs board state shares its request-local physical
+scan and merged snapshot across its projections. The initial read must return
+the selected Markdown, work identity, document revision and essential navigation.
+A comments deep link must work while comparison services are pending or unavailable.
+[WarRoomRequestHandler._handle_doc_with_snapshot](server.py) and
+[bootstrapPlanViewer and initPlanComments](static/plan_viewer.js) are the
+document and browser entry points. The [Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+place these responsibilities in `cascade-dashboard-code`, reached from
+`cascade-war-room-components`. HTTP transport owns response compression.
 
-[Review resolution](architecture_routes.py) shares one
-[request-local review store](../workspace/architecture_review.py) across
-lineage selection and tuple lookups. The store rechecks file identity on
-each lookup and reloads changed evidence.
-
-Plan HTML and document GETs use the board's 45-second server deadline.
-[Plan bootstrap](static/plan_viewer.js) identifies the selected work while
-a read takes longer than three seconds, allows 50 seconds for document load
-and offers a manual retry on failure. Comments and individual diagram reads
-retain their own deadlines. Reads cannot authorize mutations.
+Readiness uses the same [active Feature evaluator](serialize.py) as the board.
+A backlog Feature uses its parent's focused projection. A current scope can still
+await architecture publication. [Review resolution](architecture_routes.py) shares
+a [request-local review store](../workspace/architecture_review.py) across lineage
+and tuple lookups. Each approval mutation revalidates the current evidence.
+The browser must disable approval until live readiness matches the displayed plan.
+An independently loaded original brief, comparison or thread confers no authority.
 
 ```mermaid
 sequenceDiagram
     participant UI as Plan viewer
-    participant HTTP as Document handler
-    participant Scope as Feature readiness
-    participant Review as Architecture review
-    UI->>HTTP: Request selected Feature plan
-    par Loading feedback
-        opt Still waiting after three seconds
-            UI->>UI: Show selected work ID and loading status
-        end
-    and Document projection
-        HTTP->>HTTP: Compare pinned design trees
-        HTTP->>Review: Resolve review envelope for selected revision
-        Review-->>HTTP: Review status and available context
-        alt Active Feature with approval receipt
-            HTTP->>Scope: Check scope and dependencies as on the board
-        else Backlog Feature needing readiness
-            HTTP->>Scope: Project focused parent Epic
-        end
+    participant Doc as Work document
+    participant Threads as Comments
+    participant Gate as Readiness and evidence
+    UI->>Doc: Open work ID or refresh
+    Doc-->>UI: Markdown, navigation and revision
+    UI->>UI: Display plan and mount comment anchor
+    par Review threads
+        UI->>Threads: Load for selected work and revision
+        Threads-->>UI: Threads with original anchors
+    and Approval
+        UI->>Gate: Read current readiness
+        Gate-->>UI: Current evidence or scoped failure
     end
-    alt Document loaded
-        HTTP-->>UI: Written plan, readiness, comparison and review
-        UI->>UI: Distinguish current approval from publication wait
-    else Failure or deadline
-        UI->>UI: Offer retry for the selected plan
+    opt Selection or revision changed before reply
+        UI->>UI: Discard obsolete reply and keep current controls
     end
 ```
+
+The server gives plan HTML and document reads a 45-second deadline. The browser names the selected work after three seconds and allows 50 seconds for document loading. These limits also bound degraded reads.
+
+A failed panel offers its own retry. Reload reconstructs browser state from the
+work ID and authorized revision. Outstanding responses belong to their original
+request and selection. The approval control returns to pending on revision change.
+Historical comments retain their original revision and outdated-thread indication.
 
 [Feature readiness tests](../../tests/war_room/test_board_feature_readiness.py)
 check that opening an approved active plan needs no board refresh.
@@ -1505,37 +1499,40 @@ These baselines answer different review questions. A private temporary index and
 worktree perform a three-way merge; a deterministic commit object pins divergent
 projections without moving a branch. Ancestor cases reuse the appropriate commit.
 
-`DEC-WARROOM-PLAN-READ-002` — Keep the comparison in the plan response
-and bound its cost by reading text only where the pinned trees differ.
-Git document reads have a 10-second timeout and 2 MiB output cap. Changed design
-text has a cumulative 2 MiB cap. The `design_tree` inventory covers the union of
-both revisions' design paths, including unchanged documents. The reader
-compares Git blob IDs from the two pinned trees and opens only added,
-removed or changed design text. File presence
-classifies additions and removals independently of empty content. The browser
-builds ancestor directories from those paths and renders only the selected
-changed document. `renderDocumentComparison` highlights rendered blocks;
-`appendChangeNavigation` installs per-side controls after Markdown rendering,
-wraps at each end and focuses the target without changing the pinned revisions.
-Selection survives review rerenders while its document remains changed.
-Projection Git operations have 30-second timeouts.
+`DEC-WARROOM-PLAN-READ-002` — Separate inventory from selected document content so opening a plan
+and expanding the tree require zero design text reads or line comparisons.
+[comparison_context](plan_comparison.py) resolves the registered owner.
+Inventory must bind both committed revisions and mapped documentation roots to
+the work ID. Batched, NUL-delimited Git metadata gives each side's path, mode
+and object identity. Compare the union, including unchanged descendants.
+A move retains both paths (or appears as removal and addition). Presence and
+mode distinguish an empty file, a missing side and a type change. Only regular
+document blobs qualify for Markdown rendering. Refuse unsupported sides locally.
+Git paths are data, including tabs, newlines, spaces and Unicode.
 
 ```mermaid
 sequenceDiagram
     participant UI as Design tab
-    participant API as Document API
-    participant Git as Registered owner branch
-    UI->>API: Load work document and comparison
-    API->>Git: Read base and committed HEAD
-    alt Revisions unavailable or read limit exceeded
-        API-->>UI: Explicit unavailable comparison
-    else Comparison available
-        API-->>UI: Design path inventory and changed document bodies
-        UI->>UI: Build directory tree; select changed module
-        UI->>UI: Render both sides and highlight changed blocks
-        UI->>UI: Previous/next focuses a highlighted block
-    end
+    participant API as Comparison service
+    participant Git as Authorized repository
+    UI->>API: Open tree for displayed work
+    API->>Git: Resolve pins and read tree metadata
+    API-->>UI: Pair identity and path statuses
+    UI->>API: Select a member of this inventory
+    API->>Git: Read present sides of this one document within limits
+    API-->>UI: Bounded line changes or file-specific failure
+    UI->>UI: Apply only to matching work, pair and selection
 ```
+
+The selected-file read must recheck authorization and membership before cache
+reuse. Key reusable results by repository, mapping, immutable pair and selected
+side paths. Git document reads have a ten-second timeout and a 2 MiB output limit. Keep the 2 MiB design text budget local to the selected file and bound line-diff work and serialized output. Projection Git operations have 30-second timeouts.
+[compare_document](plan_comparison.py) is the line-comparison boundary.
+[renderDocumentComparison and appendChangeNavigation](static/plan_viewer.js)
+own highlighting and per-side focus. A failed or oversized file leaves the tree
+usable. On restart reconstruct a missing inventory from the same pins. If the
+pins cannot be resolved, offer explicit refresh. A newer HEAD alone cannot
+replace an open comparison.
 
 `DEC-WARROOM-COMPARE-002`: `POST /api/architecture/plan-preview` accepts a work ID
 and optionally the current/proposed opaque snapshot IDs. Server-resolved context,
@@ -1611,15 +1608,17 @@ sequenceDiagram
     participant API as Project preview
     participant Union as Combined graph builder
     participant Scheduler as Render scheduler
-    UI->>API: Request pinned comparison
-    API->>Union: Authorized current/proposed projections
-    Union->>Scheduler: Admit or reuse derived source closure
-    alt Render pending or failed
-        API-->>UI: Explicit state; no incomplete diagram
+    UI->>API: Open C4 or resume authorized snapshot pair
+    API-->>UI: Pending, conflict, or compact semantic view inventory
+    UI->>API: Select view key at this pair
+    API->>Union: Resolve selected target details and layout identity
+    Union->>Scheduler: Reuse or admit bounded batch
+    alt Render pending or interrupted
+        API-->>UI: Scoped status and same-pair retry
     else Verified artifact ready
-        Scheduler-->>Union: Bound native SVG
-        API-->>UI: Single diagram and before/after target metadata
-        UI->>UI: Restore viewport; inspect semantic changes
+        Scheduler-->>Union: Verified layout
+        API-->>UI: Selected overlay and before/after target metadata
+        UI->>UI: Restore matching view, selection and viewport
     end
 ```
 

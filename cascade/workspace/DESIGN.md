@@ -1139,6 +1139,28 @@ SVG and 16 MiB of combined SVG text. Exceeding a bound is an explicit error, nev
 a truncated comparison. Pending or failed renders never become a ready graph.
 Polling reuses the same render identity and pinned inputs.
 
+
+`REQ-WORKSPACE-C4-008` — Inventory and selected-view reads must share the
+authorized current and projected snapshot pair. Compare the committed entry
+point, full include closure and contract under the resolved mapping. Equal
+inputs can reuse a verified semantic inventory with matching renderer settings
+and source provenance. Rebind source links to the authorized side revision.
+Unresolved mappings, absent models and incomplete artifacts require explicit
+states. Changed inputs require [compute_c4_semantic_diff](c4_diff.py) across
+both complete semantic indexes. A change to a shared element or relationship
+can affect every view containing it. Return view keys, levels, side presence
+and change status before returning target detail or layout bytes.
+
+[comparison_targets and attach_comparison](c4_comparison.py) bind the selected
+overlay to the view key, both snapshot IDs and verified render identity.
+Selection may reuse a layout from a bounded multi-view batch. Inventory and
+navigation must avoid starting a renderer per selection or transferring
+unselected SVGs. [C4RenderScheduler](c4_scheduler.py) owns durable operations,
+leases and verified artifacts. On restart, retry the same authorized pair,
+reattach to pending work or reuse validated results. A missing or invalid
+artifact cannot supply a partial overlay. The [War Room sequence](../war_room/DESIGN.md#single-diagram-architecture-differences)
+owns panel retry and explicit refresh when the project advances.
+
 Verification: [comparison tests](../../tests/workspace/test_c4_comparison.py)
 cover semantic union, reviewed renames, endpoint rewiring, native rendering,
 verified SVG delivery and scheduler/cache reuse. The authored

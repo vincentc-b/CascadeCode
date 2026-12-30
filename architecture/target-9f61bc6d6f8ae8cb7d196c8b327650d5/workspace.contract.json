@@ -1,5 +1,9 @@
 {
   "elements": [
+    {"dsl_identifier": "code_comparison_semantic_inventory", "semantic_id": "element.code.comparison-semantic-inventory", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_review_selected_text", "semantic_id": "element.code.review-selected-text", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_review_git_pair", "semantic_id": "element.code.review-git-pair", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_dashboard_plan_comments", "semantic_id": "element.code.dashboard-plan-comments", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_merged_outcome", "semantic_id": "element.code.watchdog.merged-outcome", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_emit_completion", "semantic_id": "element.code.boss.emit-completion", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_release", "semantic_id": "element.code.boss.release", "fragment": "model.dsl"},
@@ -729,6 +733,12 @@
     {"path": "views.dsl", "owner": "feat_066_001"}
   ],
   "relationships": [
+    {"dsl_identifier": "review_preview_view_inventory", "semantic_id": "relationship.review-preview-view-inventory", "source": "code_review_preview", "destination": "code_comparison_semantic_inventory", "fragment": "model.dsl"},
+    {"dsl_identifier": "review_documents_selected_text", "semantic_id": "relationship.review-documents-selected-text", "source": "code_review_documents", "destination": "code_review_selected_text", "fragment": "model.dsl"},
+    {"dsl_identifier": "review_documents_pair", "semantic_id": "relationship.review-documents-pair", "source": "code_review_documents", "destination": "code_review_git_pair", "fragment": "model.dsl"},
+    {"dsl_identifier": "plan_review_evidence", "semantic_id": "relationship.plan-review-evidence", "source": "code_dashboard_router", "destination": "code_dashboard_envelope", "fragment": "model.dsl"},
+    {"dsl_identifier": "plan_readiness_scope", "semantic_id": "relationship.plan-readiness-scope", "source": "code_dashboard_router", "destination": "code_dashboard_active_scope", "fragment": "model.dsl"},
+    {"dsl_identifier": "plan_bootstrap_threads", "semantic_id": "relationship.plan-bootstrap-threads", "source": "code_dashboard_plan_bootstrap", "destination": "code_dashboard_plan_comments", "fragment": "model.dsl"},
     {"dsl_identifier": "code_watchdog_merged_outcome_gate", "semantic_id": "relationship.code-watchdog-merged-outcome-gate", "source": "code_watchdog_accepted_review", "destination": "code_watchdog_merged_outcome", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_emit_completion_gate", "semantic_id": "relationship.code-boss-emit-completion-gate", "source": "code_boss_feature", "destination": "code_boss_emit_completion", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_release_gate", "semantic_id": "relationship.code-boss-release-gate", "source": "code_boss_emit_completion", "destination": "code_boss_release", "fragment": "model.dsl"},
@@ -763,11 +773,8 @@
     {"dsl_identifier": "watchdog_unpublished_target_to_board_evidence", "semantic_id": "relationship.watchdog-unpublished-target-to-board-evidence", "source": "code_teams_unpublished_target", "destination": "code_board_evidence", "fragment": "model.dsl"},
     {"dsl_identifier": "board_physical_scan_to_board_evidence", "semantic_id": "relationship.board-physical-scan-to-board-evidence", "source": "code_board_physical_scan", "destination": "code_board_evidence", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_board_load_failure_to_dashboard_board_poll", "semantic_id": "relationship.dashboard-board-load-failure-to-dashboard-board-poll", "source": "code_dashboard_board_load_failure", "destination": "code_dashboard_board_poll", "fragment": "model.dsl"},
-    {"dsl_identifier": "dashboard_document_read_to_review_documents", "semantic_id": "relationship.dashboard-document-read-to-review-documents", "source": "code_dashboard_document_read", "destination": "code_review_documents", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_envelope_to_workspace_review_store", "semantic_id": "relationship.dashboard-envelope-to-workspace-review-store", "source": "code_dashboard_envelope", "destination": "code_workspace_review_store", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_active_scope_to_feature_receipt_read", "semantic_id": "relationship.dashboard-active-scope-to-feature-receipt-read", "source": "code_dashboard_active_scope", "destination": "code_feature_receipt_read", "fragment": "model.dsl"},
-    {"dsl_identifier": "dashboard_document_read_to_dashboard_envelope", "semantic_id": "relationship.dashboard-document-read-to-dashboard-envelope", "source": "code_dashboard_document_read", "destination": "code_dashboard_envelope", "fragment": "model.dsl"},
-    {"dsl_identifier": "dashboard_document_read_to_dashboard_active_scope", "semantic_id": "relationship.dashboard-document-read-to-dashboard-active-scope", "source": "code_dashboard_document_read", "destination": "code_dashboard_active_scope", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_board_columns_to_dashboard_active_scope", "semantic_id": "relationship.dashboard-board-columns-to-dashboard-active-scope", "source": "code_dashboard_board_columns", "destination": "code_dashboard_active_scope", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_board_response_to_dashboard_payload", "semantic_id": "relationship.dashboard-board-response-to-dashboard-payload", "source": "code_dashboard_board_response", "destination": "code_dashboard_payload", "fragment": "model.dsl"},
     {"dsl_identifier": "dashboard_board_gate_to_dashboard_lock_budget", "semantic_id": "relationship.dashboard-board-gate-to-dashboard-lock-budget", "source": "code_dashboard_board_gate", "destination": "code_dashboard_lock_budget", "fragment": "model.dsl"},

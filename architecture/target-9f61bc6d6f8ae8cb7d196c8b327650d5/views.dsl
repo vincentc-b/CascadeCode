@@ -134,6 +134,8 @@ custom "cascade-diagram-review-code" {
         "cascade.codeComponent" "element.component.diagram-review"
     }
     include code_review_pair code_review_navigation code_review_svg code_review_preview code_review_documents code_review_document_body code_review_document_changes
+    include code_review_git_pair
+    include code_review_selected_text
     autoLayout lr
 }
 
@@ -143,6 +145,7 @@ custom "cascade-comparison-render-code" {
         "cascade.codeComponent" "element.component.workspace"
     }
     include code_review_union code_review_layout code_review_scheduler code_review_renderer
+    include code_comparison_semantic_inventory
     autoLayout lr
 }
 
@@ -298,6 +301,7 @@ custom "cascade-dashboard-code" {
     include code_dashboard_envelope
     include code_dashboard_active_scope
     include code_dashboard_board_load_failure code_dashboard_plan_bootstrap code_dashboard_provider_dialog code_dashboard_provider_state code_dashboard_dependency_feedback
+    include code_dashboard_plan_comments
     autoLayout lr
 }
 

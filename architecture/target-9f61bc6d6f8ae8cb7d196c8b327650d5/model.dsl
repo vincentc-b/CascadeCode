@@ -14,9 +14,10 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
             "cascade.semanticId" "element.container.war-room"
         }
 
-        diagram_review = component "Diagram comparison" "Coordinates module design comparisons, combined architecture diffs, semantic inspection and pinned review refresh." "Python / JavaScript" {
+        diagram_review = component "Diagram comparison" "Owns pinned document and view inventories, selected comparisons, semantic navigation and explicit preview refresh." "Python / JavaScript" {
             properties {
                 "cascade.semanticId" "element.component.diagram-review"
+                "cascade.designPath" "cascade/war_room/DESIGN.md"
             }
         }
 
@@ -940,7 +941,7 @@ review_svg_pair = code_review_svg -> code_review_pair "Emits semantic selection 
     }
 }
 
-code_review_preview = element "Project comparison projection" "Function" "Pins source snapshots and requests a combined presentation artifact. The HTTP preview has a 60-second preparation deadline." {
+code_review_preview = element "Project comparison projection" "Function" "Pins the project and projected integration snapshots for view discovery and selected-view reads." {
     properties {
         "cascade.semanticId" "element.code.code-review-preview"
         "cascade.parent" "element.component.diagram-review"
@@ -949,7 +950,7 @@ code_review_preview = element "Project comparison projection" "Function" "Pins s
     }
 }
 
-code_review_union = element "Combined semantic graph" "Function" "Unions targets, retains removals and rewired edges, and serves verified comparison SVGs." {
+code_review_union = element "Combined semantic graph" "Function" "Binds the selected union graph and its verified layout to the snapshot pair and view key, including removals and rewired edges." {
     properties {
         "cascade.semanticId" "element.code.code-review-union"
         "cascade.parent" "element.component.workspace"
@@ -985,7 +986,7 @@ code_review_renderer = element "Verified artifact renderer" "Class" "Keys output
     }
 }
 
-review_pair_preview = code_review_pair -> code_review_preview "Requests committed project comparison" {
+review_pair_preview = code_review_pair -> code_review_preview "Requests the semantic view inventory and selected overlay" {
     properties {
         "cascade.semanticId" "relationship.review-pair-preview"
     }
@@ -1021,7 +1022,7 @@ review_workspace = diagram_review -> workspace_component "Requests bounded compa
     }
 }
 
-code_review_documents = element "Committed document comparison" "Function" "Compares blob IDs at the registered base and committed HEAD, retaining all design paths and reading changed text only." {
+code_review_documents = element "Committed document comparison" "Function" "Owns the Git comparison boundary for metadata-only discovery and a bounded diff of the selected path at the same committed pair." {
     properties {
         "cascade.semanticId" "element.code.code-review-documents"
         "cascade.parent" "element.component.diagram-review"
@@ -1048,7 +1049,7 @@ code_review_document_changes = element "Document change navigation" "Function" "
     }
 }
 
-review_pair_documents = code_review_pair -> code_review_documents "Consumes revision-pinned document data through the document API" {
+review_pair_documents = code_review_pair -> code_review_documents "Requests the pinned design inventory and selected document" {
     properties {
         "cascade.semanticId" "relationship.review-pair-documents"
     }
@@ -10958,7 +10959,7 @@ code_dashboard_board_load_failure = element "reportBoardLoadFailure" "Function" 
     }
 }
 
-code_dashboard_plan_bootstrap = element "bootstrapPlanViewer" "Function" "Names the work after three seconds of waiting. Allows 50 seconds for document loading, mounts tier-specific readiness and offers retry on failure." {
+code_dashboard_plan_bootstrap = element "bootstrapPlanViewer" "Function" "Coordinates the initial work document, revision-bound comments and independent readiness with scoped retry." {
     properties {
         "cascade.semanticId" "element.code.dashboard.plan-bootstrap"
         "cascade.parent" "element.component.dashboard"
@@ -11160,7 +11161,7 @@ code_dashboard_envelope = element "review_envelope" "Function" "Returns review s
     }
 }
 
-code_dashboard_document_read = element "WarRoomRequestHandler._handle_doc_with_snapshot" "Method" "Reads the document and review against the board snapshot. Active Feature plans share the board approval evaluator without loading unrelated rows or recovery ledgers." {
+code_dashboard_document_read = element "WarRoomRequestHandler._handle_doc_with_snapshot" "Method" "Returns the selected work document and essential identity for independent review reads." {
     properties {
         "cascade.semanticId" "element.code.dashboard.document-read"
         "cascade.parent" "element.component.dashboard"
@@ -12280,17 +12281,7 @@ dashboard_board_columns_to_dashboard_active_scope = code_dashboard_board_columns
     }
 }
 
-dashboard_document_read_to_dashboard_active_scope = code_dashboard_document_read -> code_dashboard_active_scope "Checks the selected active Feature without building the board" {
-    properties {
-        "cascade.semanticId" "relationship.dashboard-document-read-to-dashboard-active-scope"
-    }
-}
 
-dashboard_document_read_to_dashboard_envelope = code_dashboard_document_read -> code_dashboard_envelope "Requests revision-bound architecture status for the plan" {
-    properties {
-        "cascade.semanticId" "relationship.dashboard-document-read-to-dashboard-envelope"
-    }
-}
 
 dashboard_active_scope_to_feature_receipt_read = code_dashboard_active_scope -> code_feature_receipt_read "Compares the saved approval with the owning document" {
     properties {
@@ -12304,11 +12295,6 @@ dashboard_envelope_to_workspace_review_store = code_dashboard_envelope -> code_w
     }
 }
 
-dashboard_document_read_to_review_documents = code_dashboard_document_read -> code_review_documents "Compares the registered base with committed HEAD" {
-    properties {
-        "cascade.semanticId" "relationship.dashboard-document-read-to-review-documents"
-    }
-}
 
 dashboard_board_load_failure_to_dashboard_board_poll = code_dashboard_board_load_failure -> code_dashboard_board_poll "Schedules a valid Retry-After on the existing visible-tab timer" {
     properties {
@@ -12421,5 +12407,77 @@ epic_mint_plan_to_epic_feature_body = code_epic_mint_plan -> code_epic_feature_b
 feature_revision_to_feature_scope_body = code_feature_revision -> code_feature_scope_body "Selects signed content for ordinary scope approval only" {
     properties {
         "cascade.semanticId" "relationship.feature-revision-to-feature-scope-body"
+    }
+}
+
+code_dashboard_plan_comments = element "Plan comment threads" "Function" "Loads revision-anchored threads and handles replies and resolution." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard-plan-comments"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "initPlanComments"
+    }
+}
+
+code_review_git_pair = element "Committed document pair" "Function" "Resolves the registered planning owner and committed revision pair before document access." {
+    properties {
+        "cascade.semanticId" "element.code.review-git-pair"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "comparison_context"
+    }
+}
+
+code_review_selected_text = element "Selected Markdown line comparison" "Function" "Computes line changes for a document with supplied before and after content." {
+    properties {
+        "cascade.semanticId" "element.code.review-selected-text"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "compare_document"
+    }
+}
+
+code_comparison_semantic_inventory = element "Semantic view classification" "Function" "Classifies views from verified semantic membership, identity, containment and relationship changes." {
+    properties {
+        "cascade.semanticId" "element.code.comparison-semantic-inventory"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/c4_diff.py"
+        "cascade.sourceSymbol" "compute_c4_semantic_diff"
+    }
+}
+
+plan_bootstrap_threads = code_dashboard_plan_bootstrap -> code_dashboard_plan_comments "Mounts comments for the displayed plan" {
+    properties {
+        "cascade.semanticId" "relationship.plan-bootstrap-threads"
+    }
+}
+
+plan_readiness_scope = code_dashboard_router -> code_dashboard_active_scope "Dispatches the independent readiness projection" {
+    properties {
+        "cascade.semanticId" "relationship.plan-readiness-scope"
+    }
+}
+
+plan_review_evidence = code_dashboard_router -> code_dashboard_envelope "Resolves review evidence for the displayed revision" {
+    properties {
+        "cascade.semanticId" "relationship.plan-review-evidence"
+    }
+}
+
+review_documents_pair = code_review_documents -> code_review_git_pair "Authorizes pinned inventory and selection" {
+    properties {
+        "cascade.semanticId" "relationship.review-documents-pair"
+    }
+}
+
+review_documents_selected_text = code_review_documents -> code_review_selected_text "Compares the selected file on demand" {
+    properties {
+        "cascade.semanticId" "relationship.review-documents-selected-text"
+    }
+}
+
+review_preview_view_inventory = code_review_preview -> code_comparison_semantic_inventory "Classifies the authorized pair for browsing" {
+    properties {
+        "cascade.semanticId" "relationship.review-preview-view-inventory"
     }
 }
