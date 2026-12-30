@@ -138,6 +138,10 @@ For the UI implementation and separate independent UI verification Tasks, Featur
 
 - 2026-12-21 · Human · Brief approved through merge request review.
 
+- `dec_001` · 2026-12-30 · Epic Manager · **Macro-architecture**
+  Chose Load the work document, review threads, readiness and comparison resources independently under revision-bound browser state..
+  Rationale: The synchronous comparison work currently delays the plan and comments and can attach late results after a revision change.
+  Honors: The existing ten-second document deadline, authoritative approval readiness and revision-bound comments..
 ## Amendment log
 
 - 2026-12-25 · Clarified existing transport and architecture lookup improvements, the synchronous read still on the critical path and the comparison measurements. All five acceptance criteria remain in scope.
