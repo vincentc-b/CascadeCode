@@ -22,6 +22,7 @@ from tests.support import approve_epic_plan_when_ready
 from cascade.automation import reconcile_approval_dispatch, reset_automation_memory
 from cascade.board.store import move_doc, read_doc
 from cascade.epic.checkout import epic_checkout_root
+from cascade.task.execution import execution_view
 from cascade.war_room.room_settings import write_stacked_pr_enabled
 from cascade.war_room.server import serve
 from cascade.watchdog import activate_epic, dispatch_feature, read_events
@@ -100,12 +101,6 @@ def _ready_to_plan_events(feature_id: str, *, root: Path) -> list[object]:
 def _task_dispatch_events(task_id: str, *, root: Path) -> list[object]:
     events, _ = read_events(task_id, 0, root=root)
     return [event for event in events if event.type == "TaskDispatched"]
-
-
-def _execution_lease_count(root: Path) -> int:
-    from cascade.task.execution import _read
-
-    return len(_read(root))
 
 
 def _approve_initial_epic_plan(
@@ -194,6 +189,10 @@ def test_late_minted_feature_approval_and_single_dispatch_e2e(
     commit_board(checkout)
     assert not feature_approved("feat_051_006", root=root)
 
+    def task_phase():
+        # Refused dispatches can leave diagnostics before a Task starts.
+        return (execution_view("task_051_006_001", root=root) or {}).get("phase")
+
     review_context = {
         "owner_work_id": "feat_051_006",
         "target_repository_key": "target-fixture",
@@ -256,7 +255,7 @@ def test_late_minted_feature_approval_and_single_dispatch_e2e(
             assert read_doc("feat_051_006", root=root).meta.path.parent.name == "1_backlog"
             assert len(_ready_to_plan_events("feat_051_006", root=root)) == 0
             assert len(_task_dispatch_events("task_051_006_001", root=root)) == 0
-            assert _execution_lease_count(root) == 0
+            assert task_phase() is None
 
             page.reload(wait_until="domcontentloaded")
             assert page.locator(
@@ -281,7 +280,7 @@ def test_late_minted_feature_approval_and_single_dispatch_e2e(
             ) == "approved"
             assert len(_ready_to_plan_events("feat_051_006", root=root)) == 0
             assert len(_task_dispatch_events("task_051_006_001", root=root)) == 0
-            assert _execution_lease_count(root) == 0
+            assert task_phase() is None
 
             move_doc("feat_051_005", "completed", root=root)
             commit_board(root, "complete and verify predecessor")
@@ -293,7 +292,7 @@ def test_late_minted_feature_approval_and_single_dispatch_e2e(
             assert len(late_ok_dispatches) == 1
             assert len(_ready_to_plan_events("feat_051_006", root=root)) == 1
             assert len(_task_dispatch_events("task_051_006_001", root=root)) == 1
-            assert _execution_lease_count(root) == 1
+            assert task_phase() in {"queued", "running"}
             assert read_doc("feat_051_006", root=root).meta.path.parent.name == "2_active"
             assert get_integration_worktree(
                 root, "feature", "feat_051_006"
@@ -304,7 +303,7 @@ def test_late_minted_feature_approval_and_single_dispatch_e2e(
             assert len(late_ok_dispatches) == 1
             assert len(_ready_to_plan_events("feat_051_006", root=root)) == 1
             assert len(_task_dispatch_events("task_051_006_001", root=root)) == 1
-            assert _execution_lease_count(root) == 1
+            assert task_phase() in {"queued", "running"}
         finally:
             browser.close()
             _shutdown(server, thread)
