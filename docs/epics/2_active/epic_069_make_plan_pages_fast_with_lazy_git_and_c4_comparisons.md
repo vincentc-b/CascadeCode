@@ -6,6 +6,7 @@ status: active
 parent: null
 children:
 - feat_069_001
+- feat_069_002
 depends_on: []
 owners:
 - epic_manager
@@ -123,6 +124,7 @@ The local planning and verification prerequisites are declared in dependency man
 Sequence the work around two contract dependencies: the light document API and revision identity must land before the browser uses independent resources, and the C4 selected-view API must preserve the existing semantic projection and scheduler/cache contract. The integrated regression slice consumes the delivered revisions from the preceding features.
 
 ## Feature breakdown
+- feat_069_002
 - feat_069_001
 
 1. **Independent plan and review loading.** Split the initial work read from comparison, comments and readiness projections. Mount Markdown and navigation immediately; fetch comments and readiness independently with identity guards, scoped retry and fail-closed approval. Preserve original-brief review and existing actions. Own the Work tab and cross-tab shell; establish shared async state conventions for later features.
