@@ -926,6 +926,26 @@ action evidence. After a commit, refresh obtains the new SHA and retries review.
 The [HTTP regression](../../tests/war_room/test_http_read.py) exercises this
 sequence independently of the registered brief revisions.
 
+[mountPlanResources](static/plan_viewer.js) owns one page lifetime per work ID
+and committed SHA. [readPlanResource](static/plan_viewer.js) checks both response
+fields for readiness, approval reconciliation, dependency refresh and the original
+brief. A local retry supersedes its observation. A stale review leaves controls
+unavailable until a matching read succeeds. Dependency actions invalidate approval
+scope and require fresh revision-bound readiness even when the action returns a
+projection. Matched operator and dependency metadata remain usable while publication
+is pending. Uncommitted Markdown remains readable.
+
+[mountBriefComparison](static/plan_viewer.js) moves the existing article into the
+proposed column on reveal, preserving its gutter handlers and thread anchors.
+[mountReviewTabs](static/plan_viewer.js) requests the full compatibility document
+only for Design, checks its committed pair against the brief and passes the
+published Epic or Feature review to [initPairedC4Review](static/plan_viewer.js).
+Its resources supply documentation context and a published diff when the branch
+comparison is unavailable. The C4 tab starts the project preview and retains its current/proposed snapshot IDs across retries.
+Leaving a tab invalidates pending selection responses and suspends preview polling.
+Page exit stops polling and invalidates the mounted generation. A restored page
+reloads content before accepting fresh evidence.
+
 The content-only read does not create another persistent store. Canonical work
 records, comment storage and architecture review evidence retain their existing
 owners. Browser state is disposable: refresh obtains the current work identity,

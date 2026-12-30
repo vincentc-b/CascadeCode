@@ -301,6 +301,10 @@ custom "cascade-dashboard-code" {
     include code_dashboard_envelope
     include code_dashboard_active_scope
     include code_dashboard_board_load_failure code_dashboard_plan_bootstrap code_dashboard_provider_dialog code_dashboard_provider_state code_dashboard_dependency_feedback
+    include code_dashboard_plan_resources
+    include code_dashboard_plan_read
+    include code_dashboard_plan_brief
+    include code_dashboard_plan_tabs
     include code_dashboard_plan_comments
     autoLayout lr
 }

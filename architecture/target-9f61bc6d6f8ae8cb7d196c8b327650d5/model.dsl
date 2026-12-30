@@ -2679,7 +2679,7 @@ dashboard_plan_approval_to_post = code_dashboard_plan_approval -> code_dashboard
     }
 }
 
-dashboard_plan_approval_to_router = code_dashboard_plan_approval -> code_dashboard_router "Checks canonical approval and readiness after a refused or ambiguous write" {
+dashboard_plan_approval_to_router = code_dashboard_plan_approval -> code_dashboard_router "Rechecks approval through review-state" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-plan-approval-to-router"
     }
@@ -2691,7 +2691,7 @@ dashboard_feature_plan_approval_to_post = code_dashboard_feature_plan_approval -
     }
 }
 
-dashboard_feature_plan_approval_to_router = code_dashboard_feature_plan_approval -> code_dashboard_router "Reconciles transport uncertainty and durable waiting state through the canonical document projection" {
+dashboard_feature_plan_approval_to_router = code_dashboard_feature_plan_approval -> code_dashboard_router "Reconciles durable approval through review-state" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-feature-plan-approval-to-router"
     }
@@ -10959,6 +10959,42 @@ code_dashboard_board_load_failure = element "reportBoardLoadFailure" "Function" 
     }
 }
 
+code_dashboard_plan_resources = element "mountPlanResources" "Function" "Binds review, actions and optional comparisons to the displayed work revision and page lifetime." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.plan-resources"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "mountPlanResources"
+    }
+}
+
+code_dashboard_plan_read = element "readPlanResource" "Function" "Fetches review or brief JSON and rejects mismatched work and document SHA." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.plan-read"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "readPlanResource"
+    }
+}
+
+code_dashboard_plan_brief = element "mountBriefComparison" "Function" "Reveals the pinned original brief on demand while retaining the live plan and thread anchors." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.plan-brief"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "mountBriefComparison"
+    }
+}
+
+code_dashboard_plan_tabs = element "mountReviewTabs" "Function" "Loads full Design or architecture only on selection and discards superseded tab responses." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.plan-tabs"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "mountReviewTabs"
+    }
+}
+
 code_dashboard_plan_bootstrap = element "bootstrapPlanViewer" "Function" "Coordinates the initial work document, revision-bound comments and independent readiness with scoped retry." {
     properties {
         "cascade.semanticId" "element.code.dashboard.plan-bootstrap"
@@ -11059,13 +11095,13 @@ rel_browse_document_open_to_browse_resource = code_browse_document_open -> code_
     }
 }
 
-dashboard_plan_bootstrap_to_epic_approval = code_dashboard_plan_bootstrap -> code_dashboard_plan_approval "Mounts epic approval controls when readiness is available" {
+dashboard_plan_bootstrap_to_epic_approval = code_dashboard_plan_resources -> code_dashboard_plan_approval "Mounts epic approval controls when readiness is available" {
     properties {
         "cascade.semanticId" "relationship.dashboard-plan-bootstrap-to-epic-approval"
     }
 }
 
-dashboard_plan_bootstrap_to_feature_approval = code_dashboard_plan_bootstrap -> code_dashboard_feature_plan_approval "Mounts feature approval controls when readiness is available" {
+dashboard_plan_bootstrap_to_feature_approval = code_dashboard_plan_resources -> code_dashboard_feature_plan_approval "Mounts feature approval controls when readiness is available" {
     properties {
         "cascade.semanticId" "relationship.dashboard-plan-bootstrap-to-feature-approval"
     }
@@ -11116,7 +11152,7 @@ code_dashboard_dependency_reconcile = element "reconcile" "Function" "Rereads ca
     }
 }
 
-code_dashboard_dependency_read = element "readProjection" "Function" "Reads exact Epic software_dependency_status from document GET." {
+code_dashboard_dependency_read = element "readProjection" "Function" "Reads Epic software dependency status at the observed document revision." {
     properties {
         "cascade.semanticId" "element.code.dashboard.dependency-read"
         "cascade.parent" "element.component.dashboard"
@@ -11198,7 +11234,7 @@ rel_dashboard_board_refresh_to_dashboard_board_load_success = code_dashboard_boa
     }
 }
 
-rel_dashboard_plan_bootstrap_to_dashboard_plan_dependency_mount = code_dashboard_plan_bootstrap -> code_dashboard_plan_dependency_mount "Mounts active Epic software dependency status" {
+rel_dashboard_plan_bootstrap_to_dashboard_plan_dependency_mount = code_dashboard_plan_resources -> code_dashboard_plan_dependency_mount "Mounts matched Epic dependency status independently of approval and reconciles actions through review state" {
     properties {
         "cascade.semanticId" "relationship.rel-dashboard-plan-bootstrap-to-dashboard-plan-dependency-mount"
     }
@@ -11240,13 +11276,13 @@ rel_dashboard_dependency_reconcile_to_dashboard_dependency_read = code_dashboard
     }
 }
 
-rel_dashboard_dependency_read_to_dashboard_router = code_dashboard_dependency_read -> code_dashboard_router "GET document for exact Epic" {
+rel_dashboard_dependency_read_to_dashboard_router = code_dashboard_dependency_read -> code_dashboard_router "Checks revision-bound dependency evidence" {
     properties {
         "cascade.semanticId" "relationship.rel-dashboard-dependency-read-to-dashboard-router"
     }
 }
 
-rel_dashboard_plan_bootstrap_to_dashboard_router = code_dashboard_plan_bootstrap -> code_dashboard_router "Reads canonical work document" {
+rel_dashboard_plan_bootstrap_to_dashboard_router = code_dashboard_plan_bootstrap -> code_dashboard_router "Requests content-only Markdown and navigation" {
     properties {
         "cascade.semanticId" "relationship.rel-dashboard-plan-bootstrap-to-dashboard-router"
     }
@@ -12574,5 +12610,47 @@ code_review_documents_to_code_review_plan_sides = code_review_documents -> code_
 code_review_plan_sides_to_code_review_selected_text = code_review_plan_sides -> code_review_selected_text "Compares Markdown bodies" {
     properties {
         "cascade.semanticId" "relationship.code-review-plan-sides-to-code-review-selected-text"
+    }
+}
+
+plan_bootstrap_to_resources = code_dashboard_plan_bootstrap -> code_dashboard_plan_resources "Starts independent resources after mounting the plan" {
+    properties {
+        "cascade.semanticId" "relationship.plan-bootstrap-to-resources"
+    }
+}
+
+plan_resources_to_read = code_dashboard_plan_resources -> code_dashboard_plan_read "Checks canonical evidence before mounting approval" {
+    properties {
+        "cascade.semanticId" "relationship.plan-resources-to-read"
+    }
+}
+
+plan_resources_to_brief = code_dashboard_plan_resources -> code_dashboard_plan_brief "Binds explicit brief reveal" {
+    properties {
+        "cascade.semanticId" "relationship.plan-resources-to-brief"
+    }
+}
+
+plan_brief_to_read = code_dashboard_plan_brief -> code_dashboard_plan_read "Requests the committed pair on reveal" {
+    properties {
+        "cascade.semanticId" "relationship.plan-brief-to-read"
+    }
+}
+
+plan_resources_to_tabs = code_dashboard_plan_resources -> code_dashboard_plan_tabs "Defers Design and C4 to the selected tab" {
+    properties {
+        "cascade.semanticId" "relationship.plan-resources-to-tabs"
+    }
+}
+
+plan_read_to_router = code_dashboard_plan_read -> code_dashboard_router "Requests revision-bound review or original brief" {
+    properties {
+        "cascade.semanticId" "relationship.plan-read-to-router"
+    }
+}
+
+plan_tabs_to_router = code_dashboard_plan_tabs -> code_dashboard_router "Reads the branch comparison and published review resources on Design selection" {
+    properties {
+        "cascade.semanticId" "relationship.plan-tabs-to-router"
     }
 }
