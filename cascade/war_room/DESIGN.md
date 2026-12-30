@@ -937,12 +937,13 @@ is pending. Uncommitted Markdown remains readable.
 
 [mountBriefComparison](static/plan_viewer.js) moves the existing article into the
 proposed column on reveal, preserving its gutter handlers and thread anchors.
-[mountReviewTabs](static/plan_viewer.js) requests the full compatibility document
-only for Design, checks its committed pair against the brief and passes the
-published Epic or Feature review to [initPairedC4Review](static/plan_viewer.js).
-Its resources supply documentation context and a published diff when the branch
-comparison is unavailable. The C4 tab starts the project preview and retains its current/proposed snapshot IDs across retries.
-Leaving a tab invalidates pending selection responses and suspends preview polling.
+[mountReviewTabs](static/plan_viewer.js) loads the Design inventory on demand.
+For published reviews, either Design or C4 mounts
+[initPairedC4Review](static/plan_viewer.js) from publication metadata.
+Design requests pinned context only on disclosure. Publication and context
+failures have separate retries and leave file selection available.
+The C4 tab starts the project preview and retains its current/proposed snapshot IDs across retries.
+Leaving C4 invalidates pending preview responses and suspends preview polling.
 Page exit stops polling and invalidates the mounted generation. A restored page
 reloads content before accepting fresh evidence.
 
@@ -1551,10 +1552,10 @@ evidence.
   initially shows the plan alone. When an
   original brief exists, the operator can reveal its comparison and revision
   labels. The Design tab (labeled DESIGN.md changes) presents documents with rendered block
-  highlighting. A directory tree includes unchanged design owners as context;
-  only changed documents are selectable, with green additions, amber changes
-  and red removals. Each side offers previous/next changed-block navigation
-  with a position indicator; narrow screens stack the tree and two sides.
+  highlighting. The path tree labels each status and includes unchanged owners.
+  Selecting a regular document opens both sides with previous/next changed-block
+  controls and a position indicator. Reviewers can hide the current side.
+  Narrow screens stack the tree and comparison sides.
   Comparisons include integrated task/feature commits regardless of author,
   but exclude uncommitted edits and work not yet integrated into the owner branch.
   C4 uses the full review width, while contextual documentation belongs in the Design tab.
@@ -1609,9 +1610,30 @@ sequenceDiagram
     UI->>API: Select a member of this inventory
     API->>Git: Read present sides of this one document within limits
     API-->>UI: Bounded line changes or file-specific failure
-    UI->>UI: Apply only to matching work, pair and selection
+    UI->>UI: Check work, document SHA, pair, entry and generation
+    alt File unavailable
+        UI->>API: Retry same pair and entry
+    else Explicit refresh
+        UI->>UI: Retire brief and Design reads, clear both displays and release the shared pair
+        UI->>API: Request inventory without pair token
+    end
 ```
 
+[mountReviewTabs](static/plan_viewer.js) delegates Design to
+[mountDesignBrowser](static/plan_viewer.js) in `cascade-dashboard-code`.
+Its [renderInventory](static/plan_viewer.js) closure in `cascade-diagram-review-code`
+owns selection. Each request advances a local generation so late successes and
+errors lose their destination. Tab changes retain the mounted comparison. Every new selection, including a return to a file, goes to the server for
+authorization and tip detection. Refresh clears the selection.
+[mountPlanResources](static/plan_viewer.js) shares the first successful owner and
+code revision pair across brief and inventory in either order. Ordinary reads reject a different pair even when documentation lives in a
+separate repository. Explicit Design refresh resets both generations and
+restores the live plan article with its comments. The first successful read
+then pins the shared pair again.
+Published C4 reviews mount lazy requirements and decisions in a sibling region
+so context updates preserve the tree, selection and highlighted proposed blocks.
+A newer tip prompts explicit refresh. Retry sends the issued pair, while
+reopening the page starts discovery with the displayed document SHA.
 The selected-file read must recheck authorization and membership before cache
 reuse. Key reusable results by repository, mapping, immutable pair and selected
 side paths. Git document reads have a ten-second timeout and a 2 MiB output limit. Keep the 2 MiB design text budget local to the selected file and bound line-diff work and serialized output. Projection Git operations have 30-second timeouts.

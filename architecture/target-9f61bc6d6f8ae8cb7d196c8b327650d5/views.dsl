@@ -133,7 +133,7 @@ custom "cascade-diagram-review-code" {
     properties {
         "cascade.codeComponent" "element.component.diagram-review"
     }
-    include code_review_plan_sides code_review_brief code_review_pair code_review_navigation code_review_svg code_review_preview code_review_documents code_review_document_body code_review_document_changes
+    include code_review_plan_sides code_review_brief code_review_pair code_review_navigation code_review_svg code_review_preview code_review_documents code_review_document_body code_review_design code_review_document_changes
     include code_review_git_pair
     include code_review_selected_text code_review_lines code_review_cache code_review_selection code_review_authority code_review_inventory
     autoLayout lr
@@ -304,7 +304,7 @@ custom "cascade-dashboard-code" {
     include code_dashboard_plan_resources
     include code_dashboard_plan_read
     include code_dashboard_plan_brief
-    include code_dashboard_plan_tabs
+    include code_dashboard_plan_tabs code_dashboard_design
     include code_dashboard_plan_comments
     autoLayout lr
 }

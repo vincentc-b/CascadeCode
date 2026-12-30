@@ -1040,18 +1040,21 @@ code_review_document_body = element "Rendered document comparison" "Function" "R
     }
 }
 
+code_review_design = element "renderInventory" "Function" "Requests each reselection for server authorization and gates replies by pair, entry and generation." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-design"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "renderInventory"
+    }
+}
+
 code_review_document_changes = element "Document change navigation" "Function" "Moves focus between highlighted blocks with previous/next controls and position indicators." {
     properties {
         "cascade.semanticId" "element.code.code-review-document-changes"
         "cascade.parent" "element.component.diagram-review"
         "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
         "cascade.sourceSymbol" "appendChangeNavigation"
-    }
-}
-
-review_pair_documents = code_review_pair -> code_review_documents "Requests the pinned design inventory and selected document" {
-    properties {
-        "cascade.semanticId" "relationship.review-pair-documents"
     }
 }
 
@@ -10959,7 +10962,7 @@ code_dashboard_board_load_failure = element "reportBoardLoadFailure" "Function" 
     }
 }
 
-code_dashboard_plan_resources = element "mountPlanResources" "Function" "Binds review, actions and optional comparisons to the displayed work revision and page lifetime." {
+code_dashboard_plan_resources = element "mountPlanResources" "Function" "Binds review and actions to the page and checks the shared brief and Design owner and code revisions." {
     properties {
         "cascade.semanticId" "element.code.dashboard.plan-resources"
         "cascade.parent" "element.component.dashboard"
@@ -10968,7 +10971,7 @@ code_dashboard_plan_resources = element "mountPlanResources" "Function" "Binds r
     }
 }
 
-code_dashboard_plan_read = element "readPlanResource" "Function" "Fetches review or brief JSON and rejects mismatched work and document SHA." {
+code_dashboard_plan_read = element "readPlanResource" "Function" "Fetches review, Design or brief JSON and rejects mismatched work and document SHA." {
     properties {
         "cascade.semanticId" "element.code.dashboard.plan-read"
         "cascade.parent" "element.component.dashboard"
@@ -10986,12 +10989,21 @@ code_dashboard_plan_brief = element "mountBriefComparison" "Function" "Reveals t
     }
 }
 
-code_dashboard_plan_tabs = element "mountReviewTabs" "Function" "Loads full Design or architecture only on selection and discards superseded tab responses." {
+code_dashboard_plan_tabs = element "mountReviewTabs" "Function" "Loads published context alongside Design and discards superseded architecture reads." {
     properties {
         "cascade.semanticId" "element.code.dashboard.plan-tabs"
         "cascade.parent" "element.component.dashboard"
         "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
         "cascade.sourceSymbol" "mountReviewTabs"
+    }
+}
+
+code_dashboard_design = element "mountDesignBrowser" "Function" "Owns inventory generations, pinned retries, newer revision notices and explicit refresh." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.code-dashboard-design"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "mountDesignBrowser"
     }
 }
 
@@ -12625,7 +12637,7 @@ plan_resources_to_read = code_dashboard_plan_resources -> code_dashboard_plan_re
     }
 }
 
-plan_resources_to_brief = code_dashboard_plan_resources -> code_dashboard_plan_brief "Binds explicit brief reveal" {
+plan_resources_to_brief = code_dashboard_plan_resources -> code_dashboard_plan_brief "Binds brief reveal and retires the comparison on Design refresh" {
     properties {
         "cascade.semanticId" "relationship.plan-resources-to-brief"
     }
@@ -12637,19 +12649,19 @@ plan_brief_to_read = code_dashboard_plan_brief -> code_dashboard_plan_read "Requ
     }
 }
 
-plan_resources_to_tabs = code_dashboard_plan_resources -> code_dashboard_plan_tabs "Defers Design and C4 to the selected tab" {
+plan_resources_to_tabs = code_dashboard_plan_resources -> code_dashboard_plan_tabs "Shares comparison pin and explicit reset with Design" {
     properties {
         "cascade.semanticId" "relationship.plan-resources-to-tabs"
     }
 }
 
-plan_read_to_router = code_dashboard_plan_read -> code_dashboard_router "Requests revision-bound review or original brief" {
+plan_read_to_router = code_dashboard_plan_read -> code_dashboard_router "Requests revision-bound plan resources" {
     properties {
         "cascade.semanticId" "relationship.plan-read-to-router"
     }
 }
 
-plan_tabs_to_router = code_dashboard_plan_tabs -> code_dashboard_router "Reads the branch comparison and published review resources on Design selection" {
+plan_tabs_to_router = code_dashboard_plan_tabs -> code_dashboard_router "Loads published metadata on Design or C4 selection and task preview on C4 selection" {
     properties {
         "cascade.semanticId" "relationship.plan-tabs-to-router"
     }
@@ -12760,5 +12772,29 @@ code_review_selection_to_code_review_cache = code_review_selection -> code_revie
 code_review_cache_to_code_review_lines = code_review_cache -> code_review_lines "Compares selected source lines" {
     properties {
         "cascade.semanticId" "relationship.code-review-cache-to-code-review-lines"
+    }
+}
+
+tabs_design = code_dashboard_plan_tabs -> code_dashboard_design "Shows the independent Design panel" {
+    properties {
+        "cascade.semanticId" "relationship.tabs-design"
+    }
+}
+
+design_read = code_dashboard_design -> code_dashboard_plan_read "Reads metadata and reauthorizes each pinned selection" {
+    properties {
+        "cascade.semanticId" "relationship.design-read"
+    }
+}
+
+design_render = code_dashboard_design -> code_review_design "Installs the current inventory and selection handlers" {
+    properties {
+        "cascade.semanticId" "relationship.design-render"
+    }
+}
+
+design_columns = code_review_design -> code_review_document_body "Renders only a matching selected response" {
+    properties {
+        "cascade.semanticId" "relationship.design-columns"
     }
 }
