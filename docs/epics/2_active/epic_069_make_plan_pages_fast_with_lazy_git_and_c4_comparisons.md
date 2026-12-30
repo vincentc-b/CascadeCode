@@ -142,6 +142,11 @@ For the UI implementation and separate independent UI verification Tasks, Featur
   Chose Load the work document, review threads, readiness and comparison resources independently under revision-bound browser state..
   Rationale: The synchronous comparison work currently delays the plan and comments and can attach late results after a revision change.
   Honors: The existing ten-second document deadline, authoritative approval readiness and revision-bound comments..
+
+- `dec_002` · 2026-12-30 · Epic Manager · **Macro-architecture**
+  Chose Discover design paths and status from pinned Git metadata, then read and diff only the selected document..
+  Rationale: Tree browsing needs path identity and status, while eager blob reads and line diffs create the measured initial response cost.
+  Honors: Registered planning base, committed proposal, authorized paths and existing comparison modes..
 ## Amendment log
 
 - 2026-12-25 · Clarified existing transport and architecture lookup improvements, the synchronous read still on the critical path and the comparison measurements. All five acceptance criteria remain in scope.
