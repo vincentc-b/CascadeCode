@@ -1,0 +1,88 @@
+---
+id: feat_069_001
+title: Load plan and review state independently
+tier: feature
+status: backlog
+parent: epic_069
+children: []
+depends_on: []
+owners:
+- feature_lead
+- feature_architect
+skills: []
+parent_rev: null
+created: '2026-12-30'
+updated: '2026-12-30'
+provider: codex
+flex_mode: false
+models:
+  feature_lead: gpt-6-astra
+  feature_architect: gpt-6.2-astra
+  swe: gpt-6.2-sol
+reasoning:
+  feature_lead: medium
+  feature_architect: high
+  swe: medium
+accepted_selection:
+  schema: 1
+  provider: codex
+  models:
+    epic_manager: gpt-6-sol
+    epic_architect: gpt-6.2-astra
+    feature_lead: gpt-6-astra
+    feature_architect: gpt-6.2-astra
+    swe: gpt-6.2-sol
+  reasoning:
+    epic_manager: high
+    epic_architect: high
+    feature_lead: medium
+    feature_architect: high
+    swe: medium
+  flex_mode: false
+  document_revision: 7a2584893f96dbdae7c80c9e92e929fa317961d4
+  inventory_identity: sha256:46f4f3c62f2dd0edee602e94027326f2fb33e146bc379fd8b06ddc16086ffd06
+  configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
+  selection_fingerprint: sha256:2cc8538e9ffc3bb6dd064f0874a566633da1fc14fcf24b0a5408448d1c5740ef
+---
+# Load plan and review state independently
+
+## Parent Epic
+
+epic_069
+
+## Scope
+
+Deliver a lightweight work document read and independently loaded comments, readiness and original-brief comparison for Epic, Feature and Task plan pages. Preserve revision-bound actions and make approval fail closed while readiness is pending or stale. In the Work tab, render the plan and comment anchor on direct navigation and refresh during delayed or failed comparison work. Use existing War Room tokens and create explicit loading, retry and stale states. Acceptance: a delayed comparison cannot delay visible Markdown or comments; old responses never overwrite a newer work revision; current readiness alone enables approval. Add scoped browser evidence and independent UI verification with skills/ui-design/SKILL.md assigned in Task metadata.
+
+## Data structures
+
+TBD.
+
+## API contracts
+
+TBD.
+
+## Logic flow
+
+```mermaid
+flowchart TD
+  A[Start] --> B[End]
+```
+
+## Architecture and verification plan
+
+### Diagram impact inventory
+
+_(Feature Architect records affected views, design owners and verification here.)_
+
+## Task breakdown
+
+_(empty — Feature Team mints tasks after dispatch)_
+
+## Risks & upward questions
+
+None.
+
+## Decision log
+
+None yet.
