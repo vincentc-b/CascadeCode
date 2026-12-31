@@ -1237,7 +1237,7 @@ def navigation_site(tmp_path_factory, real_browser):
 
 
 @pytest.mark.parametrize("family", [
-    "stack-recovery", "managed-stack", "review-obligation", "review-publication", "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
+    "stack-recovery", "managed-stack", "review-obligation", "progressive-plan", "review-publication", "mandatory-review", "team-delivery", "planning-recovery", "operator-decision", "checkout-recovery", "supersession", "cancellation-feedback", "child-closeout", "visual-context", "scoped-skills", "ui-audit",
     "war-room-refresh", "delivery-performance", "validation-reuse", "lifecycle-delivery", "original-review", "repair-continuation", "repair-history", "retained-repair-authority",
 ])
 def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
@@ -1273,7 +1273,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
-            if family in {"stack-recovery", "managed-stack", "validation-reuse", "lifecycle-delivery", "visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority", "review-publication"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+            if family in {"stack-recovery", "managed-stack", "validation-reuse", "lifecycle-delivery", "visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority", "progressive-plan", "review-publication"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
@@ -1299,7 +1299,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             preview.filter(has_text=symbol).wait_for()
             assert symbol in preview.inner_text()
             assert revision in page.locator("#architecture-provenance-list").inner_text()
-            if family in {"visual-context", "scoped-skills", "ui-audit", "review-publication"}:
+            if family in {"visual-context", "scoped-skills", "ui-audit", "progressive-plan", "review-publication"}:
                 _capture(page, f"{symbol}-pinned-source.png")
             page.locator("#architecture-document-preview-close").click()
             if leave:
@@ -1485,6 +1485,14 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("epic-team", "epic", "epic.supervise", "supervise_child"),
             )
             war_room_nodes = ()
+        elif family == "progressive-plan":
+            nodes = ()
+            war_room_nodes = (
+                ("dashboard", "dashboard", "dashboard.plan-bootstrap", "bootstrapPlanViewer"),
+                ("war-room-http", "war-room-http", "code-http-plan-resource",
+                 "_handle_plan_resource"),
+                ("diagram-review", "diagram-review", "code-review-brief", "brief_comparison"),
+            )
         elif family == "review-publication":
             nodes = (
                 ("epic-team", "epic", "epic.owned-resolution", "publish_review_resolution"),
@@ -1634,7 +1642,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 _capture(page, f"validation-reuse-ready-{width}.png")
         # Record measured navigation, not a universal latency claim.
         elapsed = time.monotonic() - warm
-        if family in {"validation-reuse", "visual-context", "scoped-skills", "ui-audit", "review-publication"}:
+        if family in {"validation-reuse", "visual-context", "scoped-skills", "ui-audit", "progressive-plan", "review-publication"}:
             _record_evidence(f"{family}-navigation.json", {
                 "revision": revision,
                 "cold_seconds": cold,
@@ -1642,7 +1650,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "settings": operation["settings"],
                 "attempts": operation["attempts"],
                 "structurizr_image": STRUCTURIZR_IMAGE,
-                "symbols": [node[3] for node in nodes],
+                "symbols": [node[3] for node in (*nodes, *war_room_nodes)],
             })
         print(f"{family} architecture {revision}: shared cold={cold:.2f}s warm traversal={elapsed:.2f}s")
     finally:

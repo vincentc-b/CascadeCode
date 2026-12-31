@@ -128,16 +128,32 @@
     } catch (_err) {}
   }
 
-  function readProjection(epicId) {
-    return fetch("/api/doc/" + encodeURIComponent(epicId), { cache: "no-store" })
-      .then(function (response) {
+  function readProjection(epicId, readReview) {
+    function get(url) {
+      return fetch(url, { cache: "no-store" }).then(function (response) {
         if (!response.ok) throw new Error("Dependency status refresh failed (" + response.status + ")");
         return response.json();
-      }).then(function (doc) {
-        var next = doc.meta && doc.meta.software_dependency_status;
-        if (!next || next.epic_id !== epicId) throw new Error("Current dependency status is unavailable");
-        return next;
       });
+    }
+    function readBoardProjection() {
+      var id = encodeURIComponent(epicId);
+      return get("/api/doc/" + id + "?view=content").then(function (content) {
+        if (!content.sha || content.meta.id !== epicId) throw new Error("Epic revision unavailable");
+        return get("/api/plan/" + id + "/review-state?document_sha=" + content.sha)
+          .then(function (review) {
+            if (review.work_id !== epicId || review.document_sha !== content.sha) {
+              throw new Error("Epic revision changed");
+            }
+            return review;
+          });
+      });
+    }
+    var request = readReview ? readReview() : readBoardProjection();
+    return request.then(function (doc) {
+      var next = doc.meta && doc.meta.software_dependency_status;
+      if (!next || next.epic_id !== epicId) throw new Error("Current dependency status is unavailable");
+      return next;
+    });
   }
 
   function defaultPost(path, payload) {
@@ -512,7 +528,7 @@
         button.disabled = true;
       });
       showResults(feedback, "Refreshing current dependency status…");
-      return readProjection(projection.epic_id).then(function (next) {
+      return readProjection(projection.epic_id, options.readReview).then(function (next) {
         if (isCurrent()) finishProjection(next);
       }, function () {
         if (!isCurrent()) return;
@@ -533,7 +549,7 @@
       if (!isCurrent()) return;
       showResults(feedback);
       if (pendingCount) return;
-      if (actions.length > 1) return reconcile();
+      if (actions.length > 1 || options.readReview) return reconcile();
       if (next) finishProjection(next);
       else action.button.disabled = false;
     }
@@ -544,6 +560,7 @@
       var action = { button: button, label: button.textContent, message: pending, failed: false };
       actions.push(action);
       pendingCount += 1;
+      if (options.onPending) options.onPending();
       var submittedPingKey = path === "/api/ping_dependency_team" ? pingKey(projection.epic_id, projection) : null;
       // Place the live result immediately before the control that initiated it.
       var actionGroup = button.parentNode;

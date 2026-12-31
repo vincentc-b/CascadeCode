@@ -9,9 +9,10 @@ from dataclasses import replace
 from pathlib import Path
 
 from cascade.board.errors import BoardError
-from cascade.board.gitutil import path_for_work_id
+from cascade.board.paths import column_dir
+from cascade.board.types import WorkMeta
 from cascade.workspace.doc_root import read_doc_resolved
-from cascade.workspace.integration_worktree import load_registry_readonly, locate_trunk
+from cascade.workspace.integration_worktree import IntegrationWorktree, load_registry_readonly, locate_trunk
 
 MAX_TEXT_BYTES = 2 * 1024 * 1024
 
@@ -80,16 +81,54 @@ def comparison_context(root: Path, work_id: str):
     return doc, owner, base, revision
 
 
+def brief_comparison(root: Path, work_id: str) -> dict:
+    """Read only the two committed plan sides at the registered revisions."""
+    try:
+        doc, owner, base, revision = comparison_context(root, work_id)
+        return _committed_brief(owner, base, revision, doc.meta)
+    except (ValueError, OSError, BoardError) as exc:
+        return {"state": "unavailable", "message": str(exc)}
+
+
+def _committed_brief(owner: IntegrationWorktree, base: str, revision: str, meta: WorkMeta) -> dict:
+    """Resolve column moves without walking trees outside the selected tier."""
+    folders = [
+        column_dir(meta.tier, column).as_posix() + "/"
+        for column in ("completed", "active", "backlog")
+    ]
+
+    def plan_path(commit: str) -> str | None:
+        names = _git(owner.path, "ls-tree", "-z", "--name-only", commit, "--", *folders).split("\0")
+        # During a move the furthest-along column owns the live document.
+        for folder in folders:
+            prefix = f"{folder}{meta.id}_"
+            matches = [
+                name for name in names
+                if name.startswith(prefix) and name.endswith(".md")
+            ]
+            if len(matches) > 1:
+                raise ValueError("Ambiguous committed plan path")
+            if matches:
+                return matches[0]
+        return None
+
+    before_path = plan_path(base)
+    after_path = plan_path(revision)
+    if not after_path:
+        raise ValueError("The proposed plan has not been committed yet")
+    plans = compare_document(after_path, _body(_blob(owner.path, base, before_path)),
+                             _body(_blob(owner.path, revision, after_path)))
+    return {"state": "draft", "owner_work_id": owner.work_id,
+            "current_revision": base, "proposed_revision": revision,
+            "message": "Committed branch preview · current is the branch base; proposed is the latest commit. Publication and approval are separate.",
+            "plan": plans}
+
+
 def plan_comparison(root: Path, work_id: str) -> dict:
     """Compare the whole proposal against its registered base, never HEAD~1."""
     try:
-        _doc, owner, base, revision = comparison_context(root, work_id)
-        before_path = path_for_work_id(owner.path, base, work_id)
-        after_path = path_for_work_id(owner.path, revision, work_id)
-        if not after_path:
-            raise ValueError("The proposed plan has not been committed yet")
-        plans = compare_document(after_path, _body(_blob(owner.path, base, before_path)),
-                                 _body(_blob(owner.path, revision, after_path)))
+        doc, owner, base, revision = comparison_context(root, work_id)
+        brief = _committed_brief(owner, base, revision, doc.meta)
         paths = {}
         for side, rev in (("current", base), ("proposed", revision)):
             # Compare immutable blob identities before opening any design text.
@@ -119,10 +158,7 @@ def plan_comparison(root: Path, work_id: str) -> dict:
             if total > MAX_TEXT_BYTES:
                 raise ValueError("Design comparison exceeds 2 MiB")
             designs.append({**compare_document(path, before, after), "state": state})
-        return {"state": "draft", "owner_work_id": owner.work_id,
-                "current_revision": base, "proposed_revision": revision,
-                "message": "Committed branch preview · current is the branch base; proposed is the latest commit. Publication and approval are separate.",
-                "plan": plans, "designs": designs, "design_tree": design_tree}
+        return {**brief, "designs": designs, "design_tree": design_tree}
     except (ValueError, OSError, BoardError) as exc:
         return {"state": "unavailable", "message": str(exc), "designs": []}
 

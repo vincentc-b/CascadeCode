@@ -18,7 +18,7 @@ from dataclasses import replace
 
 from cascade.board.store import read_doc, write_doc
 from cascade.war_room.server import serve
-from tests.support import add_doc, make_repo
+from tests.support import add_doc, commit_board, make_repo
 
 _PLAN_RENDER_APPENDIX = """
 
@@ -113,10 +113,12 @@ def test_get_plan_known_doc(war_room_server):
     assert "options.testHooks" in plan_js
 
 
-def test_get_plan_task_tier_hides_comment_panel(tmp_path):
-    root = make_repo(tmp_path, git=False)
+def test_feature_and_task_plan_resources(tmp_path):
+    root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Root epic", tier="epic")
-    add_doc(root, id="task_001", title="Sample task", tier="task", parent="epic_001")
+    add_doc(root, id="feat_001", title="Sample feature", tier="feature", parent="epic_001")
+    add_doc(root, id="task_001", title="Sample task", tier="task", parent="feat_001")
+    commit_board(root)
     port = _free_port()
     server = serve(root=root, host="127.0.0.1", port=port)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -127,8 +129,31 @@ def test_get_plan_task_tier_hides_comment_panel(tmp_path):
         assert status == HTTPStatus.OK
         assert 'data-work-id="task_001"' in html
         assert 'id="plan-comments"' in html
-        _status, plan_js, _headers = _get_html(f"{base}/static/plan_viewer.js")
-        assert "initPlanComments(workId, meta.tier," in plan_js
+        playwright = pytest.importorskip("playwright.sync_api")
+        with playwright.sync_playwright() as runtime:
+            try:
+                browser = runtime.chromium.launch()
+            except playwright.Error as exc:
+                pytest.skip(f"Chromium unavailable: {exc}")
+            try:
+                page = browser.new_page(viewport={"width": 390, "height": 844}, color_scheme="dark")
+                reads = []
+                page.on("request", lambda req: reads.append(req.url))
+                page.goto(base + "/plan/feat_001#plan-comments", wait_until="domcontentloaded")
+                playwright.expect(page.locator("#plan-body")).to_be_visible()
+                playwright.expect(page.locator("#plan-comments")).to_be_in_viewport()
+                playwright.expect(page.locator("#plan-comment-status")).to_have_text("")
+                playwright.expect(page.locator(".feature-plan-approval-button")).to_be_enabled()
+                playwright.expect(page.locator(".feature-plan-approval-scope")).to_contain_text("written")
+                page.goto(base + "/plan/task_001", wait_until="domcontentloaded")
+                playwright.expect(page.locator("#plan-body")).to_be_visible()
+                playwright.expect(page.locator("#review-status")).to_have_text("")
+                playwright.expect(page.locator("#plan-comments")).to_be_hidden()
+                playwright.expect(page.locator("#epic-plan-readiness-host")).to_be_hidden()
+                assert not any("/api/comments/task_" in url or "/api/architecture/" in url
+                               or "-comparison?" in url for url in reads)
+            finally:
+                browser.close()
     finally:
         server.shutdown()
         server.server_close()
@@ -265,10 +290,11 @@ def test_plan_bootstrap_mounts_canonical_software_dependency_review(
     from tests.war_room.test_dependency_actions_api import _prepare, _server
 
     playwright = pytest.importorskip("playwright.sync_api")
-    root = make_repo(tmp_path, git=False)
+    root = make_repo(tmp_path, git=True)
     add_doc(root, id="epic_001", title="Active epic", tier="epic", status="active")
     add_doc(root, id="epic_002", title="Backlog epic", tier="epic")
     entry, _scope = _prepare(root)
+    commit_board(root)
 
     with _server(root) as base, playwright.sync_playwright() as runtime:
         try:
@@ -279,7 +305,7 @@ def test_plan_bootstrap_mounts_canonical_software_dependency_review(
             page = browser.new_page(
                 viewport={"width": width, "height": 900}, color_scheme=theme
             )
-            with page.expect_response(base + "/api/doc/epic_001") as response:
+            with page.expect_response(base + "/api/plan/epic_001/review-state?*") as response:
                 page.goto(base + "/plan/epic_001")
             payload = response.value.json()
             projection = payload["meta"]["software_dependency_status"]
@@ -312,6 +338,10 @@ def test_plan_bootstrap_mounts_canonical_software_dependency_review(
                 route.fulfill(json={"dependency_status": refreshed})
 
             page.route(base + "/api/ping_dependency_team", retry_response)
+            # Only the revision-bound read can update the approval explanation.
+            page.route(base + "/api/plan/epic_001/review-state?*", lambda route: route.fulfill(
+                json={**payload, "plan_readiness": refreshed["planning_readiness"]}
+            ))
             retry = panel.get_by_role("button", name="Retry verification")
             retry.focus()
             retry.press("Enter")
@@ -324,7 +354,7 @@ def test_plan_bootstrap_mounts_canonical_software_dependency_review(
             assert calls[0]["request_id"]
             assert calls[0]["approval_references"] == {}
             page.screenshot(path=tmp_path / "plan-dependencies-refreshed.png")
-            with page.expect_response(base + "/api/doc/epic_002") as absent:
+            with page.expect_response(base + "/api/plan/epic_002/review-state?*") as absent:
                 page.goto(base + "/plan/epic_002")
             assert "software_dependency_status" not in absent.value.json()["meta"]
             playwright.expect(page.locator("#plan-body")).to_be_visible()
@@ -339,13 +369,14 @@ def test_slow_document_survives_generic_deadline_and_shows_progress(war_room_ser
     from cascade.war_room.server import WarRoomRequestHandler
 
     playwright = pytest.importorskip("playwright.sync_api")
-    original = WarRoomRequestHandler._handle_doc_with_snapshot
+    original = WarRoomRequestHandler._handle_plan_resource
 
-    def slow_read(handler, work_id, board):
-        time.sleep(10.25)
-        original(handler, work_id, board)
+    def slow_read(handler, work_id, resource):
+        if resource == "content":
+            time.sleep(10.25)
+        original(handler, work_id, resource)
 
-    monkeypatch.setattr(WarRoomRequestHandler, "_handle_doc_with_snapshot", slow_read)
+    monkeypatch.setattr(WarRoomRequestHandler, "_handle_plan_resource", slow_read)
     with playwright.sync_playwright() as runtime:
         try:
             browser = runtime.chromium.launch(headless=True)
@@ -359,3 +390,323 @@ def test_slow_document_survives_generic_deadline_and_shows_progress(war_room_ser
             playwright.expect(page.locator("#plan-error")).to_be_hidden()
         finally:
             browser.close()
+
+
+@pytest.mark.parametrize(("width", "height", "theme"), [(1440, 900, "light"), (390, 844, "dark")])
+def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_path):
+    """Hold secondary requests across real navigation and tab changes."""
+    playwright = pytest.importorskip("playwright.sync_api")
+    base = war_room_server
+    sha = "a" * 40
+    identity = {"work_id": "epic_001", "document_sha": sha}
+    meta = {
+        "tier": "epic", "id": "epic_001", "title": "Long title " + "x" * 96,
+        "status": "active", "path": "docs/epics/2_active/epic_001_scope.md",
+    }
+    comparison = {
+        "state": "draft", "owner_work_id": "epic_001",
+        "current_revision": "b" * 40, "proposed_revision": "c" * 40,
+        "plan": {"current": "Old scope", "proposed": "# Proposed scope"},
+        "designs": [],
+    }
+    reads = []
+    reviews = []
+    threads = []
+    briefs = []
+    diagrams = []
+    designs = []
+    errors = []
+    with playwright.sync_playwright() as runtime:
+        try:
+            browser = runtime.chromium.launch()
+        except playwright.Error as exc:
+            pytest.skip(f"Chromium unavailable: {exc}")
+        try:
+            page = browser.new_page(
+                viewport={"width": width, "height": height}, color_scheme=theme
+            )
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            cancelled = []
+            page.on("requestfailed", lambda request: cancelled.append((request.url, request.failure)))
+
+            def route_api(route):
+                path = route.request.url.removeprefix(base)
+                reads.append(path)
+                if path == "/api/doc/epic_001?view=content":
+                    route.fulfill(json={"meta": meta, "sha": sha, "body": "# Proposed scope " + sha[:7]})
+                elif path == "/api/comments/epic_001":
+                    threads.append(route)
+                elif path.startswith("/api/plan/epic_001/review-state?document_sha="):
+                    reviews.append(route)
+                elif path == "/api/plan/epic_001/brief-comparison?document_sha=" + sha:
+                    briefs.append(route)
+                elif path == "/api/doc/epic_001":
+                    designs.append(route)
+                elif path == "/api/ping_dependency_team":
+                    route.fulfill(json={"dependency_status": dependency})
+                elif path == "/api/architecture/design-diff":
+                    route.fulfill(body="-Former design\n+Published design")
+                elif path.startswith("/api/architecture/"):
+                    diagrams.append(route)
+                else:
+                    route.fulfill(status=503)
+
+            page.route("**/api/**", route_api)
+            expect = playwright.expect
+            def hold_tabs():
+                for tab, label in (("design", "Loading design"), ("c4", "Loading architecture")):
+                    page.locator(f'[data-review-tab="{tab}"]').click()
+                    expect(page.locator("#architecture-status")).to_contain_text(label)
+                page.locator('[data-review-tab="work"]').click()
+                return designs.pop(), diagrams.pop()
+
+            def check_work():
+                expect(page.locator('[data-review-tab="work"]')).to_have_attribute("aria-pressed", "true")
+                expect(page.locator("#plan-body")).to_contain_text(sha[:7])
+                expect(page.locator(".plan-comment-body-text")).to_have_text("Check the scope " + sha[:7])
+                expect(page.locator("#architecture-retry")).to_be_hidden()
+                expect(page.locator("#architecture-status")).to_be_hidden()
+
+            for attempt in range(2):
+                if attempt:
+                    sha = "e" * 40
+                    identity["document_sha"] = sha
+                    page.reload(wait_until="domcontentloaded")
+                else:
+                    page.goto(base + "/plan/epic_001#plan-comments", wait_until="domcontentloaded")
+                expect(page.locator("#plan-body")).to_contain_text("Proposed scope")
+                expect(page.locator("#plan-comments")).to_be_in_viewport()
+                expect(page.locator("#plan-comment-status")).to_contain_text("Loading")
+                body_ms = page.evaluate("performance.now()")
+                threads[-1].fulfill(json={"comments": [{
+                    "id": "review-1", "author": "human", "body": "Check the scope " + sha[:7],
+                    "state": "open", "section": "global", "doc_sha": "d" * 40,
+                }]})
+                expect(page.locator("#plan-comment-status")).to_have_text("")
+                expect(page.locator(".plan-comment-body-text")).to_have_text("Check the scope " + sha[:7])
+                expect(page.locator("#review-status")).to_contain_text("Approval unavailable")
+                assert not briefs and not diagrams and not designs
+                print(theme, attempt, "Markdown", body_ms, "thread",
+                      page.evaluate("performance.now()"), "ms", reads)
+                assert any(url.endswith("/review-state?document_sha=" + sha) for url in reads)
+                page.screenshot(path=tmp_path / f"{theme}-comments-{attempt}.png")
+                if not attempt:
+                    prior_design, prior_c4 = hold_tabs()
+                    old_sha = sha
+            check_work()
+            expect(page.locator("#plan-comments")).to_be_in_viewport()
+            expect(page.locator(".epic-plan-readiness-approve")).to_have_count(0)
+            prior_design.fulfill(json={"meta": meta, "sha": old_sha, "comparison": comparison})
+            prior_c4.fulfill(status=503)
+            print("Reload cancellations", cancelled)
+            check_work()
+            reviews[0].fulfill(json={
+                **identity, "document_sha": "a" * 40, "meta": meta,
+                "paired_review": {"state": "missing_review"},
+                "plan_readiness": {"status": "ready_for_review", "can_approve_plan": True},
+            })
+            expect(page.locator("#epic-plan-readiness-host")).to_be_hidden()
+            reviews[-1].fulfill(json={**identity, "document_sha": "f" * 40, "meta": meta})
+            retry = page.locator("#review-retry")
+            expect(retry).to_be_visible()
+            retry.focus()
+            retry.press("Enter")
+            expect(retry).to_have_text("Refresh review")
+            expect(page.locator("#epic-plan-readiness-host")).to_be_hidden()
+            expect(page.locator("#review-status")).to_contain_text("Checking")
+            toggle = page.locator("#brief-toggle")
+            toggle.focus()
+            assert toggle.evaluate("el => getComputedStyle(el).outlineStyle !== 'none'")
+            with page.expect_request("**/brief-comparison?*"):
+                toggle.press("Enter")
+            expect(toggle).to_have_attribute("aria-disabled", "true")
+            expect(page.locator("#plan-body")).to_be_visible()
+            briefs[0].fulfill(status=503)
+            expect(toggle).to_be_enabled()
+            with page.expect_request("**/brief-comparison?*"):
+                toggle.press("Enter")
+            expect(toggle).to_have_attribute("aria-disabled", "true")
+            briefs[-1].fulfill(json={**identity, **comparison})
+            expect(page.locator(".review-rendered-before")).to_contain_text("Old scope")
+            toggle.press("Enter")
+            expect(page.locator(".review-rendered-before")).to_be_hidden()
+            expect(page.locator("#plan-body")).to_have_count(1)
+            expect(page.locator(".plan-comment-body-text")).to_have_count(1)
+            reviews[-1].fulfill(status=503)
+            expect(retry).to_be_visible()
+            retry.press("Enter")
+            expect(retry).to_have_text("Refresh review")
+            expect(page.locator("#review-status")).to_contain_text("Checking")
+            old = reviews[-1]
+            with page.expect_request("**/review-state?*"):
+                retry.press("Enter")
+            old.fulfill(json={
+                **identity, "meta": meta,
+                "paired_review": {"state": "missing_review"},
+                "plan_readiness": {"status": "ready_for_review", "can_approve_plan": True},
+            })
+            expect(page.locator("#epic-plan-readiness-host")).to_be_hidden()
+            dependency = {
+                "epic_id": "epic_001", "status": "dependency_blocked",
+                "manifest": {"revision": 4}, "responsible_actor": "human",
+                "planning_readiness": {"can_approve_plan": True},
+            }
+            review = {
+                **identity, "meta": {**meta, "parent_rev": "123456789",
+                                     "software_dependency_status": dependency},
+                "paired_review": {"state": "pending"},
+                "plan_readiness": {"status": "ready_for_review", "can_approve_plan": True},
+            }
+            reviews[-1].fulfill(json=review)
+            ping = page.get_by_role("button", name="Retry verification")
+            approve = page.locator(".epic-plan-readiness-approve")
+            expect(ping).to_be_visible()
+            expect(page.locator("#plan-meta-parent-rev-note")).to_contain_text("1234567")
+            expect(approve).to_have_count(0)
+            context = {
+                "owner_work_id": "epic_001", "plan_revision": sha,
+                "review_unit_id": "unit-1", "reviewed_tuple_digest": "d" * 64,
+                "target_repository_key": "target-1",
+            }
+            review["paired_review"] = {
+                "state": "ready", "approval_context": context,
+                "review_unit_id": context["review_unit_id"],
+                "reviewed_tuple_digest": context["reviewed_tuple_digest"],
+            }
+            review["meta"]["software_dependency_status"] = {**dependency, "status": "ready"}
+            with page.expect_request("**/review-state?*"):
+                ping.click()
+            expect(approve).to_have_count(0)
+            reviews[-1].fulfill(json=review)
+            expect(approve).to_have_count(1)
+            expect(approve).to_be_enabled()
+            late_design, late_c4 = hold_tabs()
+            check_work()
+            expect(approve).to_be_enabled()
+            with page.expect_response(base + "/api/doc/epic_001"):
+                late_design.fulfill(status=503)
+            with page.expect_response("**/architecture/reviews/epic_001*"):
+                late_c4.fulfill(json={"owner_work_id": "epic_001", "views": [], "resources": []})
+            page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+            check_work()
+            expect(approve).to_be_enabled()
+            page.route("**/review-state?*", lambda route: route.fulfill(status=409), times=1)
+            with page.expect_request("**/approve_epic_plan") as approval:
+                approve.click()
+            assert approval.value.post_data_json == {"id": "epic_001", "review_context": context}
+            expect(retry).to_be_visible()
+            expect(approve).to_be_disabled()
+            page.locator('[data-review-tab="c4"]').click()
+            expect(page.locator("#architecture-status")).to_be_visible()
+            diagrams[0].fulfill(status=503)
+            architecture_retry = page.locator("#architecture-retry")
+            expect(architecture_retry).to_be_visible()
+            with page.expect_request("**/architecture/reviews/epic_001*"):
+                architecture_retry.press("Enter")
+            expect(page.locator("#architecture-status")).to_contain_text("Loading architecture")
+            page.locator('[data-review-tab="work"]').click()
+            assert len(diagrams) == 2
+            diagrams[1].fulfill(status=503)
+            expect(page.locator("#architecture-retry")).to_be_hidden()
+            design = page.locator('[data-review-tab="design"]')
+            with page.expect_request(base + "/api/doc/epic_001"):
+                design.click()
+            expect(page.locator("#architecture-status")).to_contain_text("Loading design")
+            designs[0].fulfill(json={
+                "meta": meta, "sha": sha,
+                "comparison": {**comparison, "proposed_revision": "f" * 40},
+            })
+            expect(page.locator("#architecture-status")).to_contain_text("Comparison changed")
+            architecture_retry = page.locator("#architecture-retry")
+            expect(architecture_retry).to_be_visible()
+            with page.expect_request(base + "/api/doc/epic_001"):
+                architecture_retry.press("Enter")
+            page.route("**/architecture/reviews/epic_001?*", lambda route: route.fulfill(json={
+                "owner_work_id": "epic_001", "views": [], "resources": [{
+                    "kind": "design_diff", "path": "DESIGN.md",
+                    "url": "/api/architecture/design-diff", "revision": "c" * 40,
+                }],
+            }))
+            designs[-1].fulfill(json={
+                "meta": meta, "sha": sha, "comparison": {"state": "unavailable"},
+                "paired_review": {"state": "ready"},
+            })
+            expect(page.locator(".review-design-panel")).to_contain_text("Published design")
+            expect(page.locator(".review-tabs")).to_have_count(1)
+            assert len(briefs) == 2
+            page.locator('[data-review-tab="work"]').click()
+            expect(page.locator("#plan-body")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.screenshot(path=tmp_path / f"{theme}-ready.png")
+            assert not errors
+        finally:
+            browser.close()
+
+
+@pytest.mark.parametrize("width,height,theme", [
+    (1440, 900, "light"), (390, 844, "dark"),
+    (1440, 900, "dark"), (390, 844, "light"),
+])
+def test_active_plan_anchor_across_commit(tmp_path, width, height, theme):
+    """Real content and comment reads must finish even with readiness withheld."""
+    playwright = pytest.importorskip("playwright.sync_api")
+    root = make_repo(tmp_path)
+    epic = add_doc(root, id="epic_001", title="Operator review", tier="epic", status="active")
+    feature = add_doc(root, id="feat_001", title="Evidence " * 14, tier="feature",
+                      parent="epic_001", status="active")
+    commit_board(root)
+    server = serve(root=root, host="127.0.0.1", port=0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with playwright.sync_playwright() as runtime:
+            browser = runtime.chromium.launch()
+            for doc in (epic, feature):
+                page = browser.new_page(viewport={"width": width, "height": height},
+                                        color_scheme=theme)
+                page.set_default_timeout(4000)
+                held = []
+                reads = []
+                page.route("**/review-state?*", lambda route: held.append(route))
+                page.on("request", lambda request: reads.append(request.url))
+                work = doc.meta.id
+                for version in ("first", "second"):
+                    body = doc.body + f"\n\n# {version} scope\n\n" + "Review the dependency revision. " * 200
+                    doc = read_doc(work, root=root)
+                    write_doc(replace(doc, body=body), root=root)
+                    with page.expect_response("**/api/doc/*?view=content") as content:
+                        with page.expect_response("**/api/comments/*") as comments:
+                            if version == "first":
+                                page.goto(f"{base}/plan/{work}#plan-comments", wait_until="domcontentloaded")
+                            else:
+                                page.reload(wait_until="domcontentloaded")
+                            playwright.expect(page.locator("#plan-body")).to_contain_text(version)
+                            markdown_ms = page.evaluate("performance.now()")
+                    playwright.expect(page.locator("#plan-comments")).to_be_in_viewport()
+                    playwright.expect(page.locator("#plan-comment-status")).to_have_text("")
+                    print(work, width, theme, version, markdown_ms, page.evaluate("performance.now()"),
+                          [len(response.body()) for response in (content.value, comments.value)])
+                    assert not any("/architecture/" in url or "comparison?" in url
+                                   or url.endswith("/doc/" + work) for url in reads)
+                    assert not page.locator(".feature-plan-approval-button:enabled, "
+                                            ".epic-plan-readiness-approve:enabled").count()
+                assert len(held) == 2
+                assert held[0].request.url != held[1].request.url
+                composer = page.locator("#plan-comment-body")
+                composer.fill("Retain this draft through retry")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                held[1].fulfill(status=503)
+                playwright.expect(page.locator("#review-retry")).to_be_visible()
+                with page.expect_request("**/review-state?*"):
+                    page.locator("#review-retry").press("Enter")
+                held[0].fulfill(status=500)
+                playwright.expect(composer).to_have_value("Retain this draft through retry")
+                playwright.expect(page.locator("#review-status")).to_contain_text("Checking")
+                playwright.expect(page.locator("#plan-body")).to_contain_text("second scope")
+                page.close()
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)

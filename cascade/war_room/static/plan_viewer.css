@@ -1224,3 +1224,15 @@ select {
     transition: none;
   }
 }
+
+#brief-toggle, #review-retry, #architecture-retry, #comments-retry {
+  min-height: var(--control-min-height);
+  margin-block: .5rem;
+  padding-inline: .75rem;
+}
+#brief-toggle[aria-pressed="true"] { font-weight: 700; }
+#brief-toggle[aria-disabled="true"] { cursor: progress; }
+#brief-status, #review-status, #architecture-status, .plan-meta-item, .plan-comparison {
+  overflow-wrap: anywhere;
+}
+#plan-comparison > #plan-body { max-width: 48rem; margin: 1rem auto; }

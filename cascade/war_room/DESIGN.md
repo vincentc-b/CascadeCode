@@ -865,9 +865,18 @@ A slow plan must identify the selected work and offer retry on failure.
 scan and merged snapshot across its projections. The initial read must return
 the selected Markdown, work identity, document revision and essential navigation.
 A comments deep link must work while comparison services are pending or unavailable.
-[WarRoomRequestHandler._handle_doc_with_snapshot](server.py) and
+[WarRoomRequestHandler._handle_plan_resource](server.py) dispatches
+`GET /api/doc/<id>?view=content` to [plan_content_to_dict](serialize.py).
+The `/api/plan/<id>/review-state` and `/api/plan/<id>/brief-comparison` GETs
+require one `document_sha`. They return `work_id` and `document_sha` alongside
+[_review_state](server.py) evidence or [brief_comparison](plan_comparison.py)
+fields. A changed revision returns HTTP 409 with `state: stale`. Reload reads
+the selected document again before requesting evidence. The legacy
+[WarRoomRequestHandler._handle_doc_with_snapshot](server.py) shares the review
+projection. See `cascade-war-room-http-code` and `cascade-diagram-review-code`.
+
 [bootstrapPlanViewer and initPlanComments](static/plan_viewer.js) are the
-document and browser entry points. The [Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+browser entry points. The [Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 place these responsibilities in `cascade-dashboard-code`, reached from
 `cascade-war-room-components`. HTTP transport owns response compression.
 
@@ -878,6 +887,85 @@ a [request-local review store](../workspace/architecture_review.py) across linea
 and tuple lookups. Each approval mutation revalidates the current evidence.
 The browser must disable approval until live readiness matches the displayed plan.
 An independently loaded original brief, comparison or thread confers no authority.
+
+
+`REQ-WARROOM-PLAN-READ-002` — Document rendering and comment-anchor mounting
+are independent of readiness, original-brief comparison and architecture reads.
+Resource state is keyed by work ID, document SHA and a browser request generation;
+committed comparisons additionally retain their authorized base/proposal pair.
+A response from an obsolete generation cannot replace content, attach threads or
+enable an action. Document SHA is not a substitute for an architecture approval
+tuple. Task pages retain their existing absence of separate planning threads and
+architecture approval.
+
+`DEC-WARROOM-PLAN-READ-003` — Keep the existing full document projection for
+compatibility, and provide an explicit content-only read for the plan bootstrap.
+Its serializer allowlists identity and navigation fields instead of invoking the
+full readiness-enriched metadata serializer. Review state and original-brief
+comparison are separate resources; the latter reads only the work document's
+committed sides. Design and C4 reads begin when their tab is selected. This keeps
+legacy consumers compatible without making their richer projections part of the
+initial rendering dependency.
+
+| Resource boundary | Entry points and failure behavior |
+|---|---|
+| Content-only work read | [HTTP document dispatch](server.py) and [document serialization](serialize.py): selected Markdown, SHA, ID, title, tier, parent/children and lifecycle metadata only. Unknown work returns not found. No readiness, delivery aggregation, design blob reads, line diffs or render operations. |
+| Review state | [HTTP dispatch](server.py), [active Feature readiness](serialize.py) and [review envelope](architecture_routes.py): existing canonical readiness/dependency/action evidence with the observed document SHA. Mismatched expected SHA refuses as stale; missing evidence remains pending. Mutations still revalidate authority. |
+| Original brief | [comparison context and selected text](plan_comparison.py): authorized committed work-document pair, excluding frontmatter. Uncommitted or unavailable proposals are scoped unavailable; no design tree traversal. |
+| Threads | [initPlanComments](static/plan_viewer.js) and the existing comments API: preserve original anchors and historical/outdated labels. Browser generation guards prevent an old request from mounting into a new plan. |
+| Browser resource lifetime | [bootstrapPlanViewer](static/plan_viewer.js): mount content first, independently start comments and review state, load brief comparison on explicit reveal, dispose superseded timers/listeners and reject obsolete responses. Each failed resource offers local retry. |
+
+[Plan dispatch](server.py) reads the resolved path at its last touching commit
+with [read_blob](../board/gitutil.py) and parses both frontmatter and Markdown
+from that blob with [parse_text](../board/parse.py). This preserves commit-based
+comment anchors across working edits. A missing committed blob yields stale.
+Unversioned content carries a null SHA and cannot authorize review. Review
+requires the live document to match the committed projection before and after
+evaluation, including metadata and path. A mismatch returns 409 stale without
+action evidence. After a commit, refresh obtains the new SHA and retries review.
+The [HTTP regression](../../tests/war_room/test_http_read.py) exercises this
+sequence independently of the registered brief revisions.
+
+[mountPlanResources](static/plan_viewer.js) owns one page lifetime per work ID
+and committed SHA. [readPlanResource](static/plan_viewer.js) checks both response
+fields for readiness, approval reconciliation, dependency refresh and the original
+brief. A local retry supersedes its observation. A stale review leaves controls
+unavailable until a matching read succeeds. Dependency actions invalidate approval
+scope and require fresh revision-bound readiness even when the action returns a
+projection. Matched operator and dependency metadata remain usable while publication
+is pending. Uncommitted Markdown remains readable.
+
+[mountBriefComparison](static/plan_viewer.js) moves the existing article into the
+proposed column on reveal, preserving its gutter handlers and thread anchors.
+[mountReviewTabs](static/plan_viewer.js) requests the full compatibility document
+only for Design, checks its committed pair against the brief and passes the
+published Epic or Feature review to [initPairedC4Review](static/plan_viewer.js).
+Its resources supply documentation context and a published diff when the branch
+comparison is unavailable. The C4 tab starts the project preview and retains its current/proposed snapshot IDs across retries.
+Leaving a tab invalidates pending selection responses and suspends preview polling.
+Page exit stops polling and invalidates the mounted generation. A restored page
+reloads content before accepting fresh evidence.
+
+The content-only read does not create another persistent store. Canonical work
+records, comment storage and architecture review evidence retain their existing
+owners. Browser state is disposable: refresh obtains the current work identity,
+clears readiness and reopens independent resources. A readiness request observes
+the document identity around its projection and refuses a changed document;
+approval POST remains the final authority check if evidence changes afterward.
+On comparison failure the visible plan and comments remain usable. Comparison
+retry retains its committed pair, or reports that explicit refresh is required.
+
+Verification ownership follows `cascade-dashboard-code` and
+`cascade-war-room-http-code` for document/review routes, and
+`cascade-diagram-review-code` for brief-only comparison. The normal scenario is
+content → comments and current readiness → optional brief comparison. The failure
+scenario holds comparison replies across a document refresh, delivers them last,
+and verifies that only current readiness can enable approval. Existing
+[plan viewer tests](../../tests/war_room/test_plan_viewer.py),
+[inline thread tests](../../tests/war_room/test_plan_inline_threads.py) and
+[comparison tests](../../tests/war_room/test_plan_comparison.py) provide the
+regression fixtures; independent rendered evidence is required for progressive
+loading and stale-response behavior.
 
 ```mermaid
 sequenceDiagram
