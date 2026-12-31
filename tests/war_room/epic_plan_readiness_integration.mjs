@@ -18,7 +18,7 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const staticDir = join(repoRoot, "cascade/war_room/static");
 
 const EpicPlanReadinessUi = require(join(staticDir, "epic_plan_readiness_ui.js"));
-const { initEpicPlanReadinessChrome } = require(join(staticDir, "plan_viewer.js"));
+const { initEpicPlanReadinessChrome, readPlanResource } = require(join(staticDir, "plan_viewer.js"));
 
 function enhanceElement(el) {
   const listeners = new Map();
@@ -184,12 +184,13 @@ globalThis.fetch = (url, options) => {
       text: () => Promise.resolve(JSON.stringify({ error: staleError })),
     });
   }
-  if (path.includes("/api/doc/epic_001")) {
+  if (path.includes("/api/plan/epic_001/review-state")) {
     docRefreshCalls += 1;
     return Promise.resolve({
       ok: true,
       json: () =>
         Promise.resolve({
+          work_id: "epic_001", document_sha: "a".repeat(40),
           plan_readiness: planningManagerOnly,
         }),
     });
@@ -204,9 +205,10 @@ globalThis.AbortController = class {
   abort() {}
 };
 
+const readReview = () => readPlanResource("epic_001", "a".repeat(40), "review-state");
 const epicId = "epic_001";
 const mounted = initEpicPlanReadinessChrome(epicId, readyBoth, {
-  EpicPlanReadinessUi,
+  EpicPlanReadinessUi, readReview,
   reviewContext: displayedReviewContext,
 });
 assert.ok(mounted);
@@ -225,7 +227,7 @@ assert.equal(liveChrome.approveButton.classList.contains("approval-confirmed"), 
 assert.equal(liveChrome.errorElement.hidden, false);
 assert.equal(liveChrome.errorElement.textContent, staleError);
 assert.equal(liveChrome.errorElement.getAttribute("role"), "alert");
-assert.ok(docRefreshCalls >= 1, "readiness refresh should call /api/doc after stale rejection");
+assert.ok(docRefreshCalls >= 1, "readiness refresh should call review-state after stale rejection");
 assert.deepEqual(approvalRequest, {
   id: epicId,
   review_context: displayedReviewContext,
@@ -243,7 +245,7 @@ globalThis.fetch = (url, options) => {
   approvalPosts += 1;
   return new Promise(resolve => { resolveApproval = resolve; });
 };
-const slow = initEpicPlanReadinessChrome(epicId, readyBoth, { EpicPlanReadinessUi });
+const slow = initEpicPlanReadinessChrome(epicId, readyBoth, { EpicPlanReadinessUi, readReview });
 slow.chrome.approveButton.dispatchEvent("click");
 assert.equal(slow.chrome.approveButton.textContent, "Approving…");
 EpicPlanReadinessUi.applyReadinessToPlanBar(slow.chrome, integrationDoc, readyBoth, epicId);
@@ -261,9 +263,9 @@ assert.equal(slow.chrome.approveButton.disabled, true);
 // A lost response can still mean the approval was persisted.
 globalThis.fetch = async (url, options) => {
   if (options.method === "POST") throw new Error("Connection lost");
-  return {ok: true, json: async () => ({meta: {plan_approved: true}})};
+  return {ok: true, json: async () => ({work_id: epicId, document_sha: "a".repeat(40), meta: {plan_approved: true}})};
 };
-const lost = initEpicPlanReadinessChrome(epicId, readyBoth, { EpicPlanReadinessUi });
+const lost = initEpicPlanReadinessChrome(epicId, readyBoth, { EpicPlanReadinessUi, readReview });
 lost.chrome.approveButton.dispatchEvent("click");
 await tick();
 assert.equal(lost.chrome.approveButton.textContent, "Approved");

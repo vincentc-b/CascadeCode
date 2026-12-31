@@ -309,13 +309,26 @@ class ReconciliationReceiptStore:
             for item in self._read()["receipts"].get(work_id, [])
         )
 
-    def _read(self) -> dict[str, object]:
+    def _read(self, *, evidence_reader=None) -> dict[str, object]:
         if self.legacy_path is not None and (
             self.path.is_symlink() or self.path.parent.is_symlink()
         ):
             raise WorkspaceError(f"invalid reconciliation receipt store: {self.path}")
+        if evidence_reader is not None:
+            content, is_legacy = evidence_reader(self.path, self.legacy_path)
+            return self._decode_state(content, is_legacy)
         legacy = self._legacy_baseline() if not self.path.exists() else None
-        if not self.path.exists() and legacy is None:
+        try:
+            content = legacy[0] if legacy else self.path.read_bytes() if self.path.exists() else None
+        except OSError as exc:
+            raise WorkspaceError(f"Cannot read evidence: {self.path}") from exc
+        state = self._decode_state(content, legacy is not None)
+        if legacy is not None:
+            state["legacy_baseline"] = legacy[1]
+        return state
+
+    def _decode_state(self, content: bytes | None, is_legacy: bool) -> dict[str, object]:
+        if content is None:
             return {"version": _SCHEMA_VERSION, "receipts": {}}
 
         def unique_object(pairs):
@@ -328,11 +341,11 @@ class ReconciliationReceiptStore:
 
         try:
             state = json.loads(
-                legacy[0] if legacy else self.path.read_bytes(),
+                content,
                 object_pairs_hook=unique_object,
             )
             allowed = {"version", "receipts"}
-            if legacy is None:
+            if not is_legacy:
                 allowed.add("legacy_baseline")
             if (
                 not isinstance(state, dict) or not {"version", "receipts"} <= set(state)
@@ -350,8 +363,6 @@ class ReconciliationReceiptStore:
                         raise ValueError("invalid receipt identity")
         except (OSError, UnicodeError, ValueError, WorkspaceError) as exc:
             raise WorkspaceError(f"invalid reconciliation receipt store: {self.path}") from exc
-        if legacy is not None:
-            state["legacy_baseline"] = legacy[1]
         return state
 
     def _write(self, state: dict[str, object], *, initializing: bool) -> None:

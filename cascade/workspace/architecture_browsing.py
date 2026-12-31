@@ -397,9 +397,9 @@ def _known_checkouts(
     return tuple(contexts)
 
 
-def _recorded_candidates(project: ProjectContext) -> tuple[_Candidate, ...]:
+def _recorded_candidates(project: ProjectContext, *, evidence_reader=None) -> tuple[_Candidate, ...]:
     store = ArchitectureReviewStore(project)
-    state = store._read()  # validated durable schema; this resolver never edits it
+    state = store._read(evidence_reader=evidence_reader)  # validated durable schema; this resolver never edits it
     candidates: list[_Candidate] = []
 
     units = {
@@ -463,7 +463,7 @@ def _recorded_candidates(project: ProjectContext) -> tuple[_Candidate, ...]:
                 )
             )
 
-    receipt_state = _read_receipt_state(project)
+    receipt_state = _read_receipt_state(project, evidence_reader=evidence_reader)
     for values in receipt_state.values():
         for value in values:
             receipt = ReconciliationReceipt.from_dict(value)
@@ -524,10 +524,10 @@ def _recorded_candidates(project: ProjectContext) -> tuple[_Candidate, ...]:
     return tuple(candidates)
 
 
-def _read_receipt_state(project: ProjectContext) -> dict[str, list[object]]:
+def _read_receipt_state(project: ProjectContext, *, evidence_reader=None) -> dict[str, list[object]]:
     from cascade.workspace.reconciliation import ReconciliationReceiptStore
 
-    state = ReconciliationReceiptStore(project)._read()
+    state = ReconciliationReceiptStore(project)._read(evidence_reader=evidence_reader)
     return state["receipts"]
 
 

@@ -722,20 +722,14 @@
     }
 
     function refreshReadiness() {
-      return fetch("/api/doc/" + encodeURIComponent(workId), {
-        signal: pageLoadSignal(),
-        cache: "no-store",
-      })
-        .then(function (resp) {
-          if (!resp.ok) {
-            throw new Error("Failed to refresh readiness (" + resp.status + ")");
-          }
-          return resp.json();
-        })
+      chrome.approveButton.disabled = true;
+      return options.readReview()
         .then(function (doc) {
+          if (options.current && !options.current()) return;
           if (doc.meta && doc.meta.plan_approved) {
             markApproved();
           } else if (doc.plan_readiness) {
+            options.reviewContext = doc.paired_review && doc.paired_review.approval_context;
             EpicPlanReadinessUi.applyReadinessToPlanBar(
               chrome,
               document,
@@ -747,6 +741,7 @@
     }
 
     chrome.approveButton.addEventListener("click", function () {
+      if (options.current && !options.current()) return;
       if (chrome.approveButton.disabled || chrome.approveButton.getAttribute("aria-busy") === "true") return;
       chrome.errorElement.hidden = true;
       chrome.errorElement.textContent = "";
@@ -758,12 +753,14 @@
       if (options.reviewContext) request.review_context = options.reviewContext;
       postJson("/api/approve_epic_plan", request)
         .then(function (body) {
+          if (options.current && !options.current()) return;
           if (!body || body.ok !== true) {
             throw new Error("Unexpected approval response");
           }
           markApproved(body);
         })
         .catch(function (err) {
+          if (options.current && !options.current()) return;
           chrome.approvalPending = false;
           chrome.approveButton.textContent = "Approve plan";
           chrome.errorElement.textContent = err.status
@@ -771,7 +768,7 @@
             : "Approval outcome not confirmed; checking the saved plan. " + (err.message || String(err));
           chrome.errorElement.hidden = false;
           return refreshReadiness().catch(function () {
-            chrome.approveButton.disabled = false;
+            chrome.approveButton.disabled = true;
           });
         })
         .finally(function () {
@@ -780,7 +777,10 @@
         });
     });
 
-    return { chrome: chrome, refreshReadiness: refreshReadiness };
+    return {
+      chrome: chrome, refreshReadiness: refreshReadiness,
+      setReviewContext: function (context) { options.reviewContext = context; },
+    };
   }
 
   function featureReviewContextText(context) {
@@ -892,7 +892,7 @@
       }
 
       button.addEventListener("click", function () {
-        if (button.disabled) return;
+        if (button.disabled || (options.current && !options.current())) return;
         var token = ++state.observation;
         var submittedContext = state.reviewContext;
         state.phase = "pending";
@@ -906,14 +906,14 @@
           ...(submittedContext ? { review_context: submittedContext } : {}),
         }, LIFECYCLE_ACTION_MS)
           .then(function (body) {
-            if (token !== state.observation) return;
+            if (token !== state.observation || (options.current && !options.current())) return;
             state.result = body;
             state.phase = body && body.approval_result === "approved" ? "saved" : "refused";
             render(true);
             return refreshCanonical(token, false);
           })
           .catch(function (err) {
-            if (token !== state.observation) return;
+            if (token !== state.observation || (options.current && !options.current())) return;
             if (err.status && err.body) {
               state.phase = "refused";
               state.result = err.body;
@@ -948,16 +948,13 @@
     }
 
     function refreshCanonical(token, reconcileTransport) {
-      return fetch("/api/doc/" + encodeURIComponent(workId), {
-        signal: pageLoadSignal(),
-        cache: "no-store",
-      })
-        .then(function (resp) {
-          if (!resp.ok) throw new Error("Failed to refresh Feature approval (" + resp.status + ")");
-          return resp.json();
-        })
+      if (token !== state.observation) return Promise.resolve();
+      state.reviewContext = null;
+      state.writtenPlan = false;
+      render(false);
+      return options.readReview()
         .then(function (doc) {
-          if (token !== state.observation) return;
+          if (token !== state.observation || (options.current && !options.current())) return;
           var next = doc.feature_readiness;
           var canonicalApproval = next && next.approval;
           if (canonicalApproval && canonicalApproval.state === "approved") {
@@ -974,11 +971,11 @@
                 execution_state: next.blockers && next.blockers.length ? "waiting" : "admitted",
               };
             }
-          } else if (!canonicalApproval && doc.meta && doc.meta.status !== "backlog" && doc.meta.status !== "ready_to_plan") {
+          } else if (!next && doc.meta && doc.meta.status !== "backlog" && doc.meta.status !== "ready_to_plan") {
             state.phase = "saved";
             state.retryAllowed = false;
-          } else if (reconcileTransport) {
-            state.readiness = next || state.readiness;
+          } else if (next) {
+            state.readiness = next;
             state.reviewContext = doc.paired_review && doc.paired_review.approval_context;
             state.writtenPlan = !!doc.paired_review && doc.paired_review.approval_without_context === true;
             state.retryAllowed = !!state.reviewContext || state.writtenPlan;
@@ -986,7 +983,9 @@
           render(true);
         })
         .catch(function () {
-          if (token !== state.observation || !reconcileTransport) return;
+          if (token !== state.observation || (options.current && !options.current())) return;
+          state.reviewContext = null;
+          state.writtenPlan = false;
           state.retryAllowed = false;
           render(true);
         });
@@ -1004,9 +1003,11 @@
     host.hidden = false;
     return DependencyReviewUi.renderInto(document, host, projection, {
       post: options.post,
+      readReview: options.readReview,
+      onPending: options.onPending,
       onProjection: function (next) {
         if (
-          readinessMount && next.planning_readiness &&
+          !options.readReview && readinessMount && next.planning_readiness &&
           globalThis.EpicPlanReadinessUi
         ) {
           globalThis.EpicPlanReadinessUi.applyReadinessToPlanBar(
@@ -1852,20 +1853,32 @@
           return resp.json();
         })
         .then(function (data) {
-          if (stopped || generation !== refreshGeneration) return;
+          if (stopped || generation !== refreshGeneration || (options.current && !options.current())) return;
+          var firstRead = lastCommentsSignature === null;
           var comments = data.comments || [];
           var signature = JSON.stringify(comments);
           if (signature !== lastCommentsSignature) {
             renderCommentThreads(comments);
             lastCommentsSignature = signature;
           }
+          if (options.retryButton) {
+            if (document.activeElement === options.retryButton) {
+              panel.tabIndex = -1;
+              panel.focus({ preventScroll: true });
+            }
+            options.retryButton.hidden = true;
+          }
+          if (firstRead && window.location && window.location.hash === "#plan-comments" &&
+              document.activeElement === document.body) panel.scrollIntoView();
           retryDelay = 2000;
           if (loadErrorShown) { setCommentStatus("", false); loadErrorShown = false; }
         })
         .catch(function (err) {
-          if (stopped || generation !== refreshGeneration) return;
-          if (!stopped && lastCommentsSignature === null) {
-            setCommentStatus("Could not load comments; retrying…", true);
+          if (stopped || generation !== refreshGeneration || (options.current && !options.current())) return;
+          if (options.retryButton || lastCommentsSignature === null) {
+            setCommentStatus(lastCommentsSignature === null ? "Could not load comments; retrying…" :
+              "Showing previously loaded comments. Retrying…", true);
+            if (options.retryButton) options.retryButton.hidden = false;
             loadErrorShown = true;
           }
           retryDelay = Math.min(retryDelay * 2, 30000);
@@ -1914,7 +1927,7 @@
 
     function onPageHide(event) {
       stopRefresh();
-      if (event.persisted) window.addEventListener("pageshow", startRefresh, { once: true });
+      if (event.persisted && !options.current) window.addEventListener("pageshow", startRefresh, { once: true });
     }
 
     function startRefresh() {
@@ -2006,7 +2019,11 @@
       };
     }
 
+    if (options.retryButton) options.retryButton.addEventListener("click", resumeRefresh);
     panel.hidden = false;
+    setCommentStatus("Loading comments…", false);
+    loadErrorShown = true;
+    if (window.location && window.location.hash === "#plan-comments") panel.scrollIntoView();
     startRefresh();
   }
 
@@ -3046,7 +3063,7 @@
     controls.setAttribute("aria-label", "Document changes");
     var status = doc.createElement("span");
     status.setAttribute("aria-live", "polite");
-    status.textContent = changes.length + " changed blocks";
+    status.textContent = changes.length + (changes.length === 1 ? " changed block" : " changed blocks");
     var index = -1;
     [-1, 1].forEach(function (direction) {
       var button = doc.createElement("button");
@@ -3088,7 +3105,7 @@
       if (side === "proposed" && proposedBody) {
         highlightComparison(body, text, changed, className);
         appendChangeNavigation(doc, panel, body, className);
-      } else if (doc.defaultView) {
+      } else if (doc.defaultView && text) {
         renderPlanBody(body, text).then(function () {
           highlightComparison(body, text, changed, className);
           appendChangeNavigation(doc, panel, body, className);
@@ -3096,7 +3113,9 @@
       } else {
         body.textContent = text;
       }
-      if (!text) body.textContent = side === "current" ? "Not present in current revision." : "Removed in proposed revision.";
+      var descriptor = comparison[side + "_side"];
+      if (!text && descriptor && descriptor.present) body.textContent = "Empty document.";
+      else if (!text) body.textContent = side === "current" ? "Not present in current revision." : "Removed in proposed revision.";
     });
     return columns;
   }
@@ -3130,7 +3149,8 @@
     var refreshTimer = null;
     var refreshInFlight = false;
     var stopped = false;
-    var draftRequested = false;
+    var tabGeneration = 0;
+    var draftRequested = !!payload.project_comparison;
     var latestDraftRequested = false;
     var draftError = null;
     var draftConflict = false;
@@ -3635,6 +3655,15 @@
           documentation.errors[key] ? "paired-c4-context-error" : "paired-c4-context-loading",
           documentation.errors[key] || "Loading pinned context…"
         ));
+        if (documentation.errors[key]) {
+          var retryContext = node("button", "paired-c4-context-retry", "Retry context");
+          retryContext.type = "button";
+          retryContext.onclick = function () {
+            delete documentation.errors[key];
+            render();
+          };
+          panel.appendChild(retryContext);
+        }
         parent.appendChild(panel);
         return;
       }
@@ -4081,8 +4110,10 @@
       status.setAttribute("role", "status");
       host.appendChild(status);
       if (awaitingProject) {
-        if (draftConflict) {
-          status.textContent = "Reconcile the proposal with the current project, then retry the comparison.";
+        if (draftConflict || draftError) {
+          status.textContent = draftConflict
+            ? "Reconcile the proposal with the current project, then retry the comparison."
+            : "Project architecture comparison could not be loaded. Retrying shortly.";
           var retry = node("button", "paired-c4-retry", "Retry comparison");
           retry.type = "button";
           retry.addEventListener("click", function () {
@@ -4091,8 +4122,7 @@
           });
           host.appendChild(retry);
         } else {
-          status.textContent = draftError ? "Project architecture comparison could not be loaded. Retrying shortly." :
-            "Loading the current project and its projected architecture…";
+          status.textContent = "Loading the current project and its projected architecture…";
         }
         return;
       }
@@ -4361,13 +4391,18 @@
       renderThreadPanel();
     }
 
-    var reviewTab = host.parentNode ? "work" : "c4";
+    var reviewTab = options.initialTab || (host.parentNode ? "work" : "c4");
     var tabBar = node("nav", "review-tabs");
     tabBar.setAttribute("aria-label", "Review sections");
-    var designPanel = node("section", "review-design-panel");
+    var designPanel = options.designPanel || node("section", "review-design-panel");
     if (host.parentNode) {
-      host.parentNode.insertBefore(tabBar, host);
-      host.parentNode.insertBefore(designPanel, host);
+      if (!options.replaceTabs) host.parentNode.insertBefore(tabBar, host);
+      if (!options.designPanel) host.parentNode.insertBefore(designPanel, host);
+    }
+    var contextPanel = designPanel;
+    if (options.designPanel) {
+      contextPanel = node("div");
+      designPanel.appendChild(contextPanel);
     }
     function updateTabs() {
       host.hidden = reviewTab !== "c4";
@@ -4383,7 +4418,14 @@
       button.type = "button";
       button.setAttribute("data-review-tab", entry[0]);
       button.addEventListener("click", function () {
+        if (reviewTab === entry[0]) return;
         reviewTab = entry[0];
+        tabGeneration++;
+        if (options.onTab) options.onTab(reviewTab);
+        if (options.initialTab) {
+          scheduleRefresh();
+          if (reviewTab === "c4" && draftRequested) refresh();
+        }
         if (reviewTab === "c4" && !draftRequested && typeof options.loadDraft === "function") {
           draftRequested = true;
           refresh();
@@ -4393,22 +4435,33 @@
       tabBar.appendChild(button);
     });
     function render() {
+      if (stopped) return;
       if (reviewTab === "c4") renderContents();
-      clear(designPanel);
+      clear(contextPanel);
       if (reviewTab === "design") {
-        appendDesignDiff(designPanel);
-        if (!payload.draft) renderDocumentationPanel(designPanel);
+        if (!options.designPanel) appendDesignDiff(designPanel);
+        if (!payload.draft) renderDocumentationPanel(contextPanel);
       }
       updateTabs();
     }
 
+    if (options.replaceTabs) {
+      var restoreFocus = options.replaceTabs.contains(doc.activeElement);
+      options.replaceTabs.replaceWith(tabBar);
+      if (restoreFocus) tabBar.querySelector('[data-review-tab="' + reviewTab + '"]').focus();
+    }
+    if (reviewTab === "c4" && options.initialTab && options.loadDraft && !payload.project_comparison) {
+      draftRequested = true;
+      refresh();
+    }
     render();
     threadModel.load().then(render);
     function scheduleRefresh() {
       if (refreshTimer !== null) clearTimeout(refreshTimer);
       refreshTimer = null;
       if (draftConflict) return;
-      if (stopped || (typeof options.refreshPayload !== "function" && typeof options.loadDraft !== "function")) return;
+      if (stopped || (options.initialTab && reviewTab !== "c4")) return;
+      if (typeof options.refreshPayload !== "function" && typeof options.loadDraft !== "function") return;
       refreshTimer = setTimeout(refresh, Math.max(5000, options.refreshIntervalMs || 15000));
     }
     function refresh() {
@@ -4422,6 +4475,7 @@
         return Promise.resolve(null);
       }
       refreshInFlight = true;
+      var token = tabGeneration;
       var latest = loader === options.loadDraft && latestDraftRequested;
       if (latest) latestDraftRequested = false;
       return Promise.resolve().then(function () {
@@ -4429,13 +4483,15 @@
       }).then(function (nextPayload) {
         // A publication request may have started before the user opened C4.
         // Never let that response replace the project comparison.
+        if (stopped || token !== tabGeneration) return null;
         if (draftRequested && loader !== options.loadDraft) return options.loadDraft();
         return nextPayload;
       }, function (error) {
+        if (stopped || token !== tabGeneration) return null;
         if (draftRequested && loader !== options.loadDraft) return options.loadDraft();
         throw error;
       }).then(function (nextPayload) {
-        if (!nextPayload || stopped) return null;
+        if (!nextPayload || stopped || token !== tabGeneration) return null;
         draftError = null;
         draftConflict = false;
         var tupleChanged = reviewTupleKey(payload) !== reviewTupleKey(nextPayload);
@@ -4452,6 +4508,7 @@
           return nextPayload;
         });
       }).catch(function (error) {
+        if (stopped || token !== tabGeneration) return null;
         // Keep the last verified page usable while exposing the refresh failure.
         threadModel.state.error = error && error.message ? error.message :
           "Failed to refresh architecture review";
@@ -4463,7 +4520,7 @@
         return null;
       }).finally(function () {
         refreshInFlight = false;
-        if (latestDraftRequested && !stopped) refresh();
+        if (!stopped && (latestDraftRequested || (token !== tabGeneration && reviewTab === "c4"))) refresh();
         else scheduleRefresh();
       });
     }
@@ -4518,6 +4575,11 @@
         return response.json();
       }).then(function (page) {
         if (!projection) projection = page;
+        if (page.owner_work_id !== projection.owner_work_id ||
+            page.review_unit_id !== projection.review_unit_id ||
+            page.reviewed_tuple_digest !== projection.reviewed_tuple_digest) {
+          throw new Error("Review changed during pagination. Retry architecture.");
+        }
         views = views.concat(Array.isArray(page.views) ? page.views : []);
         var next = page.pagination && page.pagination.next_cursor;
         return next == null ? projection : load(next);
@@ -4528,6 +4590,515 @@
       projection.views = views;
       return projection;
     });
+  }
+
+  function readPlanResource(workId, sha, resource, params) {
+    var url = "/api/plan/" + encodeURIComponent(workId) + "/" + resource +
+      "?document_sha=" + encodeURIComponent(sha);
+    Object.keys(params || {}).forEach(function (key) {
+      if (params[key]) url += "&" + key + "=" + encodeURIComponent(params[key]);
+    });
+    return fetch(url, { cache: "no-store", signal: pageLoadSignal(PLAN_DOCUMENT_MS) })
+      .then(function (response) {
+        if (response.status === 409) throw new Error("Plan changed. Reload the plan.");
+        if (!response.ok) throw new Error("Read failed (" + response.status + ").");
+        return response.json();
+      }).then(function (value) {
+        if (value.work_id !== workId || value.document_sha !== sha || value.state === "stale") {
+          throw new Error("Stale evidence. Reload the plan.");
+        }
+        return value;
+      });
+  }
+
+  function mountBriefComparison(readBrief, body, current, pinComparison) {
+    var wrapper = document.getElementById("plan-comparison");
+    var toggle = document.getElementById("brief-toggle");
+    var status = document.getElementById("brief-status");
+    var generation = 0;
+    var columns;
+    var revisions;
+    var heading;
+
+    function showPair(show) {
+      wrapper.classList.toggle("plan-comparison-single", !show);
+      toggle.textContent = show ? "Show plan only" : "Compare with original brief";
+      toggle.setAttribute("aria-pressed", String(show));
+      revisions.hidden = !show;
+      heading.textContent = show ? "Proposed" : "Plan";
+    }
+
+    toggle.addEventListener("click", function () {
+      if (!current() || toggle.getAttribute("aria-disabled") === "true") return;
+      if (columns) {
+        showPair(revisions.hidden);
+        return;
+      }
+      toggle.setAttribute("aria-disabled", "true");
+      status.textContent = "Loading original brief…";
+      var token = generation;
+      readBrief().then(function (comparison) {
+        if (!current() || token !== generation) return;
+        if (comparison.state !== "draft" || !comparison.plan || !comparison.plan.current.trim()) {
+          throw new Error(comparison.message || "No original brief available.");
+        }
+        pinComparison(comparison);
+        revisions = document.createElement("p");
+        revisions.className = "paired-c4-revision";
+        revisions.textContent = comparison.current_revision + " → " + comparison.proposed_revision;
+        wrapper.appendChild(revisions);
+        columns = renderDocumentComparison(document, comparison.plan, body);
+        heading = columns.children[1].querySelector("h4");
+        wrapper.appendChild(columns);
+        status.textContent = "";
+        showPair(true);
+      }).catch(function (error) {
+        if (!current() || token !== generation) return;
+        status.textContent = error.message;
+        toggle.textContent = "Retry original brief";
+      }).finally(function () {
+        if (current() && token === generation) toggle.removeAttribute("aria-disabled");
+      });
+    });
+
+    return function resetBrief() {
+      generation++;
+      if (columns) {
+        showPair(false);
+        wrapper.insertBefore(body, revisions);
+        body.classList.remove("review-rendered-body");
+        body.querySelectorAll(".review-change-added").forEach(function (block) {
+          block.classList.remove("review-change-added");
+        });
+        columns.remove();
+        revisions.remove();
+        columns = revisions = heading = null;
+      }
+      toggle.removeAttribute("aria-disabled");
+      toggle.textContent = "Compare with original brief";
+      status.textContent = "";
+    };
+  }
+
+  function mountDesignBrowser(panel, workId, sha, current, comparisonSession) {
+    var generation = 0;
+    var pin = "";
+    var loaded = false;
+    var loading = false;
+    var notice = document.createElement("span");
+    var refresh = document.createElement("button");
+    refresh.textContent = "Refresh designs";
+    refresh.onclick = function () {
+      comparisonSession.reset();
+      inventory("");
+    };
+    var content = document.createElement("div");
+    notice.setAttribute("role", "status");
+    panel.append(notice, refresh, content);
+
+    function announce(value) {
+      if (value.newer_revision_available) notice.textContent = "Newer revision available. ";
+    }
+
+    function inventory(pair) {
+      var token = ++generation;
+      loaded = false;
+      loading = true;
+      pin = pair;
+      notice.textContent = "";
+      content.setAttribute("role", "status");
+      content.textContent = "Loading design inventory…";
+      readPlanResource(workId, sha, "design-inventory", { comparison_id: pair }).then(function (value) {
+        if (!current() || token !== generation) return;
+        if (!pair && value.comparison_id) pin = value.comparison_id;
+        if (pair && value.comparison_id !== pair) throw new Error("Comparison changed. Refresh designs.");
+        announce(value);
+        if (value.state !== "ready" || !value.comparison_id || !Array.isArray(value.entries)) {
+          throw new Error(value.message || "Design inventory unavailable.");
+        }
+        pin = value.comparison_id;
+        comparisonSession.pin(value);
+        renderInventory(value);
+        loaded = true;
+        loading = false;
+      }).catch(function (error) {
+        if (!current() || token !== generation) return;
+        loading = false;
+        content.textContent = error.message + " ";
+        var retry = document.createElement("button");
+        retry.textContent = "Retry inventory";
+        retry.onclick = function () {
+          refresh.focus();
+          inventory(pin);
+        };
+        content.appendChild(retry);
+      });
+    }
+
+    function renderInventory(value) {
+      content.removeAttribute("role");
+      content.textContent = "Current " + value.current_documentation_revision +
+        " → Proposed " + value.proposed_documentation_revision;
+      var layout = document.createElement("div");
+      layout.className = "review-design-browser";
+      var tree = document.createElement("nav");
+      tree.className = "review-design-tree";
+      tree.setAttribute("aria-label", "Design paths");
+      var detail = document.createElement("section");
+      detail.className = "review-design-changes";
+      detail.textContent = value.entries.length ? "Select a design document." : "No design documents.";
+      layout.append(tree, detail);
+      content.appendChild(layout);
+      var selected;
+      var displayed;
+      var directories = new Map([["", tree]]);
+      value.entries.forEach(function (entry) {
+        var parent = tree;
+        var prefix = "";
+        entry.path.split("/").slice(0, -1).forEach(function (part) {
+          prefix += part + "/";
+          if (!directories.has(prefix)) {
+            var group = document.createElement("div");
+            group.className = "review-design-directory";
+            group.textContent = part + "/";
+            parent.appendChild(group);
+            directories.set(prefix, group);
+          }
+          parent = directories.get(prefix);
+        });
+        var path = entry.status === "moved" ? entry.current.path + " → " + entry.path : entry.path;
+        var button = document.createElement(entry.selectable ? "button" : "span");
+        button.className = "review-design-module";
+        button.dataset.designState = entry.status;
+        button.dataset.designPath = entry.path;
+        button.title = path;
+        var leaf = entry.status === "moved" ? path : entry.path.slice(prefix.length);
+        button.textContent = leaf + " · " + entry.status;
+        parent.appendChild(button);
+        if (!entry.selectable) {
+          button.textContent += " · " + entry.message;
+          return;
+        }
+        button.setAttribute("aria-label", path + " · " + entry.status);
+        button.setAttribute("aria-pressed", "false");
+        button.onclick = function () {
+          if (displayed === button) return;
+          if (selected) selected.setAttribute("aria-pressed", "false");
+          displayed = null;
+          selected = button;
+          selected.setAttribute("aria-pressed", "true");
+          var heading = document.createElement("h3");
+          heading.textContent = path + " · " + entry.status;
+          var status = document.createElement("p");
+          status.setAttribute("role", "status");
+          status.textContent = "Loading comparison…";
+          detail.classList.remove("plan-comparison-single");
+          detail.replaceChildren(heading, status);
+          var token = ++generation;
+          var request = readPlanResource(workId, sha, "design-comparison", {
+            comparison_id: value.comparison_id, entry_id: entry.entry_id,
+          });
+          request.then(function (result) {
+            if (!current() || token !== generation) return;
+            if (result.comparison_id !== value.comparison_id || result.entry_id !== entry.entry_id) {
+              throw new Error("Comparison changed. Refresh designs.");
+            }
+            announce(result);
+            if (result.state !== "ready") throw new Error(result.message || "Comparison unavailable.");
+            var columns = renderDocumentComparison(document, result);
+            var toggle = document.createElement("button");
+            toggle.textContent = "Show proposed only";
+            toggle.onclick = function () {
+              var single = detail.classList.toggle("plan-comparison-single");
+              toggle.textContent = single ? "Show both revisions" : "Show proposed only";
+            };
+            status.textContent = "Comparison loaded.";
+            detail.append(toggle, columns);
+            displayed = button;
+          }).catch(function (error) {
+            if (!current() || token !== generation) return;
+            status.textContent = error.message + " ";
+            var retry = document.createElement("button");
+            retry.textContent = "Retry comparison";
+            retry.onclick = function () {
+              button.focus();
+              button.click();
+            };
+            status.appendChild(retry);
+          });
+        };
+      });
+    }
+
+    return function (visible) {
+      panel.hidden = !visible;
+      if (visible && !loaded && !loading) inventory(pin);
+      if (!visible && loading) {
+        generation++;
+        loading = false;
+      }
+    };
+  }
+
+  function mountReviewTabs(workId, tier, sha, current, comparisonSession) {
+    var design = document.createElement("section");
+    design.className = "review-design-panel";
+    design.hidden = true;
+    document.getElementById("paired-c4-review").before(design);
+    var showDesign = mountDesignBrowser(design, workId, sha, current, comparisonSession);
+    var tabs = document.getElementById("review-tabs");
+    var status = document.getElementById("architecture-status");
+    var retry = document.getElementById("architecture-retry");
+    var work = document.getElementById("plan-comparison");
+    var selected = "work";
+    var generation = 0;
+    var snapshots = null;
+    var viewer;
+
+    function loadDraft(options) {
+      if (!current() || selected !== "c4") return Promise.reject(new Error("Preview closed"));
+      var token = generation;
+      var request = { work_id: workId };
+      if (snapshots && !(options && options.latest)) request.snapshot_ids = snapshots;
+      return postJson("/api/architecture/plan-preview", request, 65000).then(function (value) {
+        if (!current() || token !== generation || value.owner_work_id !== workId) {
+          throw new Error("Stale preview");
+        }
+        if (request.snapshot_ids && (!value.snapshot_ids ||
+            value.snapshot_ids.current !== request.snapshot_ids.current ||
+            value.snapshot_ids.proposed !== request.snapshot_ids.proposed)) {
+          throw new Error("Preview pair changed. Reload the plan.");
+        }
+        if (value.snapshot_ids) snapshots = value.snapshot_ids;
+        return value;
+      });
+    }
+
+    function activate(tab) {
+      selected = tab;
+      var token = ++generation;
+      work.hidden = tab !== "work";
+      retry.hidden = true;
+      status.hidden = tab === "work";
+      Array.from(tabs.children).forEach(function (button) {
+        button.setAttribute("aria-pressed", String(button.dataset.reviewTab === tab));
+      });
+      showDesign(tab === "design");
+      if (viewer || tab === "work" || (tab === "design" && tier === "task")) {
+        status.hidden = true;
+        return;
+      }
+      status.textContent = tab === "design" ? "Loading published context…" : "Loading architecture…";
+      function published() {
+        return loadArchitectureReview("/api/architecture/reviews/" + encodeURIComponent(workId))
+          .then(function (publishedReview) {
+            if (publishedReview.owner_work_id !== workId) throw new Error("Architecture owner changed");
+            return publishedReview;
+          });
+      }
+      (tier === "task" ? loadDraft() : published()).then(function (payload) {
+        if (!current() || generation !== token) return;
+        status.hidden = true;
+        var settings = {
+          onTab: activate,
+          initialTab: tab, replaceTabs: tabs, designPanel: design,
+          loadDraft: loadDraft, refreshPayload: tier === "task" ? null : published,
+        };
+        viewer = initPairedC4Review(payload, settings);
+        tabs = document.querySelector(".review-tabs");
+      }).catch(function (error) {
+        if (!current() || generation !== token) return;
+        status.textContent = error.message || "Architecture unavailable.";
+        retry.hidden = false;
+      });
+    }
+    retry.onclick = function () { activate(selected); };
+    [["work", "Epic / feature / task"], ["design", "DESIGN.md changes"], ["c4", "C4 diagrams"]]
+      .forEach(function (entry) {
+        var button = document.createElement("button");
+        button.dataset.reviewTab = entry[0];
+        button.textContent = entry[1];
+        button.setAttribute("aria-pressed", String(entry[0] === selected));
+        button.onclick = function () { if (selected !== entry[0]) activate(entry[0]); };
+        tabs.appendChild(button);
+      });
+    window.addEventListener("pagehide", function () {
+      generation++;
+      if (viewer) viewer.stopRefresh();
+    }, { once: true });
+  }
+
+  function mountPlanResources(workId, tier, sha, body, markdown) {
+    var status = document.getElementById("review-status");
+    var retry = document.getElementById("review-retry");
+    var active = true;
+    var observation = 0;
+    var pair;
+    function current() {
+      return active && document.body.getAttribute("data-work-id") === workId &&
+        document.getElementById("plan-meta-sha").textContent === (sha || "uncommitted");
+    }
+    window.addEventListener("pagehide", function () { active = false; }, { once: true });
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted) window.location.reload();
+    });
+    initPlanComments(workId, tier, {
+      bodyEl: body, docBody: markdown, docSha: sha, current: current,
+      retryButton: document.getElementById("comments-retry"),
+    });
+    if (!sha) {
+      status.textContent = "Uncommitted plan. Approval and comparison require a committed revision.";
+      document.getElementById("brief-toggle").disabled = true;
+      return;
+    }
+
+    function pinComparison(value) {
+      if (value && (value.state === "draft" || value.state === "ready")) {
+        var key = JSON.stringify([value.owner_work_id, value.current_revision, value.proposed_revision]);
+        if (!value.owner_work_id || !value.current_revision || !value.proposed_revision ||
+            (pair && key !== pair)) throw new Error("Comparison changed. Reload the plan.");
+        pair = key;
+      }
+      return value;
+    }
+    var resetBrief = mountBriefComparison(function () {
+      return readPlanResource(workId, sha, "brief-comparison");
+    }, body, current, pinComparison);
+    function resetComparison() {
+      pair = null;
+      resetBrief();
+    }
+    mountReviewTabs(workId, tier, sha, current, { pin: pinComparison, reset: resetComparison });
+
+    // Approval and dependency reconciliation share the same request order.
+    // A newer observation retires every control built from the preceding one.
+    function readReview(onMetadata) {
+      if (!current()) return Promise.reject(new Error("Plan closed"));
+      var token = ++observation;
+      status.textContent = tier === "task" ? "Loading task details…" :
+        "Checking review evidence. Approval unavailable.";
+      retry.textContent = "Refresh review";
+      return readPlanResource(workId, sha, "review-state").then(function (doc) {
+        if (!current() || token !== observation || !doc.meta || doc.meta.id !== workId ||
+            (doc.meta.tier && doc.meta.tier !== tier)) {
+          throw new Error("Stale review");
+        }
+        if (onMetadata) onMetadata(doc.meta);
+        if (doc.state === "pending" || doc.state === "failed") throw new Error("Review evidence is pending.");
+        if (doc.plan_readiness && typeof doc.plan_readiness.can_approve_plan !== "boolean") {
+          throw new Error("Readiness evidence is incomplete.");
+        }
+        var evidence = doc.paired_review || {};
+        var context = evidence.approval_context;
+        if (context && (context.owner_work_id !== workId || context.plan_revision !== sha ||
+            !context.review_unit_id || !context.reviewed_tuple_digest || !context.target_repository_key ||
+            context.review_unit_id !== evidence.review_unit_id ||
+            context.reviewed_tuple_digest !== evidence.reviewed_tuple_digest)) {
+          throw new Error("Review scope changed. Reload the plan.");
+        }
+        if (tier !== "task" && ((!context && (evidence.review_unit_id || !evidence.state)) ||
+            ["unavailable", "stale_revision", "stale", "render_failed"].includes(evidence.state) ||
+            (evidence.state === "pending" && !context))) {
+          throw new Error(evidence.message || "Review evidence is incomplete.");
+        }
+        status.textContent = "";
+        retry.hidden = true;
+        return doc;
+      }).catch(function (error) {
+        if (current() && token === observation) {
+          status.textContent = (tier === "task" ? "Task details unavailable. " : "Approval unavailable. ") + error.message;
+          retry.textContent = "Retry review";
+          retry.hidden = false;
+        }
+        throw error;
+      });
+    }
+
+    function refreshReview() {
+      if (!current()) return;
+      var host = document.getElementById("epic-plan-readiness-host");
+      host.replaceChildren();
+      host.hidden = true;
+      var dependencyHost = document.getElementById("dependency-review-host");
+      dependencyHost.replaceChildren();
+      dependencyHost.hidden = true;
+      var readiness;
+      var request = readReview(mountMetadata);
+      var mountedAt = observation;
+      function mounted() { return current() && mountedAt === observation; }
+      function reconcileReview() {
+        if (!mounted()) return Promise.reject(new Error("Superseded review"));
+        var read = readReview();
+        mountedAt = observation;
+        return read;
+      }
+      function mountEpicApproval(doc) {
+        readiness = initEpicPlanReadinessChrome(workId, doc.plan_readiness, {
+          reviewContext: doc.paired_review && doc.paired_review.approval_context,
+          readReview: reconcileReview,
+          current: mounted,
+        });
+      }
+      function mountMetadata(meta) {
+        fillHeaderElements(meta, sha, workId);
+        var decision = document.getElementById("operator-decision");
+        if (window.OperatorDecisionUi && !decision.childElementCount) {
+          window.OperatorDecisionUi.mountOperatorDecision(decision, meta);
+        }
+        if (tier === "epic" && meta.software_dependency_status) {
+          initDependencyReviewChrome(workId, meta.software_dependency_status, readiness, {
+            readReview: function () {
+              return reconcileReview().then(function (value) {
+                if (!mounted()) throw new Error("Superseded review");
+                if (!readiness && value.plan_readiness && !value.meta.plan_approved) {
+                  mountEpicApproval(value);
+                } else if (readiness && value.plan_readiness && !value.meta.plan_approved) {
+                  readiness.setReviewContext(value.paired_review && value.paired_review.approval_context);
+                  window.EpicPlanReadinessUi.applyReadinessToPlanBar(
+                    readiness.chrome, document, value.plan_readiness, workId
+                  );
+                }
+                return value;
+              });
+            },
+            onPending: function () {
+              if (!readiness) return;
+              readiness.setReviewContext(null);
+              readiness.chrome.approveButton.disabled = true;
+            },
+          });
+        }
+      }
+      request.then(function (doc) {
+        if (!mounted()) return;
+        var meta = doc.meta;
+        var envelope = doc.paired_review || {};
+        if (tier === "task") {
+          status.textContent = "";
+        } else if (!doc.plan_readiness && !doc.feature_readiness && !meta.plan_approved) {
+          status.textContent = "No current approval evidence for this plan.";
+        }
+        if (tier === "epic" && doc.plan_readiness) {
+          mountEpicApproval(doc);
+        } else if (tier === "feature" && doc.feature_readiness) {
+          initFeaturePlanApprovalChrome(workId, doc.feature_readiness, {
+            writtenPlan: envelope.approval_without_context,
+            waitReason: envelope.approval_wait_reason,
+            reviewContext: envelope.approval_context,
+            readReview: reconcileReview,
+            current: mounted,
+          });
+        }
+      }).catch(function (error) {
+        if (mounted() && !status.textContent) {
+          host.replaceChildren();
+          status.textContent = "Approval unavailable. " + error.message;
+          retry.hidden = false;
+        }
+      });
+    }
+    retry.onclick = refreshReview;
+    refreshReview();
   }
 
   function bootstrapPlanViewer() {
@@ -4570,23 +5141,17 @@
       retryEl.addEventListener("click", function () { window.location.reload(); });
     }
 
-    var draftSnapshots = null;
-    function loadDraftForWork(options) {
-      if (options && options.latest) draftSnapshots = null;
-      var request = { work_id: workId };
-      if (draftSnapshots) request.snapshot_ids = draftSnapshots;
-      return postJson("/api/architecture/plan-preview", request, 65000).then(function (value) {
-        if (value.snapshot_ids) draftSnapshots = value.snapshot_ids;
-        return value;
-      });
-    }
-
     var slowPlan = setTimeout(function () {
       if (loadingEl && !loadingEl.hidden) {
-        loadingEl.textContent = "Still loading " + workId + " and checking its review status…";
+        loadingEl.textContent = "Still loading " + workId + "…";
       }
     }, 3000);
-    var loadWork = fetch("/api/doc/" + encodeURIComponent(workId), {
+    var pendingContent = true;
+    window.addEventListener("pagehide", function () {
+      pendingContent = false;
+      clearTimeout(slowPlan);
+    }, { once: true });
+    var loadWork = fetch("/api/doc/" + encodeURIComponent(workId) + "?view=content", {
       signal: pageLoadSignal(PLAN_DOCUMENT_MS),
     })
       .then(function (resp) {
@@ -4596,122 +5161,21 @@
         return resp.json();
       })
       .then(function (doc) {
-        var meta = doc.meta || {};
-        fillHeaderElements(meta, doc.sha, workId);
-        if (window.OperatorDecisionUi) {
-          window.OperatorDecisionUi.mountOperatorDecision(document.getElementById("operator-decision"), meta);
+        if (!pendingContent) return;
+        if (!doc.meta || doc.meta.id !== workId || document.body.getAttribute("data-work-id") !== workId) {
+          throw new Error("Plan identity changed");
         }
-        return renderPlanBody(bodyEl, doc.body).then(function () {
-          if (loadingEl) {
-            loadingEl.hidden = true;
-            loadingEl.removeAttribute("aria-busy");
-          }
-          if (bodyEl) {
-            bodyEl.hidden = false;
-          }
-          if (doc.comparison && doc.comparison.state === "draft") {
-            var wrapper = document.createElement("section");
-            wrapper.id = "plan-comparison";
-            wrapper.className = "plan-comparison plan-comparison-single";
-            bodyEl.parentNode.insertBefore(wrapper, bodyEl);
-            var note = document.createElement("p");
-            note.textContent = "Plan proposed for this work item. Compare with the original brief when reviewing revisions.";
-            wrapper.appendChild(note);
-            var reload = document.createElement("button");
-            reload.type = "button";
-            reload.textContent = "Refresh comparison";
-            reload.addEventListener("click", function () { window.location.reload(); });
-            wrapper.appendChild(reload);
-            var revisions = document.createElement("p");
-            revisions.className = "paired-c4-revision";
-            revisions.textContent = doc.comparison.current_revision + " → " + doc.comparison.proposed_revision;
-            wrapper.appendChild(revisions);
-            var planColumns = renderDocumentComparison(document, doc.comparison.plan, bodyEl);
-            var planHeading = planColumns.children[1].querySelector("h4");
-            planHeading.textContent = "Plan";
-            wrapper.appendChild(planColumns);
-            revisions.hidden = true;
-            if (doc.comparison.plan.current.trim()) {
-              var compare = document.createElement("button");
-              compare.type = "button";
-              compare.textContent = "Compare with original brief";
-              compare.setAttribute("aria-pressed", "false");
-              wrapper.insertBefore(compare, revisions);
-              compare.addEventListener("click", function () {
-                var single = wrapper.classList.toggle("plan-comparison-single");
-                compare.textContent = single ? "Compare with original brief" : "Show plan only";
-                compare.setAttribute("aria-pressed", String(!single));
-                revisions.hidden = single;
-                planHeading.textContent = single ? "Plan" : "Proposed";
-              });
-            }
-          }
-          if (doc.paired_review) {
-            var envelope = doc.paired_review;
-            if (envelope.resource_url) {
-              loadArchitectureReview(envelope.resource_url)
-                .then(function (review) {
-                  initPairedC4Review(review, {
-                    comparison: doc.comparison,
-                    loadDraft: loadDraftForWork,
-                    refreshPayload: function () {
-                      return loadArchitectureReview(envelope.resource_url);
-                    },
-                    refreshIntervalMs: envelope.retry && envelope.retry.retry_after_seconds ?
-                      envelope.retry.retry_after_seconds * 1000 : 15000,
-                  });
-                })
-                .catch(function (error) {
-                  initPairedC4Review({
-                    state: "error",
-                    owner_work_id: workId,
-                    approval_context: null,
-                    summary: envelope.message || "Architecture review is unavailable.",
-                    error: (envelope.message || error.message || "Architecture review is unavailable.") +
-                      (envelope.retry && envelope.retry.retryable ? " Retry shortly." : ""),
-                    views: [], changed_views: [], diffs: {},
-                  }, {
-                    comparison: doc.comparison,
-                    loadDraft: loadDraftForWork,
-                    refreshPayload: function () { return loadArchitectureReview(envelope.resource_url); },
-                  });
-                });
-            } else {
-              initPairedC4Review(envelope, {
-                comparison: doc.comparison,
-                loadDraft: loadDraftForWork,
-                refreshPayload: function () { return Promise.resolve(envelope); },
-              });
-            }
-          }
-          var readinessMount = null;
-          if (meta.tier === "epic" && doc.plan_readiness) {
-            readinessMount = initEpicPlanReadinessChrome(workId, doc.plan_readiness, {
-              reviewContext: doc.paired_review && doc.paired_review.approval_context,
-            });
-          }
-          if (meta.tier === "feature" && doc.feature_readiness) {
-            initFeaturePlanApprovalChrome(workId, doc.feature_readiness, {
-              writtenPlan: doc.paired_review && doc.paired_review.approval_without_context,
-              waitReason: doc.paired_review && doc.paired_review.approval_wait_reason,
-              reviewContext: doc.paired_review && doc.paired_review.approval_context,
-            });
-          }
-          if (meta.tier === "epic" && meta.software_dependency_status) {
-            initDependencyReviewChrome(
-              workId,
-              meta.software_dependency_status,
-              readinessMount
-            );
-          }
-          initPlanComments(workId, meta.tier, {
-            bodyEl: bodyEl,
-            docBody: doc.body,
-            docSha: doc.sha,
-          });
-        });
+        fillHeaderElements(doc.meta, doc.sha, workId);
+        renderPlanBody(bodyEl, doc.body);
+        loadingEl.hidden = true;
+        loadingEl.removeAttribute("aria-busy");
+        bodyEl.hidden = false;
+        document.getElementById("plan-comparison").hidden = false;
+        mountPlanResources(workId, doc.meta.tier, doc.sha, bodyEl, doc.body);
       });
     withDeadline(loadWork, PLAN_DOCUMENT_MS).finally(function () { clearTimeout(slowPlan); }).catch(function (err) {
+      if (!pendingContent) return;
+      pendingContent = false;
       var timedOut = err && (err.name === "TimeoutError" || err.name === "AbortError");
       showError(timedOut ? "Plan loading timed out after 50s" : err && err.message ? err.message : "Failed to load plan");
     });
@@ -4754,6 +5218,7 @@
     loadMermaidScript: loadMermaidScript,
     MERMAID_SCRIPT_SRC: MERMAID_SCRIPT_SRC,
     initPlanComments: initPlanComments,
+    readPlanResource: readPlanResource,
     initEpicPlanReadinessChrome: initEpicPlanReadinessChrome,
     initFeaturePlanApprovalChrome: initFeaturePlanApprovalChrome,
     initDependencyReviewChrome: initDependencyReviewChrome,

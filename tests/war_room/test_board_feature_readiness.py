@@ -61,8 +61,8 @@ def _write_parentless_feature(root, *, id: str, title: str) -> None:
 
 
 @pytest.fixture
-def war_room_server(tmp_path, monkeypatch: pytest.MonkeyPatch):
-    root = make_repo(tmp_path, git=False)
+def war_room_server(tmp_path, monkeypatch: pytest.MonkeyPatch, request):
+    root = make_repo(tmp_path, git=getattr(request, "param", False))
     # Provider selection is outside this projection fixture. Keep the approval
     # action's dependency boundary real while isolating its unrelated preflight.
     monkeypatch.setattr(
@@ -171,6 +171,7 @@ def test_feature_plan_doc_reuses_board_readiness_projection(war_room_server) -> 
     ]
 
 
+@pytest.mark.parametrize("war_room_server", [True], indirect=True, ids=["committed"])
 def test_feature_plan_approval_submits_displayed_context_once(
     war_room_server,
     monkeypatch: pytest.MonkeyPatch,
@@ -182,10 +183,13 @@ def test_feature_plan_approval_submits_displayed_context_once(
     started = threading.Event()
     release = threading.Event()
     posts: list[tuple[str, object]] = []
+    _, content, _ = _get(f"{base}/api/doc/feat_001?view=content")
+    assert content["sha"]
+    displayed_digest = "c" * 64
     context = {
         "owner_work_id": "feat_001",
         "target_repository_key": "target-fixture",
-        "plan_revision": "a" * 40,
+        "plan_revision": content["sha"],
         "review_unit_id": "review-plan-current",
         "reviewed_tuple_digest": "b" * 64,
         "accepted_baseline_generation": 9,
@@ -196,6 +200,8 @@ def test_feature_plan_approval_submits_displayed_context_once(
         lambda _root, work_id, _tier: {
             "owner_work_id": work_id,
             "state": "ready",
+            "review_unit_id": context["review_unit_id"],
+            "reviewed_tuple_digest": displayed_digest,
             "approval_context": {**context, "owner_work_id": work_id},
             "views": [],
         },
@@ -229,6 +235,10 @@ def test_feature_plan_approval_submits_displayed_context_once(
         try:
             page.goto(f"{base}/plan/feat_001", wait_until="domcontentloaded")
             approve = page.get_by_role("button", name="Approve feature for feat_001")
+            playwright.expect(page.locator("#review-status")).to_contain_text("Review scope changed")
+            playwright.expect(approve).to_have_count(0)
+            displayed_digest = context["reviewed_tuple_digest"]
+            page.reload(wait_until="domcontentloaded")
             approve.wait_for()
             scope = page.locator(".feature-plan-approval-scope")
             assert context["plan_revision"] in scope.inner_text()

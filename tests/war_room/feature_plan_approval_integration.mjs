@@ -7,7 +7,7 @@ import { createElement } from "./plan_dom_fixture.mjs";
 
 const require = createRequire(import.meta.url);
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const { initFeaturePlanApprovalChrome } = require(
+const { initFeaturePlanApprovalChrome, readPlanResource } = require(
   join(repoRoot, "cascade/war_room/static/plan_viewer.js")
 );
 
@@ -82,6 +82,7 @@ globalThis.document = doc;
 const host = doc.register("epic-plan-readiness-host", doc.createElement("div"));
 
 // Missing reviewed evidence leaves a distinct, actionable disabled control.
+const readReview = () => readPlanResource("feat_001", "a".repeat(40), "review-state");
 let mounted = initFeaturePlanApprovalChrome("feat_001", pending, {});
 assert.equal(mounted.approveButton.disabled, true);
 assert.equal(mounted.approveButton.textContent, "Approve feature");
@@ -98,13 +99,14 @@ globalThis.fetch = (url, options) => {
   return Promise.resolve({
     ok: true,
     json: async () => ({
+      work_id: "feat_001", document_sha: "a".repeat(40),
       meta: { id: "feat_001", status: "backlog" },
       feature_readiness: approvedWaiting,
       paired_review: { approval_context: context },
     }),
   });
 };
-mounted = initFeaturePlanApprovalChrome("feat_001", pending, { reviewContext: context });
+mounted = initFeaturePlanApprovalChrome("feat_001", pending, { readReview, reviewContext: context });
 assert.match(host.querySelector(".feature-plan-approval-scope").textContent, new RegExp(context.review_unit_id));
 mounted.approveButton.dispatchEvent({ type: "click" });
 host.querySelector(".feature-plan-approval-button").dispatchEvent({ type: "click" });
@@ -153,9 +155,16 @@ globalThis.fetch = async (url, options) => {
     };
   }
   getCalls += 1;
-  return { ok: true, json: async () => ({ meta: { status: "backlog" }, feature_readiness: pending, paired_review: { approval_context: context } }) };
+  return {
+    ok: true,
+    json: async () => ({
+      work_id: "feat_001", document_sha: context.plan_revision,
+      meta: { status: "backlog" }, feature_readiness: pending,
+      paired_review: { approval_context: context },
+    }),
+  };
 };
-mounted = initFeaturePlanApprovalChrome("feat_001", pending, { reviewContext: context });
+mounted = initFeaturePlanApprovalChrome("feat_001", pending, { readReview, reviewContext: context });
 mounted.approveButton.dispatchEvent({ type: "click" });
 await tick();
 assert.match(host.querySelector(".feature-plan-approval-status").textContent, /Select a supported provider/);
@@ -177,7 +186,7 @@ globalThis.fetch = async () => ({
     execution_state: "unknown",
   }),
 });
-mounted = initFeaturePlanApprovalChrome("feat_001", pending, { reviewContext: context });
+mounted = initFeaturePlanApprovalChrome("feat_001", pending, { readReview, reviewContext: context });
 mounted.approveButton.dispatchEvent({ type: "click" });
 await tick();
 assert.equal(host.querySelector(".feature-plan-approval-button").disabled, true);
@@ -187,9 +196,16 @@ assert.match(host.querySelector(".feature-plan-approval-scope").textContent, /Co
 // A disconnect is unconfirmed until canonical evidence permits a safe retry.
 globalThis.fetch = async (url, options) => {
   if (options && options.method === "POST") throw new Error("connection lost");
-  return { ok: true, json: async () => ({ meta: { status: "backlog" }, feature_readiness: pending, paired_review: { approval_context: context } }) };
+  return {
+    ok: true,
+    json: async () => ({
+      work_id: "feat_001", document_sha: context.plan_revision,
+      meta: { status: "backlog" }, feature_readiness: pending,
+      paired_review: { approval_context: context },
+    }),
+  };
 };
-mounted = initFeaturePlanApprovalChrome("feat_001", pending, { reviewContext: context });
+mounted = initFeaturePlanApprovalChrome("feat_001", pending, { readReview, reviewContext: context });
 mounted.approveButton.dispatchEvent({ type: "click" });
 await tick();
 await tick();
@@ -197,12 +213,25 @@ assert.equal(host.querySelector(".feature-plan-approval-button").textContent, "R
 assert.equal(host.querySelector(".feature-plan-approval-button").disabled, false);
 assert.match(host.querySelector(".feature-plan-approval-status").textContent, /unconfirmed/i);
 
+// A response for an earlier plan cannot authorize another submission,
+// even if it contains an otherwise actionable context.
+globalThis.fetch = async () => ({
+  ok: true,
+  json: async () => ({
+    work_id: "feat_001", document_sha: "f".repeat(40),
+    meta: { status: "backlog" }, feature_readiness: pending,
+    paired_review: { approval_context: context },
+  }),
+});
+await mounted.refreshCanonical(mounted.state.observation, true);
+assert.equal(host.querySelector(".feature-plan-approval-button").disabled, true);
+
 let writtenRequest;
 globalThis.fetch = async (url, options) => {
   if (options && options.method === "POST") writtenRequest = JSON.parse(options.body);
   return { ok: true, text: async () => '{"approval_result":"approved"}', json: async () => ({}) };
 };
-mounted = initFeaturePlanApprovalChrome("feat_001", pending, { writtenPlan: true });
+mounted = initFeaturePlanApprovalChrome("feat_001", pending, { readReview, writtenPlan: true });
 assert.equal(mounted.approveButton.disabled, false);
 mounted.approveButton.dispatchEvent({ type: "click" });
 await tick();
