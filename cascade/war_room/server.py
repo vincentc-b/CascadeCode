@@ -764,7 +764,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                 self._handle_doc(work_id)
             return
         if path.startswith("/api/plan/"):
-            match = re.fullmatch(r"/api/plan/([^/]+)/(review-state|brief-comparison)", path)
+            match = re.fullmatch(r"/api/plan/([^/]+)/(review-state|brief-comparison|design-inventory|design-comparison)", path)
             if not match:
                 self._json_error(HTTPStatus.NOT_FOUND, "not found")
                 return
@@ -2047,6 +2047,22 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             {"ok": True, **_backlog_epic_priority_to_dict(priority)},
         )
 
+    def _handle_design_resource(self, work_id, resource, query, board):
+        from cascade.war_room.plan_comparison import design_inventory, design_comparison
+        from cascade.workspace.errors import WorkspaceError
+
+        sha = query["document_sha"][0]
+        token = query.get("comparison_id", [None])[0]
+        entry = query.get("entry_id", [None])[0]
+        try:
+            with merged_board_snapshot(self.server.root, board):
+                if resource == "design-inventory":
+                    return design_inventory(self.server.root, work_id, sha, token)
+                return design_comparison(self.server.root, work_id, sha, token, entry)
+        except (ValueError, OSError, OverflowError, BoardError, WorkspaceError):
+            return {"state": "unavailable", "comparison_id": token, "entry_id": entry,
+                    "message": "Design comparison unavailable. Refresh the inventory."}
+
     def _handle_plan_resource(self, work_id: str, resource: str) -> None:
         from cascade.board.store import board_scan_snapshot
         from cascade.board.errors import GitError, SchemaError
@@ -2060,9 +2076,20 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         if resource != "content":
             query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query, keep_blank_values=True)
             revisions = query.get("document_sha", [])
-            if set(query) != {"document_sha"} or len(revisions) != 1 or not re.fullmatch(
-                r"[0-9a-f]{40}", revisions[0]
-            ):
+            expected = {"document_sha"}
+            if resource == "design-comparison":
+                expected.update(("comparison_id", "entry_id"))
+            elif resource == "design-inventory" and "comparison_id" in query:
+                expected.add("comparison_id")
+            if set(query) != expected or any(len(values) != 1 for values in query.values()):
+                self._json_error(HTTPStatus.BAD_REQUEST, "Unexpected plan parameters")
+                return
+            formats = {"comparison_id": r"[0-9a-f]{40}\.[0-9a-f]{64}", "entry_id": r"[0-9a-f]{64}"}
+            if any(key in query and not re.fullmatch(pattern, query[key][0])
+                   for key, pattern in formats.items()):
+                self._json_error(HTTPStatus.BAD_REQUEST, "Invalid comparison identity")
+                return
+            if not re.fullmatch(r"[0-9a-f]{40}", revisions[0]):
                 self._json_error(HTTPStatus.BAD_REQUEST, "expected one document_sha")
                 return
 
@@ -2093,7 +2120,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         except NotFound:
             self._json_error(HTTPStatus.NOT_FOUND, f"not found: {work_id}")
             return
-        committed = committed_document(doc) if resource != "brief-comparison" else None
+        committed = committed_document(doc) if resource in ("content", "review-state") else None
         if resource == "content":
             if doc.sha and committed is None:
                 stale(doc.sha)
@@ -2103,7 +2130,9 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         if doc.sha != revisions[0] or (resource == "review-state" and doc != committed):
             stale(doc.sha)
             return
-        if resource == "brief-comparison":
+        if resource.startswith("design-"):
+            payload = self._handle_design_resource(work_id, resource, query, board)
+        elif resource == "brief-comparison":
             from cascade.war_room.plan_comparison import brief_comparison
 
             payload = brief_comparison(root, work_id)
@@ -2119,6 +2148,9 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             return
         if current != doc:
             stale(current.sha)
+            return
+        if resource.startswith("design-") and payload["state"] == "stale":
+            stale(payload["document_sha"])
             return
         self._json_response(HTTPStatus.OK, {
             "work_id": work_id, "document_sha": doc.sha, **payload,

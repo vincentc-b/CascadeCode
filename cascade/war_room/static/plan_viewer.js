@@ -3084,7 +3084,7 @@
     controls.setAttribute("aria-label", "Document changes");
     var status = doc.createElement("span");
     status.setAttribute("aria-live", "polite");
-    status.textContent = changes.length + " changed blocks";
+    status.textContent = changes.length + (changes.length === 1 ? " changed block" : " changed blocks");
     var index = -1;
     [-1, 1].forEach(function (direction) {
       var button = doc.createElement("button");
@@ -3126,7 +3126,7 @@
       if (side === "proposed" && proposedBody) {
         highlightComparison(body, text, changed, className);
         appendChangeNavigation(doc, panel, body, className);
-      } else if (doc.defaultView) {
+      } else if (doc.defaultView && text) {
         renderPlanBody(body, text).then(function () {
           highlightComparison(body, text, changed, className);
           appendChangeNavigation(doc, panel, body, className);
@@ -3134,7 +3134,9 @@
       } else {
         body.textContent = text;
       }
-      if (!text) body.textContent = side === "current" ? "Not present in current revision." : "Removed in proposed revision.";
+      var descriptor = comparison[side + "_side"];
+      if (!text && descriptor && descriptor.present) body.textContent = "Empty document.";
+      else if (!text) body.textContent = side === "current" ? "Not present in current revision." : "Removed in proposed revision.";
     });
     return columns;
   }
@@ -3759,6 +3761,15 @@
           documentation.errors[key] ? "paired-c4-context-error" : "paired-c4-context-loading",
           documentation.errors[key] || "Loading pinned context…"
         ));
+        if (documentation.errors[key]) {
+          var retryContext = node("button", "paired-c4-context-retry", "Retry context");
+          retryContext.type = "button";
+          retryContext.onclick = function () {
+            delete documentation.errors[key];
+            render();
+          };
+          panel.appendChild(retryContext);
+        }
         parent.appendChild(panel);
         return;
       }
@@ -4529,10 +4540,15 @@
     var reviewTab = options.initialTab || (host.parentNode ? "work" : "c4");
     var tabBar = node("nav", "review-tabs");
     tabBar.setAttribute("aria-label", "Review sections");
-    var designPanel = node("section", "review-design-panel");
+    var designPanel = options.designPanel || node("section", "review-design-panel");
     if (host.parentNode) {
       if (!options.replaceTabs) host.parentNode.insertBefore(tabBar, host);
-      host.parentNode.insertBefore(designPanel, host);
+      if (!options.designPanel) host.parentNode.insertBefore(designPanel, host);
+    }
+    var contextPanel = designPanel;
+    if (options.designPanel) {
+      contextPanel = node("div");
+      designPanel.appendChild(contextPanel);
     }
     function updateTabs() {
       host.hidden = reviewTab !== "c4";
@@ -4576,12 +4592,10 @@
           if (control && control.focus) control.focus({ preventScroll: true });
         }
       } else if (selection) selection.cancel();
-      clear(designPanel);
+      clear(contextPanel);
       if (reviewTab === "design") {
-        if (!options.initialTab || options.comparison) {
-          appendDesignDiff(designPanel);
-          if (!payload.draft) renderDocumentationPanel(designPanel);
-        }
+        if (!options.designPanel) appendDesignDiff(designPanel);
+        if (!payload.draft) renderDocumentationPanel(contextPanel);
       }
       updateTabs();
     }
@@ -4760,9 +4774,12 @@
     });
   }
 
-  function readPlanResource(workId, sha, resource) {
+  function readPlanResource(workId, sha, resource, params) {
     var url = "/api/plan/" + encodeURIComponent(workId) + "/" + resource +
       "?document_sha=" + encodeURIComponent(sha);
+    Object.keys(params || {}).forEach(function (key) {
+      if (params[key]) url += "&" + key + "=" + encodeURIComponent(params[key]);
+    });
     return fetch(url, { cache: "no-store", signal: pageLoadSignal(PLAN_DOCUMENT_MS) })
       .then(function (response) {
         if (response.status === 409) throw new Error("Plan changed. Reload the plan.");
@@ -4776,10 +4793,11 @@
       });
   }
 
-  function mountBriefComparison(readBrief, body, current) {
+  function mountBriefComparison(readBrief, body, current, pinComparison) {
     var wrapper = document.getElementById("plan-comparison");
     var toggle = document.getElementById("brief-toggle");
     var status = document.getElementById("brief-status");
+    var generation = 0;
     var columns;
     var revisions;
     var heading;
@@ -4800,11 +4818,13 @@
       }
       toggle.setAttribute("aria-disabled", "true");
       status.textContent = "Loading original brief…";
+      var token = generation;
       readBrief().then(function (comparison) {
-        if (!current()) return;
+        if (!current() || token !== generation) return;
         if (comparison.state !== "draft" || !comparison.plan || !comparison.plan.current.trim()) {
           throw new Error(comparison.message || "No original brief available.");
         }
+        pinComparison(comparison);
         revisions = document.createElement("p");
         revisions.className = "paired-c4-revision";
         revisions.textContent = comparison.current_revision + " → " + comparison.proposed_revision;
@@ -4815,16 +4835,199 @@
         status.textContent = "";
         showPair(true);
       }).catch(function (error) {
-        if (!current()) return;
+        if (!current() || token !== generation) return;
         status.textContent = error.message;
         toggle.textContent = "Retry original brief";
       }).finally(function () {
-        if (current()) toggle.removeAttribute("aria-disabled");
+        if (current() && token === generation) toggle.removeAttribute("aria-disabled");
       });
     });
+
+    return function resetBrief() {
+      generation++;
+      if (columns) {
+        showPair(false);
+        wrapper.insertBefore(body, revisions);
+        body.classList.remove("review-rendered-body");
+        body.querySelectorAll(".review-change-added").forEach(function (block) {
+          block.classList.remove("review-change-added");
+        });
+        columns.remove();
+        revisions.remove();
+        columns = revisions = heading = null;
+      }
+      toggle.removeAttribute("aria-disabled");
+      toggle.textContent = "Compare with original brief";
+      status.textContent = "";
+    };
   }
 
-  function mountReviewTabs(workId, tier, readDesign, current, pinComparison) {
+  function mountDesignBrowser(panel, workId, sha, current, comparisonSession) {
+    var generation = 0;
+    var pin = "";
+    var loaded = false;
+    var loading = false;
+    var notice = document.createElement("span");
+    var refresh = document.createElement("button");
+    refresh.textContent = "Refresh designs";
+    refresh.onclick = function () {
+      comparisonSession.reset();
+      inventory("");
+    };
+    var content = document.createElement("div");
+    notice.setAttribute("role", "status");
+    panel.append(notice, refresh, content);
+
+    function announce(value) {
+      if (value.newer_revision_available) notice.textContent = "Newer revision available. ";
+    }
+
+    function inventory(pair) {
+      var token = ++generation;
+      loaded = false;
+      loading = true;
+      pin = pair;
+      notice.textContent = "";
+      content.setAttribute("role", "status");
+      content.textContent = "Loading design inventory…";
+      readPlanResource(workId, sha, "design-inventory", { comparison_id: pair }).then(function (value) {
+        if (!current() || token !== generation) return;
+        if (!pair && value.comparison_id) pin = value.comparison_id;
+        if (pair && value.comparison_id !== pair) throw new Error("Comparison changed. Refresh designs.");
+        announce(value);
+        if (value.state !== "ready" || !value.comparison_id || !Array.isArray(value.entries)) {
+          throw new Error(value.message || "Design inventory unavailable.");
+        }
+        pin = value.comparison_id;
+        comparisonSession.pin(value);
+        renderInventory(value);
+        loaded = true;
+        loading = false;
+      }).catch(function (error) {
+        if (!current() || token !== generation) return;
+        loading = false;
+        content.textContent = error.message + " ";
+        var retry = document.createElement("button");
+        retry.textContent = "Retry inventory";
+        retry.onclick = function () {
+          refresh.focus();
+          inventory(pin);
+        };
+        content.appendChild(retry);
+      });
+    }
+
+    function renderInventory(value) {
+      content.removeAttribute("role");
+      content.textContent = "Current " + value.current_documentation_revision +
+        " → Proposed " + value.proposed_documentation_revision;
+      var layout = document.createElement("div");
+      layout.className = "review-design-browser";
+      var tree = document.createElement("nav");
+      tree.className = "review-design-tree";
+      tree.setAttribute("aria-label", "Design paths");
+      var detail = document.createElement("section");
+      detail.className = "review-design-changes";
+      detail.textContent = value.entries.length ? "Select a design document." : "No design documents.";
+      layout.append(tree, detail);
+      content.appendChild(layout);
+      var selected;
+      var displayed;
+      var directories = new Map([["", tree]]);
+      value.entries.forEach(function (entry) {
+        var parent = tree;
+        var prefix = "";
+        entry.path.split("/").slice(0, -1).forEach(function (part) {
+          prefix += part + "/";
+          if (!directories.has(prefix)) {
+            var group = document.createElement("div");
+            group.className = "review-design-directory";
+            group.textContent = part + "/";
+            parent.appendChild(group);
+            directories.set(prefix, group);
+          }
+          parent = directories.get(prefix);
+        });
+        var path = entry.status === "moved" ? entry.current.path + " → " + entry.path : entry.path;
+        var button = document.createElement(entry.selectable ? "button" : "span");
+        button.className = "review-design-module";
+        button.dataset.designState = entry.status;
+        button.dataset.designPath = entry.path;
+        button.title = path;
+        var leaf = entry.status === "moved" ? path : entry.path.slice(prefix.length);
+        button.textContent = leaf + " · " + entry.status;
+        parent.appendChild(button);
+        if (!entry.selectable) {
+          button.textContent += " · " + entry.message;
+          return;
+        }
+        button.setAttribute("aria-label", path + " · " + entry.status);
+        button.setAttribute("aria-pressed", "false");
+        button.onclick = function () {
+          if (displayed === button) return;
+          if (selected) selected.setAttribute("aria-pressed", "false");
+          displayed = null;
+          selected = button;
+          selected.setAttribute("aria-pressed", "true");
+          var heading = document.createElement("h3");
+          heading.textContent = path + " · " + entry.status;
+          var status = document.createElement("p");
+          status.setAttribute("role", "status");
+          status.textContent = "Loading comparison…";
+          detail.classList.remove("plan-comparison-single");
+          detail.replaceChildren(heading, status);
+          var token = ++generation;
+          var request = readPlanResource(workId, sha, "design-comparison", {
+            comparison_id: value.comparison_id, entry_id: entry.entry_id,
+          });
+          request.then(function (result) {
+            if (!current() || token !== generation) return;
+            if (result.comparison_id !== value.comparison_id || result.entry_id !== entry.entry_id) {
+              throw new Error("Comparison changed. Refresh designs.");
+            }
+            announce(result);
+            if (result.state !== "ready") throw new Error(result.message || "Comparison unavailable.");
+            var columns = renderDocumentComparison(document, result);
+            var toggle = document.createElement("button");
+            toggle.textContent = "Show proposed only";
+            toggle.onclick = function () {
+              var single = detail.classList.toggle("plan-comparison-single");
+              toggle.textContent = single ? "Show both revisions" : "Show proposed only";
+            };
+            status.textContent = "Comparison loaded.";
+            detail.append(toggle, columns);
+            displayed = button;
+          }).catch(function (error) {
+            if (!current() || token !== generation) return;
+            status.textContent = error.message + " ";
+            var retry = document.createElement("button");
+            retry.textContent = "Retry comparison";
+            retry.onclick = function () {
+              button.focus();
+              button.click();
+            };
+            status.appendChild(retry);
+          });
+        };
+      });
+    }
+
+    return function (visible) {
+      panel.hidden = !visible;
+      if (visible && !loaded && !loading) inventory(pin);
+      if (!visible && loading) {
+        generation++;
+        loading = false;
+      }
+    };
+  }
+
+  function mountReviewTabs(workId, tier, sha, current, comparisonSession) {
+    var design = document.createElement("section");
+    design.className = "review-design-panel";
+    design.hidden = true;
+    document.getElementById("paired-c4-review").before(design);
+    var showDesign = mountDesignBrowser(design, workId, sha, current, comparisonSession);
     var tabs = document.getElementById("review-tabs");
     var status = document.getElementById("architecture-status");
     var retry = document.getElementById("architecture-retry");
@@ -4847,7 +5050,6 @@
     }
     var inventoryController;
     var viewer;
-    var settings;
 
     function published() {
       return loadArchitectureReview("/api/architecture/reviews/" + encodeURIComponent(workId))
@@ -4914,44 +5116,23 @@
       Array.from(tabs.children).forEach(function (button) {
         button.setAttribute("aria-pressed", String(button.dataset.reviewTab === tab));
       });
-      if (tab === "work" || (viewer && (tab !== "design" || settings.comparison))) {
+      showDesign(tab === "design");
+      if (viewer || tab === "work" || (tab === "design" && tier === "task")) {
         status.hidden = true;
         return;
       }
-      status.textContent = "Loading " + (tab === "design" ? "design changes…" : "architecture…");
-      var envelope = {
-        owner_work_id: workId, state: "pending", views: [], resources: [], approval_context: null,
-      };
-      var read = tab === "design" ? readDesign().then(function (doc) {
-        if (!current() || token !== generation) throw new Error("Stale design");
-        if (!doc.comparison) throw new Error("Design comparison unavailable.");
-        var comparison = pinComparison(doc.comparison);
-        if (viewer || tier === "task") return { comparison: comparison, payload: envelope };
-        return published().then(function (payload) {
-          return { comparison: comparison, payload: payload };
-        }, function (error) {
-          if (comparison.state !== "draft") throw error;
-          return { comparison: comparison, payload: envelope };
-        });
-      }) : loadDraft({ retry: tab === "c4" && retryingInventory }).then(function (payload) {
-        return { payload: payload };
-      });
-      read.then(function (result) {
+      status.textContent = tab === "design" ? "Loading published context…" : "Loading architecture…";
+      (tab === "design" ? published() : loadDraft({ retry: retryingInventory })).then(function (payload) {
         if (!current() || generation !== token) return;
         status.hidden = true;
-        if (viewer) {
-          settings.comparison = result.comparison;
-          viewer.render();
-          return;
-        }
-        settings = {
+        var settings = {
           onTab: activate,
-          initialTab: tab, replaceTabs: tabs, comparison: result.comparison,
-          current: current, loadDraft: result.payload.splitPublication ? null : loadDraft,
+          initialTab: tab, replaceTabs: tabs, designPanel: design,
+          current: current, loadDraft: payload.splitPublication ? null : loadDraft,
           linkedView: linkedView, saveView: saveView,
           refreshPayload: tier === "task" ? null : published,
         };
-        viewer = initPairedC4Review(result.payload, settings);
+        viewer = initPairedC4Review(payload, settings);
         tabs = document.querySelector(".review-tabs");
       }).catch(function (error) {
         if (!current() || generation !== token) return;
@@ -5002,7 +5183,7 @@
     }
 
     function pinComparison(value) {
-      if (value && value.state === "draft") {
+      if (value && (value.state === "draft" || value.state === "ready")) {
         var key = JSON.stringify([value.owner_work_id, value.current_revision, value.proposed_revision]);
         if (!value.owner_work_id || !value.current_revision || !value.proposed_revision ||
             (pair && key !== pair)) throw new Error("Comparison changed. Reload the plan.");
@@ -5010,22 +5191,14 @@
       }
       return value;
     }
-    mountBriefComparison(function () {
-      return readPlanResource(workId, sha, "brief-comparison").then(function (value) {
-        if (current()) pinComparison(value);
-        return value;
-      });
-    }, body, current);
-    mountReviewTabs(workId, tier, function () {
-      return fetch("/api/doc/" + encodeURIComponent(workId), { signal: pageLoadSignal(PLAN_DOCUMENT_MS) })
-        .then(function (response) {
-          if (!response.ok) throw new Error("Design read failed (" + response.status + ").");
-          return response.json();
-        }).then(function (doc) {
-          if (doc.meta.id !== workId || doc.sha !== sha) throw new Error("Plan changed. Reload the plan.");
-          return doc;
-        });
-    }, current, pinComparison);
+    var resetBrief = mountBriefComparison(function () {
+      return readPlanResource(workId, sha, "brief-comparison");
+    }, body, current, pinComparison);
+    function resetComparison() {
+      pair = null;
+      resetBrief();
+    }
+    mountReviewTabs(workId, tier, sha, current, { pin: pinComparison, reset: resetComparison });
 
     // Approval and dependency reconciliation share the same request order.
     // A newer observation retires every control built from the preceding one.

@@ -393,7 +393,7 @@ def test_slow_document_survives_generic_deadline_and_shows_progress(war_room_ser
             browser.close()
 
 
-@pytest.mark.parametrize(("width", "height", "theme"), [(1440, 900, "light"), (390, 844, "dark")])
+@pytest.mark.parametrize(("width", "height", "theme"), [(1440, 900, "light"), (390, 844, "dark"), (1440, 900, "dark"), (390, 844, "light")])
 def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_path):
     """Hold secondary requests across real navigation and tab changes."""
     playwright = pytest.importorskip("playwright.sync_api")
@@ -441,12 +441,10 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
                     reviews.append(route)
                 elif path == "/api/plan/epic_001/brief-comparison?document_sha=" + sha:
                     briefs.append(route)
-                elif path == "/api/doc/epic_001":
+                elif path.startswith("/api/plan/epic_001/design-inventory?"):
                     designs.append(route)
                 elif path == "/api/ping_dependency_team":
                     route.fulfill(json={"dependency_status": dependency})
-                elif path == "/api/architecture/design-diff":
-                    route.fulfill(body="-Former design\n+Published design")
                 elif path.startswith("/api/architecture/"):
                     diagrams.append(route)
                 else:
@@ -457,9 +455,11 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
             def hold_tabs():
                 for tab, label in (("design", "Loading design"), ("c4", "Loading architecture")):
                     page.locator(f'[data-review-tab="{tab}"]').click()
-                    expect(page.locator("#architecture-status")).to_contain_text(label)
+                    expect(page.locator(".review-design-panel" if tab == "design" else "#architecture-status")).to_contain_text(label)
                 page.locator('[data-review-tab="work"]').click()
-                return designs.pop(), diagrams.pop()
+                preview = diagrams.pop()
+                diagrams.pop().fulfill(status=503)
+                return designs.pop(), preview
 
             def check_work():
                 expect(page.locator('[data-review-tab="work"]')).to_have_attribute("aria-pressed", "true")
@@ -584,7 +584,7 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
             late_design, late_c4 = hold_tabs()
             check_work()
             expect(approve).to_be_enabled()
-            with page.expect_response(base + "/api/doc/epic_001"):
+            with page.expect_response("**/design-inventory?*"):
                 late_design.fulfill(status=503)
             late_c4.fulfill(status=503)
             page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
@@ -609,35 +609,187 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
             diagrams[1].fulfill(status=503)
             expect(page.locator("#architecture-retry")).to_be_hidden()
             design = page.locator('[data-review-tab="design"]')
-            with page.expect_request(base + "/api/doc/epic_001"):
+            with page.expect_request("**/design-inventory?*"):
                 design.click()
-            expect(page.locator("#architecture-status")).to_contain_text("Loading design")
-            designs[0].fulfill(json={
-                "meta": meta, "sha": sha,
-                "comparison": {**comparison, "proposed_revision": "f" * 40},
-            })
-            expect(page.locator("#architecture-status")).to_contain_text("Comparison changed")
-            architecture_retry = page.locator("#architecture-retry")
-            expect(architecture_retry).to_be_visible()
-            with page.expect_request(base + "/api/doc/epic_001"):
-                architecture_retry.press("Enter")
-            page.route("**/architecture/reviews/epic_001?*", lambda route: route.fulfill(json={
-                "owner_work_id": "epic_001", "views": [], "resources": [{
-                    "kind": "design_diff", "path": "DESIGN.md",
-                    "url": "/api/architecture/design-diff", "revision": "c" * 40,
-                }],
-            }))
-            designs[-1].fulfill(json={
-                "meta": meta, "sha": sha, "comparison": {"state": "unavailable"},
-                "paired_review": {"state": "ready"},
-            })
-            expect(page.locator(".review-design-panel")).to_contain_text("Published design")
+            panel = page.locator(".review-design-panel")
+            expect(panel).to_contain_text("Loading design")
+            pair = {**identity, "comparison_id": "pair", "owner_work_id": "epic_001",
+                    "current_revision": "b" * 40, "proposed_revision": "c" * 40}
+            designs[0].fulfill(json={**pair, "state": "unavailable", "message": "Unavailable"})
+            with page.expect_request("**/design-inventory?*") as request:
+                panel.get_by_text("Retry inventory").press("Enter")
+            assert request.value.url.endswith("&comparison_id=pair")
+            files = []
+
+            page.route("**/design-comparison?*", lambda route: files.append(route))
+
+            def trigger(routes, action):
+                # The request event can precede delivery to the route handler.
+                count = len(routes)
+                action()
+                for _ in range(100):
+                    if len(routes) > count:
+                        return
+                    page.wait_for_timeout(10)
+                pytest.fail("No routed request")
+
+            def select_file(control):
+                trigger(files, lambda: control.press("Enter"))
+
+            entries = [
+                {"entry_id": key, "path": key + "/DESIGN.md", "status": "changed", "selectable": True}
+                for key in ("模块" * 24, "core")
+            ]
+            inventory = {**pair, "state": "ready", "entries": entries,
+                         "current_documentation_revision": "b" * 40,
+                         "proposed_documentation_revision": "9" * 40}
+            designs[-1].fulfill(json={**inventory, "proposed_revision": "d" * 40})
+            expect(panel).to_contain_text("Reload the plan")
+            trigger(designs, panel.get_by_text("Refresh designs").click)
+            designs[-1].fulfill(json=inventory)
+            expect(panel).to_contain_text("Select a design")
+            page.screenshot(path=tmp_path / f"{theme}-inventory.png")
+            assert not files
+            assert "/api/doc/epic_001" not in reads
+            assert "/api/architecture/design-diff" not in reads
+            first, second = panel.locator(".review-design-tree button").all()
+            select_file(first)
+            expect(panel.get_by_role("status").filter(has_text="Loading comparison")).to_be_visible()
+            page.screenshot(path=tmp_path / f"{theme}-loading.png")
+            select_file(second)
+            response = {**pair, "entry_id": "core", "newer_revision_available": True}
+            files[1].fulfill(json={**response, "state": "oversized", "message": "Too large"})
+            expect(panel).to_contain_text("Too large")
+            page.screenshot(path=tmp_path / f"{theme}-file-error.png")
+            select_file(panel.get_by_text("Retry comparison"))
+            expect(second).to_be_focused()
+            assert files[1].request.url == files[2].request.url
+            files[2].fulfill(json={**response, "state": "ready", "current": "# Old",
+                                   "proposed": "# New", "added_lines": [1], "removed_lines": [1]})
+            expect(panel.locator(".review-change-added")).to_have_text("New")
+            files[0].fulfill(json={**response, "entry_id": entries[0]["entry_id"],
+                                   "state": "ready", "proposed": "Late"})
+            panel.get_by_text("Show proposed only").click()
+            expect(panel.locator(".review-rendered-before")).to_be_hidden()
+            expect(panel).to_contain_text("Newer revision")
+            added = panel.locator(".review-change-added")
+            expect(added).to_have_css("border-left-width", "3px")
+            panel.locator(".review-rendered-after").get_by_text("Next change").click()
+            expect(added).to_be_focused()
+            second.click()
+            assert len(files) == 3
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.screenshot(path=tmp_path / f"{theme}-design.png")
+            select_file(first)
+            files[-1].fulfill(json={**response, "entry_id": entries[0]["entry_id"],
+                                    "state": "ready", "proposed": "# Another"})
+            expect(panel.locator(".review-rendered-after")).to_contain_text("Another")
+            select_file(second)
+            assert files[-1].request.url == files[2].request.url
+            files[-1].fulfill(json={**response, "state": "unavailable", "message": "Access refused"})
+            expect(panel).to_contain_text("Access refused")
+            select_file(first)
+            files[-1].fulfill(json={**response, "entry_id": entries[0]["entry_id"],
+                                    "state": "ready", "proposed": "# Authorized again"})
+            expect(panel).to_contain_text("Authorized again")
+            assert len(files) == 6
+            select_file(second)
+            stale_file = files[-1]
+            trigger(designs, panel.get_by_text("Refresh designs").click)
+            expect(panel).to_contain_text("Loading design inventory")
+            held = designs[-1]
+            page.route("**/design-inventory?*", lambda route: route.fulfill(
+                json={**inventory, "comparison_id": "fresh", "entries": []}
+            ), times=1)
+            with page.expect_request("**/design-inventory?*") as fresh:
+                panel.get_by_text("Refresh designs").click()
+            assert "comparison_id" not in fresh.value.url
+            expect(panel).to_contain_text("No design documents")
+            with page.expect_response(lambda reply: reply.request == stale_file.request):
+                stale_file.fulfill(json={**response, "state": "unavailable", "message": "Expired file"})
+            page.screenshot(path=tmp_path / f"{theme}-empty.png")
+            held.fulfill(json=inventory)
+            expect(panel).to_contain_text("No design documents")
             expect(page.locator(".review-tabs")).to_have_count(1)
             assert len(briefs) == 2
             page.locator('[data-review-tab="work"]').click()
             expect(page.locator("#plan-body")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.screenshot(path=tmp_path / f"{theme}-ready.png")
+            trigger(diagrams, page.locator('[data-review-tab="design"]').click)
+            diagrams[-1].fulfill(json={
+                "owner_work_id": "epic_001", "resources": [],
+                "documentation_context_url": "/api/architecture/reviews/epic_001/context",
+                "views": [{"key": "overview", "level": "context", "proposed": {"targets": []}}],
+            })
+            expect(page.locator("#architecture-status")).to_be_hidden()
+            page.locator('[data-review-tab="design"]').click()
+            trigger(diagrams, panel.locator(".paired-c4-context-toggle").click)
+            expect(panel).to_contain_text("Loading pinned context")
+            page.locator('[data-review-tab="work"]').click()
+            trigger(briefs, toggle.click)
+            briefs[-1].fulfill(json={**identity, **comparison})
+            expect(page.locator("#plan-comparison .review-rendered-before")).to_be_visible()
+            page.locator('[data-review-tab="design"]').click()
+            trigger(designs, panel.get_by_text("Refresh designs").click)
+            fresh_pair = {**pair, "comparison_id": "next", "proposed_revision": "e" * 40}
+            designs[-1].fulfill(json={**inventory, **fresh_pair})
+            expect(panel).to_contain_text("Select a design")
+            select_file(panel.locator(".review-design-tree button").last)
+            files[-1].fulfill(json={**response, **fresh_pair, "state": "ready", "proposed": "# Still usable"})
+            expect(panel).to_contain_text("Still usable")
+            diagrams[-1].fulfill(status=503)
+            expect(panel.locator(".paired-c4-context-error")).to_contain_text("503")
+            expect(panel).to_contain_text("Still usable")
+
+            select_file(panel.locator(".review-design-tree button").first)
+            files[-1].fulfill(json={**fresh_pair, "entry_id": entries[0]["entry_id"],
+                                    "state": "ready", "proposed": "# After context failure"})
+            expect(panel).to_contain_text("After context failure")
+            trigger(diagrams, panel.get_by_text("Retry context").click)
+            assert "view=overview" in diagrams[-1].request.url
+            diagrams[-1].fulfill(json={"view_links": []})
+            expect(panel).to_contain_text("No verified documents are linked")
+            page.locator('[data-review-tab="work"]').click()
+            expect(page.locator("#plan-comparison .review-rendered-columns")).to_have_count(0)
+            trigger(briefs, toggle.click)
+            page.locator('[data-review-tab="design"]').click()
+            trigger(designs, panel.get_by_text("Refresh designs").click)
+            designs[-1].fulfill(json=inventory)
+            expect(panel).to_contain_text("Select a design")
+            briefs[-1].fulfill(json={**identity, **comparison, "proposed_revision": "e" * 40})
+            page.locator('[data-review-tab="work"]').click()
+            expect(toggle).to_be_enabled()
+            expect(page.locator("#plan-comparison .review-rendered-columns")).to_have_count(0)
+            expect(page.locator("#plan-body")).to_be_visible()
+
+            trigger(briefs, toggle.click)
+            page.locator('[data-review-tab="design"]').click()
+            trigger(designs, panel.get_by_text("Refresh designs").click)
+            with page.expect_request_finished(lambda request: request == briefs[-1].request):
+                briefs[-1].fulfill(json={**identity, **comparison})
+            expect(panel).to_contain_text("Loading design inventory")
+            updated = {**pair, "comparison_id": "updated", "proposed_revision": "d" * 40}
+            designs[-1].fulfill(json={**inventory, **updated})
+            select_file(panel.locator(".review-design-tree button").last)
+            assert "comparison_id=updated" in files[-1].request.url
+            files[-1].fulfill(json={**updated, "entry_id": "core", "state": "ready",
+                                    "proposed": "# Updated design"})
+            expect(panel).to_contain_text("Updated design")
+            page.locator('[data-review-tab="work"]').click()
+            expect(page.locator("#plan-comparison .review-rendered-columns")).to_have_count(0)
+            trigger(briefs, toggle.click)
+            briefs[-1].fulfill(json={**identity, **comparison, "proposed_revision": "d" * 40})
+            expect(page.locator("#plan-comparison .paired-c4-revision")).to_contain_text("d" * 40)
+
+            page.reload(wait_until="domcontentloaded")
+            trigger(designs, page.locator('[data-review-tab="design"]').click)
+            designs[-1].fulfill(json={**inventory, "entries": []})
+            expect(panel).to_contain_text("No design documents")
+            page.locator('[data-review-tab="work"]').click()
+            trigger(briefs, toggle.click)
+            briefs[-1].fulfill(json={**identity, **comparison, "proposed_revision": "d" * 40})
+            expect(page.locator("#plan-comparison")).to_contain_text("Reload the plan")
             assert not errors
         finally:
             browser.close()
@@ -730,6 +882,12 @@ def test_selected_c4_resources(war_room_server, width, height, theme, tmp_path):
         if route.request.url.endswith("?view=content"):
             route.fulfill(json={"meta": {"id": "feat_001", "tier": "feature", "title": "Scope"},
                                 "sha": "a" * 40, "body": "# Work"})
+        elif "/design-inventory?" in route.request.url:
+            route.fulfill(json=dict(
+                work_id="feat_001", document_sha="a" * 40, state="ready",
+                owner_work_id="feat_001", comparison_id="design-pair", current_revision="design-base",
+                proposed_revision="design-head", current_documentation_revision="design-base",
+                proposed_documentation_revision="design-head", entries=[]))
         elif route.request.url.endswith("/plan-preview"):
             requests.append(route.request.post_data_json)
             if requests[-1]["resource"] == "inventory":
@@ -827,6 +985,16 @@ def test_selected_c4_resources(war_room_server, width, height, theme, tmp_path):
         select.select_option(index=0)
         page.locator(".paired-c4-side .paired-c4-empty").wait_for()
         assert len(requests) == count
+        # The independent Design panel survives C4 renders and cached re-entry.
+        page.locator('[data-review-tab="design"]').click()
+        design = page.locator(".review-design-panel")
+        playwright.expect(design).to_contain_text("design-base → Proposed design-head")
+        playwright.expect(design).to_contain_text("No design documents.")
+        page.locator('[data-review-tab="c4"]').click()
+        page.locator(".paired-c4-side .paired-c4-empty").wait_for()
+        assert len(requests) == count
+        page.locator('[data-review-tab="design"]').click()
+        playwright.expect(design).to_contain_text("No design documents.")
         page.locator('[data-review-tab="work"]').click()
         playwright.expect(page.locator("#plan-body")).to_be_visible()
         browser.close()
@@ -971,3 +1139,97 @@ def test_direct_code_review(war_room_server, tmp_path, removed):
         page.get_by_role("heading", name="Published architecture review").wait_for()
         page.get_by_text("Draft comparison is unavailable", exact=False).wait_for()
         browser.close()
+
+
+@pytest.mark.parametrize("late_status", [200, 503])
+def test_registered_design_race_with_comment(tmp_path, late_status):
+    from cascade.workspace.integration_worktree import IntegrationWorktree, save_registry
+    from tests.war_room.test_plan_comparison import commit, git
+
+    pw = pytest.importorskip("playwright.sync_api")
+    root = make_repo(tmp_path)
+    work = "epic_001"
+    add_doc(root, id=work, title="Pinned review", tier="epic", status="active")
+    for name in ("A", "B"):
+        (root / name).mkdir()
+        (root / name / "DESIGN.md").write_text("# Original " + name)
+    base = commit(root, "base")
+    save_registry(root, [IntegrationWorktree(
+        "epic", work, git(root, "branch", "--show-current"), root, base
+    )])
+    for name in ("A", "B"):
+        (root / name / "DESIGN.md").write_text("# Proposed " + name)
+    tip = commit(root, "proposal")
+    sha = read_doc(work, root=root).sha
+    with serve(root=root, port=0) as server, pw.sync_playwright() as runtime:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            browser = runtime.chromium.launch()
+            page = browser.new_page()
+            page.set_default_timeout(5000)
+            expect = pw.expect
+            page.goto(f"http://127.0.0.1:{server.server_port}/plan/{work}#plan-comments")
+            expect(page.locator("#plan-comments")).to_be_in_viewport()
+            expect(page.locator("#plan-comment-status")).to_have_text("")
+            with page.expect_response("**/design-inventory?*") as inventory:
+                page.locator('[data-review-tab="design"]').click()
+            pair = inventory.value.json()
+            assert pair["proposed_revision"] == tip
+            a = page.locator('[data-design-path="A/DESIGN.md"]')
+            b = page.locator('[data-design-path="B/DESIGN.md"]')
+            held = []
+
+            def delay(route):
+                response = route.fetch()
+                assert response.json()["proposed"] == "# Proposed A"
+                held.append((route, response))
+
+            if late_status == 503:
+                page.route("**/design-comparison?*", lambda route: route.fulfill(status=503), times=1)
+                a.click()
+                a = page.get_by_text("Retry comparison")
+            page.route("**/design-comparison?*", delay, times=1)
+            a.click()
+            expect(page.locator(".review-design-changes")).to_contain_text("Loading comparison")
+            with page.expect_response("**/design-comparison?*") as selection:
+                b.click()
+            result = selection.value.json()
+            assert result["comparison_id"] == pair["comparison_id"]
+            assert result["added_lines"] == result["removed_lines"] == [1]
+
+            def pinned():
+                expect(b).to_have_attribute("aria-pressed", "true")
+                for side in ("removed", "added"):
+                    expect(page.locator(".review-change-" + side)).to_have_attribute("data-src-line", "1")
+                expect(page.locator(".review-change-removed")).to_have_text("Original B")
+                expect(page.locator(".review-change-added")).to_have_text("Proposed B")
+                expect(page.locator(".review-design-panel")).to_contain_text(tip)
+                expect(page.get_by_text("Retry comparison")).to_have_count(0)
+
+            pinned()
+            (root / "B/DESIGN.md").write_text("# Advanced B")
+            advanced = commit(root, "advance designs only")
+            assert read_doc(work, root=root).sha == sha
+            (route, response), = held
+            route.fulfill(response=response, status=late_status)
+            pinned()
+            page.locator('[data-review-tab="work"]').click()
+            expect(page.locator("#plan-body")).to_be_visible()
+            page.locator("#plan-comment-body").fill("Check displayed scope")
+            with page.expect_request(lambda req: req.method == "POST" and req.url.endswith("/api/comment")) as post:
+                page.locator("#plan-comment-send").click()
+            payload = post.value.post_data_json
+            assert payload["doc_id"] == work and payload["doc_sha"] == sha
+            assert payload["section"] == "general" and payload["anchor"] is None
+            page.locator('[data-review-tab="design"]').click()
+            pinned()
+            with page.expect_response("**/design-inventory?*") as fresh:
+                page.get_by_text("Refresh designs").click()
+            assert fresh.value.json()["proposed_revision"] == advanced
+            b.click()
+            expect(page.locator(".review-change-added")).to_have_text("Advanced B")
+            browser.close()
+        finally:
+            server.shutdown()
+            thread.join()

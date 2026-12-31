@@ -316,7 +316,24 @@ def test_initial_work_reads_skip_design_and_render(tmp_path):
                 "workspace.c4_review._semantic_svg", "workspace.c4_render.C4ArtifactRenderer._render",
             ):
                 probes[target] = stack.enter_context(patch("cascade." + target, wraps=resolve_name("cascade." + target)))
-            _, content, _ = _get(api + "/doc/epic_001?view=content")
+            from time import perf_counter
+            from cascade.war_room import plan_comparison
+
+            bounded = stack.enter_context(patch.object(
+                plan_comparison, "_bounded_git", wraps=plan_comparison._bounded_git
+            ))
+
+            def measure(url):
+                bounded.reset_mock()
+                start = perf_counter()
+                status, payload, headers = _get(url)
+                commands = [call.args[1] for call in bounded.call_args_list]
+                print(url.split("?")[0], round((perf_counter() - start) * 1000, 2),
+                      headers.get("Content-Length"), commands)
+                return payload, commands
+
+            content, commands = measure(api + "/doc/epic_001?view=content")
+            assert not commands
             assert "Proposed scope" in content["body"]
             assert _get(api + "/comments/epic_001")[1]["comments"] == []
             _, review, _ = _get(api + "/plan/epic_001/review-state?document_sha=" + content["sha"])
@@ -325,6 +342,24 @@ def test_initial_work_reads_skip_design_and_render(tmp_path):
             counts = {name: probe.call_count for name, probe in probes.items()}
             print("Initial Work", counts)
             assert not any(counts.values())
+            plan = api + "/plan/epic_001/"
+            query = "?document_sha=" + content["sha"]
+            for _ in range(2):
+                inventory, metadata = measure(plan + "design-inventory" + query)
+                assert metadata == ["rev-parse"] * 3 + ["ls-tree"] * 2
+            assert inventory["state"] == "ready"
+            assert not any(probe.called for probe in probes.values())
+            selected = (plan + "design-comparison" + query + "&comparison_id=" +
+                        inventory["comparison_id"] + "&entry_id=" + inventory["entries"][0]["entry_id"])
+            result, cold = measure(selected)
+            assert cold == metadata + ["cat-file", "cat-file", "diff"]
+            warm, repeated = measure(selected)
+            assert warm == result and repeated == metadata
+            assert not any(probe.called for probe in probes.values())
+            assert result["current"] == "# Baseline"
+            assert result["proposed"] == "# Proposed"
+            assert result["added_lines"] == result["removed_lines"] == [1]
+            assert _get_expect_error(selected + "&path=private")[0] == 400
             comparison = _get(api + "/doc/epic_001")[1]["comparison"]
             assert comparison["designs"][0]["path"] == "DESIGN.md"
             assert probes["war_room.plan_comparison._blob"].called
