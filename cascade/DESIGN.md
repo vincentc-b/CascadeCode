@@ -343,7 +343,8 @@ and the review publication safeguard tests.
 An explicit repository-owned `validation.command` takes precedence. The
 [Task default](task/DESIGN.md#validation-activity) selects affected tests.
 The [CI runner](../tests/ci.py) adds Feature integration journeys and selects
-dispatch and open review consumers when their upstream behavior changes.
+dispatch, review generation and open review tests when their upstream behavior
+changes.
 [PR CI](../.github/workflows/recovery-contract.yml) recalculates scope after
 a base edit. Epic PRs and PRs targeting main run the complete suite. `validation.review_timeout_seconds` defaults to 300
 seconds and accepts 1–3600 seconds. Before spawn the adapter scans candidate board

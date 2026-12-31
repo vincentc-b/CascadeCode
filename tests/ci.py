@@ -39,6 +39,8 @@ def feature_tests(root: Path, base: str) -> list[str]:
             "tests/watchdog/test_dispatch.py", "tests/test_approval_dispatch_integration.py",
             "tests/test_stacked_dispatch_integration.py",
         })
+    if paths.intersection({"cascade/feature/repair.py", "cascade/review.py"}):
+        selected.add("tests/feature/test_review_generations.py")
     if paths.intersection({
         "cascade/review.py", "cascade/review_health.py", "cascade/feature/repair.py",
         "cascade/feature/review_recovery.py", "cascade/war_room/serialize.py",

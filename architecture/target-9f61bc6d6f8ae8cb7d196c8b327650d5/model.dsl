@@ -133,7 +133,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
             }
     }
 
-    delivery_tests = container "Delivery verification (test only)" "Selects affected tests and dispatch and review journeys on Feature PRs. Recomputes scope on base changes. Epic PRs and PRs targeting main run the full suite. Merges to main run smoke tests." "pytest + Git" {
+    delivery_tests = container "Delivery verification (test only)" "Feature PRs run affected tests including dispatch, repair publication and open review journeys. Recomputes scope on base changes. Epic PRs and PRs targeting main run the full suite. Merges to main run smoke tests." "pytest + Git" {
         properties {
             "cascade.semanticId" "element.container.delivery-tests"
         }

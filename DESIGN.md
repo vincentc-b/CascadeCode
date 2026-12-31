@@ -1399,7 +1399,9 @@ completion reconciliation include [automatic closure tests](tests/lifecycle/READ
 These cover detection, a delayed forge response, restart and checkout preservation.
 Changes to Feature eligibility and stacking also run watchdog dispatch, approval
 and stacked dispatch scenarios. Changes to repair and review projections include
-the open reviews HTTP contract. These cross-module checks belong to PR CI.
+the open reviews HTTP contract. Changes to Feature repair or review publication
+also run [review generation tests](tests/feature/test_review_generations.py)
+against the repair ledger. These cross-module checks belong to PR CI.
 Task validation keeps its affected-test scope.
 
 When GitHub reports a base change in a `pull_request` edit event, CI tests

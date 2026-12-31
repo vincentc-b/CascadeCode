@@ -29,7 +29,8 @@ def test_pr_and_merge_scopes_do_not_hide_regressions(tmp_path, monkeypatch, capf
         write(name)
     dispatch = "tests/watchdog/test_dispatch.py"
     reviews = "tests/war_room/test_open_reviews_api.py"
-    for name in (dispatch, reviews, "tests/test_approval_dispatch_integration.py",
+    generations = "tests/feature/test_review_generations.py"
+    for name in (dispatch, reviews, generations, "tests/test_approval_dispatch_integration.py",
                  "tests/test_stacked_dispatch_integration.py"):
         write(name)
     renderer = "tests/war_room/test_architecture_planning_browser_journey.py"
@@ -61,14 +62,14 @@ def test_pr_and_merge_scopes_do_not_hide_regressions(tmp_path, monkeypatch, capf
     # The same stacked branch changes test scope when retargeted to main.
     assert ci.review_scope("pull_request", "feat/child", "main") == "full"
     for source, expected, excluded in (
-        ("stacked_dispatch", dispatch, reviews),
-        ("feature/repair", reviews, dispatch),
+        ("stacked_dispatch", {dispatch}, reviews),
+        ("feature/repair", {reviews, generations}, dispatch),
     ):
         write(f"cascade/{source}.py")
         git("add", "cascade")
         git("commit", "-m", source)
         selected = ci.feature_tests(repo, "HEAD^1")
-        assert expected in selected
+        assert expected.issubset(selected)
         assert excluded not in selected and unrelated not in selected
         assert ci.main(ci.review_scope("pull_request", "feat/child", "feat/parent")) == 0
 
@@ -94,6 +95,8 @@ def test_pr_and_merge_scopes_do_not_hide_regressions(tmp_path, monkeypatch, capf
         git("commit", "-m", source)
         selected = ci.feature_tests(repo, "HEAD^1")
         assert closure.issubset(selected)
+        if source == "review":
+            assert generations in selected
         assert ("tests/boss/test_merge_targets.py" in selected) == (source == "boss/epic_complete")
         assert unrelated not in selected and renderer not in selected
 
