@@ -2705,8 +2705,25 @@ def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkey
     assert not evaluate_dependencies(dependent.meta, root=root).satisfied
     assert read_doc("feat_001", root=source.path).meta.children == [original_task]
     assert not delivered.get("reserved_task_id")
-    published = review.ensure_feature_review("feat_001", root=root)
-    assert published.url == record["url"]
+    if outcome == "docs":
+        import fcntl
+        from cascade import review_validation
+        from cascade.boss.rollup import try_complete_feature
+
+        validate = review_validation.validate_exact_merge_candidate
+
+        def validate_while_available(*args, **kwargs):
+            # A second process can still claim unrelated work during validation.
+            with (root / ".cascade/task-lifecycle.lock").open("a") as handle:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return validate(*args, **kwargs)
+
+        monkeypatch.setattr(review_validation, "validate_exact_merge_candidate", validate_while_available)
+        assert not try_complete_feature("feat_001", root=root)
+        assert review.review_record_for_feature("feat_001", root=root)["url"] == record["url"]
+    else:
+        published = review.ensure_feature_review("feat_001", root=root)
+        assert published.url == record["url"]
     assert progress_stage()["state"] == "verification_pending"
     assert evaluate_dependencies(dependent.meta, root=root).satisfied
     write_stacked_pr_enabled("epic_001", False, root=root)

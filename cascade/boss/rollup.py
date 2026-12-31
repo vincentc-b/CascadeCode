@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import subprocess
+from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -73,12 +74,13 @@ def try_complete_feature(
     repair_postcheck = reconcile_open_review_repair(feature_id, root=repo)
     from cascade.task.lifecycle_lock import task_lifecycle_lock
 
-    with task_lifecycle_lock(root=repo):
+    with ExitStack() as after_unlock, task_lifecycle_lock(root=repo):
         return _try_complete_feature(
             feature_id,
             root=repo,
             review_merged=review_merged,
             review_generation=review_generation,
+            after_unlock=after_unlock,
             repair_postcheck=repair_postcheck,
             stacked_review=stacked_review,
         )
@@ -90,6 +92,7 @@ def _try_complete_feature(
     root: Path,
     review_merged: bool = False,
     review_generation: int | None = None,
+    after_unlock: ExitStack,
     repair_postcheck: dict[str, object] | None = None,
     stacked_review: dict | None = None,
 ) -> bool:
@@ -238,12 +241,16 @@ def _try_complete_feature(
         from cascade.stacked_dispatch import feature_pull_request_linked
 
         if review_enabled(repo):
-            mr = publish_for_team(feature_id, repo, _feature_owner_root(feature_id, doc, repo))
+            checkout = _feature_owner_root(feature_id, doc, repo)
+            if not repair_verified:
+                # Repair validation can take minutes. It owns its publication
+                # fence and cannot complete the Feature in this pass.
+                after_unlock.callback(publish_for_team, feature_id, repo, checkout)
+                return False
+            mr = publish_for_team(feature_id, repo, checkout)
             if mr is None and not feature_pull_request_linked(feature_id, root=repo):
                 return False
-            if repair_verified:
-                owner_root = _feature_owner_root(feature_id, doc, repo)
-                move_doc(feature_id, "completed", root=owner_root)
+            move_doc(feature_id, "completed", root=checkout)
             return False
 
     if not repair_verified:
