@@ -2,7 +2,7 @@
 id: task_069_003_001
 title: Separate semantic C4 inventory from selected comparison resources
 tier: task
-status: active
+status: completed
 parent: feat_069_003
 children: []
 depends_on: []

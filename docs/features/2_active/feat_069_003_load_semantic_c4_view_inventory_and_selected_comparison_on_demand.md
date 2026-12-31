@@ -16,7 +16,7 @@ owners:
 skills: []
 parent_rev: 799bbbb42b05a3a61706fcf4434e73041721a428
 created: '2026-12-30'
-updated: '2026-12-30'
+updated: '2026-12-31'
 provider: codex
 flex_mode: false
 models:
@@ -167,3 +167,22 @@ Decisions are recorded through record_decision.
   Chose Separate compact semantic C4 inventory from selected target/SVG delivery, retaining the existing bounded multi-view renderer and durable scheduler..
   Rationale: The current preview eagerly assembles every view; resource separation removes unnecessary response work while batch reuse avoids per-view process startup. Shared target changes still require complete semantic classification.
   Honors: REQ-WORKSPACE-C4-008, integrated project projection, authorized snapshot identity, native Code navigation and existing render/resource limits..
+
+- `dec_002` · 2026-12-30 · Feature Lead · **Task ownership clarification**
+  Chose Assign the minimal verified inventory parent-reference correction to task_069_003_002 together with its UI navigation fix, subject to persisting the Task revision between coding turns..
+  Rationale: The accepted backend omits hierarchy metadata required by the approved Feature plan. Keeping the small producer/consumer correction in one active Task avoids reopening completed delivery or introducing a parallel implementation handoff. revise_task was attempted but refused because live execution owns the Task; the existing Task prohibition remains until the revision can be persisted.
+  Honors: Existing Feature scope and acceptance 1/5; compact verified hierarchy across both authorized sides including removed views, no target/SVG inventory payload, bounded resources, and independent verification after delivery..
+
+- `dec_003` · 2026-12-31 · Feature Lead · **Independent verification disposition**
+  Chose Retain the verification report at 6e28b22ee against candidate 4ff563dbcc2707d982ad0aa8f64e6d6135b5430e as partial evidence; do not recommend Feature completion until the material existing acceptance gaps receive evidence or a concrete blocker disposition..
+  Rationale: Real Git queue/retry, scheduler restart and selected SVG checks passed, and routed browser fixtures exercised UI lifetime and direct Code behavior. Those separate boundaries do not establish the required live context-to-Code/source path, shared relationship classification through HTTP, or same-pair recovery after actual overlay damage. Ask task_069_003_003 to close these bounded gaps and map representative removed/changed and stale source cases to inspectable evidence. Exhaustive symbol enumeration is not required; representative renamed/deleted and ownership cases are. Native advisory inputs remain unavailable and separately disclosed; this does not prevent the permitted real browser/source fallback.
+  Honors: Approved Feature acceptance 2–6, existing independent verification Task scope, design implementation-depth and source-navigation requirements, no new product scope or delegated implementation edits; integrated cross-feature benchmarking remains outside this Feature..
+
+- `dec_004` · 2026-12-31 · Feature Lead · **Final integration review**
+  Chose Recommend completion of feat_069_003 at integrated revision ebd6eb380 (verification merged at ad743d349). All three child Tasks are completed and architect-accepted. The approved scope and acceptance requirements remain unchanged; dec_003's three material evidence gaps are closed..
+  Rationale: Read the full Feature and all three Task plans, final verification report, integrated change inventory, War Room/Workspace design diffs and inventory producer/browser consumers. git diff 4ff563dbc HEAD contains only Feature/Task records and verification evidence, so the independently verified product candidate remains exact; no additional product checks were needed. git diff --check ec2de307e HEAD passed and the integration checkout was clean. Existing evidence establishes lazy inventory/selected SVG separation, bounded semantic hierarchy and shared-relationship classification, original-pair queue/restart/damaged-overlay recovery, stale-response isolation, live context-to-Code navigation, both pinned source opens, reload and Level up. Retain documented limits: removed-side popup uses scripted browser evidence supplemented by real Git removal coverage; native UI advisory inputs remain unavailable; no exhaustive theme/data matrix or publication-write instrumentation is claimed. Cold full-model work remains costly (reported roughly 226–370 seconds under contention); measured warm delivery and process counts are evidence, not a latency guarantee. Long selector tails are a minor accepted usability limitation. Broader cross-feature performance remains feat_069_004 scope. Reviewed owning War Room and Workspace designs and root/package delegation against final diff and verifier's 27-view validation/source-kind review. Updated native Code nodes and behavior documentation cover the delivered entry points and ledger/retry flow; no further design/model change is required because this final merge changes evidence only. No material integration defect or unresolved architecture gap was identified.
+  Honors: Feature acceptance 1–6; REQ-WORKSPACE-C4-008; distinct integrated/projected C4 identity; authorized side pins and split published-review gate; independent UI verification; stable approved scope and delegated implementation ownership..
+
+## Closeout
+
+Completed child work: `task_069_003_001` (Separate semantic C4 inventory from selected comparison resources), `task_069_003_002` (Load selected C4 views on demand with revision-safe navigation), `task_069_003_003` (Independently verify lazy C4 comparison and native Code navigation).

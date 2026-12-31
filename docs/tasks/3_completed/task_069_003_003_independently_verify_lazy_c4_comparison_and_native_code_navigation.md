@@ -2,7 +2,7 @@
 id: task_069_003_003
 title: Independently verify lazy C4 comparison and native Code navigation
 tier: task
-status: backlog
+status: completed
 parent: feat_069_003
 children: []
 depends_on:
@@ -13,9 +13,9 @@ owners:
 skills:
 - skills/ui-design/SKILL.md
 - skills/design/SKILL.md
-parent_rev: e4a69d72415929d60dadd22fa523e073324e2a07
+parent_rev: 806316bceb6dbf68fff6b9a5a6c881ff0b311217
 created: '2026-12-30'
-updated: '2026-12-30'
+updated: '2026-12-31'
 provider: codex
 flex_mode: false
 models:
