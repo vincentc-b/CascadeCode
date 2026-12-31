@@ -26,6 +26,7 @@ from cascade.comments.types import Comment
 from cascade.feature.briefing import BriefingPack
 from cascade.watchdog.types import DispatchResult, Event
 from cascade.workspace.integration_worktree import IntegrationWorktree
+from cascade.agent.capability_contract import role_scope
 from cascade.agent.discovery.inventory import (
     InventoryFreshness,
     ProviderInventoryFailure,
@@ -70,6 +71,7 @@ _ATTEMPT_FIELDS = frozenset(
         "validation_preflight_seconds", "session_seconds", "merge_wait_started_at",
         "dispatch_wait_started_at", "dispatch_blocker", "merge_blocker",
         "in_flight_turn", "stage_aggregates", "comparison_fingerprint",
+        "session_count", "session_tool_calls", "validation_count", "failed_check_count",
         "comparison_fingerprint_source", "comparable",
         "provider_configuration_fingerprint",
         "provider_configuration_fingerprint_source",
@@ -137,6 +139,17 @@ def project_attempt_evidence(record: object, *, include_history: bool = True) ->
         record.get("dispatch_observations") or []
     ) > len(projected["dispatch_observations"])
     if include_history:
+        # Live review and repair status belong to the current attempt only.
+        for field, visible in (
+            ("task_review", ("decision", "round", "limit", "replacement_of", "replacement_id", "needs_attention", "focused_revision_used")),
+            ("review_activity", ("started_at", "tests_started_at")),
+            ("repair_blocker", ("label", "detail")),
+        ):
+            value = record.get(field)
+            if isinstance(value, dict):
+                projected[field] = {key: value[key] for key in visible if key in value}
+        if isinstance(record.get("task_review"), dict):
+            projected["task_review"]["failure"] = bool(record["task_review"].get("failure"))
         history = record.get("attempt_history")
         projected["attempt_history"] = [
             project_attempt_evidence(item, include_history=False)
@@ -518,10 +531,10 @@ def work_meta_to_dict(
         # Recovery stays attached to the original action; its contract, rather
         # than broad board state, authorizes any safe retry control.
         if meta.parent and meta.status in {"active", "blocked"}:
-            from cascade.feature.recovery import recovery_status
+            from cascade.feature.recovery import project_task_recovery
 
-            value["recovery"] = recovery_status(
-                meta.id, feature_id=meta.parent, root=root,
+            value["recovery"] = project_task_recovery(
+                meta, root=root,
                 execution=value["execution"] or {}, delivery_actions=delivery_actions,
             )
         else:
@@ -588,6 +601,16 @@ def work_meta_to_dict(
     return value
 
 
+def _provider_selection(meta: WorkMeta) -> dict[str, object]:
+    """Project saved choices without credentials or provider errors."""
+    return {
+        "provider": meta.provider,
+        "models": dict(meta.models or {}),
+        "reasoning": dict(meta.reasoning or {}),
+        "flex_mode": meta.flex_mode,
+    }
+
+
 def _provider_recovery_view(
     meta: WorkMeta,
     *,
@@ -626,12 +649,7 @@ def _provider_recovery_view(
         return None
     # These are the same persisted selection controls used by the command
     # boundary.  They deliberately exclude credentials and provider errors.
-    recovery["selection"] = {
-        "provider": meta.provider,
-        "models": dict(meta.models or {}),
-        "reasoning": dict(meta.reasoning or {}),
-        "flex_mode": meta.flex_mode,
-    }
+    recovery["selection"] = _provider_selection(meta)
     # The live readiness projection can change after an inventory refresh.
     # Keep the failed execution snapshot available for the recovery dialog.
     failed_preflight = blocker.get("failed_preflight")
@@ -1618,6 +1636,11 @@ def epic_review_snapshot_to_dict(snapshot: EpicReviewSnapshot) -> dict[str, Any]
                 delivery["trunk_sync"][key] = inspection[key]
             if inspection["state"] == "blocked":
                 delivery["trunk_sync"]["state"] = "failed"
+    if snapshot.landed_source_sha and snapshot.verified_closure and verified_evidence:
+        # CI and local checkout diagnostics cannot undo proven remote delivery.
+        delivery["verified_closure"] = {"state": "verified", "verified": True}
+        delivery["next_prerequisite"] = None
+        delivery["repair"]["prerequisite"] = None
     return {
         "close_stage": snapshot.stage,
         "review_url": _exact_delivery_text(snapshot.review_url, 2048),
@@ -1680,13 +1703,30 @@ def _delivery_payload_too_large(value: object) -> bool:
 def active_feature_readiness(meta: WorkMeta, *, root: Path, board: BoardIndex) -> dict:
     """Project one active approval without evaluating unrelated board rows."""
     from cascade.feature.readiness import _approval_eligibility
-    from cascade.feature.readiness_evidence import approval_evidence, _revision
+    from cascade.feature.readiness_evidence import approval_evidence
     from cascade.dependency_evaluation import evaluate_dependencies
-    from cascade.board.store import read_doc
 
-    state, _ = approval_evidence(meta, root=root)
-    revision = _revision(read_doc(meta.id, root=root), scope=True)
+    from cascade.epic.change_dispositions import is_corrective_feature
+
+    state, revision = approval_evidence(meta, root=root)
     canonical = "approved" if state == "current" else state
+    if not is_corrective_feature(meta.id, root=root):
+        # The plan and the board report the same admission decision. An
+        # unavailable receipt is a history issue, never a new approval action.
+        return {
+            "approved": state == "current",
+            "blockers": [],
+            "approval": {
+                "state": canonical, "revision": revision, "read_only": True,
+                "eligible": False, "result": "approved" if state == "current" else "unknown",
+                "explanation": (
+                    "Feature approved at launch. Review plan changes in the Feature PR."
+                    if state == "current" else
+                    "The original approval record could not be verified. Review plan changes in the Feature PR."
+                ),
+                "affected_work_ids": [meta.id],
+            },
+        }
     eligibility = _approval_eligibility(
         meta.id, evaluate_dependencies(meta, root=root, board=board), approval_state=canonical
     )
@@ -1712,6 +1752,7 @@ def board_view_from_index(
         feature_review_views,
         epic_review_snapshots,
     )
+    from cascade.agent.turn_registry import live_turns
     from cascade.task.execution import execution_views
     from cascade.workspace.kickoff import graph_turn_owner_is_live
     from cascade.war_room.branch_sync import branch_sync_views
@@ -1757,9 +1798,28 @@ def board_view_from_index(
         )]
     backlog_feature_ids = {meta.id for meta in metas if _backlog_open_feature(meta)}
     team_views = work_delivery_views(root, metas)
-    executions = execution_views(
-        {meta.id for meta in metas if meta.tier == "task"}, root=root
-    )
+    from cascade.feature.phase import feature_phase
+
+    # Derive progress from the shared index even when the Task lens is closed.
+    children: dict[str, list[WorkMeta]] = {}
+    for child in all_metas:
+        if child.parent:
+            children.setdefault(child.parent, []).append(child)
+    visible_tasks = {meta.id for meta in metas if meta.tier == "task"}
+    active_tasks = {
+        task.id for feature in metas if feature.tier == "feature" and feature.status == "active"
+        for task in children.get(feature.id, ()) if task.status == "active"
+    }
+    executions = execution_views(visible_tasks | active_tasks, root=root)
+    reviewing = {key for key, run in executions.items() if run and run.get("phase") == "reviewing"}
+    turns = live_turns()
+    integrations = {t.integration_feature_id: t.review_activity for t in turns if t.integration_feature_id}
+    if reviewing:
+        activity = {t.review_id: t.review_activity for t in turns if t.review_id}
+        for key in reviewing:
+            review = executions[key].get("task_review") or {}
+            if review.get("decision") == "pending" and (live := activity.get(review.get("review_id"))):
+                executions[key]["review_activity"] = live
     reviews = feature_review_views(
         {meta.id for meta in metas if meta.tier in {"feature", "epic"}},
         root=root,
@@ -1795,7 +1855,8 @@ def board_view_from_index(
     from cascade.task.action_recovery import recovery_actions
     from cascade.task_rollup import pending_task_merges
 
-    actions = recovery_actions(root=root) if executions else []
+    pending_deliveries = pending_task_merges(root) if visible_tasks else set()
+    actions = recovery_actions(root=root) if visible_tasks else []
     delivery_actions = {action["action_id"]: action for action in actions}
     # Keep global recovery notifications even when their cards are off-screen.
     progress_ids = [meta.id for meta in metas]
@@ -1807,8 +1868,6 @@ def board_view_from_index(
         work_id: board_recovery_projection(result)
         for work_id, result in progress.items()
     }
-    pending_deliveries = pending_task_merges(root) if executions else set()
-
     # A board render is one projection boundary.  Acquire the bounded cache
     # once and reuse that immutable evidence for every backlog/active row so a
     # large board cannot trigger provider discovery per item (or mix snapshots
@@ -1909,12 +1968,12 @@ def board_view_from_index(
             compatibility_cache=compatibility_cache,
         )
         review = item.get("review")
-        if meta.tier == "epic" and meta.status == "active":
-            item["team_turn_live"] = graph_turn_owner_is_live(meta.id)
         if meta.tier == "feature":
             team_live = graph_turn_owner_is_live(meta.id)
             item["team_turn_live"] = team_live
             review_state = review.get("state") if isinstance(review, dict) else None
+            if review_state == "awaiting_review" and review.get("draft"):
+                review_state = "preparing_review"
             merged = review_state in {"awaiting_integration", "awaiting_closeout", "merged"}
             delivery_pending = deliveries[meta.id].get("phase") in {
                 "review_pending", "repair_requested", "repair_in_progress",
@@ -1940,6 +1999,37 @@ def board_view_from_index(
                 item.get("team_close_state") == "closing" or
                 team_live or delivery_pending or review_state in {"awaiting_integration", "awaiting_closeout"}
             )
+            item["reviewing_task_ids"] = [
+                task.id for task in children.get(meta.id, ()) if task.id in reviewing
+            ]
+            for task_id in item["reviewing_task_ids"]:
+                if live := executions[task_id].get("review_activity"):
+                    item["active_review"] = {"task_id": task_id, **live}
+                    item["team_turn_live"] = True
+                    break
+            item["team_phase"] = feature_phase(
+                meta, children.get(meta.id, ()), reviewing=reviewing, team_live=team_live,
+                review_state=review_state, close_state=item.get("team_close_state"),
+            )
+            blocker = ((review or {}).get("repair") or {}).get("blocker") or next((
+                run["repair_blocker"] for task in children.get(meta.id, ())
+                if task.status == "active" and (run := executions.get(task.id)) and run.get("repair_blocker")
+            ), None)
+            if blocker and not merged and meta.status not in {"cancelling", "cancelled"}:
+                item["team_phase"] = "repair_blocked"
+                item["repair_blocker"] = blocker
+            if feature_readiness is not None and item["team_phase"] == "queued" and not feature_readiness.approved:
+                item["team_phase"] = "awaiting_approval"
+            if item["team_phase"] == "preparing_pr" and meta.id in integrations:
+                item["team_phase"] = "reviewing"
+                item["team_turn_live"] = True
+                item["active_review"] = integrations[meta.id]
+            if item["team_phase"] == "preparing_pr":
+                from cascade.feature.publication_status import publication_failure
+
+                failure = publication_failure(root, meta.id)
+                if failure:
+                    item["publication_failure"] = failure
         close_review = item.get("implementation_review")
         if (
             meta.tier == "epic"
@@ -1957,6 +2047,32 @@ def board_view_from_index(
             # verifies that the review landed.
             folder = "2_active"
             item["status"] = "active"
+        if folder == "3_completed" and meta.tier == "epic":
+            item["team_phase"] = "closed"
+        if folder == "2_active" and meta.tier in {"epic", "feature"}:
+            owned = [child for child in children.get(meta.id, ()) if child.status != "cancelled"]
+            item["child_count"] = len(owned)
+            item["completed_count"] = sum(child.status == "completed" for child in owned)
+            if meta.tier == "feature":
+                item["worker_active"] = any(
+                    (executions.get(child.id) or {}).get("health") == "healthy"
+                    for child in owned if child.status == "active"
+                )
+            if meta.tier == "epic":
+                item["team_turn_live"] = graph_turn_owner_is_live(meta.id)
+                if close_review:
+                    item["team_phase"] = "monitoring_pr" if close_review.get("forge_state") == "open" else "closing"
+                elif staged_epics.get(meta.id) or (
+                    owned and item["completed_count"] == len(owned)
+                    and not any(child.id in pending_review_ids for child in owned)
+                ):
+                    item["team_phase"] = "preparing_pr"
+                elif item["plan_approved"] or any(child.approved_at for child in owned):
+                    item["team_phase"] = "coordinating"
+                elif (item.get("plan_readiness") or {}).get("can_approve_plan"):
+                    item["team_phase"] = "awaiting_approval"
+                else:
+                    item["team_phase"] = "planning"
         if folder in {"1_backlog", "2_active"} and provider_inventory is not None:
             provider_readiness = _provider_readiness_view(
                 meta,
@@ -1966,6 +2082,15 @@ def board_view_from_index(
                 compatibility_cache=compatibility_cache,
             )
             item["provider_readiness"] = provider_readiness
+            if _backlog_open_feature(meta) and meta.parent:
+                parent = board.by_id.get(meta.parent)
+                if parent and parent.tier == "epic" and parent.status == "active":
+                    configuration = {"selection": _provider_selection(meta)}
+                    if parent.provider and all(
+                        (parent.models or {}).get(role) for role in role_scope("feature")
+                    ):
+                        configuration["epic_selection"] = _provider_selection(parent)
+                    item["provider_configuration"] = configuration
             if feature_readiness is not None:
                 item["readiness"] = feature_readiness_to_dict(
                     feature_readiness,

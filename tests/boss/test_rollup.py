@@ -621,9 +621,10 @@ def test_closeout_consumes_only_the_locked_repair_and_exact_merge_pair(tmp_path,
 
     matches = subject._current_open_review_postcheck_matches
     assert matches("feat_001", check, root=tmp_path)
-    for field in ("merge_sha", "observed_target_sha", "state"):
-        changed = {**check, "post_merge_ci": {**check["post_merge_ci"], field: "changed"}}
-        assert not matches("feat_001", changed, root=tmp_path)
+    check.pop("post_merge_ci")
+    assert matches("feat_001", check, root=tmp_path)
+    for field in ("accepted_merge_sha", "target_head", "source_head"):
+        assert not matches("feat_001", {**check, field: "changed"}, root=tmp_path)
     record["observed_target_sha"] = "advanced"
     assert not matches("feat_001", check, root=tmp_path)
 
@@ -674,7 +675,7 @@ def test_latest_disposition_fences_replayed_closeout(tmp_path, monkeypatch, reve
 
     assert not matches(None)
     for field in ("reason", "feature_id", "repair_generation", "repair_action_id",
-                  "source_head", "target_head", "accepted_merge_sha", "post_merge_ci"):
+                  "source_head", "target_head", "accepted_merge_sha"):
         assert not matches({**proof, field: "stale"}), field
 
     for phase in ("waiting", "admitted", "blocked", "refused"):

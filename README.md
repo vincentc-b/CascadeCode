@@ -46,44 +46,36 @@ Git repository, real validation and a simulated forge. It requires no provider
 credentials. Each Task must fail a check, fix it and reach the temporary
 main branch through automatic delivery.
 
-The `Recovery contract` check exercises the real-repository owner journey,
-cumulative incident budgets, provider admission, review publication and
-independent postchecks. From a fresh checkout, reproduce the CI selection with
-only the declared development dependencies:
+The [Recovery contract](.github/workflows/recovery-contract.yml) uses
+[one test runner](tests/ci.py) with different scopes.
+
+| Stage | Checks |
+| --- | --- |
+| Task | `swe_run_tests` selects changed and matching tests by default. Supply focused pytest arguments for indirect effects. A repository's explicit `validation.command` remains its default. |
+| Feature PR | Compare the proposed merge with its target. Run affected tests, integration journeys for changed components and the two-Feature delivery scenario. Controller changes also run the [Epic closure journeys](tests/lifecycle/README.md#automatic-epic-closure). |
+| Epic PR or any PR into `main` | Run the complete pytest suite, including browser and diagram journeys. Epic PRs also verify the proposed board history. |
+| Push to `main` | Check board parsing and completion rollup at the landed revision. Cascade verifies the merge and synchronizes the checkout separately. |
+
+GitHub's [main ruleset](https://github.com/vincentc-b/CascadeCode/rules/30802914)
+requires the GitHub Actions check named `Recovery contract` before merge.
+The same name in `cascade.toml` tells Cascade which check to monitor.
+Changing that file alone cannot enforce the merge rule on GitHub.
+
+To reproduce the PR suite, use a full Git clone, Python 3.12, Node and Docker.
+GitHub sets up Chromium and the pinned renderer for runs that need them.
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e '.[dev]'
-timeout --kill-after=10s 8m \
-  python -m pytest -q \
-    tests/test_late_repair_convergence.py \
-    tests/task/test_incident_budget.py \
-    tests/agent/test_provider_recovery_contract.py \
-    tests/test_review_publication_safeguards.py \
-    tests/test_review_recovery_journey.py \
-    tests/test_review_health.py \
-    tests/test_review_rebase.py \
-    tests/test_resolution_actions.py \
-    tests/watchdog/test_reservations.py \
-    tests/watchdog/test_audit_investigation.py \
-    tests/watchdog/test_parent_lifecycle_postcheck.py \
-    tests/feature/test_publication.py::test_review_recovers_remote_creation_before_local_registry_write \
-    tests/lifecycle/test_approval_to_rollup_scenario.py \
-    tests/war_room/test_dispatch_routes.py::test_activate_epic_human_success \
-    tests/war_room/test_dispatch_routes.py::test_interrupted_local_feature_close_retries_terminal_delivery \
-    --tb=short
+python -m pip install -e '.[dev]' playwright
+python -m playwright install --with-deps chromium
+docker pull "$(python -c 'from cascade.workspace import STRUCTURIZR_IMAGE; print(STRUCTURIZR_IMAGE)')"
+python -m tests.ci full
 ```
 
-Exit status `124` means the local eight-minute command bound expired and is a
-failure. CI keeps the job-level ten-minute limit and retains only a redacted,
-bounded diagnostic tail when the selection fails. The late-repair fixture uses
-production Task boot/skill wiring, real Git and validators, and actual worker
-restart/postcheck; provider/forge transport and discovery evidence are scripted.
-It requires no installed provider CLI. Its synthetic red/green source edit
-changes byte length to avoid timestamp-based Python bytecode cache reuse on
-fast runners. The gate runs on relevant PRs and on `main`; inspect the exact
-merged revision's result rather than relying solely on the PR check.
+For a Feature, run `python -m tests.ci feature HEAD^1` on the proposed merge
+or pass the branch's merge base instead of `HEAD^1` on a development branch.
+Use `python -m tests.ci smoke` for the post-merge checks. The runner lists
+skips and the 25 slowest cases. GitHub retains a redacted diagnostic tail
+on failure. See [test isolation and historical fixtures](tests/lifecycle/README.md).
 
 ## Initialize a product repository
 
@@ -147,6 +139,16 @@ feature = "<available-model-id>"
 task = "<available-model-id>"
 ```
 
+With automation enabled, Cascade monitors open Feature PRs and wakes the owning
+team on a confirmed mandatory check failure or merge conflict. When GitHub
+reports a conflict and the live branches merge cleanly, Cascade validates
+the merge and updates the existing PR source. If repair cannot start,
+the Feature Lead gets one notice per conflicting pair of commits,
+even after Task completion. The Lead checks the live branches and investigates
+any disagreement between GitHub and a local merge. Set `mandatory_review_checks` in
+`[automation]` to the list of check names the project requires. GitHub polling
+scales with review count to conserve API quota. See the [Watchdog design](cascade/watchdog/DESIGN.md).
+
 Blank settings in the generated file leave model selection open. Configure
 all three tiers. New briefs record preferences. At Epic activation, the War
 Room checks provider availability and lets you confirm team assignments.
@@ -196,21 +198,53 @@ Open **http://127.0.0.1:8765**. Use `--port` to select another port.
    Feature Lead, Feature Architect and SWE, plus the team-wide Flex setting.
    Activation saves those assignments before the team starts. If availability
    changes, review the refreshed choices and confirm again.
-3. **Review the plan.** The epic team develops its plan and feature breakdown.
-   Review requirements, scope, dependencies, proposed architecture, and open
-   questions. Ask for revisions through the team's comments. Select **Approve
-   plan** when the plan is ready.
-4. **Let teams execute.** With automation enabled, eligible features dispatch and
-   feature teams create tasks. Task agents implement and test scoped changes.
-   Monitor progress, provider blockers, and recovery state in the War Room.
-5. **Review delivery.** Feature reviews target the owning epic branch; review
-   feedback returns to the team for follow-up work. Review the epic's final
-   implementation review into trunk and resolve outstanding closure checks.
-   Approval of a plan is separate from approval of its delivered implementation.
+3. **Approve the Epic plan or individual Features.** Review requirements,
+   dependencies, architecture and open questions. Ask the Epic team for changes
+   in comments. **Approve plan** authorizes the included Features together.
+   Individual approval leaves the other Features queued for a decision.
+   Once an ordinary Feature starts, its team can revise the plan and run
+   child Tasks under that approval. Review changes against the approved Epic
+   plan in the Feature PR. No additional approval click is needed.
+4. **Follow implementation.** With automation enabled, each eligible Feature
+   team plans its Tasks. The [shared planning guide](skills/roles/feature_planning/SKILL.md)
+   suggests how to describe outcomes and verification. Free-form Markdown
+   works too. The team can clarify a Task between coding turns without
+   replacing it. A Task agent implements and tests a change. The Feature
+   Architect reviews the tested commit and accepts it or requests specific changes.
+   Failed attempts go back to the team too. Set `task_review_rounds` under
+   `[automation]` in `cascade.toml` to allow that many ordinary revisions
+   (default two). At that limit the Architect can grant a validated Task
+   one focused correction when the work is converging. An ordinary rejection
+   at the limit creates one replacement. Zero skips all revisions. Pending
+   dependents follow the replacement. If it still falls short, the team can
+   replan that same Task with a different approach.
+   The board groups queued and active reviews under **Feature review**.
+   During implementation, expand **Attempt timing** to check how many
+   sessions and supervised checks ran, including earlier failures.
+   Compatible Codex sessions also show
+   tool results and the age of the last result. A heartbeat only confirms
+   that the worker is still checking in.
+5. **Review delivery.** Once all Tasks land, the Feature Lead checks the
+   combined result against the Feature criteria and Epic intent. The Lead can
+   open a focused fix. Otherwise Cascade prepares the PR automatically.
+   The Feature PR includes one deliverable commit per
+   accepted Task and any necessary changes to its plan or requirements.
+   With stacking enabled (the default), a dependent Feature can start while
+   prerequisite PRs are open. If one branch contains all the work, the new PR
+   targets that predecessor until it merges. For parallel PRs, Cascade combines
+   their published commits with the Epic in a temporary checkout. The dependent
+   PR targets the Epic and lists the inputs because its diff includes their
+   changes until they land. Unpublished predecessor notes stay private.
+   A conflict keeps the Feature queued and identifies the affected files.
+   Turning stacking off restores the wait for prerequisite merges.
+   Cascade checks for conflicts, review feedback and CI failures and sends them
+   to the Feature team. Review the Epic's final PR into trunk.
 
-The usual branch shape is `task/* → feat/* → epic/* → main`. Follow the review
-links and readiness state shown by the War Room rather than moving work records
-between directories by hand.
+The highlighted bubble on each Epic and Feature shows its current stage.
+An idle team can still be monitoring a PR. Expand **Details** for the full
+path, blockers and evidence. **View plan** opens after Epic sign-off or
+Feature Task planning. Use **Review scope** for an individual Feature before
+approval. Review links appear when the team publishes its work for review.
 
 The Epic lanes are visible on load and the Feature lanes default to the active
 Epics. Select an Epic to inspect its Features, including the backlog and completed items, then select
@@ -232,6 +266,12 @@ elapsed time and final result. Repeated clicks join the same running close.
 
 - **Validating** means repository checks are running. **Awaiting merge**
   means the worker has handed off delivery.
+- **Awaiting Feature review** means the request is pending. **Under review**
+  means the Feature Architect has started that review. **Reviewing integration**
+  identifies the Feature Lead checking the combined changes. The clock shows elapsed
+  review time. When Codex reports a recognized test command, **Running tests**
+  shows elapsed test time instead. The review clock resumes after the last
+  suite finishes. A decision moves the Task to integration or back to work.
 - **Idle** identifies a wait for dispatch or an inactive local team.
   **No signal** means there is insufficient evidence of worker activity.
 - **Blocked** shows the known obstacle. Use the suggested action or draft
@@ -245,12 +285,58 @@ external edits, changes from other processes and missed notifications.
 GitHub check and review discovery still runs on the existing schedule.
 See [local progress and closeout](cascade/war_room/DESIGN.md#local-progress-and-long-running-closeout).
 
+### Replacing an unavailable model
+
+If approval reports an unavailable model, check the work ID, role and model
+in the error. A Feature can have working Lead and Architect models while its
+SWE or an unfinished Task still uses a retired model.
+
+Open **Change provider** on the backlog Feature or the blocked active item.
+You can keep the provider and replace just the affected role's model.
+
+For a queued Feature under an active Epic, **Use Epic settings** fills in
+the Epic's saved provider, Feature Lead, Feature Architect, SWE, reasoning
+and Flex choices when available. Review the values and select **Change
+provider** to save, or **Cancel** to discard them. You can do this before
+the first dispatch attempt. If another edit or dispatch intervenes, refresh
+and reopen the card. If a Task is running, retry between turns.
+
+| Where you make the change | What it affects |
+|---|---|
+| Epic | The Epic and defaults for future Features. Existing Features keep their selections. |
+| Feature | Changing the SWE model, provider, reasoning or Flex updates all unfinished Tasks, **including Task overrides**. Changing only the Lead or Architect leaves Tasks alone. |
+| Task | Only that Task, until a later Feature SWE change replaces its override. |
+
+Completed and cancelled Tasks keep their history. Before the Feature starts,
+a model change can require approval of the updated selection. Choose
+**Check approval readiness** if shown, then **Approve feature** or **Retry
+approval**. An active team keeps its original approval. The last failed attempt can
+remain visible until the next launch checks the new settings.
+See [how Cascade applies the change](cascade/DESIGN.md#provider-selection-recovery).
+
 ### After merging a review
 
-A green source-branch check is not proof that the final merge result is green.
-Check the required CI on the actual merged trunk revision. With automation
-enabled, **Pull main** refreshes a read-only remote backlog snapshot; it does
-not synchronize the operator's local Git branch. With automation disabled, it
+After a Feature merges, Cascade checks that the accepted change reached its
+Epic, records completion and retires the Feature team. A stacked Feature can
+still be waiting for its predecessor to reach the Epic.
+
+When the Features are delivered, the Epic shows **Preparing PR**. Open the
+implementation review as soon as the link appears. The Epic card shows CI
+progress while you review. The Epic team handles failing integration checks
+and can plan a follow-up Feature if needed. Merging a Feature into an Epic
+with an open PR updates that PR and runs its checks. GitHub allows review
+throughout and requires the full check before merging to `main`.
+
+With automation enabled, merging the Epic PR is the last operator step.
+Cascade watches the remote branches on each automation tick (15 seconds by
+default). Once it verifies the merge and completed plan on the remote target,
+the Epic moves to **Done**. Closing a PR without merging leaves the Epic open.
+The board reports post-merge checks and local sync separately. Cascade tries
+a safe fast-forward after recording delivery. It preserves local work if
+the checkout is dirty or has diverged.
+
+With automation enabled, **Pull main** refreshes a read-only remote backlog
+snapshot and leaves the operator's branch alone. With automation disabled, it
 uses the existing fast-forward-only trunk path. When you need the local code
 checkout to match the remote trunk, inspect and synchronize it explicitly:
 
@@ -664,8 +750,8 @@ and [workspace design](cascade/workspace/DESIGN.md) for routing details.
 
 - **Missing board or playbooks:** run `cascade init`, review the new files, and
   commit them so integration branches can use them.
-- **No model turn starts:** check provider availability, authentication and tier
-  model settings; inspect the War Room's specific blocker before retrying.
+- If no model turn starts, check the War Room blocker and provider authentication.
+  For a retired model, follow [Replacing an unavailable model](#replacing-an-unavailable-model).
 - **Trunk cannot be resolved:** make the initial commit and check out `main` or
   the repository's unambiguous product trunk.
 - **Brief missing from backlog:** confirm its review is merged into the configured

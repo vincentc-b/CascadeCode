@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from cascade.board.errors import GitError, NotFound
+from cascade.board.types import WorkMeta
 from cascade.task.lifecycle_lock import task_lifecycle_lock
 from cascade.board.store import read_doc, write_doc
 from cascade.feature.registry import register_feature_tool
@@ -66,7 +67,7 @@ def _owned_task(task_id: str, *, feature_id: str, root: Path):
 
 
 def revise_task(task_id: str, body: str, *, feature_id: str, root: Path) -> str | None:
-    """Replace an owned blocked/backlog Task body before a supervised retry."""
+    """Clarify a direct child between turns, retaining its identity and review history."""
 
     trunk = locate_trunk(Path(root).resolve())
     from hashlib import sha256
@@ -74,7 +75,7 @@ def revise_task(task_id: str, body: str, *, feature_id: str, root: Path) -> str 
 
     with task_lifecycle_lock(root=trunk):
         task = _owned_task(task_id, feature_id=feature_id, root=trunk)
-        if task.meta.status not in ("backlog", "ready_to_plan", "blocked"):
+        if task.meta.status not in ("backlog", "ready_to_plan", "blocked", "active"):
             raise ValueError(f"{task_id} cannot be revised while {task.meta.status}")
         if execution_lease_is_live(task_id, root=trunk):
             raise ValueError("live execution owns this Task")
@@ -106,6 +107,10 @@ def revise_task(task_id: str, body: str, *, feature_id: str, root: Path) -> str 
             }
             revisions.append(record)
         _write(trunk, records)
+        # The SWE reads its parent at this pin. Keep the two plans together
+        # when a Feature clarifies work that has already been dispatched.
+        if task.meta.status == "active":
+            task.meta.parent_rev = read_doc(feature_id, root=trunk).sha
         task.body = normalized
         revision = write_doc(task, root=task.meta.path.parents[3])
         record["commit"] = revision
@@ -163,42 +168,55 @@ def recovery_status(
     """
 
     trunk = locate_trunk(Path(root).resolve())
-    # Board reads can run against a lightweight, non-Git fixture.  The trunk
-    # still owns the task document in that case, so preserve the recovery
-    # contract instead of making the entire board unavailable.
     task = _owned_task(task_id, feature_id=feature_id, root=trunk)
+    if execution is None:
+        from cascade.task.execution import execution_view
+        execution = execution_view(task_id, root=trunk) or {}
+    return project_task_recovery(
+        task.meta, root=trunk, execution=execution, delivery_actions=delivery_actions, body=task.body,
+    )
 
-    from cascade.task.execution import execution_view
+
+def project_task_recovery(
+    meta: WorkMeta, *, root: Path, execution: dict, delivery_actions: dict | None,
+    body: str | None = None,
+) -> dict[str, object]:
+    """Render the supplied Task snapshot. Mutations resolve ownership separately."""
+    task_id, feature_id = meta.id, meta.parent
+    if meta.tier != "task" or not feature_id:
+        raise ValueError("expected a Feature-owned Task")
+    trunk = root
     from cascade.workspace.integration_worktree import (
         get_integration_worktree,
         integration_branch,
     )
 
-    if execution is None:
-        execution = execution_view(task_id, root=trunk) or {}
     recorded_phase = str(
         execution.get("phase")
-        or ("terminal" if task.meta.status == "blocked" else "unknown")
+        or ("terminal" if meta.status == "blocked" else "unknown")
     )
     # Dispatch changes the task document before the worker records its next
     # execution phase. Do not re-offer a retry from that stale terminal record.
     phase = (
         "queued"
-        if task.meta.status == "active" and recorded_phase == "terminal"
+        if meta.status == "active" and recorded_phase == "terminal"
         else recorded_phase
     )
     typed_reason = _typed_reason(
-        execution.get("last_error"), blocked=task.meta.status == "blocked"
+        execution.get("last_error"), blocked=meta.status == "blocked"
     )
-    terminal = task.meta.status == "blocked"
+    terminal = meta.status == "blocked"
     # A terminal run gets one operator-initiated retry.  Once that retry has
     # been queued, another terminal outcome must be revised or resolved rather
     # than becoming a second orchestration path through the same control.
     attempt_count = int(execution.get("attempt") or 0)
     from hashlib import sha256
 
-    current_revision = sha256(task.body.strip().encode()).hexdigest()
     revisions = execution.get("contract_revisions", [])
+    if revisions and body is None:
+        from cascade.board.parse import parse_doc
+        body = parse_doc(meta.path).body
+    current_revision = sha256(body.strip().encode()).hexdigest() if body is not None else None
     revised = any(
         r.get("new_revision") == current_revision
         and not r.get("consumed")
@@ -231,11 +249,33 @@ def recovery_status(
             typed_reason = "feature_checkout_dirty"
             affected["feature_id"] = feature_id
 
-    if task.meta.status == "completed":
+    wait = execution.get("dispatch_blocker")
+    if meta.status == "backlog" and isinstance(wait, dict) and wait.get("task_id") == task_id:
+        phase = "awaiting_dispatch"
+        typed_reason = wait["reason"]
+        next_safe_step = wait["detail"]
+        affected["feature_id"] = feature_id
+        affected["accountable_role"] = wait["accountable_role"]
+        action = "none"
+    elif meta.status == "backlog":
+        phase = "awaiting_dispatch"
+        typed_reason = "not_dispatched"
+        next_safe_step = "Check Task readiness and allow normal dispatch to start execution."
+        action = "none"
+    elif meta.status == "completed":
         phase = "completed"
         typed_reason = "task_completed"
         delivery_wait = None
         next_safe_step = "Task delivery is complete; continue Feature planning."
+        action = "none"
+    elif phase == "repair_blocked":
+        blocker = execution["repair_blocker"]
+        typed_reason = blocker["reason"]
+        next_safe_step = blocker["detail"]
+        action = "none"
+    elif phase == "reviewing":
+        typed_reason = "feature_review"
+        next_safe_step = "The Feature team is reviewing this Task and can accept or return feedback."
         action = "none"
     elif typed_reason == "permission_refused" and not revised:
         next_safe_step = (
@@ -359,6 +399,13 @@ def recover_task(
     from cascade.task_rollup import dirty_target_wait
 
     execution = execution_view(task_id, root=trunk) or {}
+    if task.meta.status == "backlog" and execution.get("dispatch_blocker"):
+        status = recovery_status(task_id, feature_id=feature_id, root=trunk, execution=execution)
+        return {
+            "ok": False, "task_id": task_id, "outcome": "blocker",
+            "decision": "await_dispatch", "reason": status["reason"],
+            "blocker": status["reason"], "recovery": status,
+        }
     if execution.get("phase") in {"awaiting_merge", "merge_blocked"} and dirty_target_wait(task_id, root=trunk):
         status = recovery_status(task_id, feature_id=feature_id, root=trunk)
         return {

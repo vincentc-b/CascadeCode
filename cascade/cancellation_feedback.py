@@ -517,6 +517,19 @@ def pending_cancellation_feedback(meta: WorkMeta) -> list[CancellationFeedback]:
     return [item for item in meta.cancellation_feedback if item.disposition is None]
 
 
+def review_replacement(child: WorkMeta, parent: WorkMeta | None = None) -> str | None:
+    """A Feature changed implementers while retaining the original obligation."""
+    request = child.cancellation_request_id or ""
+    if child.tier == "task" and child.status == "cancelled" and request.startswith("task-review:"):
+        successor = request.removeprefix("task-review:")
+        if not successor or successor == child.id or child.cancellation_step != "complete":
+            return None
+        if parent and (child.parent != parent.id or successor not in parent.children):
+            return None
+        return successor
+    return None
+
+
 def cancellation_dispatch_gated(
     meta: WorkMeta, *, board: BoardIndex | None = None, root: Path | None = None,
     dispatch_id: str | None = None,
@@ -535,6 +548,9 @@ def cancellation_dispatch_gated(
         if supersession_admission_exists(child_id, root=root)
     }
     for child_id in children:
+        child_meta = board.by_id.get(child_id)
+        if child_meta and review_replacement(child_meta, meta):
+            continue
         try:
             owner, parent, child, admission = _canonical_evidence(meta.id, child_id, root, readonly=True)
             feedback = _resolved_feedback(owner, parent, child, admission, root)
@@ -724,6 +740,8 @@ def project_cancellation_feedback(meta: WorkMeta, *, root: Path) -> dict:
     }
     if meta.status != "cancelled":
         return view
+    if replacement := review_replacement(meta):
+        return view | {"status": "replaced", "replacement_id": replacement, "prerequisite": None}
     if meta.tier == "epic":
         return view | {"status": "complete", "prerequisite": None}
     try:

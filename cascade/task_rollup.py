@@ -52,8 +52,8 @@ class ParentLifecycleMismatch(TypedDict):
     evidence: dict[str, Any]
 
 
-class UpstreamReviewFence(TypedDict):
-    """Exact upstream review observation fencing one downstream delivery."""
+class UpstreamReviewObservation(TypedDict):
+    """Upstream review diagnostics for one downstream delivery."""
 
     schema_version: int
     feature_id: str
@@ -473,8 +473,7 @@ def record_upstream_review_observation(
 
     The observation is descriptive metadata in the existing action ledger.  It
     deliberately does not alter the downstream Task's recovery state or attempt
-    history: the retry boundary separately records which generation it actually
-    evaluated.
+    history. The Feature team owns its PR independently of local Task delivery.
     """
 
     if not blocker_identity or not evidence_generation:
@@ -509,7 +508,7 @@ def record_upstream_review_observation(
         ) if isinstance(task_id, str) else None
         if dependent_feature_id is None:
             continue
-        observation: UpstreamReviewFence = {
+        observation: UpstreamReviewObservation = {
             "schema_version": 1,
             "feature_id": feature_id,
             "dependent_feature_id": dependent_feature_id,
@@ -647,16 +646,16 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
             _record_merge_refusal(task_id, MergeResult(ok=False, reason=reason), repo)
             continue
 
-        if _upstream_review_fence_waits(action, repo):
-            # An upstream review poll is not a downstream Task retry.  Only one
-            # ordinary gated reevaluation is admitted for each exact evidence
-            # generation, even across supervisor restart.
-            continue
-
         if _unchanged_parent_lifecycle_mismatch(task_id, action, repo):
             # The completed parent cannot become mergeable by replaying the
             # child merge.  Its exact Feature repair generation owns progress.
             continue
+
+        if evidence is not None:
+            from cascade.feature.task_review import request_task_review
+
+            if request_task_review(task_id, evidence=evidence, root=repo):
+                continue
 
         action = resume_action(
             _queued_merge_action_id(task_id),
@@ -666,6 +665,16 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
         if action.get("recovery_state") == "completed":
             completed.append(task_id)
             removable.append(task_id)
+            # Publication reads the final receipt written by resume_action.
+            # Never run it from inside the still-in-progress merge callback.
+            from cascade.boss.rollup import on_task_merged
+
+            try:
+                on_task_merged(task_id, root=repo)
+            except Exception:
+                # The merge is durable. The independent completion scan retries.
+                import logging
+                logging.getLogger(__name__).exception("Feature rollup after %s failed", task_id)
         elif action.get("recovery_state") == "blocked":
             removable.append(task_id)
     if removable:
@@ -824,15 +833,6 @@ def _resume_queued_merge(task_id: str, root: Path) -> ActionResult:
             # health sweep replays independent blocker cleanup from physical
             # completed state without replaying this merge action.
             pass
-        if result.ok:
-            from cascade.boss.rollup import on_task_merged
-
-            try:
-                on_task_merged(task_id, root=root)
-            except Exception:
-                # The merge is durable; closeout scanning can recover an
-                # independent rollup failure without replaying the merge.
-                pass
         metadata["already_completed"] = not result.ok
         return ActionResult(metadata=metadata)
 
@@ -912,99 +912,6 @@ def _unchanged_parent_lifecycle_mismatch(
     )
 
 
-_UPSTREAM_REVIEW_EVALUATION_FIELDS = (
-    "feature_id",
-    "dependent_feature_id",
-    "source_ref",
-    "target_ref",
-    "blocker_identity",
-    "evidence_generation",
-)
-
-
-def _upstream_review_fence_waits(
-    action: Mapping[str, Any], root: Path
-) -> bool:
-    """Evaluate one upstream generation without claiming the Task action."""
-
-    metadata = action.get("metadata")
-    if not isinstance(metadata, Mapping):
-        return False
-    observation = metadata.get("upstream_review_observation")
-    evaluated = metadata.get("upstream_review_evaluation")
-    if not isinstance(observation, Mapping):
-        return False
-    if not _upstream_review_relationship_current(observation, action, root):
-        return False
-    if _upstream_review_verified(observation, root):
-        return False
-    current = {
-        field: observation.get(field) for field in _UPSTREAM_REVIEW_EVALUATION_FIELDS
-    }
-    if not isinstance(evaluated, Mapping) or any(
-        evaluated.get(field) != value for field, value in current.items()
-    ):
-        merge_action_metadata(
-            str(action["action_id"]),
-            {"upstream_review_evaluation": current},
-            root=root,
-        )
-    return True
-
-
-def _upstream_review_relationship_current(
-    observation: Mapping[str, Any], action: Mapping[str, Any], root: Path
-) -> bool:
-    """Recheck route and dependency ownership before retaining the fence."""
-
-    upstream_id = observation.get("feature_id")
-    dependent_id = observation.get("dependent_feature_id")
-    metadata = action.get("metadata")
-    task_id = metadata.get("task_id") if isinstance(metadata, Mapping) else None
-    if not all(isinstance(value, str) for value in (upstream_id, dependent_id, task_id)):
-        return False
-    try:
-        upstream = read_doc(upstream_id, root=root)
-    except NotFound:
-        return False
-    return bool(
-        upstream.meta.tier == "feature"
-        and upstream.meta.parent
-        and observation.get("source_ref") == f"feat/{upstream_id}"
-        and observation.get("target_ref") == f"epic/{upstream.meta.parent}"
-        and _dependent_feature_for_task(
-            task_id,
-            upstream_feature_id=upstream_id,
-            epic_id=upstream.meta.parent,
-            root=root,
-        ) == dependent_id
-    )
-
-
-def _upstream_review_verified(observation: Mapping[str, Any], root: Path) -> bool:
-    """Require the independent exact-generation postcheck before release."""
-
-    action_id = observation.get("repair_action_id")
-    generation = observation.get("repair_generation")
-    feature_id = observation.get("feature_id")
-    if (
-        not isinstance(action_id, str)
-        or type(generation) is not int
-        or not isinstance(feature_id, str)
-    ):
-        return False
-    from cascade.feature.repair import feature_repair_actions
-
-    return any(
-        repair.get("action_id") == action_id
-        and repair.get("generation") == generation
-        and repair.get("phase") == "verified"
-        and isinstance(repair.get("verification_postcheck"), Mapping)
-        and repair["verification_postcheck"].get("verified") is True
-        for repair in feature_repair_actions(feature_id, root=root)
-    )
-
-
 def _store_parent_lifecycle_mismatch(task_id: str, root: Path) -> dict[str, Any]:
     """Attach the exact completed-parent generation to the original action."""
 
@@ -1015,15 +922,7 @@ def _store_parent_lifecycle_mismatch(task_id: str, root: Path) -> dict[str, Any]
     action = load_action(action_id, root=root)
     if action is None:
         raise ActionRecoveryError("queued delivery action disappeared")
-    updates: dict[str, Any] = {"parent_lifecycle_mismatch": mismatch}
-    metadata = action.get("metadata") or {}
-    observation = metadata.get("upstream_review_observation")
-    if isinstance(observation, Mapping):
-        updates["upstream_review_evaluation"] = {
-            field: observation.get(field)
-            for field in _UPSTREAM_REVIEW_EVALUATION_FIELDS
-        }
-    merge_action_metadata(action_id, updates, root=root)
+    merge_action_metadata(action_id, {"parent_lifecycle_mismatch": mismatch}, root=root)
     return mismatch
 
 

@@ -207,7 +207,7 @@ def test_adapter_text_becomes_swe_message(tmp_path: Path) -> None:
     assert swe["content"] == "adapter-reply"
 
 
-def test_automation_blocks_finished_turn_without_deliverable_commit(tmp_path: Path) -> None:
+def test_automation_returns_missing_commit_to_feature(tmp_path: Path) -> None:
     root, task_id = _board_with_worktree(tmp_path)
     with (root / "cascade.toml").open("a", encoding="utf-8") as handle:
         handle.write("\n[automation]\nenabled = true\n")
@@ -224,10 +224,10 @@ def test_automation_blocks_finished_turn_without_deliverable_commit(tmp_path: Pa
         model_id=TEST_MODEL_ID,
     )
 
-    assert read_doc(task_id, root=root).meta.status == "blocked"
+    assert read_doc(task_id, root=root).meta.status == "active"
     events, _ = read_events("feat_001", 0, root=root)
-    failures = [event for event in events if event.type == "TaskFailed"]
-    assert failures[-1].payload["reason"] == "no_task_changes"
+    failures = [event for event in events if event.type == "TaskReviewRequested"]
+    assert failures[-1].payload["failure"] == "no_task_changes"
 
 
 def test_finished_provider_does_not_merge_task_already_blocked_by_red_tests(
@@ -307,7 +307,7 @@ def test_red_then_green_tests_allow_finished_provider_to_queue_merge(
     assert queued and set(queued) == {task_id}
 
 
-def test_final_red_tests_retry_twice_then_block_without_queueing_merge(
+def test_final_red_tests_retry_twice_then_request_feature_guidance(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root, task_id = _board_with_worktree(tmp_path)
@@ -329,9 +329,9 @@ def test_final_red_tests_retry_twice_then_block_without_queueing_merge(
         if failure < 3:
             assert read_doc(task_id, root=root).meta.status == "active"
     assert queued == []
-    assert read_doc(task_id, root=root).meta.status == "blocked"
+    assert read_doc(task_id, root=root).meta.status == "active"
     events, _ = read_events("feat_001", 0, root=root)
-    assert [event for event in events if event.type == "TaskFailed"][-1].payload["reason"] == "tests_red"
+    assert [event for event in events if event.type == "TaskReviewRequested"][-1].payload["failure"] == "tests_red"
     retry_events, _ = read_events(task_id, 0, root=root)
     corrective = [event for event in retry_events if event.type == "TaskValidationRetryRequested"]
     assert [event.payload["validation_failure"] for event in corrective] == [1, 2]
@@ -423,3 +423,33 @@ def test_validation_retry_preserves_durable_missing_final_validation(tmp_path, m
     assert retry.type == "TaskValidationRetryRequested"
     assert retry.payload["reason"] == "final_validation_required"
     assert "clean committed tree" in retry.payload["instruction"]
+
+
+def test_late_team_message_preserves_review_and_next_turn_context(tmp_path: Path) -> None:
+    from cascade.feature.task_review import review_task
+    from cascade.task.execution import execution_view
+    from cascade.task.failure import fail_task
+
+    root, task_id = _board_with_worktree(tmp_path)
+    with (root / "cascade.toml").open("a") as handle:
+        handle.write("\n[automation]\nenabled = true\n")
+    fail_task(task_id, "Unclear outcome", root=root)
+    pending = execution_view(task_id, root=root)["task_review"]
+    prompts = []
+
+    async def fake(turn):
+        prompts.append(turn.prompt)
+        return RoleResult(text="done", status="finished")
+
+    set_task_run_role_fn(fake)
+    def deliver(event):
+        invoke_role_turn(task_id, {"role": "event", "content": event},
+                         root=root, feature_id="feat_001", model_id=TEST_MODEL_ID)
+
+    deliver("TeamMessage pending clarification")
+    assert not prompts
+    assert execution_view(task_id, root=root)["phase"] == "reviewing"
+    review_task(task_id, pending["review_id"], "request_changes", "Show the previous result.",
+                feature_id="feat_001", root=root)
+    deliver("TaskChangesRequested Show the previous result.")
+    assert len(prompts) == 1 and "pending clarification" in prompts[0]

@@ -65,6 +65,8 @@ from tests.test_approval_selection_gate import _inventory
 
 @pytest.fixture(autouse=True)
 def _provider_and_task_isolation(monkeypatch: pytest.MonkeyPatch):
+    # The disposable product tests only use pytest core.
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
     inventory = _inventory("offered")
     monkeypatch.setattr(
         "cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory
@@ -248,32 +250,7 @@ class DeterministicForge:
                 "merge_sha": self.current_merge_sha,
                 "observed_target_head": self.current_target_head,
             }
-            # The accepted merge is a distinct commit with its own required
-            # check policy and run generation, not the PR head's check results.
-            snapshot["post_merge_ci"] = {
-                "state": "green",
-                "merge_sha": self.current_merge_sha,
-                "observed_target_sha": self.current_target_head,
-                "required_check_policy": {
-                    "available": True,
-                    "source_head": self.current_merge_sha,
-                    "target_head": self.current_target_head,
-                    "required": ["product"],
-                },
-                "required_check_results": {
-                    "available": True,
-                    "source_head": self.current_merge_sha,
-                    "target_head": self.current_target_head,
-                    "statuses": {"product": "success"},
-                    "checks": {
-                        "product": {
-                            "status": "success",
-                            "source_head": self.current_merge_sha,
-                            "generation": 3,
-                        },
-                    },
-                },
-            }
+            # The repaired PR passed its source checks. Its merge does not run CI.
         return snapshot
 
     def find(self, *_args, **_kwargs) -> MergeRequest | None:
@@ -363,9 +340,9 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     _git(root, "push", "-u", "origin", "HEAD:main")
     _git(epic_entry.path, "push", "-u", "origin", "epic/epic_001")
     move_doc("feat_001", "completed", root=feature_entry.path)
-    from cascade.feature.publication import prepare_feature_publication
+    from cascade.feature.publication import adopt_feature_publication, prepare_feature_publication
 
-    prepare_feature_publication("feat_001", root=root)
+    adopt_feature_publication(feature_entry.path, "feat_001", prepare_feature_publication("feat_001", root=root))
     original_source = _git(feature_entry.path, "rev-parse", "HEAD")
     if target_conflict:
         (epic_entry.path / "product.py").write_text("VALUE = 3\n")
@@ -444,13 +421,18 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         calls = []
         def snapshot(repo, mr):
             calls.append(observed.copy())
-            return tracking.merge_request_snapshot(repo, mr, runner=_github_evidence_runner(
+            result = tracking.merge_request_snapshot(repo, mr, runner=_github_evidence_runner(
                 mr, policy={"contexts": []}, source_sha=observed["source"],
                 target_sha=original_target, review_decision="REVIEW_REQUIRED",
                 checks=[{"id": observed["run"], "name": "Recovery contract",
                          "head_sha": observed["source"], "status": "completed",
                          "conclusion": observed["conclusion"]}],
             ))
+            if observed["source"] == original_source and original_target != request["observed_target_head"]:
+                result.update(reported_base_sha=request["observed_target_head"],
+                              observation_prerequisite="github_base_revision_mismatch")
+                result["review_health"] = tracking._review_health(result)
+            return result
         monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
         monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
         monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
@@ -785,23 +767,94 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
             with pytest.raises(ProviderBudgetRefusedError, match="refresh_current_mandatory_check"):
                 _mandatory_child_turn(repair_task_id, root=root)
         assert read_incident_budget(budget_id, root=root) == original_budget
+        # Another Feature lands while the original failed job still names
+        # yesterday's base. Continue the same writer on today's exact target.
+        (epic_entry.path / "unrelated.py").write_text("UNRELATED = True\n")
+        _git(epic_entry.path, "add", "unrelated.py")
+        _git(epic_entry.path, "commit", "-m", "Another Feature lands")
+        _git(epic_entry.path, "push", "origin", "epic/epic_001")
+        original_target = _git(epic_entry.path, "rev-parse", "HEAD")
         tick()
+        refreshed = feature_repair_actions("feat_001", root=root)[0]
+        assert refreshed["target_head"] == original_target
+        assert refreshed["action_id"] == action["action_id"]
+        assert refreshed["reserved_task_id"] == repair_task_id
+        assert refreshed["original_check_request"] == action["request_evidence"]["check_request"]
+        from copy import deepcopy
+
+        current = snapshot(root, review._record_to_mr(review.review_record_for_feature("feat_001", root=root)))
+        assert review_health.repair_source_failure(current, refreshed)
+        for changed in ({"generation": 77}, {"status": "success"}):
+            different = deepcopy(current)
+            different["required_check_results"]["checks"]["Recovery contract"].update(changed)
+            assert review_health.repair_source_failure(different, refreshed) is None
+        assert read_incident_budget(budget_id, root=root) == original_budget
         child = _mandatory_child_turn(repair_task_id, root=root)
         assert child.incident_id == budget_id and child.claim_id == action["claim_id"]
         async def repair_transport(turn, **kwargs):
             assert turn.incident_turn is not None
             assert turn.incident_turn.incident_id == child.incident_id
             assert turn.incident_turn.claim_id == child.claim_id
+            if turn.role == "feature_architect":
+                from cascade.feature.task_review import review_task
+                from cascade.task.execution import execution_view
+
+                pending = execution_view(repair_task_id, root=root)["task_review"]
+                assert pending["decision"] == "pending"
+                assert pending["evidence"] == validations[-1]["final_validation"]
+                review_task(repair_task_id, pending["review_id"], "accept",
+                            feature_id="feat_001", root=root)
+                provider_turns.append(turn.role)
+                return RoleResult(text="Accepted the validated repair", status="finished")
+            assert turn.role == "swe"
             return await scripted_swe_provider(turn)
         monkeypatch.setattr(adapter, "_dispatch_role", repair_transport)
         set_task_run_role_fn(None)
     else:
         set_task_run_role_fn(scripted_swe_provider)
-    with deferred_kickoffs():
+    with monkeypatch.context() as scheduling, deferred_kickoffs():
+        if mandatory:
+            scheduling.setattr(kickoff, "graph_turn_owner_is_live", lambda work: work == "feat_001")
         assert dispatch_task(repair_task_id, "human", root=root).ok
+        if mandatory:
+            assert wait_for_background_kickoffs(30)
+            assert not physical_task_turns
+            assert read_incident_budget(budget_id, root=root) == original_budget
+    if mandatory:
+        from cascade.epic.dependency_approvals import AuthenticatedHuman
+        from cascade.feature.repair import resume_exhausted_repair
+        from cascade.task.execution import execution_view
+        from cascade.task.incident_budget import record_incident_budget_exhaustion
+
+        record_incident_budget_exhaustion(budget_id, "turn allowance consumed", root=root)
+        assert kickoff.kickoff_graph_queue_event(repair_task_id, root=root)
+        assert execution_view(repair_task_id, root=root)["phase"] == "repair_blocked"
+        assert not physical_task_turns
+        with monkeypatch.context() as delayed:
+            delayed.setattr(kickoff, "kickoff_graph_queue_event", lambda *a, **kw: False)
+            args = ("feat_001", action["action_id"], repair_task_id)
+            human = AuthenticatedHuman("local:operator")
+            with monkeypatch.context() as expired:
+                expired.setattr(periodic_checks, "datetime", _budget_clock(expiry + timedelta(hours=2)))
+                with pytest.raises(ValueError, match="Recheck"):
+                    resume_exhausted_repair(*args, human=human, root=root)
+            assert not read_incident_budget(budget_id, root=root)["extensions"]
+            assert resume_exhausted_repair(*args, human=human, root=root) == "queued"
+            assert resume_exhausted_repair(*args, human=human, root=root) == "already_requested"
+        budget = read_incident_budget(budget_id, root=root)
+        assert len(budget["extensions"]) == 1
+        assert budget["charged"] == original_budget["charged"]
+        assert len([e for e in read_events(repair_task_id, 0, root=root)[0]
+                    if e.type == "TaskResumeRequested"]) == 1
+    with deferred_kickoffs():
+        if mandatory:
+            assert kickoff.kickoff_graph_queue_event(repair_task_id, root=root)
         repair_run = get_task_run(repair_task_id)
         assert repair_run is not None and repair_run.state != "booting"
     assert wait_for_background_kickoffs(90)
+    # The SWE can enqueue the Architect after the first wait inspected the Feature queue.
+    if mandatory:
+        assert wait_for_background_kickoffs(30)
     if physical_task_turns != [repair_task_id]:
         from cascade.task.execution import execution_view
 
@@ -818,7 +871,14 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     old_validation = validations[0]["final_validation"]
     current_validation = validations[1]["final_validation"]
     assert old_validation["deliverable_sha"] != current_validation["deliverable_sha"]
-    assert merge_task_branch(repair_task_id, root=root).ok
+    if mandatory:
+        from cascade.task.execution import execution_view
+
+        assert execution_view(repair_task_id, root=root)["task_review"]["decision"] == "accept"
+        # The Architect handoff also drains the accepted delivery queue.
+        assert read_doc(repair_task_id, root=root).meta.status == "completed"
+    else:
+        assert merge_task_branch(repair_task_id, root=root).ok
 
     repair_action = current_feature_repair_record("feat_001", root=root)
     assert repair_action is not None
@@ -1012,11 +1072,11 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         assert calls[-1] == {"source": corrected_source, "run": 42, "conclusion": "success"}
         assert not projected["repair"]["verified"]
         assert len(feature_repair_actions("feat_001", root=root)) == 1
-        assert provider_turns == ["feature_lead", "feature_architect"]
+        assert provider_turns == ["feature_lead", "feature_architect", "feature_architect"]
         budget = read_incident_budget(budget_id, root=root)
-        assert budget["charged"]["paid_turns"] == 3
+        assert budget["charged"]["paid_turns"] == 4
         assert budget["charged"]["tool_attempts"] == 1
-        assert len(budget["operations"]) == 4
+        assert len(budget["operations"]) == 5
         assert all(operation["state"] == "settled" for operation in budget["operations"].values())
         authority = [event for event in read_events("feat_001", 0, root=root)[0]
                      if event.type == "FeatureRepairAuthorized"]
@@ -1088,9 +1148,21 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     }
     _git(epic_entry.path, "push", "origin", "epic/epic_001")
     assert _git(epic_entry.path, "status", "--porcelain") == ""
+    # Local Epic documentation may advance after the remote merge.
+    (epic_entry.path / "docs/architecture-review.md").write_text("Independently reviewed.\n")
+    _git(epic_entry.path, "add", "docs/architecture-review.md")
+    _git(epic_entry.path, "commit", "-m", "Record Epic review")
+    # A generic completion sweep can race the merge-commit CI run. It must
+    # leave the existing publication alone until independent verification.
+    review._observe_review_state("feat_001", current_review, forge.snapshot(root, original_review), root=root)
+    with monkeypatch.context() as waiting:
+        waiting.setattr(review, "review_enabled", lambda _: True)
+        waiting.setattr(review, "merge_request_snapshot", lambda *_: pytest.fail("republished a merged repair"))
+        assert review.ensure_feature_review("feat_001", root=root).url == original_review.url
+    assert not review.review_record_for_feature("feat_001", root=root)["closed"]
     # The accepted merge and independent postcheck precede owner retirement.
     # Replaying the ledger after retirement must not require a second owner.
-    assert review.reconcile_feature_review_completions(root) == []
+    assert review.reconcile_feature_review_completions(root) == ["feat_001"]
     accepted_pending = review.review_record_for_feature("feat_001", root=root)
     assert accepted_pending is not None and accepted_pending["closed"] is True
     # Acceptance synchronization may add the completed lifecycle copy on the
@@ -1100,7 +1172,7 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     forge.required_check_policy["target_head"] = forge.current_target_head
     forge.required_check_results["target_head"] = forge.current_target_head
     _git(epic_entry.path, "push", "origin", "epic/epic_001")
-    assert review.reconcile_feature_review_completions(root) == ["feat_001"]
+    assert review.reconcile_feature_review_completions(root) == []
     refreshed = review.review_record_for_feature("feat_001", root=root)
     assert refreshed["observed_target_sha"] == forge.current_target_head
     assert refreshed["accepted_merge_sha"] == forge.current_merge_sha
@@ -1111,7 +1183,7 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     assert verified["required_check_results"]["source_head"] == corrected_source
     assert verified["accepted_merge_sha"] == forge.current_merge_sha
     assert verified["target_head"] == accepted_pending["observed_target_sha"]
-    assert verified["post_merge_ci"]["required_check_results"]["source_head"] == forge.current_merge_sha
+    assert "post_merge_ci" not in verified
     assert review.reconcile_feature_review_completions(root) == []
 
     retire_terminal_registered_worktrees(root)
@@ -1122,6 +1194,34 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     assert accepted is not None and accepted["closed"] is True
     assert accepted["url"] == original_review.url
     assert accepted["seen_comments"] == ["review-thread-7"]
+
+    # A later policy edit and owner retirement must not reopen a verified
+    # repair. Recover the stale waits left by older completion sweeps.
+    if not (mandatory or target_conflict or independent):
+        with (root / "cascade.toml").open("a") as config:
+            config.write("\n# changed after the Feature was delivered\n")
+        review._update_record(root, "feat_001", {
+            "acceptance_wait": "restore_exact_merge_evidence",
+            "closeout_blocker": {"code": "repair_owner_or_claim_changed"},
+        })
+        monkeypatch.setattr(review, "push_branch", lambda *_: pytest.fail("republished completed work"))
+        assert review.reconcile_feature_review_completions(root, feature_ids={"feat_001"}) == []
+        restored = review.review_record_for_feature("feat_001", root=root)
+        assert not restored.get("acceptance_wait") and not restored.get("closeout_blocker")
+        assert restored["completion_receipt"] == accepted["completion_receipt"]
+        assert restored["accepted_candidate_proof"] == accepted["accepted_candidate_proof"]
+        latest = max(feature_repair_actions("feat_001", root=root), key=lambda row: row["generation"])
+        assert latest["verification_postcheck"] == verified
+        projected = review.feature_review_view("feat_001", root=root)
+        assert projected["delivery_status"] == "verified_integrated"
+        assert projected["repair"]["verified"]
+        monkeypatch.setattr(review, "merge_request_snapshot", lambda *_: pytest.fail("repolled retired repair"))
+        assert review.reconcile_feature_review_completions(root) == []
+
+        # Explicit contradictory evidence still requires investigation.
+        changed = {**forge.snapshot(root, original_review), "merge_sha": "b" * 40}
+        review.reconcile_feature_review_completions(root, observed={"feat_001": (restored, changed)})
+        assert review.feature_delivery_view("feat_001", root=root)["phase"] == "merge_verification_pending"
     assert provider_turns == ["feature_lead", "feature_architect"]
     assert physical_task_turns == [repair_task_id]
 
@@ -2257,7 +2357,7 @@ def test_completed_stacked_recovery_reserves_mandatory_repair_once(tmp_path, mon
 
     from cascade import review_health, tracking
     from cascade.epic.recovery import recover_feature
-    from cascade.feature.publication import prepare_feature_publication
+    from cascade.feature.publication import adopt_feature_publication, prepare_feature_publication
     from cascade.feature.repair import feature_repair_actions
     from cascade.stacked_dispatch import FeatureDispatchSelection, persist_feature_dispatch_selection
     from cascade.workspace.integration_worktree import (
@@ -2272,7 +2372,7 @@ def test_completed_stacked_recovery_reserves_mandatory_repair_once(tmp_path, mon
     with exclude.open("a") as stream:
         stream.write("\n.cascade/\ndocs/_queue/\ndocs/_comments/\ndocs/_war_room/\n")
     move_doc("feat_001", "completed", root=source.path)
-    prepare_feature_publication("feat_001", root=root)
+    adopt_feature_publication(source.path, "feat_001", prepare_feature_publication("feat_001", root=root))
     approval = read_doc("feat_001", root=source.path).meta.approved_at
     original_receipt = read_doc(completed_task, root=source.path).meta.path.read_bytes()
     original_merges = [
@@ -2468,7 +2568,7 @@ def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkey
     from cascade.agent import adapter
     from cascade.agent.providers import ProviderStatus
     from cascade.feature.graph import clear_feature_graph_sessions
-    from cascade.feature.publication import prepare_feature_publication
+    from cascade.feature.publication import adopt_feature_publication, prepare_feature_publication
     from cascade.feature.repair import reconcile_feature_repair_delivery
     from cascade.workspace.kickoff import wait_for_background_kickoffs
 
@@ -2477,7 +2577,7 @@ def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkey
     exclude.write_text(exclude.read_text() + ".cascade/\ndocs/_comments/\ndocs/_queue/\ndocs/_war_room/\n")
     target = get_integration_worktree(root, "epic", "epic_001")
     move_doc("feat_001", "completed", root=source.path)
-    prepare_feature_publication("feat_001", root=root)
+    adopt_feature_publication(source.path, "feat_001", prepare_feature_publication("feat_001", root=root))
     source_head = _git(source.path, "rev-parse", "HEAD")
     (target.path / "product.py").write_text("VALUE = 3\n")
     _git(target.path, "add", "product.py")
@@ -2532,3 +2632,114 @@ def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkey
     assert delivered["phase"] == "review_pending"
     assert read_doc("feat_001", root=source.path).meta.children == [original_task]
     assert not delivered.get("reserved_task_id")
+
+
+def test_retargeted_conflict_reaches_completed_lead_once_across_restart(tmp_path, monkeypatch):
+    """Use the real GitHub adapter, retained queue, graph checkpoint and role prompt."""
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from cascade import review_health, tracking
+    from cascade.agent import adapter
+    from cascade.agent.providers import ProviderStatus
+    from cascade.feature.graph import clear_feature_graph_sessions
+    from cascade.feature.publication import adopt_feature_publication, prepare_feature_publication
+    from cascade.stacked_dispatch import reconcile_stacked_native_retargeting
+    from cascade.workspace.kickoff import deliver_queue_kickoffs, kickoff_graph_queue_event, wait_for_background_kickoffs
+    from tests.test_stacked_retarget_integration import _seed_dispatch_stack, _seed_review
+    from tests.test_tracking_find import _github_evidence_runner
+
+    root, source, original_task = _completed_feature(tmp_path, role_skills=True)
+    epic = get_integration_worktree(root, "epic", "epic_001")
+    move_doc("feat_001", "completed", root=source.path)
+    adopt_feature_publication(source.path, "feat_001", prepare_feature_publication("feat_001", root=root))
+    target_head = _git(epic.path, "rev-parse", "HEAD")
+    (epic.path / "local.txt").write_text("Private Epic work")
+    _git(epic.path, "add", "local.txt")
+    _git(epic.path, "commit", "-m", "Advance Epic locally")
+    # The SWE used for completed Tasks is no longer offered. Neither the
+    # original selection nor any child should have to change to review a PR.
+    feature = read_doc("feat_001", root=source.path)
+    feature.meta.models["swe"] = "retired-swe"
+    write_doc(feature, root=source.path)
+    source_head = _git(source.path, "rev-parse", "HEAD")
+    _seed_review(root, "feat_002", closed=True)
+    _seed_dispatch_stack(root, "feat_001", "feat_002")
+    url = "https://github.com/example/project/pull/9"
+    review._update_record(root, "feat_001", {
+        "url": url, "number": "9", "source_head": source_head, "target_head": "d" * 40,
+    })
+    reported = {"base": "c" * 40, "source": source_head, "merge": "CONFLICTING"}
+
+    def snapshot(repo, mr):
+        runner = _github_evidence_runner(
+            replace(mr, target_branch=epic.branch), policy={"contexts": []}, checks=[],
+            source_sha=reported["source"], target_sha=target_head,
+        )
+
+        def transport(args, cwd):
+            result = runner(args, cwd)
+            data = json.loads(result.stdout)
+            if args[:3] == ["gh", "pr", "view"]:
+                data.update(
+                    mergeable=reported["merge"],
+                    mergeStateStatus="DIRTY" if reported["merge"] == "CONFLICTING" else "CLEAN",
+                )
+            elif args[-1].endswith("/pulls/9"):
+                data["base"]["sha"] = reported["base"]
+            return subprocess.CompletedProcess(args, 0, json.dumps(data), "")
+
+        return tracking.merge_request_snapshot(repo, mr, runner=transport)
+
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
+    monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
+    monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory", lambda: _inventory("offered"))
+    monkeypatch.setattr(adapter, "probe_provider", lambda provider: ProviderStatus(provider, True, True, "env"))
+    monkeypatch.setattr(adapter, "resolve_credential", lambda _: SimpleNamespace(token="scripted"))
+    turns = []
+
+    async def provider(turn, **kwargs):
+        turns.append(turn)
+        return RoleResult(text="Checked both published heads.", status="finished")
+
+    monkeypatch.setattr(adapter, "_dispatch_role", provider)
+
+    def poll():
+        return review_health.reconcile_open_review_health(root, owner_id="feat_001")[0]
+
+    reported["source"] = "e" * 40
+    assert poll()["outcome"] == "waiting"
+    assert reconcile_stacked_native_retargeting(root)["blocked"] == ["feat_001"]
+    reported.update(source=source_head, merge="MERGEABLE")
+    assert poll()["outcome"] == "waiting"
+    reported["merge"] = "CONFLICTING"
+    assert poll()["event"] == "FeatureReviewConflict"
+    assert reconcile_stacked_native_retargeting(root)["reconciled"] == ["feat_001"]
+    assert poll()["outcome"] == "waiting"
+    record = review.review_record_for_feature("feat_001", root=root)
+    assert record["target_branch"] == epic.branch and record["target_head"] == "d" * 40
+    assert record["review_health"]["reason"] == "merge_conflict"
+    assert record["observed_target_sha"] == target_head
+    clear_feature_graph_sessions()
+    deliver_queue_kickoffs(root)
+    assert wait_for_background_kickoffs(60)
+    assert [turn.role for turn in turns] == ["feature_lead"]
+    assert turns[0].cwd == source.path.resolve()
+    assert all(text in turns[0].prompt for text in (url, source_head, target_head, reported["base"], "Reproduce the merge"))
+    clear_feature_graph_sessions()
+    reported["base"] = target_head
+    assert poll()["outcome"] == "waiting"
+    assert not kickoff_graph_queue_event("feat_001", root=root)
+    events = [e for e in read_events("feat_001", 0, root=root)[0] if e.type == "FeatureReviewConflict"]
+    assert len(events) == 1
+    assert not current_feature_repair_record("feat_001", root=root)
+    assert read_doc("feat_001", root=source.path).meta.children == [original_task]
+    assert (epic.path / "local.txt").read_text() == "Private Epic work"
+    assert read_doc("feat_001", root=source.path).meta.models["swe"] == "retired-swe"
+    # A new published target is a new problem, even on the same PR.
+    target_head = _git(epic.path, "rev-parse", "HEAD")
+    assert poll()["event"] == "FeatureReviewConflict"
+    assert poll()["outcome"] == "waiting"
+    notices = [e for e in read_events("feat_001", 0, root=root)[0] if e.type == "FeatureReviewConflict"]
+    assert [e.payload["target_revision"] for e in notices] == [reported["base"], target_head]

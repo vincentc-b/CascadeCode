@@ -33,8 +33,11 @@ def mint_task(
     *,
     feature_id: str,
     root: Path,
+    body: str | None = None,
 ) -> WorkId:
-    """Create a backlog task without dispatching it.
+    """Create a backlog Task with Feature-authored Markdown.
+
+    body_stub remains a compatible spelling for older planning clients.
 
     For an admitted open-review repair, repair_verifier reserves a separate
     skills-assigned verification Task dependent on the delivered repair Task.
@@ -54,7 +57,7 @@ def mint_task(
                 title,
                 depends_on=depends_on,
                 skills=skills,
-                body_stub=body_stub,
+                body_stub=body if body is not None else body_stub,
                 repair_request_id=repair_request_id,
                 repair_verifier=repair_verifier,
                 feature_id=feature_id,
@@ -72,6 +75,7 @@ def _mint_task(
     *,
     feature_id: str,
     root: Path,
+    replacing: WorkDoc | None = None,
 ) -> WorkId:
     trunk = Path(root).resolve()
     checkout = feature_checkout_root(feature_id, trunk=trunk)
@@ -171,6 +175,8 @@ def _mint_task(
     reserved_id = (
         str(repair_action.get(f"{reservation}_task_id") or "") if repair_action else ""
     )
+    if replacing and reserved_id == replacing.meta.id:
+        reserved_id = ""
     task_id: WorkId | None = reserved_id or None
     doc: WorkDoc | None = None
     attempts = 1 if reserved_id else 8
@@ -249,6 +255,11 @@ def _mint_task(
             ),
             sha=None,
         )
+        if replacing:
+            doc.body = (
+                replacing.body.rstrip() + f"\n\n## Feature feedback on {replacing.meta.id}\n\n"
+                + body_stub.strip() + "\n"
+            )
         spec_digest = hashlib.sha256(render_doc(doc).encode("utf-8")).hexdigest()
         if repair_action is not None:
             from cascade.feature.repair import FeatureRepairError, reserve_repair_child
@@ -260,6 +271,7 @@ def _mint_task(
                     spec_digest=spec_digest,
                     request_digest=request_digest,
                     verifier=repair_verifier,
+                    replacing=replacing.meta.id if replacing else None,
                     root=trunk,
                 )
             except FeatureRepairError as exc:
@@ -395,40 +407,14 @@ def _task_body(
     skills: list[Path],
     body_stub: str,
 ) -> str:
-    deps_section = _depends_on_section(depends_on)
-    skills_section = _skills_section(skills)
-    notes = body_stub.strip() if body_stub else "TBD."
-    return f"""\
-# {title}
-
-## Parent Feature
-
-[{feature_id}](../../features/2_active/{feature_id}.md)
-
-{deps_section}
-
-## Acceptance criteria
-
-TBD.
-
-## Files likely touched
-
-TBD.
-
-## Implementation notes
-
-{notes}
-
-{skills_section}
-
-## Test plan
-
-TBD.
-
-## Out of scope
-
-TBD.
-"""
+    sections = [
+        f"# {title}",
+        f"## Parent Feature\n\n[{feature_id}](../../features/2_active/{feature_id}.md)",
+        _depends_on_section(depends_on),
+        body_stub.strip(),
+        _skills_section(skills),
+    ]
+    return "\n\n".join(filter(None, sections)) + "\n"
 
 
 def _depends_on_section(depends_on: list[str]) -> str:

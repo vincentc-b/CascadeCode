@@ -719,6 +719,12 @@ def test_epic_replace_replan_requires_accepted_feature_review(tmp_path):
         "accepted_source_head": merge,
         "accepted_target_head": merge,
         "accepted_merge_sha": merge,
+        "observed_target_sha": merge,
+        "accepted_merge_identity": {
+            "available": True, "review_generation": 0, "review_url": "https://github.example/pull/2",
+            "source_branch": "feat/feat_002", "target_branch": "epic/epic_001",
+            "source_revision": merge, "merge_sha": merge, "observed_target_head": merge,
+        },
         "post_merge_ci": {"state": "green", "merge_sha": merge},
     }
     for closed, reconciliation, ci in (
@@ -732,5 +738,5 @@ def test_epic_replace_replan_requires_accepted_feature_review(tmp_path):
             **review, "closed": closed, "reconciliation_status": reconciliation,
         }}))
         assert epic_ready_to_close(parent.meta.id, root=root) is (
-            closed and reconciliation == "accepted" and ci == "green"
+            closed and reconciliation == "accepted"
         )

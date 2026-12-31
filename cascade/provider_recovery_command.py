@@ -20,6 +20,7 @@ from typing import Callable, Literal
 
 from cascade.agent.discovery.inventory import (
     ProviderInventoryResult,
+    get_provider_inventory,
     refresh_provider_inventory,
 )
 from cascade.agent.discovery.types import ProviderCompatibilityEvidence
@@ -42,6 +43,8 @@ from cascade.epic.lifecycle_gate import LifecycleGate, lifecycle_gate
 from cascade.provider_recovery import (
     ProviderRecoveryRequest,
     ProviderRecoveryResult,
+    affected_feature_tasks,
+    apply_provider_selection,
     recover_active_item_provider,
 )
 from cascade.provider_recovery_receipt import (
@@ -405,6 +408,57 @@ def authorize_continue_without_flex_command(
             )
 
 
+def configure_backlog_feature_command(
+    work_id: str, request: ProviderRecoveryRequest, *,
+    expected_selection_fingerprint: str, actor: Actor = "system", root: Path,
+) -> ProviderRecoveryCommandResult:
+    """Save an operator's pre-dispatch choice without starting or approving work."""
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
+    from cascade.watchdog.model_resolve import resolve_effective_selections
+
+    if actor != "human":
+        return _error(work_id, "unauthorized", "A human authorization is required.")
+    repo = resolve_root(root)
+    try:
+        doc = read_doc_resolved(work_id, root=repo)
+        epic_id = doc.meta.parent
+        if not epic_id or doc.meta.tier != "feature":
+            return _error(work_id, "not_feature", "Choose a backlog Feature.")
+        children = affected_feature_tasks(doc, request, root=repo)
+        # Approval and boot must see the same catalog as the saved selection.
+        inventory = get_provider_inventory(force_refresh=True)
+        with lifecycle_gate().transition(epic_id, (epic_id, work_id, *children)) as ready:
+            if not ready:
+                return _error(work_id, "lifecycle_busy", "Retry between team turns.")
+            with task_lifecycle_lock(root=repo):
+                doc = read_doc_resolved(work_id, root=repo)
+                epic = read_doc_resolved(epic_id, root=repo)
+                if (
+                    doc.meta.tier != "feature" or doc.meta.parent != epic_id
+                    or doc.meta.status not in {"backlog", "ready_to_plan"}
+                    or doc.meta.path.parent.name != "1_backlog"
+                    or epic.meta.tier != "epic" or not _is_active(epic)
+                    or affected_feature_tasks(doc, request, root=repo) != children
+                    or resolve_effective_selections(doc.meta, root=repo).selection_fingerprint
+                    != expected_selection_fingerprint
+                ):
+                    return _error(work_id, "lifecycle_changed", "The Feature changed. Refresh and retry.")
+                saved = apply_provider_selection(
+                    doc, request, root=repo, inventory=inventory, backlog=True,
+                )
+                if not saved.mutated:
+                    failed = [check.role for check in saved.checks if not check.result.supported]
+                    if failed:
+                        return _error(
+                            work_id, "selection_invalid",
+                            f"Check the provider, model, reasoning and Flex settings for {', '.join(failed)}.",
+                        )
+                    return _engine_failure(saved)
+                return ProviderRecoveryCommandResult(True, work_id, saved.disposition, saved.reason)
+    except (BoardError, OSError, ValueError):
+        return _error(work_id, "unavailable", "Could not save the Feature selection. Refresh and retry.")
+
+
 def recover_active_item_provider_command(
     work_id: str,
     request: ProviderRecoveryRequest,
@@ -438,9 +492,10 @@ def recover_active_item_provider_command(
             if doc.meta.tier not in ("epic", "feature", "task") or not _is_active(doc):
                 return _error(work_id, "not_active", "Provider recovery is only available for active work.")
             epic_id = _owning_epic(doc.meta.id, doc.meta.tier, doc.meta.parent, repo)
+            children = affected_feature_tasks(doc, request, root=repo)
             fingerprint = _request_fingerprint(request)
             previous = _read_completed(repo, work_id, fingerprint)
-            if previous is not None:
+            if previous is not None and not children:
                 return ProviderRecoveryCommandResult(
                     True,
                     work_id,
@@ -455,7 +510,7 @@ def recover_active_item_provider_command(
     with (gate or lifecycle_gate()).transition(
         # The gate's lock is keyed by the owning Epic.  Include it as the
         # anchor while also closing admission for the item whose pins change.
-        epic_id, tuple(dict.fromkeys((epic_id, work_id))), timeout=quiesce_timeout
+        epic_id, tuple(dict.fromkeys((epic_id, work_id, *children))), timeout=quiesce_timeout
     ) as quiesced:
         if not quiesced:
             return _error(work_id, "lifecycle_busy", "The active turn did not quiesce; no selection was changed.")
@@ -467,9 +522,10 @@ def recover_active_item_provider_command(
                     return _error(work_id, "not_active", "Provider recovery is only available for active work.")
                 if _owning_epic(doc.meta.id, doc.meta.tier, doc.meta.parent, repo) != epic_id:
                     return _error(work_id, "lifecycle_changed", "The work hierarchy changed; retry from the refreshed board.")
-                fingerprint = _request_fingerprint(request)
+                if affected_feature_tasks(doc, request, root=repo) != children:
+                    return _error(work_id, "lifecycle_changed", "The child Tasks changed. Refresh and retry.")
                 previous = _read_completed(repo, work_id, fingerprint)
-                if previous is not None:
+                if previous is not None and not children:
                     return ProviderRecoveryCommandResult(
                         True, work_id, previous["disposition"], previous["reason"], idempotent=True
                     )
@@ -995,6 +1051,7 @@ __all__ = [
     "continue_without_flex_eligibility",
     "continue_without_flex_eligibility_command",
     "replay_authorized_continuation_command",
+    "configure_backlog_feature_command",
     "recover_active_item_provider_command",
     "recover_active_provider",
 ]

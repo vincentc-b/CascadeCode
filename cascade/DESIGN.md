@@ -11,6 +11,9 @@ activation, retry and [completion](boss/DESIGN.md#delivering-local-feature-compl
 The [dashboard](war_room/static/war_room.js) reads authoritative state on
 each change and retains a slower fallback for external writes. The dashboard
 Code view traces this path within the existing worker and browser components.
+[Card requirements and decisions](war_room/DESIGN.md#epic-and-feature-cards)
+derive stage, team activity and available actions from the same board read.
+The browser retains expanded evidence across updates.
 
 The CLI's Workspace boundary includes `cascade upgrade prepare --root ROOT
 --request-id ID --recipe FILE`. It returns a machine-readable exact prepared
@@ -65,8 +68,8 @@ checks and writes; it is not a transaction across Git and JSON or an OS sandbox.
 |---|---|
 | [`approve_feature`, `approve_epic_plan`](approvals.py) | Resolve the canonical owning document, refresh dependency evidence, preflight selected providers, and require corrective-plan and lifecycle review checks before new approval writes. Individual approval accepts only satisfied predecessors or known `dependency_incomplete` waits in legal noncancelled lifecycle state, then refreshes the owner and declaration again before writing. Epic approval checks the Epic dependency declaration and its current child set with the strict policy. |
 | [`evaluate_action_dependencies`, `require_action_dependencies`, `require_feature_approval_dependencies`](planning_action_dependencies.py) | Refresh the merged board and evaluate canonical dependency status/column evidence. The strict adapter refuses every unsatisfied dependency for minting, sign-off, Epic approval and dispatch-related planning boundaries. The individual-approval adapter permits only legal incompleteness; unknown sources, missing work, cancellation, illegal status/column evidence, or a changed owner/declaration refuse with stable reasons and affected IDs. |
-| [`require_lifecycle_review_gate`](lifecycle_review_gate.py) | Apply comment and architecture gates; enforce the displayed exact review context when rollout policy requires it. |
-| [`_set_feature_approved`](approvals.py) | Commit the initial owning Feature timestamp, then write its revision receipt through the Feature evidence owner. Explicit ordinary active Feature renewal records the current scope in a new receipt with prior approval history and preserves the reviewed plan revision. |
+| [`require_lifecycle_review_gate`](lifecycle_review_gate.py) | Apply explicit holds and comment decisions. Enforce the displayed review context at approval and architecture reconciliation at Epic closeout where configured. |
+| [`_set_feature_approved`](approvals.py) | Commit the initial owning Feature timestamp, then write its revision receipt through the Feature evidence owner. An active ordinary Feature can refine the plan in its PR using the original authorization. |
 | [`reconcile_approval_dispatch`](automation.py) | Use Boss ordering and canonical Watchdog dispatch after approval when automation is enabled; later reconciliation can retry a wait. |
 | [`WarRoomRequestHandler._handle_approve_feature`](war_room/server.py) | Decode the submitted review context and serialize approval/refusal. Provider and dependency failures have typed payloads; other exceptions use the generic conflict response. |
 
@@ -81,6 +84,25 @@ scope or wait. `execution_state` reports `waiting`, `admitted`, `completed`, or
 claim about provider execution. A current receipt can therefore return HTTP
 success with `execution_state: waiting` and `dispatch_pending: true` without
 claiming that Feature execution started.
+
+Approval admits an ordinary Feature once. Activation moves the admitted
+document with its approval intact. The [Feature team](feature/DESIGN.md#writing-and-clarifying-assignments)
+can revise the plan and clarify a child assignment between coding turns.
+Review the plan changes against the approved Epic plan in the Feature PR.
+Child dispatch does not reopen scope approval. Corrective Features and
+explicit review repairs retain their separate authorization rules. The [Task graph](task/DESIGN.md#feature-review)
+preserves pending reviews when messages arrive late. The Feature team owns
+the [revision budget](feature/DESIGN.md#approval-evidence-and-readiness)
+and can replan a replacement in place. The Architect
+reviews Task changes. Once all children land, the Lead checks integration.
+[Closeout](boss/DESIGN.md#delivery-and-closeout) proceeds automatically when
+the team finishes without adding work. The supervisor
+reports the same handoff at dispatch, Task review and closeout. [War Room](war_room/DESIGN.md#local-progress-and-long-running-closeout)
+[shows a queued request separately from an active review](war_room/DESIGN.md#live-task-review).
+The [Agent registry](agent/DESIGN.md#feature-review-context) supplies the
+live observation. The [Task ledger](task/DESIGN.md#feature-review) owns the decision.
+[Task execution](task/DESIGN.md#validation-activity) publishes observed
+tool completions and check timing through the same board updates.
 
 Epic plan approval additionally uses
 [`require_epic_plan_ready_for_approval`](epic/plan_readiness.py), including
@@ -125,6 +147,88 @@ Verification references: [approval tests](../tests/test_approvals.py),
 [dispatch integration](../tests/test_approval_dispatch_integration.py), and
 [provider refusal tests](../tests/test_approval_selection_gate.py). These are
 inspectable test locations, not a claim that an unimplemented policy is verified.
+
+## Provider selection recovery
+
+**REQ-CASCADE-SELECTION-001**. An operator can replace the model choices
+checked for an active item, including defaults for future children.
+[Recovery](provider_recovery.py) validates the selection before writing the
+owning document or its checkpoint. Only a queued Feature can need
+[approval of revised settings](#feature-approval-authority). Approval checks
+unfinished Tasks separately and identifies unavailable models by work ID
+and role.
+
+**DEC-CASCADE-SELECTION-001**. Use the [same role scope](agent/capability_contract.py)
+as provider preflight for the document. Only the roles that run on this graph
+belong in its checkpoint. Rebuild versioned selection evidence from the
+validated choices and current inventory so [boot](watchdog/model_resolve.py)
+can restore the same models. The [approval service](approvals.py) checks
+the Feature and each unfinished Task against the current inventory. This
+explains why selecting an available Lead and Architect can still leave an
+unavailable SWE blocking approval.
+
+**REQ-CASCADE-SELECTION-002**. A Feature SWE change updates every direct
+Task in backlog, ready-to-plan, active or blocked state, including overrides.
+This covers provider, model, reasoning and Flex. A change confined to the
+Lead or Architect leaves Task choices intact. Completed and cancelled work
+keeps its historical selection. An Epic edit does not rewrite existing Features.
+A Task-level change affects only that Task until a subsequent Feature SWE
+change replaces it. Repeating an unchanged Feature selection leaves later
+Task overrides intact.
+
+**DEC-CASCADE-SELECTION-002**. Approval and dispatch read the Task's own
+selection. Updating only the parent would leave an unavailable model on
+previously minted Tasks. The [command](provider_recovery_command.py) includes
+affected Tasks in its turn admission hold and rechecks membership. Under the
+Task lifecycle lock, [recovery](provider_recovery.py) refuses a live execution
+lease, updates child documents and existing checkpoints, then saves the
+Feature. This order keeps a partially applied change discoverable on retry.
+A write failure triggers compensating restores in reverse order. Only the
+requested active team receives a recovery turn. Approval remains a separate action.
+
+**REQ-CASCADE-SELECTION-003**. An operator can change a backlog or
+ready-to-plan Feature under an active Epic before dispatch, including after
+a failed dispatch. The operator can copy the Epic's current choices into
+the form and review them before saving. Saving affects only that Feature
+and the unfinished Tasks covered above. It grants no approval and starts
+no work.
+
+**DEC-CASCADE-SELECTION-003**. Features keep their own selections because
+teams can have different overrides and approval histories. The
+[backlog command](provider_recovery_command.py) checks the displayed
+selection fingerprint, Feature state, parent and affected children under
+the same lifecycle lock as dispatch. Both commands share role validation,
+document writes and rollback. A backlog save skips the Feature checkpoint
+and recovery handoff. The [approval receipt](feature/readiness_evidence.py)
+binds the previous selection, so a changed selection requires new approval.
+
+```mermaid
+flowchart TD
+    Change[Operator changes the Feature SWE] --> Scope[Find unfinished direct Tasks]
+    Scope --> Gate{Can the affected teams pause?}
+    Gate -->|no| Wait[Keep existing selections and retry between turns]
+    Gate -->|yes| Check[Recheck membership, selection and leases]
+    Check -->|refused| Wait
+    Check -->|ready| Tasks[Save Task documents and existing checkpoints]
+    Tasks --> Parent[Save Feature selection]
+    Tasks -->|write failure| Restore[Restore previous selections]
+    Parent -->|write failure| Restore
+    Parent -->|backlog| Review[Review the changed Feature scope]
+    Parent -->|active| Resume[Update role pins and resume Feature]
+    Review --> Approval[Check Feature and unfinished Tasks at approval]
+    Resume --> Approval
+```
+
+The [`cascade-agent-code` view](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links `configure_backlog_feature_command` and `recover_active_item_provider_command`
+to `apply_provider_selection`, the affected Tasks, board writes and execution
+leases. The [browser journeys](../tests/war_room/test_late_mint_feature_approval_e2e.py)
+cover direct edits, copying the Epic settings, a stale dialog, reapproval
+and a single dispatch.
+
+See [operator instructions](../README.md#replacing-an-unavailable-model),
+[recovery tests](../tests/test_provider_recovery.py) and
+[approval refusals](../tests/test_approval_selection_gate.py).
 
 ## Health-audit read boundary
 
@@ -236,8 +340,10 @@ a typed missing, unknown, or conflict refusal. It removes only its owned tempora
 checkout; operator and team worktrees, refs, indexes and caches are read-only inputs.
 Review publication uses changed Python test files, direct tests for changed modules,
 and the review publication safeguard tests.
-An explicit repository-owned `validation.command` takes precedence; Task validation
-keeps its existing command. `validation.review_timeout_seconds` defaults to 300
+An explicit repository-owned `validation.command` takes precedence. The
+[Task default](task/DESIGN.md#validation-activity) selects affected tests.
+The [CI runner](../tests/ci.py) adds integration journeys on Feature PRs and
+runs the complete suite on Epic PRs and PRs into main. `validation.review_timeout_seconds` defaults to 300
 seconds and accepts 1–3600 seconds. Before spawn the adapter scans candidate board
 files and removes candidate bytecode. The child receives the candidate as its sole
 `PYTHONPATH`, a fresh private bytecode prefix, disabled user-site imports, and hashes
@@ -390,8 +496,8 @@ publication pipeline. `element.component.teams` owns that pipeline;
 | [inspect_exact_validation_material / match_review_validation_receipt](review_validation.py) | Establish the complete candidate/review/profile/runtime identity and physical board before reservation; reuse only an exact settled green or fence exact deterministic red. |
 | [record_exact_candidate_proof / matching_exact_result_receipt](review.py) | Bind the settled candidate proof to one review generation and make publication, acceptance and independent postcheck consume the same exact receipt comparison. |
 | [_actual_accepted_merge_identity](review.py) / [merge_request_snapshot](tracking.py) | Keep actual forge merge SHA, observed target head, route and local generation separate from the prospective candidate proof; incomplete identity fails closed. |
-| [_paged_rows / _post_merge_ci](tracking.py) | Read every result page for the exact accepted merge SHA and classify its required checks independently from source-head validation; incomplete pagination or identity remains unknown. |
-| [record_feature_review_evidence](review.py) | Bound and atomically persist separate prospective, accepted-identity, exact post-merge CI and observed-target dimensions in the current immutable review generation. Merged-source evidence appends native merge proof; an open coordination descendant refreshes current observation pins and retains the original open pair. |
+| [_paged_rows / _post_merge_ci](tracking.py) | Read every result page for the exact product-trunk merge SHA and classify its required checks independently from source-head validation; incomplete pagination or identity remains unknown. |
+| [record_feature_review_evidence](review.py) | Bound and atomically persist separate prospective, accepted-identity, product-trunk CI where applicable and observed-target dimensions in the current immutable review generation. Merged-source evidence appends native merge proof; an open coordination descendant refreshes current observation pins and retains the original open pair. |
 | [materialize_exact_merge_candidate](review_validation.py) | Use a private Git clone and real merge path to produce deterministic prospective commit/tree identity or a typed refusal without mutating shared worktrees, refs, indexes or caches. |
 | [validate_exact_merge_candidate](review_validation.py) | Scan candidate lifecycle documents, establish fresh source/bytecode and dependency identity, run the approved argv, and return classified bounded evidence. |
 | [validate_publication_board](review_validation.py) | Request Board's exhaustive read-only identity scan for the exact publication checkout before validation. Board owns physical schema and hierarchy invariants; Teams owns this publication gate. |
@@ -417,12 +523,12 @@ time, and a SHA-256 digest. All five Git identities are lowercase full 40-hex
 SHAs and the normalized row is at most 32 KiB. Identical concurrent replay
 coalesces by digest; a moved owner identity, route, generation, pin, lineage,
 merge identity or content refuses without rewriting historical rows. This
-observation permits evidence persistence only: exact merge CI, approval,
+observation records evidence. Approval,
 architecture promotion and accepted-delivery gates remain independent.
 Acceptance resolves the observed source only through the matching append-only
 row, then re-reads the actual merge object's first parent and tree and proves the
 merge reachable from the freshly observed target. The exact-candidate receipt,
-green merge-SHA CI, current revision-bound approval and accepted architecture
+current revision-bound approval and accepted architecture
 tuple are separate prerequisites. The original source pin and review generation
 remain unchanged; a missing or changed prerequisite leaves both the observation
 and any unexecuted disposition intact.
@@ -437,7 +543,7 @@ Feature identity, and byte-for-byte content equality except for the
 frontmatter status transition. Other code, documents, modes, metadata,
 body changes, or a generation requiring an exact candidate proof do not
 qualify. The ordinary reviewed merge policy (including exact native merge
-identity, merge-SHA CI, independent target inclusion and existing lifecycle
+identity, independent target inclusion and existing lifecycle
 review gates) applies; no additional approval of identical source content or
 new accepted architecture tuple is inferred or manufactured. Genuine
 externally changed implementation retains the stricter approval and
@@ -619,11 +725,13 @@ describes its supervisor integration without duplicating that ownership.
 
 A team is a persisted graph plus scoped tools, role configuration, and an owned
 work context. It is not a collection of permanently running independent agents.
-Epic and Feature graphs each sequence two role turns; Task graphs run one SWE
-turn. Repeated invocations continue a work item's checkpointed state. Accepted
-provider authority is persisted before activation effects and copied unchanged
-through Epic, Feature, and Task documents. Each tier boot validates that record
-before checkpoint seeding; the
+Ordinary Epic and Feature planning sequences two roles. [Feature reviews](feature/DESIGN.md#turn-lifecycle)
+route directly to the responsible role. A Task runs at most one SWE turn per
+invocation. Repeated invocations continue a work item's checkpointed state.
+Activation saves the accepted provider selection before work starts.
+New children copy the parent's current selection. After
+[operator recovery](#provider-selection-recovery), each tier validates its
+updated record before seeding a checkpoint. The
 [integrated lifecycle scenario](../tests/watchdog/test_accepted_selection_lifecycle.py)
 exercises the cross-team path and restart refusal boundary. This data flow stays
 inside the existing supervisor and repository containers.
@@ -633,11 +741,17 @@ flowchart TD
     Input["Human message or durable queue event"] --> Kickoff["workspace/kickoff.py"]
     Watchdog["watchdog: eligible work and recovery"] --> Kickoff
     Kickoff --> Epic["epic/graph.py: ingest → manager → architect"]
-    Kickoff --> Feature["feature/graph.py: ingest → lead → architect"]
-    Kickoff --> Task["task/graph.py: ingest → SWE"]
+    Kickoff --> Feature["feature/graph.py routes the input"]
+    Kickoff --> Task["task/graph.py checks the execution phase"]
     Epic --> Runtime["agent/graph_turn.py and task SWE runtime"]
-    Feature --> Runtime
-    Task --> Runtime
+    Feature -->|planning| Both[Lead then Architect]
+    Feature -->|Task review| Architect[Architect]
+    Feature -->|integration or authorized bounded repair| Lead[Lead]
+    Both --> Runtime
+    Architect --> Runtime
+    Lead --> Runtime
+    Task -->|actionable work| Runtime
+    Task -->|late message during review or merge| Saved[Keep context without a provider call]
     Skills["watchdog/role_skills.py: role playbooks"] --> Runtime
     Runtime --> Tools["Scoped registry and tool host"]
     Runtime --> Provider["Configured model provider"]
@@ -769,7 +883,7 @@ under independent approval and the applicable owned review route, with the
 existing exact source and target, validation and publication safeguards.
 Product checkout evidence and the canonical tracking board keep their
 respective owners in split projects. [Boss remote acceptance](boss/DESIGN.md#epic-remote-acceptance)
-owns the separate pre-review and verified-closeout checks.
+owns remote PR preparation and post-merge verification.
 
 `REQ-REVIEW-EVIDENCE-001`: [merge_request_snapshot](tracking.py) preserves the
 original forge review identity while reporting the observed URL and route, exact
@@ -833,19 +947,20 @@ provider operation. The independent restoration receipt in the existing action
 ledger does not substitute for the delivery acceptance and integration proof
 described below.
 
-`REQ-REVIEW-EVIDENCE-003`: A merged review retains four independent facts:
-prospective source validation, the exact forge-accepted merge identity,
-post-merge CI for that merge SHA, and the freshly observed target SHA. GitHub
-check runs/statuses and GitLab pipelines/jobs are read through every result page.
-Each check retains its forge identity and newest generation.
-The [Recovery contract](../.github/workflows/recovery-contract.yml) runs the
-[scripted delivery scenario](../DESIGN.md#scripted-feature-delivery) on pull
-requests and pushes to main and Epic branches. The push runs check the actual
-integration commits. Source-head or a
-later target-head green result cannot satisfy post-merge CI. Unknown policy,
-offline transport, incomplete pagination, missing merge identity or a changed
-review route remains `unknown`; only all required results bound to the exact
-accepted SHA produce `green`.
+`REQ-REVIEW-EVIDENCE-003` follows [Epic integration CI](../DESIGN.md#scripted-feature-delivery).
+Every review retains its source validation, forge-accepted merge identity and
+observed target SHA. Feature merges into Epic or predecessor branches use
+these facts to prove integration. The adapters skip merge-commit check reads
+for those routes. The Epic PR tests the integrated change and is available
+to reviewers immediately. If a GitHub Actions push job shares a PR job name,
+one bounded lookup can identify the PR suite for the same commit, workflow,
+producer and review. Unresolved duplicates remain ambiguous.
+
+After the Epic merges to product trunk, GitHub checks and statuses or GitLab
+pipelines and jobs are read through every result page for the exact accepted
+merge. Only the newest required results on that commit can prove success.
+Unknown policy, offline transport, incomplete pagination, missing identity
+or a changed route leaves product-trunk verification pending.
 
 `REQ-REVIEW-EVIDENCE-004`: The review registry normalizes these dimensions to
 bounded rows and text, writes them atomically into the current generation, and
@@ -855,6 +970,20 @@ reference and independent success predicate. Its typed contract lives in
 [periodic_checks.py](periodic_checks.py) and is shared with the Watchdog
 [periodic observation contract](watchdog/DESIGN.md#open-review-observation).
 Timestamp and diagnostic changes alone are not material generation changes.
+The [review scheduler](automation.py) uses publications, accepted merges and
+one batched Git branch comparison to select which reviews need fresh forge
+evidence. Health, lifecycle and completion share this selection. A branch
+change alone cannot start a repair or prove acceptance. A reserved Task can
+[continue its original failed job](feature/repair.py) across a target advance
+while publication still needs current validation.
+
+When a forge merge restores active copies of completed sibling Features,
+[_retire_reintroduced_feature_copies](review.py) checks the accepted merge in a
+temporary Git index. It removes duplicate active plans only when that produces
+the exact validated tree and both copies remain untouched in the checkout.
+The scoped commit preserves later unrelated edits. Reconciliation can replay
+this step after restart. [Regression coverage](../tests/feature/test_review_generations.py)
+includes multiple siblings, a changed tree, local edits and replay.
 The generation, URL,
 route, source and target-head fence is rechecked under that same lock for the
 final acceptance write. A proof resolved for an older generation or evidence
@@ -864,16 +993,15 @@ historical row.
 
 `REQ-REVIEW-EVIDENCE-005`: Closeout consumers join, but do not collapse, the
 accepted identity, exact merge-SHA CI, physical-board proof and operator-trunk
-sync receipt. The [Workspace preflight](workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
-and [Boss publication and finalization gates](boss/DESIGN.md#epic-remote-acceptance)
-refuse unproved trunk ownership before publication and separate the local
-reconciliation prerequisite from remote delivery. Boss persists their matching observation generation and grants
-verified Epic closure only when the merge and observed target agree across all
-four dimensions. A typed verified snapshot additionally requires the complete
-required-check policy and newest generation-bearing results, equal local and
-remote trunk heads, both physical-board proofs, and the exact review observation
-identity. Persisted incomplete legacy flags are downgraded rather than promoted
-after restart. Its verified, blocker and terminal snapshot writes compare the
+sync receipt. [Boss publication](boss/DESIGN.md#epic-remote-acceptance)
+uses the registered Epic checkout and a detached copy of the remote target.
+[Workspace synchronization](workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+checks local trunk ownership after remote delivery. A verified implementation
+merge with the matching completed plan and physical history closes the Epic
+automatically. The landed source, accepted merge, target and board fingerprint
+identify that delivery. Post-merge CI and safe local synchronization remain
+separate. Legacy receipts without a landed source retain the original exact
+CI and synchronized checkout requirements. Registry writes compare the
 generation, URL, source/target route and observation identity again under the
 registry lock; a rejected write leaves the intervening observation unverified
 and makes the caller retry from fresh evidence. Watchdog keeps accepted red,
@@ -901,7 +1029,10 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Accepted[Fresh accepted merge identity] --> Pages[Read every exact-SHA result page]
+    Accepted[Fresh accepted merge identity] -->|Feature| Integration[Verify intended Epic integration and record completion]
+    Integration --> PR[Open Epic PR for review and CI when ready]
+    PR -->|failure| Owner[Epic team handles follow-up]
+    Accepted -->|Epic merged to trunk| Pages[Read every exact-SHA result page]
     Pages -->|complete| Latest[Select newest generation per check identity]
     Pages -->|offline / incomplete| Unknown[Persist post-merge CI unknown]
     Latest --> Policy{Current target policy known?}
@@ -913,8 +1044,9 @@ flowchart TD
     Unknown --> Fence
     Fence -->|yes| Registry[Atomic bounded generation receipt]
     Fence -->|no| Preserve[Preserve newer evidence]
-    Registry --> Closeout{Board proof and trunk sync match target?}
-    Closeout -->|yes| Verified[Persist independently verified closure]
+    Accepted -->|Epic| Closeout{Matching landed plan and board history?}
+    Closeout -->|yes| Verified[Close Epic and emit event]
+    Verified --> Cleanup[Attempt safe local synchronization]
     Closeout -->|no| Actionable[Retain owner and exact prerequisite]
 ```
 
@@ -1042,6 +1174,18 @@ flowchart TD
     Read -->|admitted repair| Repair[repair_requested or repair_in_progress]
 ```
 
+A completed direct Feature keeps its delivery receipt after the owner checkout
+retires. The receipt must still match the accepted review generation, original
+source, merge and intended Epic. A repaired Feature also needs its matching
+verified action. When the Epic tip advances, reconciliation can refresh the
+observed tip and clear obsolete publication waits after confirming the same
+merge on that tip. Later configuration edits and expired open-PR polls do not
+reopen a delivered Feature. A new repair, a reopened lifecycle document or
+a contradictory merge observation still requires reconciliation. Stacked
+delivery continues to verify its predecessor.
+The [repair journey](../tests/test_late_repair_convergence.py) exercises
+retirement, configuration drift, replay and a changed merge with real Git.
+
 If a process stops after pushing and opening a review but before storing its
 generation, recovery may reuse the discovered review only after a fresh forge
 snapshot reports the exact source and target refs and heads for the prepared
@@ -1147,11 +1291,15 @@ review identity, current corrected source head, authoritative normalized require
 check policy/results and Epic-target integration before Boss may record the
 generation verified or retire its owner checkout. Unavailable policy, check or
 forge evidence remains a typed prerequisite in the existing repair action.
-For a confirmed open conflict, the health worker atomically refreshes the target
-ref/head only for the same published source and current review generation, with
-native retarget limited to the accountable Epic. It routes using that refreshed
-record. Remote review SHAs remain publication fences; separately pinned clean
-local descendants are the mutation fences during pre-introduction admission.
+For a native stack move, [reconciliation](stacked_dispatch.py) follows the
+same open PR to its accountable Epic. The requested route in `review_identity`
+can still name the predecessor. The PR and branch APIs can also disagree about
+the base commit. For a reported conflict, a material advance on the same
+target can refresh the repair pin when it descends from the old pin and
+matches the clean registered checkout. This lets the existing [Feature repair](feature/repair.py)
+validate and publish the combined tree on the same PR. Check results for
+the previous pair cannot certify it. When repair cannot start, the
+[review worker](review_health.py) notifies the [Feature Lead](feature/DESIGN.md#owned-review-conflict-resolution).
 An unadmitted stale wait may be replaced by changed material; previously issued
 authority and incident-budget ownership are not replaced by that observation.
 
@@ -1244,27 +1392,30 @@ checks remain independent publication prerequisites.
 
 ### Accepted conflict resolution release
 
-A retained Epic checkout requires a fresh original-review observation even
-when its previous closure receipt is verified. The observation identity binds
+Explicit checkout recovery requires fresh verification. A completed remote
+delivery with a landed source survives checkout retention. The observation identity binds
 the accepted source and forge identity as well as the target and merge checks.
 The [Boss verifier](boss/epic_complete.py) matches a resolved Epic review to its
-settled exact-candidate publication receipt before physical history and
-operator-trunk synchronization. Feature release instead consumes Watchdog's
-generation-bound original-review postcheck; its source checks cannot substitute
-for the required checks on the actual accepted merge.
+settled exact-candidate publication receipt before verifying physical history.
+Local synchronization follows remote completion. Feature release instead consumes Watchdog's
+generation-bound original-review postcheck and target ancestry proof.
 
 ```mermaid
 flowchart TD
     Publication[Settled original-source publication] --> Observe[Fresh original review]
     Observe --> Feature{Feature repair?}
-    Feature -->|yes| Watchdog[Current action, owner, merge checks and Epic target]
-    Feature -->|no| Epic[Exact accepted Epic source and merge checks]
-    Epic --> History[Physical history and independent trunk sync]
+    Feature -->|yes| Watchdog[Current action, owner, PR checks and Epic target]
+    Feature -->|no| Epic[Exact accepted Epic source and merge]
+    Epic --> History{Verified remote history and completed plan?}
+    History -->|yes| Done[Record completion and emit EpicCompleted]
+    Done --> CI[Report post-merge checks independently]
+    Done --> Sync[Attempt safe local sync]
+    Sync --> Retirement[Verify checkout and descendants before removal]
     Watchdog --> Fence{Current evidence?}
-    History --> Fence
-    Fence -->|yes| Release[Existing closeout gates]
+    Fence -->|yes| Release[Feature closeout]
+    Release --> Retirement
     Fence -->|no| Retain[Retain checkout and action]
-    Release --> Retirement[Repeat verification before retirement]
+    History -->|no| Retain
 ```
 
 ### Two-tier review recovery verification
@@ -1451,10 +1602,10 @@ Verification: [branch synchronization](../tests/workspace/test_branch_synchroniz
 
 **REQ-STACK-REVIEW-001** keeps the selected predecessor for active reviews
 and delegates their target changes to native retarget reconciliation. For an
-unpublished dependent with an accepted merge or closed predecessor, the
+unpublished dependent with a predecessor targeting the Epic, the
 [selection service](stacked_dispatch.py) checks the configured forge before
 branch update or initial publication. Require the original source and intended
-Epic, accepted merge, matching post-merge checks, source ancestry of the merge
+Epic, accepted merge, source ancestry of the merge
 and merge ancestry of both observed targets. The local Epic commit must have
 one canonical completed predecessor document owned by this Epic. Read
 matching planning files at that same commit and exclude only [recognized
@@ -1462,15 +1613,30 @@ prose evidence](board/parse.py) from the count. A misplaced card bearing
 frontmatter still prevents a target change.
 
 **REQ-STACK-COVER-001** requires [plan_feature_dispatch](stacked_dispatch.py)
-to bind open reviews to their original local Feature branches. One declared
-head must contain every open predecessor and, for mixed stacks, the Epic head.
-Equal competing heads cannot identify a unique owner. After activation,
-[Workspace](workspace/DESIGN.md#req-workspace-stack-001) repeats the coverage
-proof against the persisted selection before accepting lifecycle movement.
-If two predecessors advance independently, the selected branch must incorporate
-the other head before the dependent can retry. The Feature team receives the
-observed dependency heads with the refusal so it can identify the missing ancestry.
-The native cascade-teams-code view links dispatch to its implementation.
+to let an approved dependent start with open prerequisite PRs when stacking
+is enabled. Prefer a single declared branch that covers the open predecessors
+and, for mixed stacks, the Epic head. Otherwise pin the Epic and each open
+review's published commit on its original same-Epic branch. Missing inputs
+or conflicts keep the Feature queued. Preserve the normal merge requirement
+when stacking is disabled.
+
+**DEC-STACK-COVER-001**. A PR can target only one branch. For parallel reviews,
+[_combine_stack_heads](stacked_dispatch.py) starts a detached checkout at the
+Epic revision and merges published inputs in Feature ID order. This leaves
+each predecessor's checkout and review intact and excludes later private work.
+Recheck the selection before saving the inputs. Use the combined commit as
+the dependent checkout base and the Epic as its PR target. The PR lists the
+inputs to explain its cumulative diff. For a single selected predecessor,
+[Workspace](workspace/DESIGN.md#req-workspace-stack-001) still verifies
+coverage before lifecycle synchronization. See `cascade-teams-code` and
+[dispatch through review creation](../tests/test_stacked_dispatch_integration.py).
+The [browser test](../tests/war_room/test_late_mint_feature_approval_e2e.py)
+follows one approval through a queued wait and a single team kickoff.
+
+A stale open registry entry can lag a native merge. For the initial ordinary
+generation, verify an advanced source from the original pin, the second parent
+of the actual merge, and the observed target's ancestry. This evidence changes only the dependent's target.
+Scoped repairs retain their own exact candidate requirements.
 
 **DEC-STACK-REVIEW-001** performs network observation outside the selection
 write and rechecks the dispatch choice, review state and local head under the
@@ -1480,27 +1646,30 @@ the advertised predecessor head against the local branch when the review
 still targets a Feature. The dependent may push its own source. It cannot
 create a missing predecessor branch or record the Epic SHA as the stack head.
 
-**REQ-STACK-REVIEW-002** allows a dependent review to open against the
-advertised predecessor while its local checkout contains only the verified
-completion move and optional removal of this dependent's backlog card.
-Any unrelated file, mode, scope or owner change must block the push.
+**REQ-STACK-REVIEW-002** requires a dependent with one selected predecessor
+to target its published revision while that PR remains open. Changes confined to the
+predecessor's local checkout must stay private and cannot prevent publication.
 
-**DEC-STACK-REVIEW-002** keeps exact head equality as the normal path.
-On divergence, [_stacked_target_matches](review.py) checks that the selected
-predecessor, recorded source and live open review agree on identity, branches
-and advertised revision. That revision must be an ancestor of both the local
-predecessor and dependent. [_completion_delta](review.py) requires a regular
-card moved from active to completed with only its status changed. Only this
-stacked path permits an additional deletion, matched by dependent filename,
-ID, parent and backlog status. The predecessor team can subsequently update
-local risks and closeout notes. Allow that difference only if the unique
-common commit and the dependent tip both retain the exact status-only
-completion bytes. The dependent cannot include the later notes in its push.
-Changes to acceptance criteria still block publication.
-Recheck the selection, review record and
-branch tips before publication. Record the advertised target and leave the
-predecessor untouched. [Scripted retry coverage](../tests/lifecycle/README.md#interrupted-stacked-publication)
+**DEC-STACK-REVIEW-002**. [_stacked_target_matches](review.py) verifies the
+selected branch and the advertised revision against the open review.
+Changes after the fork stay on the predecessor. For shared history ahead of
+the PR, [_completion_delta](review.py) recognizes the completion move and
+optional removal of the dependent backlog card. If the registered fork also
+inherited private documentation, [publication](feature/DESIGN.md#stacked-publication-history)
+rebuilds the dependent directly on the advertised commit. The publisher
+rechecks the open review, local branch and advertised head before pushing
+the dependent. The predecessor checkout, remote and review stay unchanged. [Scripted retry coverage](../tests/lifecycle/README.md#interrupted-stacked-publication)
 exercises the refusal and recovery paths.
+
+**REQ-STACK-REVIEW-003**. When publication frees the active Feature slot,
+an eligible approved sibling must start once, even if a dependent branch
+still carries an active copy of a completed predecessor.
+
+**DEC-STACK-REVIEW-003**. Reuse [board selection](workspace/DESIGN.md#work-ownership-and-retirement)
+and ordinary approval reconciliation. The declared dependencies determine
+the stack base. Two siblings can target the same open predecessor PR.
+Finishing the first sibling frees the slot without adding a dependency or
+requiring another approval.
 
 ```mermaid
 sequenceDiagram
@@ -1510,21 +1679,34 @@ sequenceDiagram
     participant G as Local Git
     A->>S: Recheck refused dependency set
     S->>G: Resolve refs and independent heads
-    alt Unchanged divergent heads
-        S-->>A: Retain refusal and skip admission
+    alt Missing published inputs
+        S-->>A: Keep queued and identify missing revisions
     else Unique covering head
-        S-->>A: Retry guarded Feature dispatch
+        S-->>A: Use the covering branch
+    else Parallel reviews
+        S->>G: Combine published commits on a detached Epic checkout
+        alt Clean combination and stable inputs
+            S-->>A: Start from combined commit and target Epic
+        else Conflict
+            S-->>A: Keep queued and report paths
+        end
     end
-    A->>S: Prepare unpublished dependent
+    A->>S: Prepare dependent with one selected predecessor
     S->>F: Observe predecessor review and exact checks
     S->>G: Check merge ancestry and completed document
     alt Verified direct Epic integration
         S-->>A: Store Epic target with predecessor receipt
-    else Open predecessor with local lifecycle changes
-        S->>G: Verify completion delta and advertised ancestry
+    else Open predecessor with private changes
+        S->>G: Verify shared history and advertised ancestry
+        opt Fork inherited unpublished documentation
+            S->>G: Remove inherited notes from each Task tree in a private index
+            G-->>S: Return reversible candidate or report conflict
+        end
         S->>F: Check open review identity and current source
         alt Evidence matches and heads remain stable
             S-->>A: Publish dependent against advertised head
+            A->>G: Read current plans from owning checkouts after closeout
+            A->>S: Reconcile approved siblings using declared dependencies
         else Evidence unavailable or changed
             S-->>A: Retain active Feature for retry
         end

@@ -33,6 +33,21 @@ async def _drain_replay_architect(turn: RoleTurn) -> RoleResult:
                 "honors": "epic dec_005",
             },
         )
+    if "write_dependency_manifest" in tools:
+        from cascade.epic.local_dependency_executor import local_environment_identity
+
+        await _invoke_custom_tool(
+            tools["write_dependency_manifest"],
+            {
+                "expected_revision": 0,
+                "manifest": {
+                    "target_environment": local_environment_identity(turn.cwd).to_dict(),
+                    "actual_environment": None,
+                    "none_required": True,
+                    "dependencies": [],
+                },
+            },
+        )
     if "mint_feature" in tools:
         await _invoke_custom_tool(
             tools["mint_feature"],

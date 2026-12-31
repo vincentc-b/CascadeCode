@@ -798,6 +798,11 @@
     options = options || {};
     var host = document.getElementById("epic-plan-readiness-host");
     if (!host || !readiness) return null;
+    if (readiness.approval && readiness.approval.read_only) {
+      host.hidden = false;
+      host.textContent = readiness.approval.explanation;
+      return null;
+    }
 
     var state = {
       phase: readiness.approval && readiness.approval.state === "approved" ? "saved" : "idle",
@@ -904,8 +909,6 @@
         render(true);
         postJson("/api/approve_feature", {
           id: workId,
-          ...(state.readiness.approval && state.readiness.approval.revision
-            ? {expected_scope_revision: state.readiness.approval.revision} : {}),
           ...(submittedContext ? { review_context: submittedContext } : {}),
         }, LIFECYCLE_ACTION_MS)
           .then(function (body) {
@@ -4218,7 +4221,7 @@
       clear(host);
       var heading = node("div", "paired-c4-heading");
       var title = node("div", "");
-      title.appendChild(node("h2", "", payload.splitPublication ?
+      title.appendChild(node("h2", "", payload.publishedComparison ?
         "Published architecture review" : "Project architecture comparison"));
       var noDiagramChange = payload.architecture_impact === "no_diagram_change" ||
         payload.state === "no_diagram_change";
@@ -4229,8 +4232,8 @@
           "Architecture review needs republication." : payload.summary || "No semantic summary supplied."));
       heading.appendChild(title);
       host.appendChild(heading);
-      if (payload.splitPublication) host.appendChild(node("p", "paired-c4-summary",
-        "Showing the published review. Draft comparison is unavailable for split architecture repositories."));
+      if (payload.publishedComparison) host.appendChild(node("p", "paired-c4-summary",
+        "Showing the published review. A draft comparison is unavailable."));
       if (draftError) host.appendChild(node("p", "paired-c4-error", draftError));
       var status = node("p", "paired-c4-status");
       status.setAttribute("role", "status");
@@ -4651,9 +4654,9 @@
         throw error;
       }).then(function (nextPayload) {
         if (!nextPayload || stopped || token !== tabGeneration) return null;
-        if (payload.splitPublication || nextPayload.splitPublication) {
+        if (payload.publishedComparison || nextPayload.publishedComparison) {
           // The split fallback belongs to this viewer, not the publication API.
-          nextPayload = Object.assign({}, nextPayload, { splitPublication: true });
+          nextPayload = Object.assign({}, nextPayload, { publishedComparison: true });
           options.loadDraft = null;
           draftRequested = false;
         }
@@ -5051,7 +5054,16 @@
     var inventoryController;
     var viewer;
 
+    var usePublication = false;
     function published() {
+      if (usePublication) {
+        return postJson("/api/architecture/plan-preview", {
+          work_id: workId, resource: "publication"
+        }, 65000, pageLoadSignal()).then(function (review) {
+          if (review.owner_work_id !== workId) throw new Error("Architecture owner changed");
+          return Object.assign({}, review, { publishedComparison: true });
+        });
+      }
       return loadArchitectureReview("/api/architecture/reviews/" + encodeURIComponent(workId))
         .then(function (publishedReview) {
           if (publishedReview.owner_work_id !== workId) throw new Error("Architecture owner changed");
@@ -5093,10 +5105,9 @@
         return value;
       }).catch(function (error) {
         if (view || !current() || token !== generation || tier === "task" ||
-            !/split architecture repositories/.test(error.message)) throw error;
-        return published().then(function (review) {
-          return Object.assign({}, review, { splitPublication: true });
-        });
+            !/split architecture repositories|No registered planning branch/.test(error.message)) throw error;
+        usePublication = true;
+        return published();
       });
     }
 
@@ -5128,7 +5139,7 @@
         var settings = {
           onTab: activate,
           initialTab: tab, replaceTabs: tabs, designPanel: design,
-          current: current, loadDraft: payload.splitPublication ? null : loadDraft,
+          current: current, loadDraft: payload.publishedComparison ? null : loadDraft,
           linkedView: linkedView, saveView: saveView,
           refreshPayload: tier === "task" ? null : published,
         };

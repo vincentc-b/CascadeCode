@@ -3,8 +3,8 @@
 
 task_parallelism = 4
 
-# Review conflict publication has a bounded regression gate. This does not
-# replace the full Task suite or the Epic's real-renderer/browser acceptance.
+# Conflict publication has its own command. Tasks default to affected tests.
+# The Epic PR runs the full suite, including browser and renderer journeys.
 [validation]
 review_timeout_seconds = 900
 review_command = [
@@ -27,6 +27,7 @@ drain_seconds = 120
 # product trunk to discover merged brief MRs.
 [automation]
 enabled = true
+task_review_rounds = 2
 poll_seconds = 15
 remote = "origin"
 mandatory_review_checks = ["Recovery contract"]

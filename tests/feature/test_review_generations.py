@@ -22,6 +22,41 @@ from cascade.watchdog.types import Event
 from tests.support import add_doc, make_repo
 
 
+def test_forge_merge_restores_only_validated_completed_siblings(tmp_path):
+    root = make_repo(tmp_path)
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    for work_id in ("feat_001", "feat_002"):
+        add_doc(root, id=work_id, title=work_id, tier="feature", parent="epic_001", status="completed")
+    features = root / "docs/features"
+    for column in ("2_active", "3_completed"):
+        (features / column / ".gitkeep").touch()
+    git("add", "docs/features")
+    git("commit", "-m", "Keep lifecycle directories")
+    tree = git("rev-parse", "HEAD^{tree}")
+    for done in (features / "3_completed").glob("*.md"):
+        active = features / "2_active" / done.name
+        active.write_text(done.read_text().replace("status: completed", "status: active"))
+    git("add", "docs/features")
+    git("commit", "-m", "Forge merge reintroduced old copies")
+    tip = git("rev-parse", "HEAD")
+    candidate = {"result_tree": "0" * 40}
+    record = {"accepted_merge_sha": tip, "exact_candidate_proof": {"identity": {"candidate": candidate}}}
+    assert not review._retire_reintroduced_feature_copies(root, record)
+    candidate["result_tree"] = tree
+    active.write_text("local edits")
+    assert not review._retire_reintroduced_feature_copies(root, record)
+    assert active.read_text() == "local edits"
+    git("checkout", "HEAD", "--", str(active))
+    git("commit", "--allow-empty", "-m", "Unrelated follow-up")
+    assert review._retire_reintroduced_feature_copies(root, record)
+    assert git("rev-parse", "HEAD^{tree}") == tree
+    assert not review._retire_reintroduced_feature_copies(root, record)
+    assert git("status", "--porcelain", "--", "docs/features") == ""
+
+
 def _projection(url: str, *, closed: bool = False) -> dict[str, object]:
     return {
         "url": url,
@@ -1356,4 +1391,4 @@ def test_ordinary_merge_accepts_only_byte_exact_completion_move(tmp_path, monkey
         )
         assert not review.feature_review_pending("feat_001", root=root)
         snapshot["post_merge_ci"]["state"] = "red"
-        assert not _recheck_original_review_acceptance("feat_001", root)["verified"]
+        assert _recheck_original_review_acceptance("feat_001", root)["verified"]

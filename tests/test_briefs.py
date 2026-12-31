@@ -46,7 +46,7 @@ def _request() -> dict[str, object]:
 
 
 @pytest.fixture(autouse=True)
-def _brief_inventory(monkeypatch) -> None:
+def _brief_inventory(compatible_provider_cli, monkeypatch) -> None:
     clear_provider_inventory_cache()
     models = (
         DiscoveredModel(id="gpt-manager", display_name="Manager", supports_flex_mode=True),
@@ -370,7 +370,7 @@ def test_pending_task_merge_retries_without_an_operator_click(tmp_path: Path, mo
     from cascade.task import invoke_tool
     from cascade.task.worktree import clear_task_runs
     from cascade.task.wiring import clear_task_wiring_state
-    from tests.task.test_delivery_blocker_validation import _delivery
+    from tests.task.test_delivery_blocker_validation import _accept_delivery, _delivery
 
     clear_task_runs()
     clear_task_wiring_state()
@@ -387,6 +387,7 @@ def test_pending_task_merge_retries_without_an_operator_click(tmp_path: Path, mo
             root=root, feature_id="feat_001",
         )
         assert result["exit_code"] == 0 and result["final_validation"]
+        _accept_delivery(root)
         assert retry_pending_task_merges(root) == ["task_001"]
         assert read_doc("task_001", root=feature.path).meta.status == "completed"
         assert retry_pending_task_merges(root) == []

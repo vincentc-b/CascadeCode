@@ -39,8 +39,9 @@ def test_legacy_single_pin_refuses_without_discarding_normalized_work(tmp_path, 
 
     # The old implementation persisted only the remote lease. Reproduce that
     # durable shape after its locally successful but unpushed normalization.
-    _git(entry.path, "update-ref", "-d", recovery + "-source")
-    _git(entry.path, "update-ref", "-d", recovery + "-normalized")
+    assert _git(entry.path, "rev-parse", "HEAD") == original
+    _git(entry.path, "update-ref", recovery, history.remote_lease_sha)
+    _git(entry.path, "update-ref", "refs/heads/feat/feat_001", history.tip_sha, original)
     # The reflog still identifies the exact old source in this fixture and
     # the completed Task still has its tested pair. Neither is a durable
     # publication authorization binding the original and normalized tips.

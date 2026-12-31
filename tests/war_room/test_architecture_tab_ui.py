@@ -35,9 +35,8 @@ def test_war_room_exposes_accessible_architecture_tab_and_shared_viewer() -> Non
 
     assert 'id="war-room-architecture-tab"' in template
     assert 'role="tabpanel"' in template
-    assert template.index("/static/plan_viewer.js") < template.index(
-        "/static/architecture_tab.js"
-    )
+    assert "/static/plan_viewer.js" not in template
+    assert 'import("./plan_viewer.js")' in script
     assert "createSemanticC4Viewer" in script
     assert "cascade:architecture-context" in script
     assert "cascade:architecture-selection" in script
@@ -45,9 +44,8 @@ def test_war_room_exposes_accessible_architecture_tab_and_shared_viewer() -> Non
     assert "Refresh whole snapshot" in template
     assert "Requirements &amp; decisions" in template
     assert 'id="architecture-document-preview"' in template
-    assert template.index("/static/vendor/marked.min.js") < template.index(
-        "/static/plan_viewer.js"
-    )
+    assert "/static/vendor/marked.min.js" not in template
+    assert 'import("./vendor/marked.min.js")' in script
     assert "/context?" in script
     assert "Unmapped target" in script
     assert "Implementation / code" in script

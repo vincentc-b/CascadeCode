@@ -258,7 +258,9 @@ async def run_role(turn: RoleTurn) -> RoleResult:
             f"no credential configured for provider {provider!r}"
         )
 
-    with register_turn(turn.role) as live:
+    with register_turn(
+        turn.role, review_id=turn.review_id, integration_feature_id=turn.integration_feature_id,
+    ) as live:
         admission = admit_provider_turn(turn, provider=provider)
         try:
             provider_stage = begin_provider_stage()

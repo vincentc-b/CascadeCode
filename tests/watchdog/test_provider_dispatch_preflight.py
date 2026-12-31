@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 import time
 from pathlib import Path
 
@@ -107,6 +108,7 @@ def test_epic_activation_rejects_unsupported_roles_before_state_change(
     assert read_doc("epic_001", root=root).meta.status == "ready_to_plan"
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_epic_activation_checks_future_feature_and_swe_roles_before_side_effects(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -234,6 +236,7 @@ def test_activation_rejects_stale_owning_document_before_side_effects(
     assert events == []
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_transient_preflight_preserves_state_and_can_be_retried(
     tmp_path: Path, monkeypatch
 ) -> None:

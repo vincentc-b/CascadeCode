@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import json
-import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from cascade.agent.mcp_project_context import project_context_payload
+from cascade.agent.mcp_project_context import project_context_payload, stdio_server
 from typing import Any
 
 from cursor_sdk import CustomTool, CustomToolContext
@@ -33,9 +32,9 @@ _SWE_TOOL_DESCRIPTIONS = {
     "read_doc": "Read this Task plan or its pinned parent Feature plan.",
     "read_historical_evidence": "Read explicit plan, Git, and/or architecture-review evidence for a completed non-cancelled related work record.",
     "read_architecture_amendments": "Read architecture amendment requests addressed to this Task owner.",
-    "swe_run_tests": "Run pytest in the active task worktree. For delivery, commit first, then run on the clean tree and require a green result containing final_validation.",
+    "swe_run_tests": "Validate the committed Task. Omit cmd for configured validation or changed and matching tests. Supply focused pytest targets for additional affected behavior. Require a green result containing final_validation.",
     "swe_commit": "Commit all allowed task worktree changes on the task branch. This invalidates prior validation; call swe_run_tests after committing before finishing.",
-    "fail_task": "Block this task with a concrete reason when implementation cannot continue.",
+    "fail_task": "Return this attempt to the Feature with evidence and a concrete reason when implementation cannot continue.",
 }
 
 _SWE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
@@ -85,7 +84,7 @@ _SWE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
             "cmd": {
                 "type": "array",
                 "items": {"type": "string"},
-                'description': 'Complete argv, for example ["pytest", "tests/test_example.py", "-q"]. Commit first and rerun after any edit or commit. Omit to use configured validation.',
+                'description': 'Complete argv, for example ["pytest", "tests/test_example.py", "-q"]. Commit first and rerun after any edit or commit. Omit to use repository validation or changed and matching tests. Supply targets for indirect effects or when no match is found.',
             }
         },
     },
@@ -139,12 +138,9 @@ def build_swe_mcp_servers(
     )
 
     return {
-        MCP_SERVER_NAME: {
-            "command": sys.executable,
-            "args": ["-m", "cascade.task.swe_mcp_stdio"],
-            "env": {"CASCADE_TASK_MCP_CONFIG": str(cfg_path)},
-            "cwd": str(repo),
-        }
+        MCP_SERVER_NAME: stdio_server(
+            "cascade.task.swe_mcp_stdio", repo, CASCADE_TASK_MCP_CONFIG=str(cfg_path),
+        )
     }
 
 

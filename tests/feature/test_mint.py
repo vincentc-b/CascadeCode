@@ -470,3 +470,16 @@ def test_repair_generation_requires_its_request_identity(
     _admitted_late_mint(root)
     with pytest.raises(FeatureToolDenied, match="requires repair_request_id"):
         mint_task("Unfenced repair", feature_id="feat_001", root=root)
+
+
+def test_mint_keeps_markdown_and_never_invents_empty_criteria(feature_board):
+    root = feature_board["root"]
+    for title, body in [
+        ("Short", "Show the last successful refresh."),
+        ("Detailed", "## Acceptance criteria\n\n- Show the last refresh.\n\n## Verification\n\nInspect the card."),
+    ]:
+        task_id = mint_task(title, body=body, feature_id="feat_001", root=root)
+        doc = read_doc(task_id, root=root)
+        assert body in doc.body
+        assert "TBD" not in doc.body
+        assert doc.body.count("## Acceptance criteria") == body.count("## Acceptance criteria")

@@ -82,7 +82,7 @@ def _seed_epic_with_features(root: Path) -> None:
         id="feat_001",
         title="Feature one",
         tier="feature",
-        status="ready_to_plan",
+        status="backlog",
         parent="epic_001",
     )
     add_doc(
@@ -90,7 +90,7 @@ def _seed_epic_with_features(root: Path) -> None:
         id="feat_002",
         title="Feature two",
         tier="feature",
-        status="ready_to_plan",
+        status="backlog",
         parent="epic_001",
     )
     _commit_all(root)
@@ -125,8 +125,8 @@ def test_two_features_same_path_overlap(tmp_path: Path) -> None:
     assert overlap.work_ids == ("feat_001", "feat_002")
 
 
-def test_feature_epic_branch_overlap_after_cut(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_feature_epic_branch_overlap_after_cut(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     _seed_epic_with_features(root)
     assert activate_epic("epic_001", "human", root=root).ok
     approve_board_feature(root, "feat_001")

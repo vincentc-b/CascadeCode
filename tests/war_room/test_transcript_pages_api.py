@@ -615,14 +615,20 @@ def test_historical_ui_pages_milestones_and_bounded_detail(transcript_server) ->
             anchor_id = messages.first.get_attribute("data-message-id")
             assert anchor_id
             page.evaluate("el => { el.scrollTop = 40; }", scroll.element_handle())
-            before = page.locator(f'[data-message-id="{anchor_id}"]').bounding_box()
+            # Clicking a control below the fold can scroll the entire page.
+            # The history anchor must stay fixed inside its scroll container.
+            anchor = page.locator(f'[data-message-id="{anchor_id}"]')
+
+            def anchor_offset():
+                return anchor.evaluate("""node => node.getBoundingClientRect().top -
+                    node.closest('#chat-messages').getBoundingClientRect().top""")
+
+            before = anchor_offset()
             page.get_by_role("button", name="Load older history").click()
             page.wait_for_function(
                 "() => document.querySelectorAll('#chat-messages .chat-message').length === 100"
             )
-            after = page.locator(f'[data-message-id="{anchor_id}"]').bounding_box()
-            assert before is not None and after is not None
-            assert abs(before["y"] - after["y"]) < 10
+            assert abs(before - anchor_offset()) < 10
 
             detail = page.locator('[data-message-id="large-ui-message"]')
             detail.get_by_role("button", name="Open complete message").click()

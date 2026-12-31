@@ -100,7 +100,7 @@ def test_mint_skill_assignment_over_stdio(tmp_path: Path) -> None:
     catalog, first = invoke([
         call("tools/list", {}, 1),
         call("tools/call", {"name": "mint_task", "arguments": {
-            "title": "Implement UI", "skills": [skill, skill],
+            "title": "Implement UI", "skills": [skill, skill], "body": "Show a refresh action.",
         }}, 2),
     ])
     schema = catalog["tools"][0]["inputSchema"]
@@ -113,6 +113,8 @@ def test_mint_skill_assignment_over_stdio(tmp_path: Path) -> None:
         role="feature_lead", workspace_dir=root,
     ), ToolEffectCollector())["mint_task"]
     assert custom.input_schema == schema
+    assert "Show a refresh action." in read_doc(task_id, root=root).body
+    assert "TBD" not in read_doc(task_id, root=root).body
     verifier = custom.execute({"title": "Verify UI independently", "depends_on": [task_id],
                                "skills": [skill]}, None)
     for work_id in (task_id, verifier):

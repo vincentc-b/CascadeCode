@@ -6,7 +6,7 @@ import json
 import os
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -38,6 +38,9 @@ class PublicationHistory:
     commits: tuple[str, ...]
     remote_lease_sha: str | None = None
     required_source_paths: tuple[str, ...] = ()
+    # Only a confirmed publication may advance the working branch.
+    source_sha: str | None = field(default=None, compare=False)
+    ref_updates: str = field(default="", compare=False, repr=False)
 
 
 class StackPublicationRefusal(GitError):
@@ -63,14 +66,20 @@ def stack_publication_evidence(root, feature_id, dependencies, task_ids, source_
         raise StackPublicationRefusal(feature_id, source_head, target_head, str(exc)) from exc
 
     pin = _optional_ref(root, f"{_recovery_ref(feature_id)}-stack")
+    prior = {}
     if pin:
         saved = json.loads(_git(root, "cat-file", "blob", pin).stdout)
-        evidence = saved.get("evidence") if isinstance(saved, dict) else None
-        if not isinstance(evidence, dict) or evidence.get("receipts") != receipts:
+        prior = saved["evidence"]["receipts"]
+        # A previous rewrite removed the original merges from the branch.
+        # Trust only its unchanged prefix. Prove each subsequent delivery.
+        if (not _is_ancestor(root, saved["normalized"], source_head)
+                or any(receipts.get(key) != value for key, value in prior.items())):
             raise StackPublicationRefusal(feature_id, source_head, target_head, "task_receipts_changed")
-    else:
+    added = receipts.keys() - prior.keys()
+    if added:
         events, _ = read_events(feature_id, 0, root=root)
-        for task_id, pair in receipts.items():
+        for task_id in sorted(added):
+            pair = receipts[task_id]
             merges = [
                 event.payload.get("merge_sha") for event in events
                 if event.type == "TaskMerged" and event.payload.get("task_id") == task_id
@@ -108,7 +117,7 @@ def _publication_root(trunk: Path, checkout: Path) -> Path:
 
 
 def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHistory:
-    """Shape ordinary history or retain exact admitted repair delivery history."""
+    """Build an immutable candidate without moving the Feature branch."""
 
     trunk = locate_trunk(root)
     entry = get_integration_worktree(trunk, "feature", feature_id)
@@ -135,8 +144,14 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     old_tip = _git(entry.path, "rev-parse", source).stdout.strip()
     if _git(entry.path, "symbolic-ref", "-q", "HEAD", check=False).stdout.strip() != f"refs/heads/{source}":
         raise GitError("feature checkout is not on its registered publication branch")
-    if not _is_ancestor(entry.path, entry.base_sha, old_tip):
-        raise GitError("feature source does not descend from the registered publication base")
+    dispatch = f"refs/cascade/publication-dispatch/{feature_id}"
+    previous = _publication_pair(entry.path, dispatch, entry.base_sha, old_tip)
+    activation = entry.base_sha
+    if not _is_ancestor(entry.path, activation, old_tip):
+        if not previous:
+            raise GitError("feature source does not descend from the registered publication base")
+        # The confirmed review may have omitted inherited, unpublished notes.
+        activation = _git(entry.path, "merge-base", activation, previous[1]).stdout.strip()
     remote_ref = f"refs/remotes/origin/{source}"
     remote_tip = _optional_ref(entry.path, remote_ref)
     from cascade.feature.repair import current_feature_repair_record
@@ -144,7 +159,7 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     repair = current_feature_repair_record(feature_id, root=trunk)
     if repair and repair.get("repair_route") == "open_review":
         return _prepare_delivered_repair(
-            feature_id, entry.path, trunk, entry.base_sha, old_tip, remote_tip,
+            feature_id, entry.path, trunk, activation, old_tip, remote_tip,
             task_ids, target_doc.meta, repair,
         )
 
@@ -154,7 +169,7 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     from cascade.stacked_dispatch import _dispatch_record, read_feature_dispatch_selection
 
     selection = read_feature_dispatch_selection(feature_id, root=trunk)
-    publication_base = entry.base_sha
+    publication_base = activation
     target_ref = target_tip = None
     retargeted = (_dispatch_record(trunk, feature_id) or {}).get("accepted_merge")
     if selection and (selection.predecessor_id or retargeted):
@@ -167,7 +182,7 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
         if not target_tip:
             raise GitError("stacked publication target missing, verify predecessor integration")
         common = _git(entry.path, "merge-base", "--all", target_tip, old_tip).stdout.split()
-        if len(common) != 1 or not _is_ancestor(entry.path, entry.base_sha, common[0]):
+        if len(common) != 1 or not _is_ancestor(entry.path, activation, common[0]):
             raise GitError("stacked target has no unique covering publication base")
         publication_base = common[0]
 
@@ -176,40 +191,17 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     recovery_normalized_ref = f"{_recovery_ref(feature_id)}-normalized"
     pin_ref = f"{_recovery_ref(feature_id)}-stack"
     pin = _optional_ref(entry.path, pin_ref) if target_ref else None
+    # A push may have succeeded before the forge answered. Only a candidate
+    # we built from this branch is replaceable with an exact lease on retry.
+    pending = _optional_ref(entry.path, _pending_ref(feature_id, remote_tip)) if remote_tip else None
+    if pending and _is_ancestor(entry.path, pending, old_tip):
+        remote_lease_sha = remote_tip
     if target_ref:
         evidence = stack_publication_evidence(
             trunk, feature_id, target_doc.meta.depends_on, task_ids, old_tip, target_tip
         )
-        # A push can finish before the forge records the review. Only the
-        # exact normalized tip may replace the saved lease during that gap.
-        if pin and (not evidence["review"][0] or remote_tip not in (
-            old_tip, _optional_ref(entry.path, recovery_normalized_ref)
-        )):
-            saved = json.loads(_git(entry.path, "cat-file", "blob", pin).stdout)
-            if saved["normalized"] != old_tip:
-                raise StackPublicationRefusal(feature_id, old_tip, target_tip, "source_changed")
-            if saved["target"] != [target_ref, target_tip]:
-                # A predecessor can finish local closeout after normalization.
-                # Reuse the pin only for the same open review, without importing
-                # any of the owner's later commits into the dependent.
-                from cascade.review import _stacked_target_matches, review_record_for_feature
-
-                previous_ref, previous_tip = saved["target"]
-                predecessor = selection.predecessor_id
-                record = review_record_for_feature(predecessor, root=trunk) if predecessor else None
-                advertised = (record or {}).get("source_head")
-                if (previous_ref != target_ref or not advertised or advertised == target_tip
-                        or not _is_ancestor(entry.path, previous_tip, target_tip)
-                        or _git(entry.path, "merge-base", "--all", previous_tip, old_tip).stdout.split() != common
-                        or not _stacked_target_matches(
-                            trunk, entry.path, target_doc.meta, selection.base_branch,
-                            advertised, target_tip,
-                        )):
-                    raise StackPublicationRefusal(feature_id, old_tip, target_tip, "target_changed")
-            if remote_tip not in (saved["remote"], old_tip) or saved["evidence"] != evidence:
-                raise StackPublicationRefusal(feature_id, old_tip, target_tip, "stale_authority")
-    if remote_tip is not None:
-        if not _is_ancestor(entry.path, entry.base_sha, remote_tip):
+    if remote_tip is not None and remote_lease_sha is None:
+        if not _is_ancestor(entry.path, activation, remote_tip):
             raise GitError(f"{remote_ref} does not descend from the feature publication base")
         try:
             published = validate_feature_publication(
@@ -274,6 +266,7 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
             if not _is_ancestor(entry.path, remote_tip, old_tip):
                 raise GitError(f"{remote_ref} has diverged from {source}; refusing publication rewrite")
             base_sha = remote_tip
+            remote_lease_sha = remote_tip
             published_ids = set(published.task_ids)
             new_task_ids = [task_id for task_id in task_ids if task_id not in published_ids]
             if published_ids - set(task_ids):
@@ -305,7 +298,29 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
         base_sha = publication_base
         new_task_ids = list(task_ids)
 
-    task_commits = [_task_deliverable_commit(entry.path, task_id) for task_id in new_task_ids]
+    # A local closeout can follow normalization before the first push.
+    # The original Task branches are no longer ancestors. Reuse only the
+    # previously validated, tree-equivalent commits still in this history.
+    folded = {}
+    if previous and base_sha == publication_base:
+        _, normalized = previous
+        prior = validate_feature_publication(
+            feature_id, source_root=entry.path, source_ref=normalized,
+            base_ref=publication_base, expected_task_ids=None,
+        )
+        if prior.base_sha != publication_base or not set(prior.task_ids).issubset(task_ids):
+            raise GitError("previous publication no longer matches the current base and Tasks")
+        if set(prior.task_ids) == set(task_ids):
+            paths = _git(
+                entry.path, "diff", "--no-renames", "--name-only", "-z", normalized, old_tip,
+            ).stdout.split("\0")
+            if any(path and not path.startswith(_LIFECYCLE_PREFIXES) for path in paths):
+                raise GitError("product change after normalization requires a new Task delivery")
+        folded = dict(zip(prior.task_ids, prior.commits, strict=True))
+    task_commits = [
+        folded.get(task_id) or _task_deliverable_commit(entry.path, task_id)
+        for task_id in new_task_ids
+    ]
     new_tip = _build_publication_tail(
         entry.path,
         base_sha=base_sha,
@@ -333,11 +348,27 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
     _require_clean(entry.path)
     if _optional_ref(entry.path, remote_ref) != remote_tip:
         raise GitError("remote checkpoint moved during publication preparation")
-    # Bind the stack and checkpoint snapshots to the branch move, including
-    # absence of a remote checkpoint. Never race a concurrent fetch or push.
-    commands = f"verify {remote_ref} {remote_lease_sha or ''}\n"
+    # A fork made after local closeout may carry notes that never reached
+    # the predecessor PR. Replay only our changes onto its published head.
+    original = old_tip
+    if (selection and selection.predecessor_id and publication_base == entry.base_sha
+            and base_sha == publication_base):
+        from cascade.review import _completion_delta, review_record_for_feature
+
+        predecessor = selection.predecessor_id
+        record = review_record_for_feature(predecessor, root=trunk) or {}
+        published = record.get("source_head")
+        if (published and published != publication_base
+                and _is_ancestor(entry.path, published, publication_base)
+                and not _completion_delta(entry.path, predecessor, published, publication_base,
+                                          f"epic/{target_doc.meta.parent}", relocated=target_doc.meta)):
+            history, original = _exclude_predecessor_notes(
+                entry.path, predecessor, history, published, old_tip,
+            )
+            publication_base, new_tip = history.base_sha, history.tip_sha
+
+    commands = ""
     if target_ref:
-        commands += f"verify {target_ref} {target_tip}\n"
         if stack_publication_evidence(
             trunk, feature_id, target_doc.meta.depends_on, task_ids, old_tip, target_tip
         ) != evidence:
@@ -351,36 +382,119 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
             input=snapshot, text=True, capture_output=True, check=True,
         ).stdout.strip()
         commands += f"update {pin_ref} {blob} {pin or '0' * len(blob)}\n"
-        if remote_lease_sha is None:
-            commands += f"update {recovery_source_ref} {old_tip}\n"
-            commands += f"update {recovery_normalized_ref} {new_tip}\n"
-    if remote_lease_sha is not None:
-        commands += (
-            f"update {_recovery_ref(feature_id)} {remote_lease_sha}\n"
-            f"update {recovery_source_ref} {old_tip}\n"
-            f"update {recovery_normalized_ref} {new_tip}\n"
-        )
     # Dispatch provenance is independent of remote checkpoint recovery.
     # Pin both sides even when a first publication has no remote lease.
-    dispatch = f"refs/cascade/publication-dispatch/{feature_id}"
-    commands += f"update {dispatch}/original {old_tip}\n"
-    commands += f"update {dispatch}/normalized {new_tip}\n"
+    if previous:
+        # Retain both sides of the previous rewrite for dispatch ancestry.
+        for name, pin in zip(("original", "normalized"), previous, strict=True):
+            commands += f"update {dispatch}/prior/{original}/{name} {pin}\n"
+    for index, (name, tip) in enumerate((("original", original), ("normalized", new_tip))):
+        expected = f" {previous[index]}" if previous else ""
+        commands += f"update {dispatch}/{name} {tip}{expected}\n"
     commands += f"update refs/heads/{source} {new_tip} {old_tip}\n"
+    return replace(history, source_sha=old_tip, ref_updates=commands, remote_lease_sha=remote_lease_sha)
+
+
+def _exclude_predecessor_notes(
+    root: Path, predecessor: str, history: PublicationHistory, published: str, source: str,
+) -> tuple[PublicationHistory, str]:
+    """Remove only inherited documentation, including from intermediate Task commits."""
+    paths = _git(root, "diff", "--no-renames", "--name-only", "-z", published, history.base_sha)
+    for path in map(Path, paths.stdout.rstrip("\0").split("\0")):
+        if path.name == "DESIGN.md" or (
+            path.parent.as_posix() in {"docs/features/2_active", "docs/features/3_completed"}
+            and path.name.startswith(predecessor + "_") and path.suffix == ".md"
+        ):
+            continue
+        raise GitError("unpublished predecessor changes include other files")
+
+    patch = subprocess.run(
+        ["git", "diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--binary",
+         history.base_sha, published],
+        cwd=root, capture_output=True,
+    )
+    if patch.returncode:
+        raise GitError("could not read unpublished predecessor notes")
+    parent = published
+    commits = []
+    with tempfile.TemporaryDirectory(prefix="cascade-stack-") as tmp:
+        stamp = _git(root, "show", "-s", "--format=%cI", source).stdout.strip()
+        env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index"),
+               "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp}
+
+        def apply(*options: str) -> None:
+            result = subprocess.run(
+                ["git", "apply", "--cached", "--whitespace=nowarn", *options, "-"],
+                cwd=root, env=env, input=patch.stdout, capture_output=True,
+            )
+            if result.returncode:
+                raise GitError("unpublished predecessor notes overlap Task changes")
+
+        for commit in history.commits:
+            _git_env(root, env, "read-tree", commit)
+            # A conflicting edit belongs to the Feature team. Never resolve it
+            # by dropping one side or by publishing the predecessor's version.
+            apply()
+            tree = _git_env(root, env, "write-tree").stdout.strip()
+            apply("--reverse")
+            if _git_env(root, env, "diff", "--cached", "--name-only", commit).stdout:
+                raise GitError("unpublished predecessor notes overlap Task changes")
+            message = _git(root, "show", "-s", "--format=%B", commit).stdout.rstrip()
+            parent = _git_env(root, env, "commit-tree", tree, "-p", parent, "-m", message).stdout.strip()
+            commits.append(parent)
+        # Keep the original history reachable behind a tree-identical dispatch
+        # checkpoint. The checkpoint is local and never enters the PR.
+        original = _git_env(root, env, "commit-tree", tree, "-p", source,
+                            "-m", "Exclude inherited predecessor notes").stdout.strip()
+    return replace(history, base_sha=published, tip_sha=parent, commits=tuple(commits)), original
+
+
+def _pending_ref(feature_id: str, tip: str) -> str:
+    return f"refs/cascade/publication-pending/{feature_id}/{tip}"
+
+
+def push_candidate(root: Path, feature_id: str, branch: str, history: PublicationHistory, push) -> None:
+    """Push the exact candidate, never an incidental later checkout HEAD."""
+    if not getattr(history, "source_sha", None):
+        # An already published or legacy normalized branch needs no adoption.
+        if getattr(history, "remote_lease_sha", None):
+            push(root, branch, force_with_lease=history.remote_lease_sha)
+        else:
+            push(root, branch)
+        return
+    _require_clean(root)
+    if (_git(root, "symbolic-ref", "-q", "HEAD").stdout.strip() != f"refs/heads/{branch}"
+            or _optional_ref(root, f"refs/heads/{branch}") != history.source_sha):
+        raise GitError("Feature changed before publication, rebuild the candidate")
+    pending = _pending_ref(feature_id, history.tip_sha)
+    _git(root, "update-ref", pending, history.source_sha)
+    push(root, branch, source_revision=history.tip_sha, force_with_lease=history.remote_lease_sha or "")
+
+
+def adopt_feature_publication(root: Path, feature_id: str, history: PublicationHistory) -> None:
+    """After forge confirmation, adopt the reviewed tip and retain the original."""
+    if not getattr(history, "ref_updates", None):
+        return
+    _require_clean(root)
+    # Update the index and checkout only for an actual tree change, after
+    # confirmation. Two-tree checkout refuses to overwrite local work.
+    changed = _git(root, "diff", "--name-only", history.source_sha, history.tip_sha).stdout
+    if changed:
+        branch = integration_branch("feature", feature_id)
+        if (_git(root, "symbolic-ref", "-q", "HEAD").stdout.strip() != f"refs/heads/{branch}"
+                or _optional_ref(root, "HEAD") != history.source_sha):
+            raise GitError("Feature changed before publication adoption")
+        _git(root, "read-tree", "-m", "-u", history.source_sha, history.tip_sha)
     result = subprocess.run(
-        ["git", "update-ref", "--stdin"], cwd=entry.path,
-        input=commands, text=True, capture_output=True,
+        ["git", "update-ref", "--stdin"], cwd=root,
+        input=history.ref_updates, text=True, capture_output=True,
     )
     if result.returncode:
-        raise GitError(result.stderr.strip() or "publication ref transaction failed")
-    if remote_lease_sha is None:
-        return history
-    return PublicationHistory(
-        base_sha=history.base_sha,
-        tip_sha=history.tip_sha,
-        task_ids=history.task_ids,
-        commits=history.commits,
-        remote_lease_sha=remote_lease_sha,
-    )
+        if _git(root, "rev-parse", "HEAD").stdout.strip() != history.tip_sha:
+            if changed:
+                _git(root, "read-tree", "-m", "-u", history.tip_sha, history.source_sha)
+            raise GitError(result.stderr.strip() or "publication ref transaction failed")
+    _git(root, "update-ref", "-d", _pending_ref(feature_id, history.tip_sha))
 
 
 def _prepare_delivered_repair(
@@ -727,7 +841,9 @@ def _build_publication_tail(
     task_ids = [deliveries[sha] for sha in ordered]
     with tempfile.TemporaryDirectory(prefix="cascade-publish-") as tmp:
         index = str(Path(tmp) / "index")
-        env = {**os.environ, "GIT_INDEX_FILE": index}
+        # Retries of a pushed candidate must recover the same commit IDs.
+        stamp = _git(root, "show", "-s", "--format=%cI", final_tree_ref).stdout.strip()
+        env = {**os.environ, "GIT_INDEX_FILE": index, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp}
         _git_env(root, env, "read-tree", base_sha)
         parent = base_sha
         for position, (task_id, source_sha) in enumerate(zip(task_ids, task_commits, strict=True)):
@@ -822,8 +938,21 @@ def _optional_ref(root: Path, ref: str) -> str | None:
     return result.stdout.strip() if result.returncode == 0 and result.stdout.strip() else None
 
 
-def publication_original_tip(feature_id: str, *, root: Path) -> str | None:
-    """Recover dispatch history only for the exact, tree-preserving rewrite."""
+def _publication_pair(root: Path, prefix: str, base: str, current: str) -> tuple[str, str] | None:
+    original = _optional_ref(root, prefix + "/original")
+    normalized = _optional_ref(root, prefix + "/normalized")
+    if not original or not normalized or not _is_ancestor(root, normalized, current):
+        return None
+    if not _is_ancestor(root, base, original):
+        return None
+    trees = _git(root, "rev-parse", f"{original}^{{tree}}", f"{normalized}^{{tree}}").stdout.split()
+    return (original, normalized) if len(trees) == 2 and trees[0] == trees[1] else None
+
+
+def publication_original_tip(
+    feature_id: str, *, root: Path, active_path: Path | None = None,
+) -> str | None:
+    """Follow exact tree-preserving rewrites while the active path survives."""
     entry = get_integration_worktree(locate_trunk(root), "feature", feature_id)
     if entry is None or entry.path.resolve() != root.resolve():
         return None
@@ -831,14 +960,36 @@ def publication_original_tip(feature_id: str, *, root: Path) -> str | None:
     if _git(root, "symbolic-ref", "-q", "HEAD", check=False).stdout.strip() != branch:
         return None
     dispatch = f"refs/cascade/publication-dispatch/{feature_id}"
-    original = _optional_ref(root, dispatch + "/original")
-    normalized = _optional_ref(root, dispatch + "/normalized")
-    if not original or not normalized or _optional_ref(root, branch) != normalized:
-        return None
-    if not _is_ancestor(root, entry.base_sha, original):
-        return None
-    trees = _git(root, "rev-parse", f"{original}^{{tree}}", f"{normalized}^{{tree}}").stdout.split()
-    return original if len(trees) == 2 and trees[0] == trees[1] else None
+    current = _optional_ref(root, branch)
+    prefix = dispatch
+    seen = set()
+    proven = None
+    while current and current not in seen:
+        seen.add(current)
+        pair = _publication_pair(root, prefix, entry.base_sha, current)
+        if not pair:
+            break
+        original, normalized = pair
+        if current != normalized:
+            if active_path is None:
+                break
+            # A merged Epic usually has only the backlog copy. Compare the
+            # owner's path at each step on the actual Feature spine.
+            lineage = _git(
+                root, "rev-list", "--first-parent", "--parents", f"{normalized}..{current}",
+            ).stdout.splitlines()
+            if not lineage or lineage[-1].split()[1:2] != [normalized]:
+                break
+            changes = _git(
+                root, "--literal-pathspecs", "log", "--first-parent", "--diff-merges=first-parent",
+                "--no-renames", "--diff-filter=ADT", "--format=%H", "-1",
+                f"{normalized}..{current}", "--", active_path.as_posix(),
+            )
+            if changes.stdout.strip():
+                break
+        proven = current = original
+        prefix = f"{dispatch}/prior/{original}"
+    return proven
 
 
 def _recovery_ref(feature_id: str) -> str:

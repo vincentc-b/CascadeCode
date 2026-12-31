@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -30,8 +31,9 @@ from cascade.workspace.integration_worktree import (
     save_registry,
 )
 from cascade.tracking import MergeRequest
-from cascade.watchdog.events import read_events
-from tests.support import add_doc, commit_board, make_repo, approve_board_feature
+from cascade.watchdog.events import append_event, read_events
+from cascade.watchdog.types import Event
+from tests.support import add_doc, commit_board, make_repo, approve_board_feature, configure_dispatch_provider
 
 
 @pytest.fixture(autouse=True)
@@ -103,7 +105,8 @@ def test_feature_retirement_reports_workspace_proof_refusal(
 
 def _initial_commit(root: Path) -> None:
     (root / "README.md").write_text("board\n", encoding="utf-8")
-    subprocess.run(["git", "add", "README.md"], cwd=root, check=True, capture_output=True)
+    (root / ".gitignore").write_text(".cascade/\ndocs/_queue/\ndocs/_war_room/\n")
+    subprocess.run(["git", "add", "README.md", ".gitignore"], cwd=root, check=True, capture_output=True)
     subprocess.run(["git", "commit", "-m", "init"], cwd=root, check=True, capture_output=True)
 
 
@@ -115,15 +118,22 @@ def _commit_in_worktree(worktree: Path, rel: str, content: str, message: str) ->
     subprocess.run(["git", "commit", "-m", message], cwd=worktree, check=True, capture_output=True)
 
 
+def _activate_with_delivered_feature(root: Path, monkeypatch) -> Path:
+    configure_dispatch_provider(monkeypatch, root)
+    commit_board(root)
+    assert activate_epic("epic_001", "human", root=root).ok
+    epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
+    add_doc(epic_wt, id="feat_001", title="Feature", tier="feature", status="completed", parent="epic_001")
+    commit_board(epic_wt)
+    rollup_module._emit_feature_completed("feat_001", "epic_001", root)
+    return epic_wt
+
+
 def _reviewed_epic_with_remote(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
     root = make_repo(tmp_path / "operator")
     _initial_commit(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
-    add_doc(root, id="feat_001", title="Feature", tier="feature", status="completed", parent="epic_001")
-    commit_board(root)
-    assert activate_epic("epic_001", "human", root=root).ok
-    epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
-    move_doc("epic_001", "completed", root=epic_wt)
+    epic_wt = _activate_with_delivered_feature(root, monkeypatch)
     remote = tmp_path / "remote.git"
     subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
     subprocess.run(["git", "remote", "add", "origin", str(remote)], cwd=root, check=True)
@@ -132,19 +142,31 @@ def _reviewed_epic_with_remote(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         url="https://github.example/pull/1", number="1", forge="github",
         source_branch="epic/epic_001", target_branch="main", draft=False,
     )
-    monkeypatch.setattr("cascade.review.ensure_epic_review", lambda *_a, **_k: review)
-    accepted_tip = subprocess.run(
-        ["git", "rev-parse", "epic/epic_001"],
-        cwd=root, check=True, capture_output=True, text=True,
-    ).stdout.strip()
-    monkeypatch.setattr(
-        "cascade.review.merge_request_snapshot",
-        lambda *_a, **_k: {
-            "state": "merged",
-            "merge_sha": accepted_tip,
-            "source_revision": accepted_tip,
-        },
-    )
+    monkeypatch.setattr("cascade.review.review_enabled", lambda _: True)
+    monkeypatch.setattr("cascade.review.detect_forge", lambda _: "github")
+    monkeypatch.setattr("cascade.review.find_merge_request", lambda *a, **kw: None)
+    monkeypatch.setattr("cascade.review.create_merge_request", lambda *a, **kw: review)
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *a, **kw: {"state": "open"})
+    assert confirm_epic_complete_result("epic_001", "human", root=root).reason == "pending_epic_review"
+
+    original_target = subprocess.check_output(["git", "rev-parse", "main"], cwd=remote, text=True).strip()
+
+    def merged_snapshot(*args, **kwargs):
+        def tip(branch):
+            return subprocess.check_output(["git", "rev-parse", branch], cwd=remote, text=True).strip()
+
+        source, target = tip(review.source_branch), tip(review.target_branch)
+        # Before the reviewer pushes, the claimed source is absent from main.
+        merge = source if target == original_target else target
+        return dict(
+            state="merged", url=review.url, source_branch=review.source_branch, target_branch="main",
+            source_revision=source, merge_sha=merge, post_merge_ci={"state": "pending"},
+            accepted_merge_identity=dict(available=True, review_url=review.url,
+                source_branch=review.source_branch, target_branch="main", source_revision=source,
+                merge_sha=merge, observed_target_head=target),
+        )
+
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", merged_snapshot)
     return root, epic_wt
 
 
@@ -185,17 +207,17 @@ def test_merged_epic_review_reconciles_without_second_review_and_preserves_opera
     local_epic.meta.path.write_text(render_doc(local_epic), encoding="utf-8")
     untracked = root / "untracked.txt"
     untracked.write_text("keep me\n", encoding="utf-8")
-    from cascade.workspace.closeout import create_verified_trunk_workspace
+    from cascade.workspace.closeout import create_pinned_trunk_workspace
 
     closeout_resources: list[Path] = []
 
     def capture_closeout_workspace(*args, **kwargs):
-        workspace = create_verified_trunk_workspace(*args, **kwargs)
+        workspace = create_pinned_trunk_workspace(*args, **kwargs)
         closeout_resources.extend((workspace.path, workspace._temporary_root))
         return workspace
 
     monkeypatch.setattr(
-        "cascade.workspace.closeout.create_verified_trunk_workspace",
+        "cascade.workspace.closeout.create_pinned_trunk_workspace",
         capture_closeout_workspace,
     )
     operator_snapshot = {
@@ -280,7 +302,8 @@ def test_merged_review_state_without_landed_tip_waits_without_touching_operator(
     ).stdout == before
 
 
-def _stacked_board(root: Path) -> None:
+def _stacked_board(root: Path, monkeypatch) -> None:
+    configure_dispatch_provider(monkeypatch, root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")
@@ -290,10 +313,10 @@ def _stacked_board(root: Path) -> None:
     assert dispatch_task("task_001", "human", root=root).ok
 
 
-def test_task_merge_lands_on_feature_branch_not_trunk(tmp_path: Path) -> None:
+def test_task_merge_lands_on_feature_branch_not_trunk(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
-    _stacked_board(root)
+    _stacked_board(root, monkeypatch)
 
     trunk_before = subprocess.run(
         ["git", "rev-parse", "HEAD"],
@@ -323,10 +346,10 @@ def test_task_merge_lands_on_feature_branch_not_trunk(tmp_path: Path) -> None:
     assert (feat_wt / "code.txt").read_text(encoding="utf-8") == "task change\n"
 
 
-def test_try_complete_feature_merges_feat_into_epic(tmp_path: Path) -> None:
+def test_try_complete_feature_merges_feat_into_epic(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
-    _stacked_board(root)
+    _stacked_board(root, monkeypatch)
 
     feat_wt = integration_worktree_path("feature", "feat_001", trunk=root)
     epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
@@ -342,6 +365,12 @@ def test_try_complete_feature_merges_feat_into_epic(tmp_path: Path) -> None:
     from cascade.board.store import move_doc
 
     move_doc("task_001", "completed", root=root)
+    append_event(
+        "feat_001",
+        Event(type="TaskMerged", ts=datetime.now(timezone.utc),
+              payload={"task_id": "task_001"}, dest="feat_001"),
+        root=root,
+    )
     # The last completed child is sufficient for the deterministic closeout;
     # no additional Feature Team model turn is required.
     assert try_complete_feature("feat_001", root=root) is True
@@ -372,7 +401,7 @@ def test_synthesized_closeout_from_trunk_commits_on_feature_worktree(
 ) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
-    _stacked_board(root)
+    _stacked_board(root, monkeypatch)
     feat_wt = integration_worktree_path("feature", "feat_001", trunk=root)
     move_doc("task_001", "completed", root=root)
     monkeypatch.setattr("cascade.review.review_enabled", lambda _root: True)
@@ -406,7 +435,7 @@ def test_rollup_uses_live_feature_when_trunk_has_stale_backlog_copy(
 ) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
-    _stacked_board(root)
+    _stacked_board(root, monkeypatch)
     feat_wt = integration_worktree_path("feature", "feat_001", trunk=root)
     move_doc("task_001", "completed", root=root)
     write_closeout("feat_001", "All child work is complete.", root=root)
@@ -517,6 +546,18 @@ def test_confirm_epic_complete_promotes_before_moving_doc(tmp_path: Path) -> Non
     root = make_repo(tmp_path)
     _initial_commit(root)
 
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(
+        root,
+        id="feat_001",
+        title="Feature",
+        tier="feature",
+        status="completed",
+        parent="epic_001",
+    )
+    commit_board(root)
+
+    rollup_module._emit_feature_completed("feat_001", "epic_001", root)
     epic_branch = integration_branch("epic", "epic_001")
     from cascade.workspace.integration_worktree import ensure_integration_worktree
 
@@ -531,24 +572,13 @@ def test_confirm_epic_complete_promotes_before_moving_doc(tmp_path: Path) -> Non
     epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
     _commit_in_worktree(epic_wt, "promote_me.txt", "epic payload\n", "epic commit")
 
-    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
-    add_doc(
-        root,
-        id="feat_001",
-        title="Feature",
-        tier="feature",
-        status="completed",
-        parent="epic_001",
-    )
-    commit_board(root)
-
     assert confirm_epic_complete("epic_001", "human", root=root) is True
     assert (root / "promote_me.txt").is_file()
     epic = read_doc("epic_001", root=root)
     assert epic.meta.status == "completed"
 
 
-def test_activated_epic_closes_through_real_git_promotion(tmp_path: Path) -> None:
+def test_activated_epic_closes_through_real_git_promotion(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
     epic = add_doc(
@@ -560,17 +590,7 @@ def test_activated_epic_closes_through_real_git_promotion(tmp_path: Path) -> Non
     )
     epic.body += "\nFull live epic content must reach trunk.\n"
     epic.meta.path.write_text(render_doc(epic), encoding="utf-8")
-    add_doc(
-        root,
-        id="feat_001",
-        title="Feature",
-        tier="feature",
-        status="completed",
-        parent="epic_001",
-    )
-    commit_board(root)
-
-    assert activate_epic("epic_001", "human", root=root).ok
+    _activate_with_delivered_feature(root, monkeypatch)
     pointer = read_doc_in_worktree("epic_001", root)
     assert "Live epic spec is on branch" in pointer.body
 
@@ -579,6 +599,9 @@ def test_activated_epic_closes_through_real_git_promotion(tmp_path: Path) -> Non
     completed = read_doc("epic_001", root=root)
     assert completed.meta.status == "completed"
     assert completed.meta.path.parent.name == "3_completed"
+    subprocess.run(
+        ["git", "merge-base", "--is-ancestor", "epic/epic_001", "main"], cwd=root, check=True,
+    )
     assert "Full live epic content must reach trunk." in completed.body
     assert "Live epic spec is on branch" not in completed.body
     assert not integration_worktree_path("epic", "epic_001", trunk=root).exists()
@@ -601,13 +624,16 @@ def test_epic_review_preparation_is_idempotent_and_preserves_other_epics_docs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = make_repo(tmp_path)
+    configure_dispatch_provider(monkeypatch, root)
     _initial_commit(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="epic_999", title="Other epic", tier="epic", status="active")
-    add_doc(root, id="feat_001", title="Own feature", tier="feature", status="completed", parent="epic_001")
     unrelated = add_doc(root, id="feat_999", title="Other feature", tier="feature", status="completed", parent="epic_999")
     commit_board(root)
     assert activate_epic("epic_001", "human", root=root).ok
+    epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
+    add_doc(epic_wt, id="feat_001", title="Own feature", tier="feature", status="completed", parent="epic_001")
+    commit_board(epic_wt)
     remote = tmp_path / "remote.git"
     subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
     subprocess.run(["git", "remote", "add", "origin", str(remote)], cwd=root, check=True)
@@ -628,7 +654,8 @@ def test_epic_review_preparation_is_idempotent_and_preserves_other_epics_docs(
 
     opened = []
     monkeypatch.setattr(review_module, "review_enabled", lambda _root: True)
-    monkeypatch.setattr(review_module, "push_branch", lambda *_a, **_k: None)
+    monkeypatch.setattr(review_module, "detect_forge", lambda *_a, **_k: "github")
+    monkeypatch.setattr(review_module, "merge_request_snapshot", lambda *_a, **_k: {"state": "open"})
 
     def find_review(*_args, **_kwargs):
         return opened[0] if opened else None
@@ -645,13 +672,12 @@ def test_epic_review_preparation_is_idempotent_and_preserves_other_epics_docs(
 
     monkeypatch.setattr(review_module, "create_merge_request", create_review)
     result = confirm_epic_complete_result("epic_001", "human", root=root)
-    assert result.reason == "pending_epic_review"
+    assert result.reason == "pending_epic_review", result.blocker
     assert result.review_url == "https://github.example/pull/1"
     assert len(opened) == 1
     assert opened[0].source_branch == "epic/epic_001"
     assert opened[0].target_branch == "main"
     assert unrelated.meta.path.exists()
-    epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
     assert (epic_wt / remote_only.meta.path.relative_to(reviewer)).exists()
     assert read_doc_in_worktree("epic_001", epic_wt).meta.status == "completed"
     assert read_doc_in_worktree("epic_001", root).meta.status == "active"
@@ -670,16 +696,11 @@ def test_epic_review_preparation_is_idempotent_and_preserves_other_epics_docs(
     ).stdout.strip() == prepared_head
 
 
-def test_ready_epic_auto_closes_with_runtime_comment_sidecar(tmp_path: Path) -> None:
+def test_ready_epic_auto_closes_with_runtime_comment_sidecar(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
-    add_doc(
-        root, id="feat_001", title="Feature", tier="feature",
-        status="completed", parent="epic_001",
-    )
-    commit_board(root)
-    assert activate_epic("epic_001", "human", root=root).ok
+    _activate_with_delivered_feature(root, monkeypatch)
 
     sidecar = root / "docs/_comments/epic_099.jsonl"
     sidecar.parent.mkdir(parents=True, exist_ok=True)
@@ -717,10 +738,11 @@ def test_epic_promotion_refuses_preexisting_staged_changes(tmp_path: Path) -> No
     ).stdout.strip() == "staged.txt"
 
 
-def test_epic_promotion_does_not_resolve_unrelated_conflicts(tmp_path: Path) -> None:
+def test_epic_promotion_does_not_resolve_unrelated_conflicts(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    configure_dispatch_provider(monkeypatch, root)
     commit_board(root)
     assert activate_epic("epic_001", "human", root=root).ok
 
@@ -752,7 +774,7 @@ def test_merge_requires_explicit_checkout_repair_before_proof(
     )
     root = make_repo(tmp_path)
     _initial_commit(root)
-    _stacked_board(root)
+    _stacked_board(root, monkeypatch)
 
     feat_wt = integration_worktree_path("feature", "feat_001", trunk=root)
     epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
@@ -783,10 +805,10 @@ def test_merge_requires_explicit_checkout_repair_before_proof(
     assert integration_worktree_path("epic", "epic_001", trunk=root).is_dir()
 
 
-def test_merge_feature_branch_missing_source_branch_fails(tmp_path: Path) -> None:
+def test_merge_feature_branch_missing_source_branch_fails(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
-    _stacked_board(root)
+    _stacked_board(root, monkeypatch)
     subprocess.run(
         ["git", "update-ref", "-d", "refs/heads/feat/feat_001"],
         cwd=root,
@@ -799,10 +821,10 @@ def test_merge_feature_branch_missing_source_branch_fails(tmp_path: Path) -> Non
     assert result.reason == "branch_missing"
 
 
-def test_try_complete_feature_does_not_complete_when_feat_branch_missing(tmp_path: Path) -> None:
+def test_try_complete_feature_does_not_complete_when_feat_branch_missing(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     _initial_commit(root)
-    _stacked_board(root)
+    _stacked_board(root, monkeypatch)
     feat_wt = integration_worktree_path("feature", "feat_001", trunk=root)
     _commit_in_worktree(feat_wt, "feature_code.txt", "feature unit\n", "feature work")
     move_doc("task_001", "completed", root=root)
@@ -827,37 +849,9 @@ def test_confirm_epic_complete_updates_trunk_pointer(
     root = make_repo(tmp_path)
     _initial_commit(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
-    add_doc(
-        root,
-        id="feat_001",
-        title="Feature",
-        tier="feature",
-        status="completed",
-        parent="epic_001",
-    )
-    from tests.support import commit_board
-
-    commit_board(root)
-    assert activate_epic("epic_001", "human", root=root).ok
-    epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
-    add_doc(
-        epic_wt,
-        id="feat_001",
-        title="Feature",
-        tier="feature",
-        status="completed",
-        parent="epic_001",
-    )
-    move_doc("feat_001", "completed", root=root)
-    commit_board(epic_wt, message="feature completed on epic branch")
-    commit_board(root, message="trunk pointer and board")
-
-    from cascade.boss.merge import MergeResult
-
-    monkeypatch.setattr(
-        "cascade.boss.merge.promote_epic_to_trunk",
-        lambda *_a, **_k: MergeResult(ok=True, branch="epic/epic_001"),
-    )
+    epic_wt = _activate_with_delivered_feature(root, monkeypatch)
+    # Keep the checkout to simulate a stale copy after real promotion.
+    monkeypatch.setattr(epic_complete_module, "_retire_epic_worktree", lambda *_: None)
 
     assert confirm_epic_complete("epic_001", "human", root=root) is True
     pointer_path = root / "docs" / "epics" / "3_completed"

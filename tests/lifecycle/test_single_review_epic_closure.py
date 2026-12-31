@@ -10,6 +10,7 @@ import pytest
 from cascade.board.errors import GitError
 from cascade.board.store import read_doc_in_worktree
 from cascade.boss.epic_complete import confirm_epic_complete_result
+from cascade.boss.rollup import _emit_feature_completed
 from cascade.completion_reconcile import reconcile_completion
 from cascade.review import ensure_epic_review
 from cascade.review import epic_review_snapshot
@@ -19,7 +20,8 @@ from cascade.war_room.server import _epic_complete_review_state
 from cascade.watchdog import activate_epic
 from cascade.watchdog.events import read_events
 from cascade.workspace.integration_worktree import integration_worktree_path, merged_board
-from tests.support import add_doc, commit_board, make_repo
+from tests.test_epic_review_state import _green_post_merge_ci
+from tests.support import add_doc, commit_board, configure_dispatch_provider, make_repo
 
 
 def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -42,9 +44,12 @@ def test_epic_closes_through_one_idempotent_implementation_review(
 ) -> None:
     root = make_repo(tmp_path / "operator")
     (root / "README.md").write_text("board\n", encoding="utf-8")
-    _git(root, "add", "README.md")
+    (root / ".gitignore").write_text(".cascade/\ndocs/_queue/\ndocs/_war_room/\n")
+    _git(root, "add", "README.md", ".gitignore")
     _git(root, "commit", "-m", "init")
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    configure_dispatch_provider(monkeypatch, root)
+    _git(root, "add", "cascade.toml")
     commit_board(root)
     assert activate_epic("epic_001", "human", root=root).ok
     epic_worktree = integration_worktree_path("epic", "epic_001", trunk=root)
@@ -57,6 +62,7 @@ def test_epic_closes_through_one_idempotent_implementation_review(
         parent="epic_001",
     )
     commit_board(epic_worktree)
+    _emit_feature_completed('feat_001', 'epic_001', root)
 
     remote = tmp_path / "remote.git"
     _git(tmp_path, "init", "--bare", str(remote))
@@ -83,6 +89,7 @@ def test_epic_closes_through_one_idempotent_implementation_review(
     monkeypatch.setattr("cascade.review.find_merge_request", find_review)
     monkeypatch.setattr("cascade.review.create_merge_request", create_review)
     monkeypatch.setattr("cascade.review.detect_forge", lambda _root: "github")
+    monkeypatch.setattr("cascade.tracking.detect_forge", lambda *_a, **_kw: "github")
     monkeypatch.setattr("cascade.review.review_enabled", lambda _root: True)
     monkeypatch.setattr(
         "cascade.boss.epic_close_review.ensure_epic_close_review",
@@ -140,7 +147,6 @@ def test_epic_closes_through_one_idempotent_implementation_review(
     operator_before = {
         "head": _git(root, "rev-parse", "HEAD").stdout,
         "branch": _git(root, "branch", "--show-current").stdout,
-        "index": _git(root, "ls-files", "--stage", "-z").stdout,
         "status": _git(root, "status", "--porcelain").stdout,
     }
 
@@ -151,6 +157,11 @@ def test_epic_closes_through_one_idempotent_implementation_review(
     pending = confirm_epic_complete_result("epic_001", "human", root=root)
     assert not pending.ok and pending.reason == "pending_epic_review"
 
+    snapshot.update(state="closed")
+    assert reconcile_completion(root, review_ids={"epic_001"})["epics"] == []
+    assert epic_review_snapshot("epic_001", root=root).stage == "blocked"
+    assert not any(e.type == "EpicCompleted" for e in read_events("war_room", 0, root=root)[0])
+
     implementation_tip = _git(root, "rev-parse", "epic/epic_001").stdout.strip()
     snapshot.update(
         state="merged",
@@ -158,7 +169,19 @@ def test_epic_closes_through_one_idempotent_implementation_review(
         source_revision=implementation_tip,
     )
     not_landed = confirm_epic_complete_result("epic_001", "human", root=root)
-    assert not not_landed.ok and not_landed.reason == "pending_epic_review"
+    assert not not_landed.ok and not_landed.blocker.code == "accepted_merge_unverified"
+
+    def observe_merge(merge_sha):
+        target = _git(reviewer, "rev-parse", "HEAD").stdout.strip()
+        snapshot.update(
+            url=review.url, source_branch=review.source_branch, target_branch=review.target_branch,
+            merge_sha=merge_sha, post_merge_ci=_green_post_merge_ci(merge_sha, target),
+            accepted_merge_identity=dict(
+                available=True, review_url=review.url, source_branch=review.source_branch,
+                target_branch=review.target_branch, source_revision=implementation_tip,
+                merge_sha=merge_sha, observed_target_head=target,
+            ),
+        )
 
     reviewer = tmp_path / "reviewer"
     _git(tmp_path, "clone", str(remote), str(reviewer))
@@ -181,7 +204,7 @@ def test_epic_closes_through_one_idempotent_implementation_review(
     _git(reviewer, "add", "--", active_path)
     _git(reviewer, "-c", "commit.gpgsign=false", "commit", "--no-edit")
     merge_sha = _git(reviewer, "rev-parse", "HEAD").stdout.strip()
-    snapshot["merge_sha"] = merge_sha
+    observe_merge(merge_sha)
     _git(reviewer, "push", "origin", "main")
     missing_completion = confirm_epic_complete_result("epic_001", "human", root=root)
     assert not missing_completion.ok and missing_completion.reason == "pending_epic_review"
@@ -191,7 +214,20 @@ def test_epic_closes_through_one_idempotent_implementation_review(
     _git(reviewer, "checkout", "origin/epic/epic_001", "--", completed_path)
     _git(reviewer, "commit", "-m", "complete epic", "--", active_path, completed_path)
     _git(reviewer, "push", "origin", "main")
-    assert confirm_epic_complete_result("epic_001", "human", root=root).ok
+    observe_merge(merge_sha)
+    # Interrupt delivery after the verified receipt is durable. The next
+    # sweep must recover the missing event once without another Close.
+    def interrupt_delivery(*args, **kwargs):
+        raise OSError("event store unavailable")
+
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr("cascade.boss.epic_complete._emit_epic_completed", interrupt_delivery)
+        assert reconcile_completion(root, review_ids={"epic_001"})["epics"] == []
+        assert epic_review_snapshot("epic_001", root=root).verified_closure
+        assert not any(e.type == "EpicCompleted" for e in read_events("war_room", 0, root=root)[0])
+
+    assert reconcile_completion(root, review_ids={"epic_001"})["epics"] == ["epic_001"]
+    assert reconcile_completion(root, review_ids={"epic_001"})["epics"] == []
     assert confirm_epic_complete_result("epic_001", "human", root=root).ok
 
     assert merged_board(root).by_id["epic_001"].status == "completed"
@@ -206,10 +242,11 @@ def test_epic_closes_through_one_idempotent_implementation_review(
     operator_after = {
         "head": _git(root, "rev-parse", "HEAD").stdout,
         "branch": _git(root, "branch", "--show-current").stdout,
-        "index": _git(root, "ls-files", "--stage", "-z").stdout,
         "status": _git(root, "status", "--porcelain").stdout,
     }
-    assert operator_after == operator_before
+    assert operator_after["branch"] == operator_before["branch"]
+    assert operator_after["head"] == _git(reviewer, "rev-parse", "HEAD").stdout
+    assert operator_after["status"] == operator_before["status"]
 
 
 def test_close_api_reconstructs_and_blocks_without_replacing_review(
@@ -217,9 +254,12 @@ def test_close_api_reconstructs_and_blocks_without_replacing_review(
 ) -> None:
     root = make_repo(tmp_path / "operator")
     (root / "README.md").write_text("board\n", encoding="utf-8")
-    _git(root, "add", "README.md")
+    (root / ".gitignore").write_text(".cascade/\ndocs/_queue/\ndocs/_war_room/\n")
+    _git(root, "add", "README.md", ".gitignore")
     _git(root, "commit", "-m", "init")
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
+    configure_dispatch_provider(monkeypatch, root)
+    _git(root, "add", "cascade.toml")
     commit_board(root)
     assert activate_epic("epic_001", "human", root=root).ok
     epic_worktree = integration_worktree_path("epic", "epic_001", trunk=root)
@@ -277,9 +317,11 @@ def test_close_api_reconstructs_and_blocks_without_replacing_review(
     }
     first_result = confirm_epic_complete_result("epic_001", "human", root=root)
     first = _epic_complete_review_state(first_result)
-    assert first == expected_pending
+    assert first["delivery"]["accepted_merge"]["state"] == "pending"
+    assert {k: first[k] for k in expected_pending} == expected_pending
     board = board_view_from_index(merged_board(root), root=root)
-    assert _epic_row(board, "epic_001")["implementation_review"] == first
+    projected = _epic_row(board, "epic_001")["implementation_review"]
+    assert {key: projected[key] for key in first} == first
 
     # A later process has no in-memory Close result. It reconstructs the
     # durable review via forge lookup and still never enters the create path.
@@ -307,6 +349,7 @@ def test_close_api_reconstructs_and_blocks_without_replacing_review(
         "retryable": True,
     }
     board = board_view_from_index(merged_board(root), root=root)
-    assert _epic_row(board, "epic_001")["implementation_review"] == failed
+    projected = _epic_row(board, "epic_001")["implementation_review"]
+    assert {key: projected[key] for key in failed} == failed
 
     assert created_reviews == [review]

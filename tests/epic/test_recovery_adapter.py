@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-import time
 from datetime import datetime, timezone
 import subprocess
 
@@ -9,12 +8,6 @@ import pytest
 
 from cascade.board.context import set_project_context
 from cascade.board.store import read_doc
-from cascade.agent.discovery.inventory import (
-    InventoryFreshness,
-    ProviderInventoryItem,
-    ProviderInventoryResult,
-)
-from cascade.agent.discovery.types import DiscoveredModel
 from cascade.epic.recovery import (
     reconcile_completion_rollup,
     restore_feature_dispatch,
@@ -26,42 +19,13 @@ from cascade.workspace.integration_worktree import (
     create_integration_worktree,
     doc_filesystem_root,
 )
-from cascade.workspace.kickoff import wait_for_background_kickoffs
 from tests.support import (
     add_doc,
-    make_repo,
 )
 
 
 @pytest.fixture(autouse=True)
 def _reset_project_context() -> None:
-    set_project_context(None)
-
-
-@pytest.fixture(autouse=True)
-def _supported_inventory(monkeypatch: pytest.MonkeyPatch) -> None:
-    now = time.time()
-    inventory = ProviderInventoryResult(
-        providers=(
-            ProviderInventoryItem(
-                provider_id="codex",
-                display_name="Codex",
-                models=(DiscoveredModel(id="offered", display_name="Offered"),),
-            ),
-        ),
-        failures=(),
-        freshness=InventoryFreshness(False, now, now + 300, 300),
-    )
-    monkeypatch.setattr("cascade.approvals.get_provider_inventory", lambda: inventory)
-    monkeypatch.setattr(
-        "cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory
-    )
-    monkeypatch.setattr(
-        "cascade.watchdog.dispatch._provider_preflight_refusal",
-        lambda *_args, **_kwargs: None,
-    )
-    yield
-    wait_for_background_kickoffs(5)
     set_project_context(None)
 
 
@@ -81,6 +45,8 @@ def _dispatchable_epic(root: Path) -> None:
         tier="feature",
         parent="epic_001",
     )
+    from tests.support import approve_board_feature
+    approve_board_feature(root, "feat_001")
     subprocess.run(["git", "add", "-A"], cwd=root, check=True)
     subprocess.run(["git", "commit", "-m", "planning board"], cwd=root, check=True)
     entry = create_integration_worktree(
@@ -100,15 +66,12 @@ def _dispatchable_epic(root: Path) -> None:
     epic = read_doc("epic_001", root=epic_root)
     epic.meta.plan_approved_at = datetime.now(timezone.utc)
     write_doc(epic, root=epic_root)
-    feature = read_doc("feat_001", root=root)
-    feature.meta.approved_at = datetime.now(timezone.utc)
-    write_doc(feature, root=root)
 
 
 def test_registered_epic_adapter_dispatches_exact_direct_feature_once(
-    tmp_path: Path,
+    tmp_path: Path, make_dispatch_repo,
 ) -> None:
-    root = make_repo(tmp_path, role_skills=True)
+    root = make_dispatch_repo(tmp_path, role_skills=True)
     _dispatchable_epic(root)
     observation = project_audit_observation("epic_001", root=root)
     action = observation.evidence.parent_action
@@ -132,17 +95,18 @@ def test_registered_epic_adapter_dispatches_exact_direct_feature_once(
 
 
 def test_epic_adapter_refuses_changed_generation_and_preserves_gate(
-    tmp_path: Path,
+    tmp_path: Path, make_dispatch_repo,
 ) -> None:
-    root = make_repo(tmp_path, role_skills=True)
+    root = make_dispatch_repo(tmp_path, role_skills=True)
     _dispatchable_epic(root)
     observation = project_audit_observation("epic_001", root=root)
 
-    feature = read_doc("feat_001", root=root)
+    epic_root = doc_filesystem_root("epic_001", trunk=root)
+    feature = read_doc("feat_001", root=epic_root)
     feature.meta.approved_at = None
     from cascade.board.store import write_doc
 
-    write_doc(feature, root=root)
+    write_doc(feature, root=epic_root)
 
     with pytest.raises(RuntimeError, match="generation changed"):
         restore_feature_dispatch(
@@ -155,14 +119,15 @@ def test_epic_adapter_refuses_changed_generation_and_preserves_gate(
 
 
 def test_epic_completion_adapter_reconciles_terminal_result_once(
-    tmp_path: Path,
+    tmp_path: Path, make_dispatch_repo,
 ) -> None:
-    root = make_repo(tmp_path, role_skills=True)
+    root = make_dispatch_repo(tmp_path, role_skills=True)
     _dispatchable_epic(root)
     epic_root = doc_filesystem_root("epic_001", trunk=root)
     from cascade.board.store import move_doc
 
     move_doc("feat_001", "completed", root=epic_root)
+    subprocess.run(["git", "branch", "feat/feat_001", "HEAD"], cwd=epic_root, check=True)
     observation = project_audit_observation("epic_001", root=root)
     action = observation.evidence.parent_action
     assert action is not None

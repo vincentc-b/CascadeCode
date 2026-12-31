@@ -336,3 +336,128 @@ def test_cross_tier_compatible_recovery_resumes_without_reconstructing_turn(
 
 def teardown_function() -> None:
     clear_task_graph_sessions()
+
+
+@pytest.mark.usefixtures("compatible_provider_cli")
+def test_feature_swe_change_updates_children_and_unblocks_approval(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from cascade.agent.activation_readiness import ActivationSelection
+    from cascade.approvals import ApprovalSelectionError, approve_feature
+    from cascade.task.checkpoint import checkpoint_path
+    from cascade.watchdog.dispatch import _meta_with_activation_selection
+    from cascade.watchdog.model_resolve import resolve_accepted_backend
+
+    root, feature = _hierarchy(tmp_path, "feature")
+    doc = read_doc(feature, root=root)
+    doc.meta = _meta_with_activation_selection(doc.meta, ActivationSelection(
+        provider="codex",
+        models={"feature_lead": "old", "feature_architect": "old", "swe": "retired"},
+        reasoning={}, flex_mode=False, inventory_identity="old", configuration_identity="old",
+    ))
+    write_doc(doc, root=root)
+
+    add_doc(root, id="task_002", title="Queued", tier="task", parent=feature)
+    add_doc(root, id="task_003", title="Blocked", tier="task", status="blocked", parent=feature)
+    add_doc(root, id="task_004", title="Done", tier="task", status="completed", parent=feature)
+    add_doc(root, id="feat_002", title="Other", tier="feature", parent="epic_001")
+    add_doc(root, id="task_005", title="Sibling", tier="task", parent="feat_002")
+    for task in ("task_001", "task_002", "task_003", "task_004", "task_005"):
+        _set_document_selection(task, root, ("swe",), "existing-task")
+    backlog = read_doc("task_002", root=root)
+    backlog.meta.accepted_selection = doc.meta.accepted_selection
+    write_doc(backlog, root=root)
+    _seed_state("task_001", "task", root, parent=feature, model="existing-task")
+    inventory = _inventory("offered")
+    with pytest.raises(ApprovalSelectionError):
+        approve_feature(feature, root=root, inventory=inventory)
+    monkeypatch.setattr("cascade.agent.discovery.inventory.get_provider_inventory", lambda: inventory)
+    leads = {"feature_lead": "offered", "feature_architect": "offered"}
+    partial = recover_active_item_provider(
+        feature, ProviderRecoveryRequest("codex", leads), root=root, inventory=inventory,
+    )
+    assert partial.disposition == "validation_failed"
+    assert read_doc(feature, root=root).meta.models["swe"] == "retired"
+
+    result = recover_active_item_provider(
+        feature, ProviderRecoveryRequest("codex", {**leads, "swe": "offered"}, flex_mode=False),
+        root=root, inventory=inventory,
+    )
+    assert result.disposition == "fresh_role_turn"
+    recovered = read_doc(feature, root=root).meta
+    assert recovered.models == {**leads, "swe": "offered"}
+    for role in recovered.models:
+        assert resolve_accepted_backend(role, recovered, root=root).model.model_id == "offered"
+    graph, config = _graph_for(feature, "feature", root, recovered.parent)
+    assert graph.get_state(config).values["model_ids"] == leads
+    for task in ("task_001", "task_002", "task_003"):
+        meta = read_doc(task, root=root).meta
+        assert meta.models == {"swe": "offered"}
+        assert not meta.reasoning and meta.flex_mode is False
+    for task in ("task_004", "task_005"):
+        assert read_doc(task, root=root).meta.models == {"swe": "existing-task"}
+    queued = read_doc("task_002", root=root).meta
+    assert resolve_accepted_backend("swe", queued, root=root).model.model_id == "offered"
+    assert not checkpoint_path("task_002", root=root).exists()
+    graph, config = _graph_for("task_001", "task", root, feature)
+    values = graph.get_state(config).values
+    assert values["model_ids"] == {"swe": "offered"}
+    assert values["last_queue_offset"] == 17
+    assert read_doc(feature, root=root).meta.approved_at is None
+    assert approve_feature(feature, root=root, inventory=inventory)["newly_approved"]
+
+
+def test_feature_change_waits_for_child_and_rolls_back_failed_save(tmp_path, monkeypatch):
+    from cascade.epic.lifecycle_gate import LifecycleGate
+    import cascade.provider_recovery as recovery
+
+    root, feature = _hierarchy(tmp_path, "feature")
+    _seed_state("task_001", "task", root, parent=feature, model="old")
+    _set_document_selection("task_001", root, ("swe",), "old")
+    gate = LifecycleGate()
+    handoffs = []
+
+    def change():
+        return recover_active_item_provider_command(
+            feature,
+            ProviderRecoveryRequest("codex", {
+                "feature_lead": "new", "feature_architect": "new", "swe": "new",
+            }),
+            root=root, actor="human", inventory=_inventory("new"), gate=gate,
+            kickoff=handoffs.append,
+        )
+
+    with gate.turn("task_001"):
+        assert change().error_code == "lifecycle_busy"
+    assert read_doc("task_001", root=root).meta.models == {"swe": "old"}
+
+    def fail_feature(doc, *, root):
+        if doc.meta.id == feature:
+            raise OSError("Feature write interrupted")
+        return write_doc(doc, root=root)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(recovery, "write_doc", fail_feature)
+        assert change().disposition == "rolled_back"
+    graph, config = _graph_for("task_001", "task", root, feature)
+    assert graph.get_state(config).values["model_ids"] == {"swe": "old"}
+    assert read_doc("task_001", root=root).meta.models == {"swe": "old"}
+    assert not handoffs
+    assert change().ok
+    assert change().idempotent
+    assert len(handoffs) == 1
+    assert graph.get_state(config).values["model_ids"] == {"swe": "new"}
+
+
+def test_feature_swe_change_respects_an_execution_lease_outside_the_process(tmp_path: Path) -> None:
+    from cascade.task.execution import mark_running
+
+    root, feature = _hierarchy(tmp_path, "feature")
+    mark_running("task_001", root=root)
+    request = ProviderRecoveryRequest(
+        "codex", {"feature_lead": "new", "feature_architect": "new", "swe": "new"}
+    )
+    result = recover_active_item_provider(feature, request, root=root, inventory=_inventory("new"))
+    assert not result.mutated and "task_001" in result.reason
+    assert read_doc(feature, root=root).meta.models is None
+    assert read_doc("task_001", root=root).meta.models is None

@@ -52,10 +52,11 @@ def test_on_task_merged_runs_shared_reconciler(
         "cascade.completion_reconcile", fromlist=["reconcile_completion_with_prompts"]
     ).reconcile_completion_with_prompts
 
-    def _track(*, root: Path | None = None):
+    def _track(*, root: Path | None = None, owner_id: str | None = None):
         repo = root if root is not None else Path(".")
         calls.append(repo.resolve())
-        return real(root=root)
+        assert owner_id == "feat_001"
+        return real(root=root, owner_id=owner_id)
 
     monkeypatch.setattr(
         "cascade.completion_reconcile.reconcile_completion_with_prompts",
@@ -124,6 +125,36 @@ def test_poll_reviews_reconciles_after_review_poll(
     assert order == ["poll", "review_health", "reconcile"]
 
 
+def test_github_review_budget_covers_closeout_and_retries_health(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from cascade import automation
+    from cascade.board.errors import GitError
+
+    root = make_repo(tmp_path, git=False)
+    _enable_automation(root)
+    records = {str(i): {"forge": "github"} for i in range(3)}
+    records["prior"] = {"forge": "github", "stage": "completed"}
+    monkeypatch.setattr("cascade.review._load", lambda _: records)
+    monkeypatch.setattr("cascade.watchdog.team_delivery.reconcile_team_delivery", lambda *a, **kw: None)
+    calls = []
+
+    def unavailable(_root, *_):
+        raise GitError("forge unavailable")
+
+    monkeypatch.setattr("cascade.review.poll_feature_reviews", unavailable)
+    monkeypatch.setattr("cascade.review_health.reconcile_open_review_health",
+                        lambda _, **kw: calls.append(("health", now)))
+    monkeypatch.setattr("cascade.completion_reconcile.reconcile_completion_with_prompts",
+                        lambda **kw: calls.append(("closeout", now)))
+    monkeypatch.setattr(automation, "time", SimpleNamespace(monotonic=lambda: now))
+    for now in (0, 74, 75, 299, 300):
+        poll_reviews(root)
+    assert calls == [
+        ("health", 0), ("closeout", 0),
+        ("health", 300), ("closeout", 300),
+    ]
+
+
 def test_watchdog_startup_reconciles(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -150,3 +181,33 @@ def test_watchdog_startup_reconciles(
 
     reconciled.assert_called_once_with(root=root.resolve())
     assert order == ["dispatch", "completion", "dispatch"]
+
+
+def test_epic_target_recheck_is_bounded_and_scoped(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from cascade import automation
+
+    root = make_repo(tmp_path, git=False)
+    cfg = SimpleNamespace(remote="origin", poll_seconds=15)
+    records = {
+        "epic_001": dict(kind="epic_close", forge="github", source_branch="epic/epic_001",
+                         target_branch="main", review_health={"state": "green"}),
+        "feat_099": dict(forge="github", source_branch="feat/other", target_branch="epic/other"),
+    }
+    monkeypatch.setattr("cascade.review._load", lambda _: records)
+    schedule = automation._ReviewSchedule()
+    heads = None
+    monkeypatch.setattr(automation, "_branch_heads", lambda *_: heads)
+
+    def due(now):
+        return automation._due_reviews(root, cfg, now, schedule)
+
+    assert due(0) is None  # Startup observes all reviews despite an offline Git probe.
+    heads = {"main": "a" * 40}
+    assert due(15) == {"epic_001"}
+    assert due(30) == set()
+    heads["main"] = "b" * 40
+    assert due(45) == {"epic_001"}
+    assert due(46) == set()
+    assert due(60) == {"epic_001"}
+    assert due(75) == due(90) == set()

@@ -147,6 +147,9 @@ def test_planning_prompt_includes_role_skills_and_paths(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     root = make_repo(tmp_path, models=True, role_skills=True)
+    guide = root / "skills/roles/feature_planning/SKILL.md"
+    guide.parent.mkdir(parents=True, exist_ok=True)
+    guide.write_text("SHARED_TASK_GUIDANCE")
     calls: list[str] = []
 
     async def fake(role: str, model_id: str, prompt: str, **_kwargs: object) -> RoleResult:
@@ -170,7 +173,9 @@ def test_planning_prompt_includes_role_skills_and_paths(
     assert "Role skill paths:" in lead_prompt
     assert "FIXTURE_FRUGAL_PHILOSOPHY" in architect_prompt
     assert "FIXTURE_PM_SCOPE_GUARD" not in architect_prompt
-    assert all("Keep the approved Scope" in prompt for prompt in calls)
+    assert all("SHARED_TASK_GUIDANCE" in prompt for prompt in calls)
+    assert all("No renewed approval is needed" in prompt for prompt in calls)
+    assert "review_task" not in lead_prompt and "review_task" in architect_prompt
     assert "design.reference.owning_work" in architect_prompt
     assert "pinned C4 contract" in architect_prompt
 
@@ -197,3 +202,163 @@ def test_missing_role_skill_playbook_does_not_call_planning_turn(
     assert called is False
     lead = next(m for m in state["messages"] if m.get("role") == "feature_lead")
     assert "role skill playbook error" in lead["content"]
+
+
+def test_technical_decision_tool_belongs_to_architect(tmp_path):
+    from cascade.agent.mcp_wrappers import _planning_tool_names
+    from cascade.agent.planning_sandbox import PlanningSandbox
+
+    sandbox = PlanningSandbox(tmp_path, tmp_path, "feature", "feat_001", "feature_lead")
+    assert "review_task" not in _planning_tool_names(sandbox)
+    assert "review_task" in _planning_tool_names(replace(sandbox, role="feature_architect"))
+
+
+def test_queue_routes_technical_reviews_and_one_final_integration(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+
+    from cascade.board.store import list_board, move_doc
+    from cascade.boss.rollup import _rollup_gates_pass
+    from cascade.feature.task_review import request_task_review, review_task
+    from cascade.watchdog.events import append_event
+    from cascade.watchdog.types import Event
+    from cascade.workspace.kickoff import kickoff_graph_queue_event
+
+    root = make_repo(tmp_path, models=True, role_skills=True)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    feature = "feat_001"
+    meta = add_doc(root, id=feature, title="Feature", tier="feature",
+                   status="active", parent="epic_001").meta
+    seed_feature_role_models(
+        feature, root=root,
+        lead=resolve_backend("feature_lead", meta, root=root),
+        architect=resolve_backend("feature_architect", meta, root=root),
+    )
+    tasks = ["task_001", "task_002"]
+    for task in tasks:
+        add_doc(root, id=task, title=task, tier="task", status="active", parent=feature)
+    calls = []
+
+    async def reviewer(role, model_id, prompt, **kwargs):
+        calls.append(role)
+        if role == "feature_architect":
+            assert "Reuse current test evidence" in prompt
+            review_task(tasks[0], kwargs["review_id"], "request_changes",
+                        "Address the failure", feature_id=feature, root=root)
+        else:
+            assert kwargs["integration_feature_id"] == feature
+            assert "final integration review" in prompt
+            assert not ready()
+        return RoleResult(text="Reviewed", status="finished")
+
+    monkeypatch.setattr("cascade.agent.planning_turn.run_feature_planning_turn", reviewer)
+    with (root / "cascade.toml").open("a") as config:
+        config.write("\n[automation]\nenabled = true\n")
+
+    def ready():
+        return _rollup_gates_pass(feature, "## Closeout\n\nDone.\n", list_board(root), root)
+
+    def emit(kind, task):
+        append_event(feature, Event(type=kind, ts=datetime.now(timezone.utc),
+                                    dest=feature, payload={"task_id": task}), root=root)
+        assert not ready()
+        assert kickoff_graph_queue_event(feature, root=root)
+        assert not kickoff_graph_queue_event(feature, root=root)
+
+    emit("TasksMinted", tasks[0])
+    emit("TaskActivated", tasks[0])
+    assert calls == []
+    assert request_task_review(tasks[0], failure="tests_red", root=root)
+    assert kickoff_graph_queue_event(feature, root=root)
+    assert calls == ["feature_architect"]
+    # Simulate successful delivery after the requested correction.
+    move_doc(tasks[0], "completed", root=root)
+    emit("TaskMerged", tasks[0])
+    assert calls == ["feature_architect"]
+    move_doc(tasks[1], "completed", root=root)
+    emit("TaskMerged", tasks[1])
+    assert calls == ["feature_architect", "feature_lead"]
+    assert ready()
+
+
+def test_repair_handoff_waits_for_child_before_architect_turn(tmp_path, monkeypatch):
+    import json
+    from cascade.feature import graph
+
+    action = {"action_id": "repair", "generation": 1, "authority_event_id": "event",
+              "classification": {"lane": "substantial_task"}, "reserved_task_id": "task_001"}
+    monkeypatch.setattr(graph, "_repo_for_state", lambda _: tmp_path)
+    monkeypatch.setattr("cascade.feature.repair.current_feature_repair_record", lambda *a, **kw: action)
+    event = {"action_id": "repair", "generation": 1, "event_id": "event"}
+    state = {"feature_id": "feat_001", "messages": [
+        {"role": "event", "content": "FeatureRepairAuthorized " + json.dumps(event)},
+        {"role": "feature_lead", "content": "Assigned."},
+    ]}
+    assert graph._after_feature_lead(state) == "feature_architect"
+    action["child_persisted"] = True
+    assert graph._after_feature_lead(state) == "end"
+
+
+@pytest.mark.parametrize("tool_recovers", [True, False])
+def test_idle_review_retries_once_across_restart(tmp_path, monkeypatch, tool_recovers):
+    """A finished Architect turn without a tool receipt must not strand delivery."""
+    from cascade.agent.mcp_wrappers import build_planning_mcp_servers
+    from cascade.agent.planning_sandbox import PlanningSandbox
+    from cascade.feature.task_review import request_task_review
+    from cascade.task.execution import execution_view
+    from cascade.watchdog.events import read_events
+    from cascade.workspace import kickoff
+    from tests.agent.test_mcp_project_context import _call_server, _request
+
+    root = make_repo(tmp_path, models=True, role_skills=True)
+    with (root / "cascade.toml").open("a") as config:
+        config.write("\n[automation]\nenabled = true\n")
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    feature, task = "feat_001", "task_001"
+    meta = add_doc(root, id=feature, title="Feature", tier="feature",
+                   status="active", parent="epic_001").meta
+    add_doc(root, id=task, title=task, tier="task", status="active", parent=feature)
+    seed_feature_role_models(
+        feature, root=root,
+        lead=resolve_backend("feature_lead", meta, root=root),
+        architect=resolve_backend("feature_architect", meta, root=root),
+    )
+    calls = []
+
+    async def reviewer(role, model_id, prompt, **kwargs):
+        assert role == "feature_architect"
+        calls.append(kwargs["review_id"])
+        if len(calls) == 2 and tool_recovers:
+            server = build_planning_mcp_servers(PlanningSandbox(
+                tmp_path, root, "feature", feature, role=role, workspace_dir=root,
+            ))["cascade"]
+            result, = _call_server(server, [_request("review_task", {
+                "task_id": task, "review_id": calls[0], "decision": "request_changes",
+                "feedback": "Bind the displayed plan to its revision",
+            }, 1)])
+            assert result["decision"] == "request_changes"
+        return RoleResult(text="Review finished", status="finished")
+
+    monkeypatch.setattr("cascade.agent.planning_turn.run_feature_planning_turn", reviewer)
+    assert request_task_review(task, failure="tests_red", root=root)
+    kickoff.deliver_queue_kickoffs(root)
+    assert len(calls) == 1
+    clear_feature_graph_sessions()
+    with monkeypatch.context() as patch:
+        patch.setattr(kickoff, "graph_turn_owner_is_live", lambda _: True)
+        kickoff.deliver_queue_kickoffs(root)
+        assert len(calls) == 1
+    kickoff.deliver_queue_kickoffs(root)
+    assert calls == [calls[0]] * 2
+    clear_feature_graph_sessions()
+    for _ in range(2):
+        kickoff.deliver_queue_kickoffs(root)
+    assert len(calls) == 2
+    review = execution_view(task, root=root)["task_review"]
+    assert review["round"] == 0
+    changes = [e for e in read_events(task, 0, root=root)[0] if e.type == "TaskChangesRequested"]
+    if tool_recovers:
+        assert review["decision"] == "request_changes"
+        assert len(changes) == 1
+    else:
+        assert review["decision"] == "pending" and review["needs_attention"]
+        assert not changes

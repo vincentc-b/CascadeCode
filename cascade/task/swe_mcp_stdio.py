@@ -16,7 +16,8 @@ def main() -> None:
     if not config_path:
         raise SystemExit("CASCADE_TASK_MCP_CONFIG is required")
     config = json.loads(Path(config_path).read_text(encoding="utf-8"))
-    from cascade.agent.mcp_project_context import restore_project_context
+    from cascade.agent.mcp_project_context import clear_controller_path, restore_project_context
+    clear_controller_path()
     restore_project_context(
         config.get("project_context"),
         architecture_destination=config.get("architecture_destination"),

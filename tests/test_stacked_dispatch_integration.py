@@ -29,7 +29,7 @@ from tests.support import add_doc as _add_doc, approve_board_feature, make_repo
 
 
 @pytest.fixture(autouse=True)
-def supported_inventory(monkeypatch: pytest.MonkeyPatch) -> None:
+def supported_inventory(compatible_provider_cli, monkeypatch: pytest.MonkeyPatch) -> None:
     clear_hooks()
     now = time.time()
     inventory = ProviderInventoryResult(
@@ -498,3 +498,170 @@ def test_mixed_closed_and_open_predecessors_require_accepted_epic_ancestry(tmp_p
     git('update-ref', 'refs/heads/epic/epic_001', newer)
     assert _covering_predecessor({'feat_002': 'feat/feat_002'},
         epic_branch='epic/epic_001', require_epic=True, root=root) is None
+
+
+def test_stack_coverage_requires_verified_relocation_and_no_product_changes(tmp_path):
+    import subprocess
+    from cascade.board.types import BoardIndex
+    from cascade.stacked_dispatch import _covering_predecessor
+    from cascade.workspace.integration_worktree import create_integration_worktree
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    card = add_doc(root, id="feat_002", title="Second", tier="feature", parent="epic_001")
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    git("checkout", "-b", "feat/feat_001")
+    git("add", ".")
+    git("commit", "--allow-empty", "-m", "first implementation")
+    checkout = create_integration_worktree(
+        "feature", "feat_002", branch="feat/feat_002", base_ref="HEAD", trunk=root,
+    )
+    move_doc("feat_002", "active", root=checkout.path)
+    active = read_doc("feat_002", root=checkout.path).meta
+    git("rm", str(card.meta.path))
+    git("commit", "-m", "docs: relocate feat_002")
+
+    def select(owners):
+        return _covering_predecessor(
+            {"feat_001": "feat/feat_001", "feat_002": "feat/feat_002"},
+            epic_branch="epic/epic_001", require_epic=False, root=root,
+            board=BoardIndex(by_id=owners),
+        )
+
+    assert select({}) is None
+    assert select({"feat_002": active}) == "feat_002"
+    (root / "product.py").write_text("change = True\n")
+    git("add", "product.py")
+    git("commit", "--amend", "--no-edit")
+    assert select({"feat_002": active}) is None
+
+
+@pytest.mark.parametrize("conflict", [False, True])
+def test_parallel_reviews_dispatch_with_all_published_inputs(tmp_path, conflict, monkeypatch):
+    """Exercise the automation sweep, Git worktrees, Task delivery and PR preparation."""
+    import subprocess
+    from cascade.automation import reconcile_approval_dispatch
+    from cascade.boss.merge import merge_task_branch
+    from cascade.boss.rollup import write_closeout
+    from cascade.feature.publication import prepare_feature_publication
+    from cascade.feature.readiness_evidence import read_dispatch_attempt
+    from cascade.task.git_tools import swe_commit
+    from cascade.task.worktree import get_task_run
+    from cascade.watchdog import dispatch_task
+    from cascade.workspace.integration_worktree import get_integration_worktree
+
+    root = make_repo(tmp_path)
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    _activate_and_open_epic(root)
+    epic = get_integration_worktree(root, "epic", "epic_001")
+    write_stacked_pr_enabled("epic_001", True, root=root)
+    deps = ["feat_001", "feat_002", "feat_003"]
+    for pred in deps:
+        add_doc(root, id=pred, title=pred, tier="feature", status="completed", parent="epic_001")
+        _seed_predecessor_review(root, pred)
+    add_doc(root, id="feat_004", title="Join", tier="feature", parent="epic_001", depends_on=deps)
+    approve_board_feature(root, "feat_004")
+    start = git("branch", "--show-current")
+    base = git("rev-parse", "HEAD")
+    registry = root / ".cascade" / "reviews.json"
+    reviews = json.loads(registry.read_text())
+    for pred in deps:
+        git("checkout", "-b", reviews[pred]["source_branch"], base)
+        filename = "shared.py" if conflict else pred + ".py"
+        (root / filename).write_text(f"VALUE = '{pred}'\n")
+        git("add", filename)
+        git("commit", "-m", pred)
+        reviews[pred]["source_head"] = git("rev-parse", "HEAD")
+        (root / "private.txt").write_text("unpublished")
+        git("add", "private.txt")
+        git("commit", "-m", "private notes")
+    git("checkout", start)
+    before = {b: git("rev-parse", b) for b in [epic.branch, *["feat/" + p for p in deps]]}
+    (root / "cascade.toml").write_text("[automation]\nenabled = true\n")
+    # Simulate a queued Feature refused on the previous sweep.
+    assert not reconcile_approval_dispatch(root)["features"]
+    assert read_dispatch_attempt("feat_004", root=root)["reason_code"] == "unsupported_topology"
+    registry.write_text(json.dumps(reviews))
+    released = reconcile_approval_dispatch(root)["features"]
+    attempt = read_dispatch_attempt("feat_004", root=root)
+    assert {b: git("rev-parse", b) for b in before} == before
+    assert json.loads(registry.read_text()) == reviews
+    assert "cascade-stack-" not in git("worktree", "list")
+    entry = get_integration_worktree(root, "feature", "feat_004")
+    if conflict:
+        assert not released and entry is None
+        assert attempt["reason_code"] == "stack_merge_conflict"
+        assert "shared.py" in attempt["detail"]
+        assert read_feature_dispatch_selection("feat_004", root=root) is None
+        assert read_doc("feat_004", root=root).meta.status == "backlog"
+
+        # The prerequisite teams publish a consistent resolution of shared.py.
+        resolved_tree = reviews[deps[0]]["source_head"] + "^{tree}"
+        for pred in deps[1:]:
+            review_row = reviews[pred]
+            tip = git("commit-tree", resolved_tree, "-p", review_row["source_head"], "-m", "Resolve shared.py")
+            git("branch", "-f", review_row["source_branch"], tip)
+            review_row["source_head"] = tip
+        registry.write_text(json.dumps(reviews))
+        assert reconcile_approval_dispatch(root)["features"] == ["feat_004"]
+        assert not reconcile_approval_dispatch(root)["features"]
+        entry = get_integration_worktree(root, "feature", "feat_004")
+        assert (entry.path / "shared.py").read_text() == "VALUE = 'feat_001'\n"
+        assert json.loads(registry.read_text()) == reviews
+        return
+    assert released == ["feat_004"], attempt
+    assert not reconcile_approval_dispatch(root)["features"]
+    assert entry and not (entry.path / "private.txt").exists()
+    selection = read_feature_dispatch_selection("feat_004", root=root)
+    assert selection.base_branch == epic.branch and not selection.predecessor_id
+    assert dict(selection.stack_heads) == {
+        epic.branch: before[epic.branch],
+        **{reviews[p]["source_branch"]: reviews[p]["source_head"] for p in deps},
+    }
+    for branch, revision in selection.stack_heads:
+        git("merge-base", "--is-ancestor", revision, entry.base_sha)
+    for pred in deps:
+        assert (entry.path / (pred + ".py")).exists()
+    assert review_target_branch("feat_004", "epic_001", root=root, refresh=True) == epic.branch
+
+    # A human drives the Task handoff after the automated Feature start.
+    (root / "cascade.toml").write_text("[automation]\nenabled = false\n")
+    add_doc(entry.path, id="task_001", title="Verify", tier="task", parent="feat_004")
+    assert dispatch_task("task_001", "human", root=root).ok
+    run = get_task_run("task_001")
+    (run.worktree / "verification.py").write_text("VERIFIED = True\n")
+    swe_commit("verify integration", task_id="task_001", task_run=run, root=root)
+    assert merge_task_branch("task_001", root=root).ok
+    write_closeout("feat_004", "Verified all inputs.", root=entry.path)
+    publication = prepare_feature_publication("feat_004", root=root)
+    assert publication.base_sha == entry.base_sha
+    assert publication.task_ids == ("task_001",)
+    assert len(publication.commits) == 1
+
+    import cascade.review as review
+    from cascade.tracking import MergeRequest
+
+    reviews_created = []
+
+    def create(_root, **kwargs):
+        reviews_created.append(kwargs)
+        return MergeRequest(
+            url="https://example.test/pull/4", number="4", forge="github", draft=False,
+            source_branch=kwargs["source_branch"], target_branch=kwargs["target_branch"],
+        )
+
+    monkeypatch.setattr(review, "review_enabled", lambda _: True)
+    monkeypatch.setattr(review, "push_branch", lambda *args, **kwargs: None)
+    monkeypatch.setattr(review, "find_merge_request", lambda *args, **kwargs: None)
+    monkeypatch.setattr(review, "create_merge_request", create)
+    assert review.ensure_feature_review("feat_004", root=root).target_branch == epic.branch
+    assert len(reviews_created) == 1
+    for pred in deps:
+        assert reviews[pred]["source_branch"] in reviews_created[0]["body"]
+        assert reviews[pred]["source_head"][:12] in reviews_created[0]["body"]

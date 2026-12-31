@@ -18,6 +18,27 @@ GENERATION = "sha256:" + "4" * 64
 STAMP = datetime(2026, 11, 24, tzinfo=timezone.utc)
 
 
+def test_repair_requires_both_remote_merge_and_local_target_ancestry(tmp_path):
+    import subprocess
+    from cascade.watchdog.incident_postcheck import _intended_target_contains
+    from tests.support import make_repo
+
+    repo = make_repo(tmp_path)
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
+
+    git("commit", "--allow-empty", "-m", "Merge")
+    merge = git("rev-parse", "HEAD")
+    git("commit", "--allow-empty", "-m", "Remote target")
+    remote = git("rev-parse", "HEAD")
+    git("commit", "--allow-empty", "-m", "Local closeout")
+    assert _intended_target_contains(repo, "HEAD", remote, merge)
+    assert not _intended_target_contains(repo, "HEAD", merge, remote)
+    git("checkout", "-b", "divergent", merge)
+    git("commit", "--allow-empty", "-m", "Missing remote target")
+    assert not _intended_target_contains(repo, "HEAD", remote, merge)
+
+
 def _contract(*, outcome: str = "deferred") -> dict:
     value = incident_record(
         work_id="task_001",
@@ -319,7 +340,7 @@ def test_open_review_postcheck_marks_only_exact_current_green_generation(
         lambda *_args, **_kwargs: record,
     )
     forge_calls: list[str] = []
-    merge_generation = 23
+    source_generation = 22
     monkeypatch.setattr(
         "cascade.tracking.merge_request_snapshot",
         lambda *_args, **_kwargs: (
@@ -347,32 +368,8 @@ def test_open_review_postcheck_marks_only_exact_current_green_generation(
                         "tests": {
                             "status": "success",
                             "source_head": "corrected",
-                            "generation": 22,
+                            "generation": source_generation,
                         }
-                    },
-                },
-                "post_merge_ci": {
-                    "state": "green",
-                    "merge_sha": "merge",
-                    "observed_target_sha": "merged-target",
-                    "required_check_policy": {
-                        "available": True,
-                        "source_head": "merge",
-                        "target_head": "merged-target",
-                        "required": ["tests"],
-                    },
-                    "required_check_results": {
-                        "available": True,
-                        "source_head": "merge",
-                        "target_head": "merged-target",
-                        "statuses": {"tests": "success"},
-                        "checks": {
-                            "tests": {
-                                "status": "success",
-                                "source_head": "merge",
-                                "generation": merge_generation,
-                            }
-                        },
                     },
                 },
             }
@@ -414,8 +411,8 @@ def test_open_review_postcheck_marks_only_exact_current_green_generation(
         assert refused["reason"] == "repair_generation_changed"
         assert refused["verified"] is False
 
-    # A cached verified repair must not survive a missing exact-merge generation.
-    merge_generation = None
+    # A cached verified repair must not survive a missing PR check generation.
+    source_generation = None
     stale = reconcile_open_review_repair("feat_001", root=tmp_path, now=STAMP)
     assert stale["verified"] is False
     assert stale["reason"] == "required_checks_not_green"
@@ -577,7 +574,7 @@ def test_required_checks_accept_pipeline_generation_and_confirmed_empty_policy()
     assert _required_checks(pipeline, "source", "target")["verified"] is True
 
 
-def test_original_external_review_postcheck_rechecks_exact_merge_ci(
+def test_original_external_review_postcheck_is_independent_of_epic_ci(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import cascade.watchdog.incident_postcheck as subject
@@ -664,11 +661,7 @@ def test_original_external_review_postcheck_rechecks_exact_merge_ci(
         assert refusal() == "intended_target_not_integrated"
     with monkeypatch.context() as patch:
         patch.delitem(snapshot, "post_merge_ci")
-        assert refusal() == "post_merge_evidence_stale"
-    for field in ("merge_sha", "observed_target_sha"):
-        with monkeypatch.context() as patch:
-            patch.setitem(snapshot["post_merge_ci"], field, "stale")
-            assert refusal() == "post_merge_evidence_stale"
+        assert subject._recheck_original_review_acceptance("feat_001", tmp_path)["verified"]
 
     snapshot["review_feedback"]["approval_source_head"] = "stale-source"
     stale = subject._recheck_original_review_acceptance("feat_001", tmp_path)
@@ -679,16 +672,13 @@ def test_original_external_review_postcheck_rechecks_exact_merge_ci(
         **snapshot["post_merge_ci"],
         "state": "red",
     }
-    refused = subject._recheck_original_review_acceptance("feat_001", tmp_path)
-    assert refused["verified"] is False
-    assert refused["reason"] == "post_merge_checks_red"
+    assert subject._recheck_original_review_acceptance("feat_001", tmp_path)["verified"]
 
 
-def test_original_external_review_acceptance_requires_current_plan_and_architecture(
+def test_original_external_review_acceptance_rechecks_approval_without_architecture_renewal(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import cascade.watchdog.incident_postcheck as subject
-    from cascade.workspace.architecture_review import ArchitectureProposalError
 
     feature = SimpleNamespace(
         id="feat_001", parent="epic_001", approved_at=STAMP
@@ -721,28 +711,6 @@ def test_original_external_review_acceptance_requires_current_plan_and_architect
         lambda *_args, **_kwargs: SimpleNamespace(rollout_version=1),
     )
 
-    def stale_architecture(*_args, **_kwargs) -> None:
-        raise ArchitectureProposalError(
-            "review_required", "accept the architecture at the delivered merge"
-        )
-
-    monkeypatch.setattr(
-        "cascade.lifecycle_review_gate.require_published_delivery_architecture",
-        stale_architecture,
-    )
-    pending = subject._acceptance_policy_prerequisite(
-        "feat_001", tmp_path, {"merge_sha": "a" * 40}
-    )
-    assert pending == {
-        "verified": False,
-        "verified_at": None,
-        "reason": "review_required",
-        "next_prerequisite": "accept_current_architecture_tuple",
-    }
-    monkeypatch.setattr(
-        "cascade.lifecycle_review_gate.require_lifecycle_review_gate",
-        lambda *_args, **_kwargs: SimpleNamespace(rollout_version=0),
-    )
     assert subject._acceptance_policy_prerequisite(
         "feat_001", tmp_path, {"merge_sha": "a" * 40}
     ) is None

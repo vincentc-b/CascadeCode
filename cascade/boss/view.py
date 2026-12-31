@@ -30,7 +30,9 @@ def compute_boss_view(*, root: Path | None = None) -> BossView:
 
     repo = resolve_root(root)
     board = merged_board(repo)
-    active = _active_task_count(board)
+    from cascade.watchdog.dispatch import _active_task_count
+
+    active = _active_task_count(board, root=repo)
     cap = task_parallelism(repo)
     slots_free = max(0, cap - active)
     at_cap = active >= cap
@@ -106,11 +108,3 @@ def _deps_met(board: BoardIndex, meta: WorkMeta, *, root: Path) -> bool:
         feature_delivery_satisfies_integration(deliveries[feature_id])
         for feature_id in feature_ids
     )
-
-
-def _active_task_count(board: BoardIndex) -> int:
-    count = 0
-    for meta in board.by_id.values():
-        if meta.tier == "task" and meta.status == "active" and meta.path.parent.name == "2_active":
-            count += 1
-    return count

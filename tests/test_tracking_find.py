@@ -52,7 +52,6 @@ def test_installed_github_cli_supports_snapshot_json_fields(tmp_path: Path) -> N
         "mergeStateStatus",
         "reviewDecision",
     } <= fields
-    assert "headRefOid" not in fields
 
 
 def test_find_merge_request_reuses_matching_open_review(
@@ -493,6 +492,24 @@ def _github_evidence_runner(
     return runner
 
 
+def test_github_rate_limit_stops_remaining_rest_reads_in_snapshot(tmp_path):
+    mr = tracking.MergeRequest("https://github.com/example/project/pull/10", "10", "github", "feat/x", "main", False)
+    transport = _github_evidence_runner(mr, policy={"contexts": []}, checks=[])
+    calls = []
+
+    def runner(args, root):
+        if args[:2] == ["gh", "api"]:
+            calls.append(args)
+            return subprocess.CompletedProcess(args, 1, "", "gh: API rate limit exceeded for user")
+        return transport(args, root)
+
+    snapshot = tracking.merge_request_snapshot(tmp_path, mr, runner=runner)
+    assert len(calls) == 1
+    assert snapshot["required_check_results"]["available"] is False
+    assert snapshot["review_health"]["state"] == "transient_outage"
+    assert tracking.merge_request_snapshot(tmp_path, mr, runner=transport)["required_check_results"]["available"]
+
+
 def test_github_zero_listed_checks_does_not_invent_empty_policy(tmp_path: Path) -> None:
     mr = tracking.MergeRequest(
         "https://github.com/example/project/pull/10",
@@ -591,6 +608,57 @@ def test_github_duplicate_current_check_name_is_ambiguous(
     )
 
     assert snapshot["review_health"] == {"state": "transient_outage", "reason": "ambiguous_current_check_name_or_producer"}
+
+
+@pytest.mark.parametrize("same_workflow", [True, False])
+def test_github_epic_pr_uses_its_own_run_when_a_push_also_ran(tmp_path, same_workflow):
+    mr = tracking.MergeRequest("https://github.com/example/project/pull/12", "12", "github",
+                               "epic/epic_001", "main", False)
+    source, target = "a" * 40, "b" * 40
+    link = {"url": "https://api.github.com/repos/example/project/pulls/12", "number": 12,
+            "head": {"ref": mr.source_branch, "sha": source}, "base": {"ref": "main", "sha": target}}
+    checks = [{"name": "tests", "id": i, "head_sha": source, "status": "completed",
+               "conclusion": result, "check_suite": {"id": i}, "pull_requests": [link]}
+              for i, result in [(1, "failure"), (2, "success")]]
+    transport = _github_evidence_runner(mr, policy={"contexts": ["tests"]}, checks=checks)
+
+    def runner(args, root):
+        if "/actions/runs?" in args[-1]:
+            payload = {"workflow_runs": [
+                {"check_suite_id": 1, "workflow_id": 4, "head_sha": source,
+                 "event": "pull_request", "pull_requests": [link]},
+                {"check_suite_id": 2, "workflow_id": 4 if same_workflow else 5,
+                 "head_sha": source, "event": "push", "pull_requests": [link]},
+            ]}
+            return subprocess.CompletedProcess(args, 0, json.dumps(payload), "")
+        return transport(args, root)
+
+    observed = tracking.merge_request_snapshot(tmp_path, mr, runner=runner)
+    if same_workflow:
+        assert observed["review_health"]["state"] == "failed"
+        assert observed["required_check_results"]["checks"]["tests"]["generation"] == 1
+    else:
+        assert observed["review_health"]["reason"] == "ambiguous_current_check_name_or_producer"
+
+
+def test_merged_feature_skips_merge_commit_check_reads(tmp_path):
+    mr = tracking.MergeRequest("https://github.com/example/project/pull/12", "12", "github",
+                               "feat/feat_001", "epic/epic_001", False)
+    transport = _github_evidence_runner(mr, policy={"contexts": ["tests"]}, checks=[])
+    merge = "c" * 40
+
+    def runner(args, root):
+        assert f"/commits/{merge}/" not in args[-1]
+        response = transport(args, root)
+        if args[:3] == ["gh", "pr", "view"]:
+            data = json.loads(response.stdout)
+            data.update(state="MERGED", mergeCommit={"oid": merge})
+            response.stdout = json.dumps(data)
+        return response
+
+    observed = tracking.merge_request_snapshot(tmp_path, mr, runner=runner)
+    assert observed["accepted_merge_identity"]["merge_sha"] == merge
+    assert "post_merge_ci" not in observed
 
 
 def test_github_merged_ci_pages_exact_merge_and_ignores_source_green(
@@ -1109,3 +1177,62 @@ def test_gitlab_project_requirement_without_forge_requirement(tmp_path, pipeline
         assert check["generation"] == {"pipeline_id": 10, "job_id": 13}
         assert check["identity"]["producer"] == "group/project"
         assert check["binding"] == "source"
+
+
+def test_outage_and_exact_github_failure_after_unproven_target(tmp_path):
+    (tmp_path / "cascade.toml").write_text('[automation]\nmandatory_review_checks = ["Recovery contract"]\n')
+    mr = tracking.MergeRequest("https://github.com/example/project/pull/11", "11",
+                               "github", "feat/x", "main", False)
+    record = {"url": mr.url, "source_branch": mr.source_branch, "source_head": "a" * 40,
+              "target_branch": mr.target_branch, "target_head": "b" * 40}
+    link = {"url": "https://api.github.com/repos/example/project/pulls/11", "number": 11,
+            "head": {"ref": "feat/x", "sha": "a" * 40}, "base": {"ref": "main", "sha": "b" * 40}}
+
+    def observe(association, conclusion="failure"):
+        runner = _github_evidence_runner(
+            mr, policy={"contexts": []}, checks=[{"id": 2, "name": "Recovery contract",
+                "head_sha": "a" * 40, "conclusion": conclusion, "pull_requests": [association]}])
+        return tracking.merge_request_snapshot(tmp_path, mr, runner=runner)
+
+    snapshot = observe(link)
+    outage = dict(snapshot, target_revision=None, observation_prerequisite="current_review_heads_unavailable")
+    assert not tracking.reconcile_review_observation(outage, record).get("unproven_target_source")
+    record["unproven_target_source"] = record["source_head"]
+    result = tracking.reconcile_review_observation(snapshot, record)
+    assert result["review_health"] == {"state": "failed", "checks": ["Recovery contract"]}
+    for stale in (observe(dict(link, number=12)), observe(dict(link, base={"ref": "main", "sha": "d" * 40})),
+                  observe(dict(link, head={"ref": "other", "sha": "a" * 40})), observe(link, "success")):
+        assert tracking.reconcile_review_observation(stale, record)["review_health"]["reason"] == "current_candidate_pair_unproven"
+
+
+@pytest.mark.parametrize("second_target,expected", [
+    ("b" * 40, "github_base_revision_mismatch"),
+    ("d" * 40, "current_review_heads_unavailable"),
+])
+def test_github_stale_pr_base_requires_stable_branch_before_following_route(
+    tmp_path, second_target, expected,
+):
+    from cascade.review import _native_route_matches
+
+    mr = tracking.MergeRequest("https://github.com/example/project/pull/11", "11",
+                               "github", "feat/x", "epic/y", False)
+    runner = _github_evidence_runner(mr, policy={"contexts": []}, checks=[])
+    targets = iter(("b" * 40, second_target))
+
+    def transport(args, cwd):
+        result = runner(args, cwd)
+        if args[-1].endswith("/pulls/11"):
+            data = json.loads(result.stdout)
+            data["base"]["sha"] = "c" * 40
+        elif "/branches/" in args[-1] and "/protection/" not in args[-1]:
+            data = {"commit": {"sha": next(targets)}}
+        else:
+            return result
+        return subprocess.CompletedProcess(args, 0, json.dumps(data), "")
+
+    old = tracking.MergeRequest(mr.url, mr.number, mr.forge, mr.source_branch, "feat/previous", False)
+    snapshot = tracking.merge_request_snapshot(tmp_path, old, runner=transport)
+    record = {**snapshot["review_identity"], "source_head": "a" * 40}
+    assert _native_route_matches(record, snapshot) == (second_target == "b" * 40)
+    result = tracking.reconcile_review_observation(snapshot, record, intended_target=mr.target_branch)
+    assert result["review_health"] == {"state": "transient_outage", "reason": expected}

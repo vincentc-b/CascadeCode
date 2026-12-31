@@ -119,19 +119,21 @@ def _work_root(anchor: Path, work_id: str) -> Path:
 
 
 def _read_json(path: Path, budget: _Budget, *, anchor: Path) -> Mapping[str, Any]:
-    try:
-        relative = path.relative_to(anchor)
-    except ValueError as exc:
-        raise OSError("published evidence path escapes the product root") from exc
+    # A focused board checks the whole project for recovery alerts. Avoid
+    # constructing and comparing every ancestor for each missing record.
+    prefix = anchor.parts
+    relative = path.parts[len(prefix):]
+    if path.parts[:len(prefix)] != prefix or not relative or ".." in relative:
+        raise OSError("published evidence path escapes the product root")
     common = getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
     directory_flags = os.O_RDONLY | common | getattr(os, "O_DIRECTORY", 0)
     directory_fd = os.open(anchor, directory_flags)
     try:
-        for part in relative.parts[:-1]:
+        for part in relative[:-1]:
             child_fd = os.open(part, directory_flags, dir_fd=directory_fd)
             os.close(directory_fd)
             directory_fd = child_fd
-        fd = os.open(relative.parts[-1], os.O_RDONLY | common, dir_fd=directory_fd)
+        fd = os.open(relative[-1], os.O_RDONLY | common, dir_fd=directory_fd)
     finally:
         os.close(directory_fd)
     try:

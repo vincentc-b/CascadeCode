@@ -700,3 +700,34 @@ def test_epic_resolution_receipt_cannot_release_changed_accepted_source(tmp_path
 
     monkeypatch.setattr("cascade.resolution_actions.resolution_action", lambda *_a, **_k: None)
     assert not _epic_resolution_publication_matches("epic_001", review, "a" * 40, tmp_path)
+
+
+def test_remote_completion_survives_later_check_results_and_stale_polls(tmp_path):
+    root = make_repo(tmp_path)
+    observed = _observed_epic_snapshot(1)
+    ci = observed.post_merge_ci
+    delivered = replace(
+        observed, stage="completed", landed_source_sha="e" * 40,
+        board_fingerprint="verified-board", post_merge_ci={**ci, "state": "pending"},
+        verified_closure=True,
+    )
+    assert persist_epic_review_snapshot("epic_001", delivered, root=root)
+
+    def observe(check):
+        return record_feature_review_evidence("epic_001", {
+            "state": "merged", "url": delivered.review_url, "source_branch": delivered.source_branch,
+            "target_branch": delivered.target_branch, "source_revision": delivered.landed_source_sha,
+            "target_revision": delivered.observed_target_sha, "merge_sha": check["merge_sha"],
+            "post_merge_ci": check,
+        }, root=root)
+
+    assert observe({**ci, "state": "red"})
+    current = epic_review_snapshot("epic_001", root=root)
+    assert current.stage == "completed" and current.verified_closure
+    assert current.post_merge_ci["state"] == "red"
+    observe({**ci, "merge_sha": "d" * 40})
+    assert epic_review_snapshot("epic_001", root=root).post_merge_ci["state"] == "red"
+    assert observe(ci)
+    current = epic_review_snapshot("epic_001", root=root)
+    assert current.post_merge_ci["state"] == "green" and current.verified_closure
+    assert current.sync_receipt == {}

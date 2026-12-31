@@ -7,7 +7,7 @@ import json
 import os
 import re
 import shlex
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -198,6 +198,7 @@ async def run_subprocess_turn(
     prompt: str,
     env: Mapping[str, str] | None = None,
     timeout: float = DEFAULT_CLI_TIMEOUT_SEC,
+    stream: Callable[[asyncio.StreamReader], Awaitable[bytes]] | None = None,
 ) -> RoleResult:
     merged = os.environ.copy()
     if env:
@@ -217,11 +218,17 @@ async def run_subprocess_turn(
     if proc.pid is not None:
         set_current_turn_pid(proc.pid)
 
+    async def communicate() -> tuple[bytes, bytes]:
+        if stream is None:
+            return await proc.communicate(prompt.encode("utf-8"))
+        assert proc.stdin and proc.stdout and proc.stderr
+        proc.stdin.write(prompt.encode("utf-8"))
+        proc.stdin.close()
+        output, errors, _ = await asyncio.gather(stream(proc.stdout), proc.stderr.read(), proc.wait())
+        return output, errors
+
     try:
-        stdout, stderr = await asyncio.wait_for(
-            proc.communicate(prompt.encode("utf-8")),
-            timeout=timeout,
-        )
+        stdout, stderr = await asyncio.wait_for(communicate(), timeout=timeout)
     except asyncio.TimeoutError as err:
         proc.kill()
         await proc.wait()

@@ -44,7 +44,7 @@ function render(review) {
   const result = render({
     close_stage: "implementation_review_pending",
     review_url: "https://forge.example/pull/17",
-    forge_state: "<img src=x onerror=alert(1)>",
+    forge_state: "open",
     delivery: {
       accepted_merge: { merge_sha: "a".repeat(40) },
       merge_ci: { state: "green" },
@@ -98,5 +98,26 @@ function render(review) {
 {
   const result = render({ close_stage: "completed", review_url: null });
   assert.equal(result.row.children[0].textContent, "Close completed");
+  assert.equal(result.actions.children.length, 0);
+}
+
+for (const evidence of [{forge_state: "unknown"}, {forge_state: "open", draft: true}]) {
+  const result = render({
+    close_stage: "implementation_review_pending",
+    review_url: "https://forge.example/pull/17",
+    ...evidence,
+  });
+  assert.equal(result.actions.children.length, 0);
+}
+
+for (const state of ["pending", "red"]) {
+  const result = render({
+    close_stage: "completed", forge_state: "merged",
+    delivery: { verified_closure: { verified: true }, merge_ci: { state }, trunk_sync: { state: "failed" } },
+  });
+  const summary = result.row.children[1].textContent;
+  assert.match(summary, /Merged and verified on the target branch/);
+  assert.match(summary, state === "pending" ? /checks are running/ : /check failed/);
+  assert.match(summary, /Local checkout sync is deferred/);
   assert.equal(result.actions.children.length, 0);
 }

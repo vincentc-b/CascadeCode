@@ -51,6 +51,7 @@ def _select_feature(root: Path, feature_id: str, **overrides: str) -> None:
     write_doc(doc, root=root)
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_feature_approval_rejects_invalid_late_override_before_timestamp(
     tmp_path: Path,
 ) -> None:
@@ -72,6 +73,7 @@ def test_feature_approval_rejects_invalid_late_override_before_timestamp(
     assert caught.value.selections.roles[-1].document_path.endswith("feat_001_feature.md")
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_feature_approval_preflights_existing_tasks_before_timestamp(
     tmp_path: Path,
 ) -> None:
@@ -88,6 +90,7 @@ def test_feature_approval_preflights_existing_tasks_before_timestamp(
     with pytest.raises(ApprovalSelectionError) as caught:
         approve_feature("feat_001", root=root, inventory=_inventory("offered"))
 
+    assert "task_001 (swe, future-model)" in str(caught.value)
     assert [item.result.work_id for item in caught.value.preflights] == [
         "feat_001",
         "task_001",
@@ -202,6 +205,7 @@ def test_epic_approval_preflights_existing_tasks_before_first_write(tmp_path: Pa
     assert read_doc("epic_001", root=root).meta.plan_approved_at is None
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_accepted_approval_survives_drift_and_reports_reconciliation_preflight(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -244,6 +248,7 @@ def test_accepted_approval_survives_drift_and_reports_reconciliation_preflight(
     assert read_doc("feat_001", root=root).meta.approved_at == approved_at
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_approval_reports_dispatch_refusal_returned_by_reconciliation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -287,6 +292,7 @@ def test_approval_reports_dispatch_refusal_returned_by_reconciliation(
     assert read_doc("feat_001", root=root).meta.approved_at == approved_at
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_changed_selection_requires_fresh_valid_approval(tmp_path: Path) -> None:
     from cascade.feature.readiness_evidence import approval_evidence
 

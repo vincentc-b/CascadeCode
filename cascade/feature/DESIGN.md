@@ -2,6 +2,8 @@
 
 Purpose: run the persistent tactical team that decomposes Features, responds to review, and coordinates Task integration. Interfaces are Feature graph/boot/wiring, guarded Task creation, publication/review polling, comments, briefing, and branch recovery. Owns `REQ-FEATURE-001` (Feature context survives Task turnover) and `DEC-FEATURE-001` (Task writes and ancestor reads are guarded).
 
+Known gaps: A restored replacement that lacks its review or merge record requires operator reconciliation.
+
 Evidence: source and test references are linked from the implementation, navigation, turn-lifecycle, child-admission, and approval sections below.
 
 The native [`cascade-feature-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
@@ -54,8 +56,10 @@ flowchart LR
 ```mermaid
 flowchart LR
     Start --> Ingest
-    Ingest --> Lead
-    Lead --> Lane{Authorized bounded repair?}
+    Ingest --> Route{Actionable input}
+    Route -->|TaskReviewRequested| Architect
+    Route -->|Other| Lead
+    Lead --> Lane{Final merge or authorized bounded repair?}
     Lane -->|Yes| End
     Lane -->|No| Architect
     Architect --> End
@@ -93,6 +97,53 @@ delivery, [Feature rollup](../boss/rollup.py) verifies the completed record on
 the Epic branch before announcing completion. [Route tests](../../tests/war_room/test_dispatch_routes.py)
 exercise concurrent retry and interrupted delivery.
 
+## Writing and clarifying assignments
+
+**REQ-FEATURE-PLANNING-001**. The Lead and Architect own the assignment.
+[mint_task](mint.py) keeps their Markdown together and adds the title,
+parent, dependencies and skills. Earlier clients can still use `body_stub`.
+The [planning skill](../../skills/roles/feature_planning/SKILL.md) gives
+optional examples. Plan a test for each changed requirement and reuse
+coverage that already demonstrates the outcome. For automatic workflows,
+exercise the trigger through the controller to the observable result.
+The [shared testing guidance](../../skills/roles/frugal_engineering/SKILL.md#test-the-behavior-at-risk)
+helps the team choose a focused scenario. A repeatable manual check can cover behavior that
+is difficult to automate reliably. Review the whole assignment, diff and
+relevant evidence.
+A requirement in notes counts. A missing heading or criterion ID alone gives
+the SWE nothing to fix. Explicit verification obligations still apply.
+
+**DEC-FEATURE-PLANNING-001**. Clarify ambiguity on the same Task to preserve
+the implementer's work, review history and remaining revision allowance.
+Under the lifecycle lock, [revise_task](recovery.py) replaces the full body
+of an owned backlog, ready-to-plan, blocked or active child. It refuses a live
+execution lease or blank body. Unchanged text is a no-op. A changed active
+assignment also pins the current Feature revision. The execution ledger
+records the intended body change before the document write and its commit
+afterwards. Revision alone neither dispatches work nor decides a review.
+
+```mermaid
+flowchart TD
+    Need[Feature team identifies ambiguity] --> Lease{Live execution lease?}
+    Lease -->|yes| Wait[Leave running turn intact]
+    Wait -->|between turns| Need
+    Lease -->|no| Write[Revise owned assignment in place]
+    Write --> Pending{Pending review?}
+    Pending -->|no| Normal[Use ordinary dispatch or recovery when eligible]
+    Pending -->|yes or restored after restart| Review[Architect uses current review ID]
+    Review -->|failed attempt| Feedback[Return actionable changes or replan under review policy]
+    Review -->|tested change| Pair{Validation still current?}
+    Pair -->|yes| Decide[Judge change against clarified outcome]
+    Pair -->|no| Validate[Revalidate same Task against current target]
+    Validate --> Review
+```
+
+Follow `revise_task` in [`cascade-feature-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl),
+[review policy](#approval-evidence-and-readiness) and
+[delivery revalidation](../task_rollup.py). [Recovery tests](../../tests/feature/test_recovery.py)
+exercise ownership and lease handling. [The replacement journey](../../tests/lifecycle/test_approval_to_rollup_scenario.py)
+covers clarification and publication on one branch.
+
 ## Delegated Task delivery ownership
 
 `REQ-FEATURE-DELIVERY-OWNERSHIP-001`: A Task owns its delegated source and
@@ -100,6 +151,12 @@ test implementation. The Feature team reviews committed changes and coordinates
 corrections through scoped Task recovery; its integration checkout must be
 clean before accepting child delivery. A dirty Feature checkout is the
 Feature owner's prerequisite, not evidence of a failed Task implementation.
+
+[project_task_recovery](recovery.py) consumes the Task metadata and execution
+already loaded for a [board card](../war_room/DESIGN.md#epic-and-feature-cards).
+Only a contract revision comparison needs the Task body. The Feature tool
+resolves ownership before calling that projection. Retry and revision
+still validate the live owner. See [board recovery tests](../../tests/war_room/test_board_recovery_cost.py).
 
 [recovery_status](recovery.py) distinguishes `feature_checkout_dirty` from
 a live parent-turn wait and instructs the owner to preserve and reconcile its
@@ -338,6 +395,11 @@ an older active generation as current. An unavailable ledger yields no repair
 projection; the review and delivery projections remain explicit rather than
 manufacturing an action from browser state.
 
+When the original PR merges before a parent-requested repair publishes,
+[repair reconciliation](repair.py) can supersede the unpublished attempt after
+its children finish. The Epic receives a `TeamMessage` to inspect the retained
+branch. This preserves unpublished work and lets verified delivery close.
+
 ### Never-authorized repair disposition
 
 **DEC-FEATURE-OBSOLETE-REQUEST**. [retire_obsolete_review_request](repair.py)
@@ -374,10 +436,10 @@ result or verification receipt exists. Unreadable evidence, changed content or
 any positive authority/execution fact returns a typed refusal without mutation.
 If the original stacked PR was natively retargeted and merged into the owning
 Epic, fresh forge identity, exact native merge ancestry and successful source
-and merge checks can prove the retarget while retaining the old request pins.
+PR checks can prove the retarget while retaining the old request pins.
 The disposed request grants no acceptance. The independent postcheck then
 rechecks the actual original review acceptance under the work's bound
-architecture rollout policy.
+approval and review policy.
 
 The action remains in the existing `executions.json` action map. Its original
 request and pins are unchanged; only `phase = superseded_unexecuted`,
@@ -401,7 +463,10 @@ flowchart LR
     Persist -. no event .-> Queue[Feature queue]
 ```
 
-Ordinary planning runs the two roles sequentially. An authorized bounded repair completes after the Lead turn. Their durable context survives child work turnover, and the graph uses the existing turn ownership fence.
+Ordinary planning runs the Lead and Architect sequentially. Authorized bounded
+repairs finish after the Lead. The [review routing](#approval-evidence-and-readiness)
+selects a single role for each distinct review. Later Architect turns receive
+outstanding Task reviews missing from the recent transcript.
 
 In a split project, Feature and Task lifecycle documents remain in the tracking
 checkout while their implementation branches and worktrees remain in the product
@@ -413,6 +478,22 @@ and pushes continue to use the physical product Feature worktree.
 Libraries, provider/MCP wiring, and the precise sandbox boundaries are described in [Team libraries, wiring, and isolation](../DESIGN.md#team-libraries-wiring-and-isolation).
 
 The integrated Structurizr code view is `cascade-feature-code`. From the supervisor components view, Explore **Feature team**; select a code node for its pinned source. This view is the navigable implementation structure; the diagrams above supplement it with lifecycle context.
+
+## Task model selection
+
+Before dispatch, a queued Feature can keep its own models or take a copy of
+the Epic's current choices through [Change provider](../../README.md#replacing-an-unavailable-model).
+The [board](../war_room/serialize.py) shows **Awaiting approval** when an
+edit leaves the old receipt stale. The Feature can be approved before Task
+planning starts.
+
+New Tasks inherit the SWE selection through [mint_task](mint.py). An operator
+changing the Feature SWE also updates existing unfinished assignments through
+[provider selection recovery](../DESIGN.md#provider-selection-recovery).
+The Lead and Architect can keep their own models. Before launch, review
+changes to the approved selection through [Feature approval](../DESIGN.md#feature-approval-authority).
+Active teams keep their admission. Task preflight still checks provider
+availability and delivery checks still bind the implementation and base.
 
 ## Scoped Task skill assignment
 
@@ -507,16 +588,19 @@ the same publication action and current repair generation. A merged, closed,
 missing or replaced original review is outside this scoped route and fails
 before push or review creation.
 
-Accepted or closed work is deliberately outside `admit_open_review_repair`.
-Post-merge red evidence therefore retains the original Feature owner and
-accepted lineage but cannot create a repair action until an authenticated human
-authorizes a supported corrective scope on the current target. The Watchdog
-reports that exact approval/capability prerequisite; Feature does not reinterpret
-the old review as open, reactivate the unchanged accepted document, or reserve a
-child that its state machine cannot execute. Open-review work continues to join
-its existing owner and incident budget, and its independent verification receipt
-must include exact accepted-merge CI green evidence.
+For a Feature PR, [CI](../../tests/ci.py) compares the proposed merge with
+the Epic or stacked predecessor. Changed tests and matching module tests
+run with component integration coverage and the two-Feature journey.
+The expensive diagram browser journeys run for architecture and C4 changes
+and during full regression. Other War Room changes keep UI rendering tests.
 
+A merged Feature retains its original review and delivery history. Verify
+the source, accepted merge, applicable repair evidence and intended Epic
+integration, then complete the Feature without waiting for a branch-push job.
+Open-review repairs retain their corrected-source checks. A failure on the
+Epic PR goes to the Epic team. The team can fix the review directly or plan
+new work under the existing scope and approval rules. See
+[the integration decision](../../DESIGN.md#scripted-feature-delivery).
 
 ### Implementation and verifier reservations
 
@@ -546,45 +630,117 @@ request digest refuses replay before another child can be allocated.
 
 ## Approval evidence and readiness
 
-`REQ-FEATURE-APPROVAL-001`: Dispatch requires a matching owning-document approval
+`REQ-FEATURE-APPROVAL-001`. Initial Feature dispatch requires a matching owning-document approval
 timestamp and current receipt. Missing, unreadable or mismatched evidence is
 unknown; changed approved scope is stale. Neither state authorizes execution.
 This implements the [shared approval boundary](../DESIGN.md#feature-approval-authority).
 
-On projects that require [planning architecture evidence](../workspace/DESIGN.md#lifecycle-and-mutable-architecture-evidence-destinations),
-scope approval permits the Feature team to plan in its worktree. The Feature
-Architect signs off its resulting plan by publishing the current C4 and
-DESIGN.md evidence. Task execution requires that publication even when the
-Feature's scope approval is current.
+`DEC-FEATURE-APPROVAL-001` — [Approval evidence](readiness_evidence.py)
+uses the existing locked, atomically replaced tracking file
+`.cascade/feature_approvals.json`. Before launch, ordinary approval covers
+the brief, title and execution choices. Named delegated planning sections
+may evolve. The [Epic template](../epic/DESIGN.md#feature-plan-template)
+identifies those sections. Corrective Features use exact revisions.
 
-`DEC-FEATURE-APPROVAL-001`: [`write_approval_evidence`](readiness_evidence.py) and
-[`approval_evidence`](readiness_evidence.py) share the tracking repository’s
-`.cascade/feature_approvals.json`. Writes use a file lock and atomic JSON
-replacement. Ordinary receipts use scope mode: `_scope_body` excludes named
-delegated planning sections, so tactical decomposition can proceed without a new
-scope approval. Corrective Features use exact mode. When the active corrective plan changes, its two planning roles must sign the new revision before the operator can renew approval. An individual operator approval can also renew an ordinary active Feature whose scope receipt is stale or unavailable. The renewal retains the original lifecycle timestamp and plan commit, records the new decision time and exact document revision in the receipt, and retains previous approvals. This leaves current architecture publication usable across approval renewal. Repeated Epic plan approval does not renew an ordinary active Feature. `_revision` hashes body,
-parent, sorted frontmatter `depends_on` IDs, owners, accepted selection and provider/model configuration.
-A repeat write for the same approved time and matching decision digest retains the original receipt.
-Scope mode also hashes the title. Dependency lifecycle state is not hashed, so
-predecessor completion does not stale an approval while a declaration change
-does.
+`REQ-FEATURE-APPROVAL-002` — Once an ordinary Feature starts, the team
+can adjust its plan or requirements to resolve unforeseen issues. Include
+the reason and the resulting changes in the PR. Explicit holds and blocking
+comments remain effective. Independent delivery acceptance still identifies
+the actual review URL, source and merge.
 
-`REQ-FEATURE-APPROVAL-002` — An ordinary Feature must retain its inherited
-approval when the team edits only delegated planning content, including the
-diagram inventory. A change to signed scope or acceptance criteria must make
-the receipt stale and require a new decision. Planning edits still require
-current architecture evidence wherever publication gates Task execution.
+`DEC-FEATURE-APPROVAL-002` — The original approval timestamp and receipt
+identify this run. [Approval evidence](readiness_evidence.py) returns the
+original approved revision for an ordinary active Feature. Task dispatch
+does not recompute the plan digest or request a new approval. Review the
+resulting plan diff against the Epic in the PR. The saved execution identity
+remains available to verify a later repair. Publication of a separate
+architecture receipt does not gate each Task or Feature PR.
 
-`DEC-FEATURE-APPROVAL-002` — For ordinary scope, [`_revision`](readiness_evidence.py)
-uses `_scope_body` to exclude named level-two planning sections and their
-subheadings. This covers the [nested inventory](../epic/DESIGN.md#feature-plan-template).
-For existing plans, the reader also recognizes standalone headings such as
-`Diagram impact inventory and design review` and `Diagram-impact inventory`.
-It matches the whole heading outside code fences after normalizing case,
-closing hashes and the hyphen in `diagram-impact`. A prefix match could hide
-new requirements. An unknown level-two heading such as
-`Diagram-impact inventory and design acceptance` resumes signed content.
-Exact approvals and the Architect's publication still cover the full plan.
+[Feature phase](phase.py) derives the following progression from the board,
+Task executions, review registry and closeout evidence. Team activity is
+independent. For example, a team can be idle while Cascade monitors its PR.
+
+```mermaid
+flowchart LR
+    P[Planning] --> I[Implementing] --> R[Architect reviews Task]
+    R -->|changes, replacement or replan| I
+    R -->|accepted, more pending| I
+    R -->|all Tasks integrated| L[Lead reviews integration]
+    L -->|focused fix| I
+    L -->|ready| A[Preparing PR]
+    A --> M[Monitoring PR]
+    M -->|CI, conflict or feedback| I
+    M -->|delivery verified| C[Closed]
+```
+
+[Task review](task_review.py) sends the owning team a `TaskReviewRequested`
+event with the exact tested change or the failure. The reviewing phase
+includes time in the queue. [Live review evidence](../agent/DESIGN.md#feature-review-context)
+identifies the Architect turn handling a request. An interrupted turn leaves the
+[request pending](../task/DESIGN.md#feature-review). The Architect calls `review_task`
+with the review ID and a decision. Only a current tested change can be
+accepted. Each request for changes carries the team's instructions back to
+the implementer. After `automation.task_review_rounds` ordinary revisions
+(default two), `request_changes` replaces the Task and redirects pending dependents.
+
+**REQ-FEATURE-REVIEW-005**. When a tested original reaches a positive revision
+limit and one concrete correction would finish the work, the Architect can
+choose `focused_revision` once. The Architect judges progress and describes
+the remaining requirement. Keep the Task, branch, prior work and dependencies.
+The corrected commit still needs validation and acceptance. Failed attempts,
+zero-revision policies and replacement Tasks retain their existing limits.
+
+**DEC-FEATURE-REVIEW-005**. [review_task](task_review.py) uses the same review ID,
+validation checks and feedback queue as ordinary revisions. The execution record
+remembers the extra correction across restarts. Replaying a decision cannot
+grant another turn. Existing repair budgets still apply. See the
+[delivery journey](../../tests/task/test_delivery_blocker_validation.py).
+
+**REQ-FEATURE-REVIEW-004**. A finished Architect turn without a recorded
+decision must leave the original review recoverable. A team message alone
+cannot accept a change or request a revision. Once the Feature has consumed
+the request and is idle, the [watchdog queue sweep](../workspace/kickoff.py)
+[reminds the Architect](task_review.py) once using the same review ID and
+validation evidence. The existing Feature queue records the reminder across
+restarts. A second turn without a decision surfaces **Review needs attention**
+on the Task. A later decision can still resolve it. Neither the reminder nor
+the warning consumes an SWE revision or grants approval.
+
+**REQ-FEATURE-REVIEW-003**. The Architect decides technical Task reviews.
+Once all children land, the Lead reviews the integrated result once against
+Feature criteria and Epic intent. Both roles reuse existing validation and
+run targeted checks for specific gaps. The Lead may mint a corrective Task.
+Otherwise Cascade prepares the PR automatically. Explicit feedback, CI failures
+and conflicts can still return to the team.
+
+**DEC-FEATURE-REVIEW-003**. The [queue](../workspace/kickoff.py) consumes
+activation, minting and intermediate merge receipts without calling a model.
+The [graph](graph.py) routes `TaskReviewRequested` directly to the Architect
+and coalesces final merges into a single Lead turn. Keep the last merge
+in its original queue position so the Lead sees a later repair request.
+If the Lead has already created the reserved repair Task, the handoff ends
+that planning turn. The Architect receives the child's delivery or actual
+failure through the usual review event. A refusal before SWE launch spends
+no revision. See the [Task contract](../task/DESIGN.md#feature-review).
+The [queue scenario](../../tests/feature/test_graph.py) counts provider calls
+and checks the handoff to [publication](../boss/DESIGN.md#delivery-and-closeout).
+The `cascade-feature-code` [view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+shows both routes.
+
+**REQ-FEATURE-REVIEW-002**. A replacement inherits the spent revision
+allowance across restarts. A further rejection leaves the decision with the
+Feature team. It can accept validated work, `replan` the same child with
+a different approach, or consult the Epic team about scope. The Feature
+must never need another Task solely to reconcile a checkout-local copy of
+Cascade with the supervisor.
+
+**DEC-FEATURE-REVIEW-002**. [review_task](task_review.py) reads the original
+decision or the committed [handoff](../cancellation_feedback.py) to identify
+the successor. A replay returns the saved result. A replan delivers one
+`TaskChangesRequested` event. Both planning roles receive replacement IDs
+and the [live child delivery check](../boss/rollup.py) in their turn context.
+The [lifecycle scenarios](../../tests/lifecycle/test_approval_to_rollup_scenario.py)
+cover rejection, restart, replanning and single-commit publication.
 
 The [`cascade-feature-code` view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 shows the scope calculation. [Receipt tests](../../tests/war_room/test_feature_readiness_evidence.py)
@@ -600,11 +756,10 @@ match through [`open_review_scope_authorized`](repair.py). The committed introdu
 pre-introduction document. [`repair_scope_approved`](readiness_evidence.py)
 requires the saved approval mode, timestamp and digest to authenticate that
 material and compares the current retained material after reversing the exact
-introduction marker. A terminal Closeout already present in the originally
-reviewed completed document can be accounted for only when its preceding scope
-matches the accepted scope digest. Changes to that Closeout or other retained
-material refuse repair dispatch. Exact mode compares the full approved revision.
-Ordinary Tasks require current approval. A repair-marked Feature also requires
+introduction marker. The completed ordinary Feature can include implementation
+notes and revised requirements. The repair must preserve that retained material.
+Exact mode compares the full approved revision.
+Ordinary Tasks inherit Feature admission. A repair-marked Feature requires
 live repair authority even when normal approval is current. Missing receipts,
 modified scope or stale authority withhold dispatch across restarts. The receipt
 and original approval timestamp remain immutable during this check. Named
@@ -628,9 +783,10 @@ The `cascade-feature-code` view traces the receipt comparison and verifier base
 check. The `cascade-watchdog-code` view traces their dispatch caller.
 
 [`_set_feature_approved`](../approvals.py) writes the document before the receipt.
-A crash between these writes leaves unknown evidence. For an open backlog
-Feature or an ordinary active Feature, a subsequent explicit approval rechecks gates and writes matching
-evidence. Active renewal is serialized with the Task lifecycle lock and does not revalidate retired Task runtime selections. [`migrate_legacy_approvals`](readiness_evidence.py) runs only at a
+A crash between these writes leaves unknown evidence. A repeated approval
+of the backlog Feature rechecks prerequisites and completes the write.
+An ordinary active Feature retains its original receipt and history.
+[`migrate_legacy_approvals`](readiness_evidence.py) runs only at a
 supervisor action boundary and requires proof from the approved document or
 bounded owning-path Git history; read-only projections cannot mint receipts.
 
@@ -657,7 +813,9 @@ stateDiagram-v2
     Stale --> Current: explicit approval of current scope
     Current --> Waiting: execution gates block
     Waiting --> Current: facts reevaluated
-    Current --> Dispatched: canonical dispatch gates and reservation pass
+    Current --> Dispatched: Feature admission succeeds
+    Dispatched --> Dispatched: update plan and run Tasks
+    Dispatched --> Review: inspect plan changes in Feature PR
 ```
 
 The [C4 source](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
@@ -684,13 +842,27 @@ checks.
 
 Routine forge polling can recover an externally advanced native merge. It checks the original source is an ancestor of the final source, the final source is the second merge parent, and the merge is reachable from the observed target. The original review pins stay available for audit. A byte-exact active-to-completed move of the original reviewed Feature document follows the [ordinary reviewed merge contract](../DESIGN.md#review-publication-safeguards); changed content still requires the distinct external-source approval path.
 
-A green merged forge review continues to report closeout pending until lifecycle acceptance and checkout retirement. A stored closeout blocker supplies the reason.
+A merged forge review continues to report closeout pending until lifecycle acceptance and checkout retirement. A stored closeout blocker supplies the reason.
 
 After Feature retirement, exact delivery approval resolves the surviving Epic-owned plan. A stale copy in a sibling checkout cannot change the approved revision.
 
 A health poll updates observed target and CI evidence while preserving the verified generation, source, first parent and tree of an already accepted merge.
 
 ## Owned review conflict resolution
+
+The [Feature graph](graph.py) gives the Lead a single `FeatureReviewConflict`
+turn when the [monitor](../watchdog/DESIGN.md#open-review-observation) reports
+an unresolved conflict. The Lead checks the live PR and reproduces the merge
+in isolation, then uses the existing repair workflow or reports a concrete
+blocker. When GitHub reports a conflict and the current branches merge
+cleanly, [mechanical reconciliation](repair.py) incorporates the published
+target into the Feature. The [publisher](../review.py) validates the exact
+tree, rechecks the remote heads and updates the existing PR source. Only a
+fresh forge observation can confirm that the conflict cleared.
+The notice leaves completed Tasks, scope approval and publication authority
+unchanged. The Architect has no routine second turn. For a completed Feature,
+[provider preflight](../agent/DESIGN.md) checks the retained planning team.
+An unavailable model used for earlier Tasks cannot block the Lead's response.
 
 The registered Feature entry point [publish_review_resolution](review_recovery.py)
 accepts an explicit conflict-path list to start a local merge rather than publish.
@@ -797,6 +969,26 @@ persistence and leaves completed child status intact even when publication is
 pending. Missing or mismatched evidence leaves the action at its outstanding
 prerequisite.
 
+**REQ-FEATURE-REPAIR-CONTINUATION-001**. Keep an already reserved mandatory
+repair with the same team and Task when the registered target advances.
+[refresh_reserved_repair_target](repair.py) retains the original admission
+and updates the working target only for the same open route, source, policy
+and failed jobs on a proven descendant. A lagging GitHub base can explain
+the existing failure. It cannot prove a pass, admit a new writer or authorize
+publication. The publisher still validates the current candidate and both
+remote heads.
+
+Once the monitor observes the current repair PR merged, a repeated
+[publication request](../review.py) returns its existing review. Only
+merge reconciliation checks the landed target and accepts delivery.
+This keeps the expected target advance out of publication failure handling.
+
+**DEC-FEATURE-REPAIR-CONTINUATION-001**. [resume_exhausted_repair](repair.py)
+reuses the original request, budget and unstarted SWE operation. A fresh
+matching failure and the authenticated operator grant allow a single queue
+event. Replay returns the recorded request. The [late repair journey](../../tests/test_late_repair_convergence.py)
+covers target advancement, expired evidence, replay and independent restoration.
+
 Queue admission order matters during original Task recovery.
 [`late_original_delivery_base`](repair.py) joins the original queued request to
 the admitted parent-lifecycle mismatch fingerprint, including its original
@@ -884,75 +1076,87 @@ retirement obligations.
 ## Stacked publication history
 
 **REQ-FEATURE-STACK-001** requires [publication](publication.py) to preserve
-the exact integrated tree and the common history of an unpublished Feature
-and its selected predecessor. The normalization base is the unique merge
-base of the source and current target, provided it descends from the registered
-activation base. A missing target, ambiguous base or rewritten lineage stops
-publication. A later target-only change cannot be imported by normalization.
+the integrated Task changes and the selected predecessor's published history.
+Ordinary normalization preserves the exact tree above the unique shared base.
+Private predecessor documentation inherited at dispatch must stay out of
+every published commit. A missing target, ambiguous base or unverified change
+of lineage stops publication. Later target-only changes stay on the target.
+For [parallel open reviews](../DESIGN.md#unpublished-stacked-review-selection)
+the registered combined commit bounds the Task history. Publish against the
+Epic and identify the included prerequisites in the PR description.
 
-**REQ-FEATURE-STACK-002** requires the original dispatch history to remain
-verifiable after normalization, including the first publication before a
-remote source exists.
+**REQ-FEATURE-STACK-002** keeps the Feature branch available for additional
+work until publication succeeds. The team's Task acceptance and closeout
+provide the handoff. The supervisor waits for an active Feature turn to finish. A failed attempt must preserve dispatch history and
+allow more accepted Tasks or updated closeout notes without operator approval.
 
-**DEC-FEATURE-STACK-002** writes the original and normalized commit IDs to
-`refs/cascade/publication-dispatch/<feature>/original` and `/normalized`
-in the same Git transaction as the branch update. The remote lease remains
-separate. [publication_original_tip](publication.py) requires the registered
-checkout and branch, the exact normalized tip, an original commit descending
-from the activation base and identical trees. The [watchdog](../watchdog/DESIGN.md#dispatch-authority-after-publication)
-can then inspect the earlier introduction even if opening the review failed.
+**DEC-FEATURE-STACK-001**. [prepare_feature_publication](publication.py)
+builds a disposable Git candidate using a private index. Each accepted Task
+contributes one commit in integration order. The candidate must reproduce the
+working tree exactly before separating inherited notes. [push_candidate](publication.py) pushes the candidate
+SHA with an exact lease, including an absent branch on first push. A private
+pending ref maps the candidate to its source for recovery if the forge
+response is lost. The supervisor discovers an existing PR before creating one.
+Scoped repairs keep their existing validation and publication protocol.
 
-**DEC-FEATURE-STACK-001** binds source movement, the remote checkpoint lease
-or its absence, and the observed stack target in one Git ref transaction.
-A concurrent change requires retry. Checkpoint inspection reads complete
-commit messages in one Git operation and still validates each Task trailer
-against its receipts. Existing repair publication retains its separate gate.
+**DEC-FEATURE-STACK-002**. After the forge confirms the PR,
+[adopt_feature_publication](publication.py) advances the working branch only
+if its original head still matches. The same transaction preserves the
+dispatch checkpoint and normalized tip under `refs/cascade/publication-dispatch`.
+[publication_original_tip](publication.py) follows tree-equivalent pairs and
+checks continuity of the active card for [Watchdog](../watchdog/DESIGN.md#dispatch-authority-after-publication).
+An interrupted attempt leaves the original branch available for a fresh build.
 
-## Delivery replay
+**DEC-FEATURE-STACK-003**. A dependent can inherit a completed predecessor
+plan and `DESIGN.md` edits committed locally after the predecessor PR opened.
+When the shared base is the registered fork, [_exclude_predecessor_notes](publication.py)
+removes that documentation delta in a temporary index for each Task commit.
+Reapplying the delta must reproduce each original tree exactly. A conflict or
+other unpublished path requires reconciliation. The resulting history starts
+at the advertised PR head. The [publisher](../review.py) verifies that head
+against the live predecessor before sending the candidate.
+That commit can still show the predecessor as active. Leave the inherited
+plan in the candidate and read the predecessor's current state through
+[Workspace](../workspace/DESIGN.md#work-ownership-and-retirement).
 
-[prepare_feature_publication](publication.py) reuses normalized history after
-[validate_feature_publication](publication.py) resolves both commits, requires a
-unique merge base and checks owned trailers. A dirty checkout or moving ref
-requires the Feature owner to stabilize the checkout and retry. The review
-registry rechecks green operation evidence before retaining an identical
-[record_exact_candidate_proof](../review.py) binding. Acceptance still requires
-the observed merge and current checks. See `cascade-feature-code` and `cascade-teams-code`.
+Only after forge confirmation does adoption update the dependent checkout.
+A local checkpoint with the candidate tree and the untouched source as its
+parent preserves dispatch ancestry. It stays outside the PR. The [scripted
+retry](../../tests/lifecycle/README.md#interrupted-stacked-publication) checks
+the remote history, local closeout and restart. The [Git tests](../../tests/feature/test_publication.py)
+exercise independent edits in the same file and an overlapping change.
 
 ## Stack publication recovery
 
-On retry, a local predecessor may have advanced while its published review
-stayed open. Keep the original source and remote lease. Require the same
-target branch, forward ancestry from the saved target, an unchanged unique
-merge base, and a fresh match against the original open review.
-[_stacked_target_matches](../review.py) checks the full local delta. Owner
-closeout notes stay local. Product changes, changed acceptance criteria or
-unavailable review evidence stop publication. The push path rechecks both
-heads. The [stack retry scenario](../../tests/lifecycle/test_approval_to_rollup_scenario.py)
-exercises refusal and recovery without dispatching another Task.
+**DEC-FEATURE-STACK-RECEIPTS**. [stack_publication_evidence](publication.py)
+reads the accepted set through [publication_task_receipts](../task/action_recovery.py).
+An earlier rewrite may have removed the original merge commits. Preserve
+that prefix only if its receipts are unchanged and its normalized commit is
+still an ancestor. Verify additional Tasks against their TaskMerged events,
+Git parents and presence in the Feature. Missing or altered prior receipts
+stop publication. A previous attempt cannot freeze the set of Tasks.
 
-[prepare_feature_publication](publication.py) in cascade-feature-code stores the covering base, original and normalized tips, target pair, remote checkpoint and [stack_publication_evidence](publication.py) as a Git blob under the Feature recovery ref suffix `-stack`. Atomic ref updates keep the original Task history reachable. The review registry owns review creation and push confirmation.
+[Review](../review.py) verifies the advertised predecessor or selects the
+Epic after verified integration. [publish_for_team](publication_status.py)
+records a bounded explanation and attempt time, updates the board and sends
+the Feature team one notification per distinct failure on a given head.
+[Task delivery](../task_rollup.py) starts publication only after saving the final merge receipt.
+[Completion reconciliation](../completion_reconcile.py) backs off automatic
+retries from 30 seconds to 15 minutes. A changed Feature head or directed
+retry bypasses the delay. Successful publication clears the error.
 
 ```mermaid
 flowchart LR
-  A[Integrated tree] --> B[Verify target and lease]
-  B --> C[Atomically normalize and pin evidence]
-  C --> D[Review push]
-  C --> E[Restart]
-  E --> F{Heads and authority match?}
-  F -->|Yes| D
-  F -->|No| G[Return Feature prerequisite]
+  A[Accepted Tasks and Feature closeout] --> B[Build and verify candidate]
+  B --> C[Verify published target]
+  C --> D[Push exact SHA and find or open PR]
+  D --> E[Adopt confirmed tip and monitor]
+  B -->|Failure| F[Report error and retain branch]
+  C -->|Failure| F
+  D -->|Failure| F
+  F -->|New work or retry| A
 ```
 
-[Real Git retry scenarios](../../tests/feature/test_publication.py) cover target movement and repeated review creation attempts.
-
-**DEC-FEATURE-STACK-RECEIPTS** [validate_feature_publication](publication.py) and preparation read the full canonical completed set through [publication_task_receipts](../task/action_recovery.py). The remote prefix can omit local Tasks. Before normalization, the TaskMerged event and Git parents prove the admitted base and delivery, allowing a metadata-only delivery rewrite. Across checkpoint recovery and review registration the saved receipt map remains authoritative even when the push lease changes. A refusal identifies the owner, both heads and the prerequisite.
-
-```mermaid
-flowchart TD
-    A[Prepare or validate managed stack] --> B{Complete queued pairs?}
-    B -->|Yes| C{Match original merge or pinned set?}
-    B -->|No| D[Refuse before ref movement]
-    C -->|No| D
-    D -->|Restore original evidence| A
-    C -->|Yes| E[Check history and reuse or normalize on the selected target]
-```
+[Git tests](../../tests/feature/test_publication.py) and the
+[scripted lifecycle](../../tests/lifecycle/test_approval_to_rollup_scenario.py)
+cover lease failures, restart, legacy rewrites, late delivery and target isolation.

@@ -8,11 +8,12 @@ from pathlib import Path
 
 from langgraph.graph import END, START, StateGraph
 
-from cascade.agent.graph_turn import run_coro_sync, run_planning_role_turn
+from cascade.agent.graph_turn import latest_input, run_coro_sync, run_planning_role_turn
 from cascade.feature.checkpoint import get_checkpointer, thread_config
 from cascade.feature.registry import feature_tools
 from cascade.feature.state import FeatureGraphState
 from cascade.watchdog.events import read_events
+from cascade.watchdog.types import Event
 from cascade.watchdog.queue_cursor import resolve_last_queue_offset
 from cascade.watchdog.model_resolve import ResolvedBackend
 
@@ -91,7 +92,7 @@ def ensure_feature_graph(feature_id: str, *, root: Path):
     builder.add_node("feature_lead", _feature_lead_node)
     builder.add_node("feature_architect", _feature_architect_node)
     builder.add_edge(START, "ingest")
-    builder.add_edge("ingest", "feature_lead")
+    builder.add_conditional_edges("ingest", _first_feature_role, ["feature_lead", "feature_architect"])
     builder.add_conditional_edges("feature_lead", _after_feature_lead, {
         "feature_architect": "feature_architect", "end": END,
     })
@@ -213,6 +214,30 @@ def invoke_tool(feature_id: str, name: str, args: dict, *, root: Path) -> object
     return result
 
 
+def feature_turn_events(feature_id: str, events: list[Event], *, root: Path) -> list[Event]:
+    """Keep receipts in the queue without calling both planners for each child."""
+    from cascade.boss.rollup import _all_child_tasks_completed
+    from cascade.workspace.integration_worktree import merged_board
+
+    # Keep the final merge in queue order. Moving it to the end would hide
+    # a newer repair request from the role selector.
+    merged = next((e for e in reversed(events) if e.type == "TaskMerged"), None)
+    if merged and not _all_child_tasks_completed(feature_id, merged_board(root), repo=root):
+        merged = None
+    return [
+        event for event in events
+        if event is merged or event.type not in {"TasksMinted", "TaskActivated", "TaskMerged"}
+    ]
+
+
+def _first_feature_role(state: FeatureGraphState) -> str:
+    """Route technical decisions directly to the Architect."""
+    latest = latest_input(state.get("messages") or [])
+    if latest and latest["kind"] == "event" and latest["text"].startswith("TaskReviewRequested "):
+        return "feature_architect"
+    return "feature_lead"
+
+
 def _ingest_node(state: FeatureGraphState) -> dict:
     return {}
 
@@ -223,14 +248,15 @@ def _feature_lead_node(state: FeatureGraphState) -> dict:
 
 
 def _after_feature_lead(state: FeatureGraphState) -> str:
-    """A bounded reconciliation consumes one owner role turn, not a planning round."""
-    from cascade.agent.graph_turn import latest_input
+    """The Lead owns the final integration review and bounded repairs."""
     from cascade.feature.repair import current_feature_repair_record
 
     latest = latest_input(state.get("messages") or [])
     if latest is None or latest["kind"] != "event":
         return "feature_architect"
     event, _, raw = latest["text"].partition(" ")
+    if event in {"TaskMerged", "FeatureReviewConflict"}:
+        return "end"
     if event != "FeatureRepairAuthorized":
         return "feature_architect"
     try:
@@ -241,10 +267,14 @@ def _after_feature_lead(state: FeatureGraphState) -> str:
     if action is None or not isinstance(payload, dict):
         return "feature_architect"
     classification = action.get("classification") or {}
-    if (payload.get("action_id") == action.get("action_id")
-            and payload.get("generation") == action.get("generation")
-            and payload.get("event_id") == action.get("authority_event_id")
-            and classification.get("lane") == "bounded_semantic"
+    if (payload.get("action_id") != action.get("action_id")
+            or payload.get("generation") != action.get("generation")
+            or payload.get("event_id") != action.get("authority_event_id")):
+        return "feature_architect"
+    if action.get("child_persisted") and action.get("reserved_task_id"):
+        # A handed-off child will request its own Architect review.
+        return "end"
+    if (classification.get("lane") == "bounded_semantic"
             and classification.get("reason") == "authorized_conflict_paths"):
         return "end"
     return "feature_architect"

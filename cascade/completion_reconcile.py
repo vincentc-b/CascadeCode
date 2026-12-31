@@ -9,7 +9,9 @@ from cascade.board.context import resolve_root
 from cascade.board.errors import GitError
 from cascade.boss.epic_complete import epic_completed_recorded, try_complete_epic
 from cascade.boss.rollup import feature_completed_recorded, try_complete_feature
+from cascade.feature.publication_status import retry_deferred
 from cascade.review import (
+    ReviewObservations,
     epic_close_documents_staged,
     epic_review_snapshots,
     reconcile_feature_review_completions,
@@ -21,7 +23,8 @@ _LOG = logging.getLogger(__name__)
 
 
 def reconcile_completion(
-    root: Path | None = None, *, owner_id: str | None = None
+    root: Path | None = None, *, owner_id: str | None = None,
+    observed: ReviewObservations | None = None, review_ids: set[str] | None = None,
 ) -> dict[str, list[str]]:
     """Derive terminal feature and epic completion from persisted lifecycle state.
 
@@ -38,20 +41,47 @@ def reconcile_completion(
     # reconciles every outstanding owner, including unrelated stack changes.
     if owner_id:
         features.extend(reconcile_feature_review_completions(repo, feature_ids={owner_id}))
+    elif review_ids is not None:
+        features.extend(reconcile_feature_review_completions(repo, review_ids=review_ids, observed=observed))
+    elif observed:
+        features.extend(reconcile_feature_review_completions(repo, observed=observed))
     else:
         features.extend(reconcile_feature_review_completions(repo))
 
     from cascade.stacked_dispatch import reconcile_stacked_native_retargeting
 
     if not owner_id:
-        reconcile_stacked_native_retargeting(repo)
+        if review_ids is None:
+            reconcile_stacked_native_retargeting(repo)
+        else:
+            reconcile_stacked_native_retargeting(repo, review_ids=review_ids)
 
     board = merged_board(trunk)
+    if review_ids is not None:
+        from cascade.review import _load
+        registered = _load(trunk)
+    from cascade.review import review_enabled
+    from cascade.workspace.integration_worktree import load_registry
+
+    # An interrupted local close can leave the terminal card on its Feature
+    # branch while the Epic still has the active copy.
+    local_features = set() if review_enabled(trunk) else {
+        entry.work_id for entry in load_registry(trunk) if entry.kind == "feature"
+    }
     owner = board.by_id.get(owner_id) if owner_id else None
     for meta in sorted(board.by_id.values(), key=lambda row: row.id):
         if owner_id and meta.id != owner_id:
             continue
-        if meta.tier != "feature" or meta.path.parent.name != "2_active":
+        if meta.tier != "feature":
+            continue
+        if meta.path.parent.name != "2_active" and not (
+            meta.status == "completed" and meta.id in local_features and meta.parent
+            and not feature_completed_recorded(meta.id, meta.parent, root=repo)
+        ):
+            continue
+        if review_ids is not None and meta.id not in review_ids and meta.id in registered:
+            continue
+        if not owner_id and retry_deferred(trunk, meta.id):
             continue
         epic_id = meta.parent or ""
         before = feature_completed_recorded(meta.id, epic_id, root=repo) if epic_id else False
@@ -77,6 +107,8 @@ def reconcile_completion(
     )
     recorded = None
     for meta in sorted(epics_to_check, key=lambda row: row.id):
+        if review_ids is not None and meta.id not in review_ids and meta.id in registered:
+            continue
         if meta.path.parent.name == "3_completed":
             snapshot = snapshots[meta.id]
             if snapshot is not None and snapshot.stage == "completed":
@@ -108,12 +140,13 @@ def reconcile_completion(
 
 
 def reconcile_completion_with_prompts(
-    root: Path | None = None, *, owner_id: str | None = None
+    root: Path | None = None, *, owner_id: str | None = None,
+    observed: ReviewObservations | None = None, review_ids: set[str] | None = None,
 ) -> dict[str, list[str]]:
     """Run completion reconciliation and surface epic close prompts for new completions."""
 
     repo = resolve_root(root)
-    result = reconcile_completion(root=repo, owner_id=owner_id)
+    result = reconcile_completion(root=repo, owner_id=owner_id, observed=observed, review_ids=review_ids)
     if not result["features"]:
         return result
     from cascade.boss.epic_complete import on_feature_completed

@@ -153,7 +153,9 @@ only if focus fell back to the page body or board heading. Preserve any
 selection the operator made while waiting.
 
 Show a current scope approval separately from a wait for architecture
-publication. If plan loading is slow, identify the work being loaded and keep
+publication. Once an ordinary Feature starts, show its original decision
+as read-only on the board and plan page. Direct review of later edits to
+the Feature PR. If plan loading is slow, identify the work being loaded and keep
 the loading status visible until the plan or its retry control is available.
 Show the recorded activity, attempt, heartbeat and known obstacle near the Task.
 Separate idle work from an unknown signal. Keep the action to draft a Feature

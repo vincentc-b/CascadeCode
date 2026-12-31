@@ -237,7 +237,7 @@ def test_inventory_refresh_reprojects_without_lifecycle_side_effects(
 
     monkeypatch.setattr("cascade.agent.discovery.inventory.discover_provider", discover)
     monkeypatch.setattr(
-        "cascade.feature.recovery.recovery_status", lambda *_args, **_kwargs: None
+        "cascade.feature.recovery.project_task_recovery", lambda *_args, **_kwargs: None
     )
     _support_compatibility(monkeypatch)
 
@@ -315,7 +315,7 @@ def test_cached_success_does_not_clear_durable_recovery_blocker(
         lambda: _inventory(model="model-a", from_cache=True),
     )
     monkeypatch.setattr(
-        "cascade.feature.recovery.recovery_status", lambda *_args, **_kwargs: None
+        "cascade.feature.recovery.project_task_recovery", lambda *_args, **_kwargs: None
     )
     _support_compatibility(monkeypatch)
 

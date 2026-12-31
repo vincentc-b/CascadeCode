@@ -44,8 +44,8 @@ def reconcile_open_review_repair(
     if not candidates:
         return _recheck_original_review_acceptance(feature_id, repo)
     action = max(candidates, key=lambda row: int(row.get("generation") or 0))
-    if action.get("phase") == "superseded_unexecuted":
-        # No repair was authorized. Verify the original accepted delivery,
+    if action.get("phase") in {"superseded_unexecuted", "superseded"}:
+        # No repair was published. Verify the original accepted delivery,
         # keeping the obsolete generation as immutable disposition evidence.
         return _recheck_original_review_acceptance(feature_id, repo)
     if str(action.get("phase") or "").startswith(("blocked", "refused", "superseded")):
@@ -276,32 +276,8 @@ def _observe_repair_review(
         or not merge_sha
     ):
         return _pending("accepted_generation_missing", "reconcile_review_acceptance")
-    post_merge = snapshot.get("post_merge_ci")
-    if (
-        not isinstance(post_merge, Mapping)
-        or post_merge.get("merge_sha") != merge_sha
-        or post_merge.get("observed_target_sha") != target_head
-    ):
-        return _pending("post_merge_evidence_stale", "refresh_exact_merge_checks")
-    post_state = post_merge.get("state")
-    if post_state == "red":
-        return _pending(
-            "post_merge_checks_red", "authorize_corrective_scope_on_current_target"
-        )
-    if post_state != "green":
-        return _pending(
-            f"post_merge_checks_{post_state or 'unknown'}",
-            "wait_for_exact_merge_checks",
-        )
-    if (
-        record.get("acceptance_wait")
-        or record.get("accepted_merge_sha") != post_merge.get("merge_sha")
-        or record.get("observed_target_sha", target_head) != target_head
-    ):
+    if record.get("acceptance_wait") or record.get("observed_target_sha", target_head) != target_head:
         return _pending("review_acceptance_stale", "refresh_original_review_acceptance")
-    merge_checks = _required_checks(post_merge, merge_sha, target_head)
-    if merge_checks.get("verified") is not True:
-        return merge_checks
     if action.get("target_ref") != f"epic/{action.get('epic_id')}":
         return _pending("intended_target_changed", "restore_original_review_identity")
     integrated = _intended_target_contains(
@@ -324,7 +300,6 @@ def _observe_repair_review(
         "accepted_merge_sha": merge_sha,
         "required_check_policy": check_result["required_check_policy"],
         "required_check_results": check_result["required_check_results"],
-        "post_merge_ci": dict(post_merge),
         "forge_state": snapshot.get("state"),
     }
 
@@ -375,20 +350,6 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
     if proof is None:
         return _pending("exact_candidate_proof_unavailable", "restore_exact_validation_receipt")
     merge_sha = accepted.get("merge_sha")
-    post_merge = snapshot.get("post_merge_ci")
-    if (
-        not isinstance(post_merge, Mapping)
-        or post_merge.get("merge_sha") != merge_sha
-        or post_merge.get("observed_target_sha") != accepted.get("observed_target_head")
-    ):
-        return _pending("post_merge_evidence_stale", "refresh_exact_merge_checks")
-    if post_merge.get("state") == "red":
-        return _pending("post_merge_checks_red", "authorize_corrective_scope_on_current_target")
-    if post_merge.get("state") != "green":
-        return _pending(
-            f"post_merge_checks_{post_merge.get('state') or 'unknown'}",
-            "wait_for_exact_merge_checks",
-        )
     if (
         record.get("closed") is not True
         or record.get("reconciliation_status") != "accepted"
@@ -404,7 +365,7 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
     # still has to be reachable through the exact observed remote target.
     integrated = _intended_target_contains(
         repo, str(record.get("target_branch") or ""),
-        str(target_head or ""), str(merge_sha or ""), allow_local_descendant=True,
+        str(target_head or ""), str(merge_sha or ""),
     )
     if integrated is not True:
         return _pending(
@@ -435,7 +396,6 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
         "accepted_merge_sha": merge_sha,
         "first_parent_sha": accepted.get("first_parent_sha"),
         "tree_sha": accepted.get("tree_sha"),
-        "post_merge_ci": dict(post_merge),
         "external_source_evidence_digest": accepted.get(
             "external_source_evidence_digest"
         ),
@@ -445,7 +405,7 @@ def _recheck_original_review_acceptance(feature_id: str, repo: Path) -> dict[str
 def _acceptance_policy_prerequisite(
     feature_id: str, repo: Path, accepted: Mapping[str, object]
 ) -> dict[str, Any] | None:
-    """Keep exact approval and accepted architecture independent of forge state."""
+    """Check Feature authorization and explicit holds independently of forge state."""
 
     from cascade.feature.readiness_evidence import approval_evidence
     from cascade.lifecycle_review_gate import require_lifecycle_review_gate
@@ -465,22 +425,16 @@ def _acceptance_policy_prerequisite(
             f"approval_evidence_{approval_state}", "refresh_exact_revision_approval"
         )
     try:
-        gate = require_lifecycle_review_gate(feature_id, "closeout", root=repo)
-        if gate.rollout_version > 0:
-            from cascade.lifecycle_review_gate import require_published_delivery_architecture
-            require_published_delivery_architecture(
-                feature_id, feature.parent, str(accepted["merge_sha"]), root=repo
-            )
+        require_lifecycle_review_gate(feature_id, "closeout", root=repo)
     except ArchitectureProposalError as exc:
-        return _pending(exc.code, "accept_current_architecture_tuple")
+        return _pending(exc.code, "resolve_review_hold")
     return None
 
 
 def _intended_target_contains(
     repo: Path, target_ref: str, target_head: str, merge_sha: str,
-    *, allow_local_descendant: bool = False,
 ) -> bool | None:
-    """Bind the accepted object to the exact locally synchronized target head."""
+    """Prove merge → observed remote target → local Epic, including closeout commits."""
 
     if not target_ref or not target_head or not merge_sha:
         return False
@@ -497,12 +451,11 @@ def _intended_target_contains(
         if target.returncode != 0:
             return False
         local_head = target.stdout.strip()
-        if local_head != target_head:
-            if not allow_local_descendant or subprocess.run(
-                ["git", "merge-base", "--is-ancestor", target_head, local_head],
-                cwd=repo, capture_output=True, check=False, timeout=5,
-            ).returncode:
-                return False
+        if local_head != target_head and subprocess.run(
+            ["git", "merge-base", "--is-ancestor", target_head, local_head],
+            cwd=repo, capture_output=True, check=False, timeout=5,
+        ).returncode:
+            return False
         return (
             subprocess.run(
                 ["git", "merge-base", "--is-ancestor", merge_sha, target_head],
@@ -626,7 +579,6 @@ def _evidence_digest(
                 "required_check_results",
                 "exact_candidate_proof",
                 "evidence_revision",
-                "post_merge_ci",
                 "observed_target_sha",
                 "acceptance_wait",
             )

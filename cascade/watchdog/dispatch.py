@@ -34,6 +34,7 @@ from cascade.board.parse import parse_doc
 from cascade.epic.activation import (
     _drop_stale_copies,
     activate_epic_on_worktree,
+    completed_task_parents,
     prepare_epic_checkout,
 )
 from cascade.planning_action_dependencies import evaluate_action_dependencies
@@ -81,13 +82,16 @@ def activate_epic(
 
     repo = resolve_root(root)
     with process_lock:
-        result = _activate_epic(
-            work_id,
-            by,
-            repo,
-            accepted_selection=accepted_selection,
-            expected_document_revision=expected_document_revision,
-        )
+        try:
+            result = _activate_epic(
+                work_id,
+                by,
+                repo,
+                accepted_selection=accepted_selection,
+                expected_document_revision=expected_document_revision,
+            )
+        except CheckoutHistoryRefused as exc:
+            return _fail("epic_checkout_history_refused", detail=exc.detail)
     return _boot_after(result, "epic", work_id, by, repo)
 
 
@@ -660,7 +664,7 @@ def _dispatch_feature(
     epic_wt = get_integration_worktree(root, "epic", epic_id)
     if epic_wt is None:
         return _fail("bad_state")
-    base_ref = dispatch_plan.selection.base_branch
+    base_ref = dispatch_plan.checkout_sha or dispatch_plan.selection.base_branch
     if head_sha(root) is None:
         return _fail("bad_state")
 
@@ -798,22 +802,18 @@ def _dispatch_task(
     if blocked := refusal_if_blocked(work_id, root=root):
         return _fail(blocked)
     from cascade.lifecycle_review_gate import require_lifecycle_review_gate
-    from cascade.workspace.architecture_review import ArchitectureProposalError, require_planning_architecture
+    from cascade.workspace.architecture_review import ArchitectureProposalError
     from cascade.workspace.errors import WorkspaceError
 
     try:
-        require_planning_architecture(parent.id, root=root)
         require_lifecycle_review_gate(work_id, "dispatch", root=root)
     except ArchitectureProposalError as exc:
-        if exc.code in {"architecture_proposal_missing", "architecture_proposal_stale",
-                        "artifact_changed", "architecture_publication_pending"}:
-            _record_task_planning_wait(meta, parent, board, exc.code, str(exc), root=root)
         return _fail(exc.code, detail=str(exc))
     except WorkspaceError as exc:
         return _fail("architecture_evidence_unavailable", detail=str(exc))
 
+    from cascade.epic.change_dispositions import is_corrective_feature
     from cascade.feature.repair import current_feature_repair_record, repair_task_authorized
-    from cascade.feature.readiness_evidence import approval_evidence
 
     # A current ordinary receipt cannot substitute for lost repair authority.
     # Retain the marker as a refusal signal even if the action ledger is lost.
@@ -821,7 +821,13 @@ def _dispatch_task(
     repair_required = (repair is not None and repair.get("repair_route") == "open_review") or (
         "<!-- cascade-feature-repair:" in read_doc_resolved(parent.id, root=root).body
     )
-    if parent.approved_at is not None or repair_required:
+    # Feature dispatch already admitted ordinary work. The team can revise
+    # the plan through its PR without reopening approval for every Task.
+    if repair_required or is_corrective_feature(parent.id, root=root) or (
+        parent.status != "active" and parent.approved_at is not None
+    ):
+        from cascade.feature.readiness_evidence import approval_evidence
+
         approval_state, _ = approval_evidence(parent, root=root)
         if (repair_required or approval_state != "current") and not repair_task_authorized(meta, parent, root=root):
             reason = {
@@ -829,7 +835,7 @@ def _dispatch_task(
                 "unknown": "feature_approval_unavailable",
                 "current": "feature_repair_authority_unavailable",
             }[approval_state]
-            detail = "Review and renew the current Feature scope approval before dispatch."
+            detail = "Check the owning Feature's approval before starting this Task."
             if repair_required:
                 detail = (
                     "Restore the saved Feature approval receipt and current repair authority. "
@@ -839,9 +845,6 @@ def _dispatch_task(
             return _fail(reason, detail=detail)
 
     # Provider capability is intentionally the last read-only admission check.
-    # Architecture and scope waits are durable and can span many supervisor
-    # sweeps; re-running provider discovery while either wait is unchanged
-    # spends work without making this Task any more eligible.
     if refusal := _provider_preflight_refusal(meta, by=by, root=root):
         return refusal
 
@@ -991,10 +994,9 @@ def _dispatch_task(
 def _record_task_planning_wait(
     task: WorkMeta, parent: WorkMeta, board: BoardIndex, reason: str, detail: str, *, root: Path
 ) -> None:
-    """Persist an observable pre-dispatch refusal and route one material refresh."""
+    """Keep the current pre-dispatch refusal visible without starting an attempt."""
     from cascade.feature.readiness_evidence import digest, _revision
     from cascade.task.execution import _read, _write
-    from cascade.watchdog.events import read_events
 
     plan = read_doc(parent.id, root=root)
     architecture_facts = {
@@ -1004,7 +1006,6 @@ def _record_task_planning_wait(
         "completed_children": sorted(child.id for child in board.by_id.values()
                                      if child.parent == parent.id and child.status == "completed"),
     }
-    architecture_generation = digest(architecture_facts)
     facts = {**architecture_facts, "reason": reason}
     if reason == "task_checkout_history_refused":
         facts["checkout_error"] = digest(detail)
@@ -1028,26 +1029,6 @@ def _record_task_planning_wait(
             if previous.get("reason") == reason else observed_at
         ),
     }
-    # Pending renders and approval waits need no repeated paid team turns.
-    # An architecture refusal is durable on the parent's normal queue; the
-    # queue cursor and supervisor deliver it again after interruption.
-    if reason in {"architecture_proposal_missing", "architecture_proposal_stale", "artifact_changed"}:
-        events, _ = read_events(parent.id, 0, root=root)
-        if not any(event.type == "TaskPlanningEvidenceRefreshRequested"
-                   and (
-                       event.payload.get("architecture_generation") == architecture_generation
-                       or all(event.payload.get(key) == value
-                              for key, value in architecture_facts.items())
-                   )
-                   for event in events):
-            _emit(root, parent.id, "TaskPlanningEvidenceRefreshRequested", {
-                **blocker,
-                "architecture_generation": architecture_generation,
-                "instruction": ("Feature Architect: reconcile accepted Task deliveries and publish "
-                                "planning architecture for the current Feature plan. Feature Lead: "
-                                "verify the current scope and surface any required operator approval. "
-                                "Normal supervisor dispatch will retry when evidence is current."),
-            })
     records[task.id] = {**record, "dispatch_blocker": blocker}
     _write(root, records)
 
@@ -1168,25 +1149,19 @@ def _dependency_review_pending(
 
 
 def _active_task_count(board: BoardIndex, *, root: Path | None = None) -> int:
-    count = 0
-    for meta in board.by_id.values():
-        if (
-            meta.tier == "task"
-            and meta.status == "active"
-            and meta.path.parent.name == "2_active"
-        ):
-            if root is not None:
-                from cascade.task.execution import execution_view
+    from cascade.task.execution import execution_views
 
-                execution = execution_view(meta.id, root=root) or {}
-                if execution.get("phase") in {
-                    "awaiting_merge",
-                    "merge_blocked",
-                    "terminal",
-                }:
-                    continue
-            count += 1
-    return count
+    active = {
+        meta.id for meta in board.by_id.values()
+        if meta.tier == "task" and meta.status == "active" and meta.path.parent.name == "2_active"
+    }
+    if not root or not active:
+        return len(active)
+    waiting = {"repair_blocked", "reviewing", "awaiting_merge", "merge_blocked", "terminal"}
+    return sum(
+        (row or {}).get("phase") not in waiting
+        for row in execution_views(active, root=root).values()
+    )
 
 
 def _emit(root: Path, dest: str, event_type: str, payload: dict[str, object]) -> Event:
@@ -1335,7 +1310,7 @@ def _fail(
 def _relocate_active(
     work_id: str, *, source_root: Path, dest_root: Path, trunk: Path
 ) -> None:
-    """Move a work doc into ``dest_root`` ``2_active`` and drop the prior copy."""
+    """Activate a Feature and retain source plans required by completed Tasks."""
 
     if automated_product_checkout(source_root):
         from cascade.epic.activation import committed_lifecycle_input
@@ -1344,13 +1319,8 @@ def _relocate_active(
         doc = read_doc(work_id, root=source_root)
     old_path = doc.meta.path.resolve()
     tier = doc.meta.tier
-    if tier == "feature":
-        # The source selected for relocation may be a stale copy from an
-        # integration branch. Preserve the durable approval from the merged
-        # supervisor view in the new active document.
-        approved = merged_board(trunk).by_id.get(work_id)
-        if approved is not None:
-            doc.meta.approved_at = approved.approved_at
+    # Move the admitted document intact. The new checkout may have inherited
+    # an earlier approval from its base branch.
     doc.meta.status = "active"
     doc.meta.path = (dest_root / column_dir(tier, "active") / old_path.name).resolve()
     _drop_stale_copies(
@@ -1360,7 +1330,11 @@ def _relocate_active(
         board_root=dest_root,
     )
     write_doc(doc, root=dest_root)
-    if old_path.exists() and old_path != doc.meta.path.resolve() and not automated_product_checkout(source_root):
+    if (
+        old_path.exists() and old_path != doc.meta.path.resolve()
+        and not automated_product_checkout(source_root)
+        and work_id not in completed_task_parents(source_root)
+    ):
         old_path.unlink()
         if has_git(source_root) and source_root.resolve() != dest_root.resolve():
             commit_paths(source_root, [old_path], f"docs: relocate {work_id}")

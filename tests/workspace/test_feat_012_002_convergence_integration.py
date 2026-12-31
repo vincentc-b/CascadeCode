@@ -16,7 +16,7 @@ from cascade.workspace.convergence import (
     reset_convergence_detection_for_tests,
     set_convergence_clock_for_tests,
 )
-from tests.support import add_doc, approve_board_feature, make_repo
+from tests.support import add_doc, approve_board_feature
 
 
 @pytest.fixture(autouse=True)
@@ -65,9 +65,9 @@ def _seed_dispatchable_feature(root: Path, *, threshold_seconds: float) -> None:
 
 
 def test_watchdog_tick_emits_one_convergence_diagnostic_after_threshold(
-    tmp_path: Path,
+    tmp_path: Path, make_dispatch_repo,
 ) -> None:
-    root = make_repo(tmp_path)
+    root = make_dispatch_repo(tmp_path)
     _seed_dispatchable_feature(root, threshold_seconds=60)
     now = {"t": 100.0}
     set_convergence_clock_for_tests(lambda: now["t"])
@@ -89,13 +89,13 @@ def test_watchdog_tick_emits_one_convergence_diagnostic_after_threshold(
 
 
 def test_watchdog_tick_convergence_respects_gates_and_readiness_predicate(
-    tmp_path: Path,
+    tmp_path: Path, make_dispatch_repo,
 ) -> None:
-    root = make_repo(tmp_path)
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Unapproved feature", tier="feature", parent="epic_001")
     (root / "cascade.toml").write_text(
-        "[convergence]\nstall_threshold_seconds = 1\n",
+        (root / "cascade.toml").read_text() + "[convergence]\nstall_threshold_seconds = 1\n",
         encoding="utf-8",
     )
     view = compute_boss_view(root=root)
@@ -131,9 +131,9 @@ def test_watchdog_tick_convergence_respects_gates_and_readiness_predicate(
 
 
 def test_watchdog_tick_convergence_recovery_then_later_stall_re_emits(
-    tmp_path: Path,
+    tmp_path: Path, make_dispatch_repo,
 ) -> None:
-    root = make_repo(tmp_path)
+    root = make_dispatch_repo(tmp_path)
     _seed_dispatchable_feature(root, threshold_seconds=10)
     now = {"t": 0.0}
     set_convergence_clock_for_tests(lambda: now["t"])
@@ -162,10 +162,10 @@ def test_watchdog_tick_convergence_recovery_then_later_stall_re_emits(
 
 
 def test_watchdog_tick_convergence_is_read_only_against_work(
-    tmp_path: Path,
+    tmp_path: Path, make_dispatch_repo,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    root = make_repo(tmp_path)
+    root = make_dispatch_repo(tmp_path)
     _seed_dispatchable_feature(root, threshold_seconds=5)
     dispatch_calls: list[tuple[str, str]] = []
 

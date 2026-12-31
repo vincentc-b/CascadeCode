@@ -36,7 +36,7 @@ from tests.support import add_doc, approve_epic_plan_when_ready, commit_board, d
 
 
 @pytest.fixture(autouse=True)
-def supported_inventory(monkeypatch: pytest.MonkeyPatch) -> None:
+def supported_inventory(compatible_provider_cli, monkeypatch: pytest.MonkeyPatch) -> None:
     now = time.time()
     inventory = ProviderInventoryResult(
         providers=(

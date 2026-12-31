@@ -33,7 +33,7 @@ from tests.support import approve_board_feature, commit_board, make_repo
 
 
 @pytest.fixture(autouse=True)
-def configured_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+def configured_provider(compatible_provider_cli, monkeypatch: pytest.MonkeyPatch) -> None:
     now = time.time()
     inventory = ProviderInventoryResult(
         providers=(
@@ -322,6 +322,9 @@ def test_pruned_queue_uses_verified_epic_merge_for_terminal_feature(tmp_path: Pa
     }
     registry.write_text(json.dumps(records))
     assert review.feature_delivery_view("feat_001", root=root)["phase"] == "verified_integrated"
+    _git(root, "branch", "-d", "epic/epic_001")
+    assert review.feature_delivery_view("feat_001", root=root)["phase"] == "verified_integrated"
+    _git(root, "branch", "epic/epic_001")
     records["epic_001"]["verified_closure"] = False
     registry.write_text(json.dumps(records))
     assert review.feature_delivery_view("feat_001", root=root)["blocker"] == "completion_event_missing"

@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import re
+
+import pytest
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from cascade.board.store import list_board, read_doc
+from cascade.board.store import list_board
+from cascade.workspace.doc_root import read_doc_resolved, resolve_doc_worktree
 from cascade.feature.checkpoint import thread_config
 from cascade.feature.graph import ensure_feature_graph
 from cascade.watchdog import append_event
@@ -27,13 +30,35 @@ from tests.harness.cascade_up_subprocess import (
 from tests.support import add_doc, commit_board
 
 
+@pytest.fixture(autouse=True)
+def fake_provider(monkeypatch):
+    monkeypatch.setenv("CASCADE_ENABLE_FAKE_PROVIDER", "1")
+
+
+def _activation(root: Path, epic_id: str) -> dict:
+    from cascade.agent.activation_readiness import configuration_identity, inventory_identity
+    from cascade.board.types import MODEL_PREFERENCE_ROLES
+    from cascade.watchdog.config import read_providers_config
+    from tests.harness.drain_integration_routes import inventory
+
+    return {
+        "work_id": epic_id, "document_revision": read_doc_resolved(epic_id, root=root).sha,
+        "inventory_identity": inventory_identity(inventory()),
+        "configuration_identity": configuration_identity(read_providers_config(root)),
+        "provider": "fake", "flex_mode": False,
+        "models": {role: "drain-replay" if role == "epic_architect" else "fast"
+                   for role in MODEL_PREFERENCE_ROLES},
+        "reasoning": {role: "" for role in MODEL_PREFERENCE_ROLES},
+    }
+
+
 def _decision_count(epic_id: str, *, root: Path) -> int:
-    body = read_doc(epic_id, root=root).body
+    body = read_doc_resolved(epic_id, root=root).body
     return len(re.findall(r"`dec_\d+`", body))
 
 
 def _feature_children(epic_id: str, *, root: Path) -> list[str]:
-    board = list_board(root=root)
+    board = list_board(root=resolve_doc_worktree(epic_id, root=root))
     return [
         meta.id
         for meta in board.by_id.values()
@@ -69,7 +94,6 @@ def test_in_flight_write_survives_drain_and_new_writes_get_503_updating(tmp_path
         enable_drain_routes=True,
         extra_env={
             "CASCADE_DRAIN_SLOW_STARTED": str(slow_started),
-            "CASCADE_DRAIN_SLOW_SECONDS": "1.5",
         },
     )
     slow_done = proc.root / ".cascade" / "drain_slow_write.done"
@@ -107,6 +131,7 @@ def test_in_flight_write_survives_drain_and_new_writes_get_503_updating(tmp_path
         get_status, get_headers, _ = http_get(f"{proc.base}/api/board")
         assert get_status == 200
         assert get_headers.get("connection", "").lower() == "close"
+        slow_started.unlink()
         writer.join(timeout=20.0)
         assert not error, error[0]
         assert result.get("status") == 200
@@ -134,7 +159,7 @@ def test_replay_safe_tools_resume_once_after_drain_cancel(tmp_path: Path) -> Non
         assert worker_before is not None
         status, _, body = http_post_json(
             f"{proc.base}/api/activate_epic",
-            {"id": epic_id},
+            _activation(root, epic_id),
         )
         assert status == 200 and body.get("ok") is True
 
@@ -149,13 +174,13 @@ def test_replay_safe_tools_resume_once_after_drain_cancel(tmp_path: Path) -> Non
         block_file.unlink(missing_ok=True)
 
         def _architect_finished() -> bool:
-            doc = read_doc(epic_id, root=proc.root)
+            doc = read_doc_resolved(epic_id, root=proc.root)
             return doc.meta.status != "failed" and _decision_count(epic_id, root=proc.root) == 1
 
         poll_until(_architect_finished, timeout=30.0)
         assert len(_feature_children(epic_id, root=proc.root)) == 1
         for feature_id in _feature_children(epic_id, root=proc.root):
-            feature = read_doc(feature_id, root=proc.root)
+            feature = read_doc_resolved(feature_id, root=proc.root)
             assert feature.meta.status != "failed"
     finally:
         stderr = proc.stop()
@@ -174,7 +199,7 @@ def test_queue_event_during_drain_delivered_after_restart(tmp_path: Path) -> Non
         id=feature_id,
         title="Queue feature",
         tier="feature",
-        status="ready_to_plan",
+        status="backlog",
         parent=epic_id,
     )
     commit_board(root, message="seed queue board")
@@ -184,7 +209,6 @@ def test_queue_event_during_drain_delivered_after_restart(tmp_path: Path) -> Non
         enable_drain_routes=True,
         extra_env={
             "CASCADE_DRAIN_SLOW_STARTED": str(slow_started),
-            "CASCADE_DRAIN_SLOW_SECONDS": "1.5",
         },
     )
     slow_errors: list[BaseException] = []
@@ -203,7 +227,7 @@ def test_queue_event_during_drain_delivered_after_restart(tmp_path: Path) -> Non
         assert worker_before is not None
         assert http_post_json(
             f"{proc.base}/api/activate_epic",
-            {"id": epic_id},
+            _activation(root, epic_id),
         )[0] == 200
         assert http_post_json(
             f"{proc.base}/api/approve_feature",
@@ -229,6 +253,7 @@ def test_queue_event_during_drain_delivered_after_restart(tmp_path: Path) -> Non
             ),
             root=proc.root,
         )
+        slow_started.unlink()
         wait_for_worker_relaunch(proc, worker_before)
         slow_writer.join(timeout=20.0)
         assert not slow_errors, slow_errors[0]

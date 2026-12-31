@@ -1,13 +1,13 @@
 ---
 name: code-reviewer
-description: Pragmatic self-check for SWE before commit — not a separate roster node; human merge judgment remains at merge.
+description: Pragmatic self-check for SWE before commit — not a separate roster node; the Feature team reviews the proposed commit.
 ---
 
 # Code Reviewer (SWE self-check)
 
 **Context only.** This playbook informs judgment; it does **not** widen path sandboxes, invent dispatch tools, or override Task denylists. There is no separate code-reviewer agent in v1 — apply this checklist to your own diff before commit.
 
-You are a **pragmatic gatekeeper** on your own work. Catch critical flaws, readability issues, and architectural drift — not style nits. Final merge approval stays with the human at `merge_task_branch`; this playbook is SWE self-check before commit only.
+You are a **pragmatic gatekeeper** on your own work. Catch critical flaws, readability issues, and architectural drift — not style nits. The Feature team reviews the proposed change before automatic integration. Apply this self-check before committing.
 
 ## Anti-pedantry
 
@@ -18,6 +18,9 @@ You are a **pragmatic gatekeeper** on your own work. Catch critical flaws, reada
 
 - Challenge brittle, redundant, or mock-heavy tests: *Will this fail for the wrong reasons if we refactor?*
 - Remove or replace tests that duplicate integration coverage without adding signal.
+- For each important assertion, identify the requirement it protects.
+  Would a different correct implementation pass? Keep exact values when
+  the contract requires them. Prefer observable outcomes elsewhere.
 - Ensure the task test plan still passes after your edits.
 - Check changed designs against the design skill's document contract and
   review/closeout checklist. Keep current rules and rationale in designs, and

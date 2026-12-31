@@ -332,6 +332,9 @@ def test_accepted_on_open_stack_is_not_an_open_review_or_epic_completion(tmp_pat
     assert row["state"] == "awaiting_integration"
     assert row["integration_feature_id"] == "feat_001"
     assert row["integration_review_url"].endswith("feat_001")
+    review._update_record(root, "feat_001", {"draft": True})
+    assert not review.feature_review_view("feat_002", root=root).get("integration_review_url")
+    review._update_record(root, "feat_001", {"draft": False})
     assert review.feature_review_pending("feat_002", root=root)
     assert [r.id for r in review.list_open_reviews(root=root)] == ["feat_001"]
     assert not review.review_record_for_feature("feat_002", root=root)["closed"]
@@ -378,8 +381,7 @@ def test_stacked_merge_carried_by_accepted_parent_squash_is_finalized(tmp_path, 
 
     assert review.stacked_release_current(updated, "epic_001", root)
     assert not review.stacked_release_current(updated, "epic_999", root)
-    stale_ci = {**updated["post_merge_ci"], "observed_target_sha": base}
-    assert not review.stacked_release_current({**updated, "post_merge_ci": stale_ci}, "epic_001", root)
+    assert not review.stacked_release_current({**updated, "observed_target_sha": base}, "epic_001", root)
     assert not review.stacked_release_current({**updated, "current_generation": 99}, "epic_001", root)
     review._apply_review_observations(root, {"feat_002": updated}, {"feat_002": snapshot})
     held = review.review_record_for_feature("feat_002", root=root)
@@ -449,11 +451,11 @@ def test_owned_inventory_replays_open_and_closed_originals_under_contention(tmp_
         if fid == "feat_352":
             snapshot["target_branch"] = "epic/epic_999"
         elif fid == "feat_354":
-            snapshot["post_merge_ci"]["state"] = "red"
+            snapshot["source_revision"] = "a" * 40
         elif fid == "feat_357":
-            snapshot["post_merge_ci"]["required_check_results"]["source_head"] = "a" * 40
+            snapshot["url"] = "other"
         else:
-            snapshot["post_merge_ci"].pop("required_check_policy")
+            snapshot["merge_sha"] = None
         return snapshot
 
     monkeypatch.setattr(review, "merge_request_snapshot", observe)
@@ -507,11 +509,10 @@ def test_stack_remote_move_and_deleted_ref_replay(tmp_path, monkeypatch):
     monkeypatch.setattr(review, "_sync_merged_target", lambda *args: merge)
     git("push", "origin", "--delete", target)
     assert reconcile(snapshot)
-    stale = _accepted(child, source, merge)
-    stale["post_merge_ci"]["required_check_results"]["source_head"] = source
+    assert reconcile({**snapshot, "post_merge_ci": None})
     for change in ({"state": "open"}, {"state": "closed"}, {"url": "other"},
                    {"target_branch": "main"}, {"source_revision": merge}, {"merge_sha": source},
-                   {"target_revision": "f" * 40}, {"post_merge_ci": None}, stale):
+                   {"target_revision": "f" * 40}):
         assert not reconcile({**snapshot, **change})
         blocked = review.review_record_for_feature("feat_002", root=root)
         assert blocked["acceptance_wait"] in {

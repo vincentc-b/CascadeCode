@@ -10,14 +10,16 @@ import json
 import subprocess
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from cascade import automation
 from cascade.board.store import read_doc, read_doc_in_worktree, write_doc
 from cascade.boss.epic_complete import confirm_epic_complete_result, try_complete_epic_result
 from cascade.boss.rollup import _emit_feature_completed
 from cascade.review import (
-    EpicTrunkPreflightError, ensure_epic_review, epic_review_snapshot,
+    EpicCloseBlocker, EpicReviewSnapshot, epic_review_snapshot, persist_epic_review_snapshot,
 )
 from cascade.tracking import MergeRequest
 from cascade.epic.activation import activate_epic_on_worktree
@@ -33,7 +35,7 @@ from tests.workspace.test_reconciliation_receipts import _receipt
 from cascade.workspace.integration_worktree import create_integration_worktree, get_integration_worktree
 from tests.support import add_doc, commit_board
 from tests.test_epic_review_state import _green_post_merge_ci
-from tests.war_room.test_team_delivery_ui import _row, server_for
+from tests.war_room.test_team_delivery_ui import server_for
 from tests.war_room.test_open_reviews_api import _get_json
 from tests.workspace.test_closeout_workspace import _git, _remote_operator
 
@@ -75,12 +77,13 @@ def _terminal_events(root):
     [
         (False, False, False, False),
         (True, False, False, False),
+        ("forge-lag", False, False, False),
         (False, True, False, False),
         (False, False, True, False),
         (False, False, False, True),
         (False, False, False, "material"),
     ],
-    ids=["corrected-writers", "historical-mixed", "current-reconciliation-writer", "retired-feature", "concurrent-epics", "material"],
+    ids=["corrected-writers", "historical-mixed", "forge-lag", "current-reconciliation-writer", "retired-feature", "concurrent-epics", "material"],
 )
 def test_operator_checkout_through_accepted_review(
     tmp_path, monkeypatch, mixed, receipt_required, retirement, concurrent,
@@ -103,7 +106,7 @@ def test_operator_checkout_through_accepted_review(
     base = _git(root, "rev-parse", "HEAD")
     legacy_bytes = legacy_path.read_bytes()
 
-    review = MergeRequest("https://github.example/pull/1", "1", "github",
+    review = MergeRequest("https://github.com/example/project/pull/1", "1", "github",
                           "epic/epic_001", "main", False)
     created = []
     live = {"state": "open", "merge_sha": None}
@@ -183,20 +186,29 @@ def test_operator_checkout_through_accepted_review(
         assert not created
 
     if mixed:
-        # Early preflight must not stage the completed plan or push a review.
+        # Restart from the old local preflight refusal with operator work intact.
         early = root / "early-edit.txt"
         early.write_bytes(b"operator bytes\n")
         before = _checkout(root)
-        refs = _remote_refs(root)
-        with pytest.raises(EpicTrunkPreflightError):
-            ensure_epic_review(EPIC, root=root)
-        assert _checkout(root) == before
-        assert _remote_refs(root) == refs and not created
-        assert read_doc_in_worktree(EPIC, entry.path).meta.status == "active"
-        early.rename(tmp_path / early.name)
+        persist_epic_review_snapshot(EPIC, EpicReviewSnapshot(
+            stage="blocked", source_branch=entry.branch, target_branch="main",
+            blocker=EpicCloseBlocker("trunk_preflight_checkout_recovery_wait", "Local edits", True),
+            sync_receipt={"ok": False, "inspection": {"reason": "dirty_checkout"}},
+        ), root=root)
 
-    pending = confirm_epic_complete_result(EPIC, "human", root=root)
-    assert not pending.ok and pending.reason == "pending_epic_review"
+    with monkeypatch.context() as publishing:
+        publishing.setattr("cascade.workspace.branch_synchronization.inspect_operator_trunk",
+                           lambda **kw: pytest.fail("publication must not inspect the operator checkout"))
+        pending = try_complete_epic_result(EPIC, root=root) if mixed else confirm_epic_complete_result(
+            EPIC, "human", root=root,
+        )
+    assert not pending.ok and pending.reason == "pending_epic_review", pending
+    if mixed:
+        assert _checkout(root) == before
+        assert _git(root, "ls-remote", "origin", "refs/heads/main").split()[0] == base
+        state = epic_review_snapshot(EPIC, root=root)
+        assert state.review_url == review.url and not state.blocker and not state.sync_receipt
+        early.rename(tmp_path / early.name)
     assert created == [review]
     assert {line.split()[1] for line in _remote_refs(root).splitlines()} == {
         "refs/heads/main", "refs/heads/epic/epic_001",
@@ -266,6 +278,32 @@ def test_operator_checkout_through_accepted_review(
     assert _git(root, "rev-parse", "HEAD") == base
     assert not _git(root, "status", "--porcelain")
 
+    if mixed:
+        # Warm the real monitor while the review is idle. Only the target
+        # branch will change, long before the next scheduled forge refresh.
+        now = 0
+        observations = []
+        live.update(url=review.url, source_branch=review.source_branch, target_branch="main",
+                    source_revision=source, target_revision=base,
+                    review_health={"state": "approval_only_wait", "reason": "approval_pending"})
+
+        def observe(*args, **kwargs):
+            observations.append(live["state"])
+            return live.copy()
+
+        monkeypatch.setattr(automation, "time", SimpleNamespace(monotonic=lambda: now))
+        monkeypatch.setattr("cascade.review_health.detect_forge", lambda *a, **kw: "github")
+        monkeypatch.setattr("cascade.review_health.merge_request_snapshot", observe)
+        monkeypatch.setattr("cascade.review.merge_request_snapshot", observe)
+        automation.poll_reviews(root)
+        now += 15
+        automation.poll_reviews(root)
+        warmed = len(observations)
+        now += 15
+        automation.poll_reviews(root)
+        assert warmed and len(observations) == warmed
+        assert not _terminal_events(root)
+
     reviewer = tmp_path / "reviewer"
     _git(tmp_path, "clone", "-b", "main", _git(root, "remote", "get-url", "origin"), str(reviewer))
     _git(reviewer, "config", "user.name", "Reviewer")
@@ -273,17 +311,25 @@ def test_operator_checkout_through_accepted_review(
     _git(reviewer, "merge", "--no-ff", "--no-edit", "origin/epic/epic_001")
     merged = _git(reviewer, "rev-parse", "HEAD")
     _git(reviewer, "push", "origin", "main")
-    live.update(state="merged", url=review.url, source_branch=review.source_branch,
+    if mixed == "forge-lag":
+        # Git has the new target but the forge still reports the PR open.
+        now += 15
+        automation.poll_reviews(root)
+        assert len(observations) > warmed and observations[-1] == "open"
+        assert not _terminal_events(root)
+        warmed = len(observations)
+    live.update(state="merged", target_revision=merged,
+                review_health={"state": "terminal", "reason": "merged"},
+                url=review.url, source_branch=review.source_branch,
                 target_branch=review.target_branch, source_revision=source, merge_sha=merged,
                 accepted_merge_identity=dict(available=True, merge_sha=merged, review_url=review.url,
                     source_branch=review.source_branch, target_branch=review.target_branch,
                     source_revision=source, observed_target_head=merged),
                 post_merge_ci={**_green_post_merge_ci(merged, merged), "state": "pending"})
     refs = _remote_refs(root)
-    assert not try_complete_epic_result(EPIC, root=root).ok
+    # The PR is merged. The separate push job must not gate delivery.
     assert not _terminal_events(root) and entry.path.exists()
     assert _git(root, "rev-parse", "HEAD") == base
-    live["post_merge_ci"] = _green_post_merge_ci(merged, merged)
     if retirement:
         live["source_revision"] = live["accepted_merge_identity"]["source_revision"] = unresolved_source
         refused = try_complete_epic_result(EPIC, root=root)
@@ -307,25 +353,34 @@ def test_operator_checkout_through_accepted_review(
         legacy_path.write_bytes(legacy_bytes + b"\n\n")
         (root / "notes.txt").write_bytes(b"untracked operator bytes\n")
         before = _checkout(root)
-        for _ in range(2):
-            refused = try_complete_epic_result(EPIC, root=root)
-            assert not refused.ok and refused.blocker.owner == "operator", refused
+        for attempt in range(2):
+            if attempt:
+                # A fresh controller must honor the same durable receipt.
+                automation._last_review_poll.pop(str(root.resolve()))
+            now += 15
+            automation.poll_reviews(root)
+            assert len(observations) > warmed and observations[warmed] == "merged"
             state = epic_review_snapshot(EPIC, root=root)
-            assert state.accepted_merge_sha == merged and not state.verified_closure
+            assert state.accepted_merge_sha == merged and state.verified_closure
+            assert state.stage == "completed" and state.landed_source_sha == source
+            assert state.post_merge_ci["state"] == "pending" and not state.sync_receipt["ok"]
             inspection = state.sync_receipt["inspection"]
             assert inspection["ownership"] == "unknown"
             assert inspection["local_sha"] == local and inspection["remote_sha"] == merged
             assert inspection["ahead"] == 2 and inspection["behind"] > 0
             assert ["MM", "architecture/review-units.json"] in inspection["paths"]
             assert _checkout(root) == before and _remote_refs(root) == refs
-            assert not _terminal_events(root) and entry.path.exists()
-        from cascade.watchdog.team_delivery import reconcile_owner_delivery
-        assert reconcile_owner_delivery(root, EPIC)["reason"] == "operator_trunk_reconciliation_required"
+            assert len(_terminal_events(root)) == 1 and entry.path.exists()
         with server_for(root) as url:
-            row = _row(url, EPIC)
-            assert row["periodic_check"]["classification"] == "operator_prerequisite"
-            assert row["post_merge_delivery"]["accepted_merge"]["merge_sha"] == merged
-            assert row["post_merge_delivery"]["trunk_sync"]["inspection"]["owner"] == "operator"
+            board = _get_json(url + "/api/board")[1]
+            row, = board["epics"]["3_completed"]
+            assert row["id"] == EPIC and row["team_phase"] == "closed"
+            assert not board["epics"]["2_active"]
+            delivery = row["implementation_review"]["delivery"]
+            assert delivery["verified_closure"]["verified"]
+            assert delivery["merge_ci"]["state"] == "pending"
+            assert delivery["trunk_sync"]["state"] == "failed"
+            assert delivery["trunk_sync"]["inspection"]["owner"] == "operator"
             assert _checkout(root) == before
         # Explicit operator reconciliation: preserve the entire dirty checkout
         # on a local rescue branch then switch main back to its original base.
@@ -358,7 +413,7 @@ def test_operator_checkout_through_accepted_review(
     final = epic_review_snapshot(EPIC, root=root)
     assert final.stage == "completed" and final.verified_closure
     assert final.accepted_merge_sha == merged
-    assert final.post_merge_ci["state"] == "green"
+    assert final.post_merge_ci["state"] == "pending"
     assert final.post_merge_ci["merge_sha"] == merged
     assert final.post_merge_ci["observed_target_sha"] == merged
     assert final.sync_receipt["local_sha"] == final.sync_receipt["remote_sha"] == merged
@@ -563,7 +618,7 @@ def test_split_epic_review_keeps_separate_tracking_retirement_pin(tmp_path, monk
     _git(owner, "commit", "-m", "Implement the remaining Epic scope")
     project = ProjectContext.split(product, tracking)
 
-    review = MergeRequest("https://github.example/pull/1", "1", "github", "epic/epic_001", "main", False)
+    review = MergeRequest("https://github.com/example/project/pull/1", "1", "github", "epic/epic_001", "main", False)
     live = {"state": "open"}
     monkeypatch.setattr("cascade.review.review_enabled", lambda _: True)
     monkeypatch.setattr("cascade.review.detect_forge", lambda *a, **kw: "github")

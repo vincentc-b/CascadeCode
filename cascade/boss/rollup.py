@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import re
 import subprocess
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -181,6 +180,20 @@ def _try_complete_feature(
                 review_enabled,
             )
 
+            if (
+                not review_enabled(repo) and feature_meta.parent
+                and not feature_completed_recorded(feature_id, feature_meta.parent, root=repo)
+            ):
+                from cascade.workspace.integration_worktree import get_integration_worktree
+
+                entry = get_integration_worktree(repo, "feature", feature_id)
+                if entry and entry.path.is_dir():
+                    parent = get_integration_worktree(repo, "epic", feature_meta.parent)
+                    if not parent or not parent.path.is_dir():
+                        return False
+                    return _finish_local_delivery(
+                        feature_id, feature_meta.parent, entry.path, repo, obligation
+                    )
             if review_enabled(repo) and feature_review_pending(feature_id, root=repo):
                 ensure_feature_review(feature_id, root=repo)
                 return False
@@ -208,21 +221,24 @@ def _try_complete_feature(
         if stacked_review_completion_blocked(feature_id, root=repo):
             return False
 
-    # Closeout must not depend on another model turn after the last child lands.
-    # A Feature Architect may replace this paragraph with a richer summary, but
-    # the deterministic fallback records exactly which completed work unlocked
-    # review and makes crash/restart recovery converge on the same state.
-    if (
-        not _closeout_present(doc.body)
-        and _all_child_tasks_completed(feature_id, board, repo=repo)
-        and not _has_open_human_comments(feature_id, repo)
-    ):
-        paragraph = _synthesized_closeout(feature_id, board)
-        if paragraph is not None:
-            write_closeout(feature_id, paragraph, root=repo)
-            doc = read_doc_resolved(feature_id, root=repo)
-    if not _rollup_gates_pass(feature_id, doc.body, board, repo):
+    # Let the team finish its current review or add more Tasks before publishing.
+    if not review_merged:
+        from cascade.workspace.kickoff import graph_turn_owner_is_live
+
+        if graph_turn_owner_is_live(feature_id):
+            return False
+
+    # Let the Lead add a fix before synthesizing a summary of the final children.
+    if not _ready_for_closeout(feature_id, board, repo):
         return False
+    if not _closeout_present(doc.body):
+        paragraph = _synthesized_closeout(feature_id, board)
+        if paragraph is None:
+            return False
+        write_closeout(feature_id, paragraph, root=repo)
+        doc = read_doc_resolved(feature_id, root=repo)
+        if not _closeout_present(doc.body):
+            return False
 
     # A forge callback only selects the reconciliation path.  It is not proof
     # that the callback names the current generation or that the accepted merge
@@ -231,11 +247,12 @@ def _try_complete_feature(
         return False
 
     if not review_merged:
-        from cascade.review import ensure_feature_review, review_enabled
+        from cascade.review import review_enabled
+        from cascade.feature.publication_status import publish_for_team
         from cascade.stacked_dispatch import feature_pull_request_linked
 
         if review_enabled(repo):
-            mr = ensure_feature_review(feature_id, root=repo)
+            mr = publish_for_team(feature_id, repo, _feature_owner_root(feature_id, doc, repo))
             if mr is None and not feature_pull_request_linked(feature_id, root=repo):
                 return False
             if repair_verified:
@@ -272,32 +289,28 @@ def _try_complete_feature(
 
     from cascade.boss.merge import merge_feature_branch
 
-    from cascade.board.errors import GitError
-    from cascade.workspace.integration_worktree import (
-        get_integration_worktree,
-        git_root_for_path,
-        locate_trunk,
-    )
-
-    trunk = locate_trunk(repo)
-    feat_entry = get_integration_worktree(trunk, "feature", feature_id)
-    if feat_entry is not None and feat_entry.path.is_dir():
-        owner_root = feat_entry.path
-    else:
-        try:
-            owner_root = git_root_for_path(doc.meta.path)
-        except GitError:
-            owner_root = repo
-    merge_result = merge_feature_branch(feature_id, root=repo)
-    if not merge_result.ok:
+    owner_root = _feature_owner_root(feature_id, doc, repo)
+    if not merge_feature_branch(feature_id, root=repo).ok:
         return False
     move_doc(feature_id, "completed", root=owner_root)
-    # The feat→epic merge leaves the feature spec on the epic worktree. An
-    # active copy there outranks a completed copy on the feature worktree.
+    return _finish_local_delivery(feature_id, epic_id, owner_root, repo, obligation)
+
+
+def _finish_local_delivery(
+    feature_id: str, epic_id: str, owner_root: Path, repo: Path,
+    obligation: CurrentFeatureObligation,
+) -> bool:
+    """Land the terminal plan before notifying the Epic, including after restart."""
+    from cascade.boss.merge import merge_feature_branch
+    from cascade.workspace.integration_worktree import get_integration_worktree, locate_trunk
+
+    trunk = locate_trunk(repo)
     epic_entry = get_integration_worktree(trunk, "epic", epic_id)
     if epic_entry is not None and epic_entry.path.is_dir():
         epic_meta = list_board(epic_entry.path).by_id.get(feature_id)
-        if epic_meta is not None and column_for_status(epic_meta.status) != "completed":
+        if epic_meta is None or epic_meta.parent != epic_id:
+            return False
+        if epic_meta.status != "completed":
             # move_doc always resolves the Feature owner, even with an
             # explicit Epic root. Deliver the terminal commit via the same
             # gated integration path before emitting FeatureCompleted.
@@ -312,7 +325,8 @@ def _try_complete_feature(
         if meta is not None and column_for_status(meta.status) != "completed":
             move_doc(feature_id, "completed", root=trunk)
 
-    _emit_feature_completed(feature_id, epic_id, repo)
+    if not _emit_feature_completed(feature_id, epic_id, repo):
+        return False
     _record_satisfied_repair(feature_id, obligation, repo)
     _retire_feature_worktree(
         feature_id,
@@ -325,7 +339,7 @@ def _try_complete_feature(
 
 
 def _complete_verified_repair_source(feature_id: str, repo: Path) -> None:
-    """Close the retained repair owner only after independent verification."""
+    """Close the repair owner after verification or handoff to its Epic."""
 
     from cascade.feature.repair import feature_repair_actions
     from cascade.workspace.integration_worktree import get_integration_worktree
@@ -338,7 +352,7 @@ def _complete_verified_repair_source(feature_id: str, repo: Path) -> None:
     if not repairs:
         return
     current = max(repairs, key=lambda action: int(action.get("generation") or 0))
-    if current.get("phase") != "verified":
+    if current.get("phase") not in {"verified", "superseded"}:
         return
     entry = get_integration_worktree(repo, "feature", feature_id)
     if entry is None or not entry.path.is_dir():
@@ -374,12 +388,16 @@ def _current_open_review_postcheck_matches(
     )
     # A terminal row still fences every earlier generation.
     current = max(candidates, key=lambda row: int(row.get("generation") or 0), default=None)
-    if current is None and not external:
-        return True
+    if current and current.get("phase") == "superseded":
+        if (not record or not current.get("superseded_by_merge")
+                or current["superseded_by_merge"] != record.get("accepted_merge_sha")):
+            return False
+        current = None
     if current is None or current.get("phase") == "superseded_unexecuted":
+        if not external:
+            return True
         if not isinstance(postcheck, dict) or not isinstance(record, dict):
             return False
-        ci = postcheck.get("post_merge_ci")
         return bool(
             postcheck.get("verified") is True
             and not record.get("acceptance_wait")
@@ -393,10 +411,6 @@ def _current_open_review_postcheck_matches(
             and postcheck["target_head"] == record.get("observed_target_sha")
             and postcheck.get("accepted_merge_sha")
             and postcheck["accepted_merge_sha"] == record.get("accepted_merge_sha")
-            and isinstance(ci, Mapping)
-            and ci.get("merge_sha") == postcheck["accepted_merge_sha"]
-            and ci.get("observed_target_sha") == postcheck["target_head"]
-            and ci.get("state") == "green"
         )
     return bool(
         isinstance(postcheck, dict)
@@ -410,10 +424,6 @@ def _current_open_review_postcheck_matches(
         and postcheck.get("checked_source_head") == record.get("accepted_source_head")
         and postcheck.get("source_head") == record.get("accepted_source_head")
         and postcheck.get("target_head") == record.get("observed_target_sha")
-        and isinstance(postcheck.get("post_merge_ci"), Mapping)
-        and postcheck["post_merge_ci"].get("merge_sha") == record.get("accepted_merge_sha")
-        and postcheck["post_merge_ci"].get("observed_target_sha") == record.get("observed_target_sha")
-        and postcheck["post_merge_ci"].get("state") == "green"
         and not record.get("acceptance_wait")
         and postcheck.get("accepted_merge_sha") == record.get("accepted_merge_sha")
         and record.get("url") == current.get("review_url")
@@ -594,12 +604,7 @@ def current_feature_obligation(
         return CurrentFeatureObligation(False, generation, "admission is not persisted")
     board = board or merged_board(repo)
     child_ids = _child_task_ids(feature_id, board)
-    if not child_ids or any(
-        task_id not in board.by_id
-        or board.by_id[task_id].status != "completed"
-        or board.by_id[task_id].path.parent.name != "3_completed"
-        for task_id in child_ids
-    ):
+    if not child_ids or not _all_child_tasks_completed(feature_id, board, repo=repo):
         return CurrentFeatureObligation(
             False, generation, "child delivery is nonterminal"
         )
@@ -734,38 +739,49 @@ def _rollup_gates_pass(
     *,
     repair_delivery: bool = False,
 ) -> bool:
-    if not repair_delivery and _delivery_recovery_planning_pending(feature_id, repo):
-        return False
-    if not _all_child_tasks_completed(feature_id, board, repo=repo):
-        return False
-    if _has_open_human_comments(feature_id, repo):
-        return False
-    if not _closeout_present(body):
-        return False
-    return True
+    return _closeout_present(body) and _ready_for_closeout(
+        feature_id, board, repo, repair_delivery=repair_delivery,
+    )
+
+
+def _ready_for_closeout(
+    feature_id: WorkId, board, repo: Path, *, repair_delivery: bool = False,
+) -> bool:
+    return (
+        _all_child_tasks_completed(feature_id, board, repo=repo)
+        and (repair_delivery or not _delivery_recovery_planning_pending(feature_id, repo))
+        and not _has_open_human_comments(feature_id, repo)
+    )
 
 
 def _delivery_recovery_planning_pending(feature_id: str, root: Path) -> bool:
-    """A recovered planning blockage must return control to its owning team.
-
-    Ordinary closeout still needs no extra model turn. This boundary only
-    applies after delivery recovery may have interrupted task decomposition.
-    """
-    event_type = "TaskDeliveryBlockageCleared"
-    events, _ = read_events(feature_id, 0, root=root)
-    if not any(e.type == event_type for e in events):
-        return False
-    from cascade.feature.checkpoint import thread_config
+    """Honor an existing handoff before publishing, even between merge and dispatch."""
+    from cascade.feature.checkpoint import checkpoint_path, thread_config
     from cascade.feature.graph import ensure_feature_graph
+    from cascade.watchdog.config import read_automation_config
     from cascade.workspace.kickoff import graph_turn_owner_is_live
 
+    events, _ = read_events(feature_id, 0, root=root)
+    recovery = any(e.type == "TaskDeliveryBlockageCleared" for e in events)
+    automated = (
+        any(e.type == "TaskMerged" for e in events)
+        and checkpoint_path(feature_id, root=root).exists()
+        and read_automation_config(root).enabled
+    )
+    if not recovery and not automated:
+        return False
     snapshot = ensure_feature_graph(feature_id, root=root).get_state(
         thread_config(feature_id)
     )
-    offset = int((snapshot.values or {}).get("last_queue_offset") or 0)
-    unread, _ = read_events(feature_id, offset, root=root)
+    state = snapshot.values or {}
+    handoffs = {"TaskDeliveryBlockageCleared"}
+    if automated and (state.get("model_ids") or {}).get("feature_lead"):
+        handoffs.add("TaskMerged")
+    elif not recovery:
+        return False
+    unread, _ = read_events(feature_id, int(state.get("last_queue_offset") or 0), root=root)
     return (
-        any(e.type == event_type for e in unread)
+        any(e.type in handoffs for e in unread)
         or bool(snapshot.next)
         or graph_turn_owner_is_live(feature_id)
     )

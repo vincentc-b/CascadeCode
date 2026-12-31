@@ -113,6 +113,7 @@ def _feature(root: Path) -> tuple[ProviderSelection, ...]:
     )
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_execution_preflight_upserts_safe_deterministic_blocker_and_clears_it(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -235,6 +236,7 @@ def test_execution_recheck_preserves_failed_action_context(
     assert current["failed_preflight"] == original["failed_preflight"]
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_blocker_retains_complete_scope_provenance_and_requires_fresh_clear(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -354,6 +356,7 @@ def test_post_activation_selection_drift_is_persisted_not_replaced(
         ),
     ),
 )
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_planning_launch_tiers_block_drift_and_clear_only_on_fresh_scope_success(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -483,6 +486,7 @@ def test_planning_launch_checks_the_actual_one_turn_model_override(
     assert observed[0][0].model_id == "override-model"
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_preview_and_execution_share_effective_selection_and_fingerprint(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -606,3 +610,31 @@ def test_execution_preflight_uses_live_epic_not_retained_backlog(tmp_path, monke
     result = recheck_provider_capability("epic_028", tier="epic", root=root, selections=selections)
     assert result.supported, result.to_dict()
     assert all("2_active" in check.result.document_path for check in result.checks)
+
+
+@pytest.mark.usefixtures("compatible_provider_cli")
+def test_completed_feature_retains_planning_roles_without_future_task_default(tmp_path, monkeypatch):
+    from cascade.board.store import move_doc
+
+    root = make_repo(tmp_path, git=False)
+    _feature(root)
+    doc = read_doc("feat_001", root=root)
+    doc.meta.models["feature_architect"] = "offered-model"
+    write_doc(doc, root=root)
+    plans = tuple(ProviderSelection(r, "codex", "offered-model")
+                  for r in ("feature_lead", "feature_architect"))
+    monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory",
+                        lambda: _inventory(model_id="offered-model"))
+
+    def check():
+        return recheck_provider_capability("feat_001", tier="feature", selections=plans, root=root)
+
+    assert check().affected_roles == ("swe",)
+    move_doc("feat_001", "completed", root=root)
+    result = check()
+    assert result.supported
+    assert [c.role for c in result.checks] == ["feature_lead", "feature_architect"]
+    assert provider_blocker("feat_001", root=root) is None
+    monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory",
+                        lambda: _inventory(model_id="missing-model"))
+    assert check().affected_roles == ("feature_lead", "feature_architect")

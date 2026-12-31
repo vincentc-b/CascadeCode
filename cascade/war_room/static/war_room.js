@@ -26,6 +26,7 @@
   const AuditStatusUi = globalThis.AuditStatusUi;
   let boardFocus = BoardFocusApi ? BoardFocusApi.defaultBoardFocus() : null;
   let lastBoardView = null;
+  let readyFeaturePlans = new Set();
   let attentionHighWaterRevision = null;
   let featureAttentionProjection = null;
   let branchSyncRowHelpers = null;
@@ -135,6 +136,7 @@
     btnSubmitProviderRecovery: document.getElementById("btn-submit-provider-recovery"),
     supervisorDetail: document.getElementById("supervisor-detail"),
     supervisorBanner: document.getElementById("supervisor-status-banner"),
+    auditPane: document.getElementById("audit-status-pane"),
     auditStatus: document.getElementById("audit-status"),
     btnRunHealthAudit: document.getElementById("btn-run-health-audit"),
     auditRunStatus: document.getElementById("audit-run-status"),
@@ -480,7 +482,7 @@
 
   function pollAuditStatus(options) {
     if (!el.auditStatus || !AuditStatusUi) return Promise.resolve();
-    if (document.hidden && !(options && options.force)) return Promise.resolve();
+    if ((document.hidden || el.auditPane?.open === false) && !options?.force) return Promise.resolve();
     if (auditStatusInFlight) return auditStatusInFlight;
     auditStatusInFlight = apiGet("/api/health/audit")
       .then(function (payload) {
@@ -970,15 +972,15 @@
     if (lastBoardView) lastBoardView.feature_attention = next;
   }
 
-  function focusFeatureAction(featureId, label) {
+  function focusFeatureAction(featureId) {
     if (!el.board) return;
     const row = Array.from(el.board.querySelectorAll('.board-row[data-tier="feature"]')).find(
       function (candidate) { return candidate.dataset.id === featureId; }
     );
     if (!row) return;
     const target = Array.from(row.querySelectorAll("button, a")).find(function (candidate) {
-      return candidate.textContent === label;
-    });
+      return !candidate.disabled && ["View plan", "Review scope"].includes(candidate.textContent);
+    }) || row.querySelector(".board-lens-toggle");
     if (target && typeof target.focus === "function") target.focus();
   }
 
@@ -989,7 +991,7 @@
     marker.className = "feature-new-marker";
     marker.textContent = "New";
     marker.setAttribute("aria-label", "New feature: " + item.id);
-    row.appendChild(marker);
+    row.querySelector(".board-row-title").prepend(marker);
     if (!featureAttentionProjection.can_acknowledge) return;
 
     const feedback = document.createElement("span");
@@ -1018,7 +1020,7 @@
         });
         applyMarkSeenResponse(item.id, response.body);
         renderBoard(lastBoardView);
-        focusFeatureAction(item.id, "View plan");
+        focusFeatureAction(item.id);
       } catch (err) {
         feedback.textContent = "Mark seen failed: " + (err.message || String(err));
         feedback.classList.add("error");
@@ -1051,11 +1053,8 @@
       function focusFirstNewFeature() {
         const first = el.board.querySelector('.board-row[data-tier="feature"] .feature-new-marker');
         const firstRow = first && first.closest(".board-row");
-        const plan = firstRow && Array.from(firstRow.querySelectorAll("button")).find(function (candidate) {
-          return candidate.textContent === "View plan";
-        });
-        if (!plan || typeof plan.focus !== "function") return false;
-        plan.focus();
+        if (!firstRow) return false;
+        focusFeatureAction(firstRow.dataset.id);
         return true;
       }
       if (!focusFirstNewFeature()) {
@@ -1162,6 +1161,7 @@
     const focusedHref = focusedWork && active.getAttribute("href");
     reconcileFeatureAttention(view);
     lastBoardView = view;
+    readyFeaturePlans = new Set(Object.values(view.features).flat().filter(featurePlanReady).map(item => item.id));
     reconcileLifecycleActions();
     updateAttentionStatus();
     renderCurrentDependencySummary(view);
@@ -1197,6 +1197,10 @@
     if (BoardFocusApi && boardFocus) {
       boardFocus = BoardFocusApi.reconcileFocusWithLens(view, boardFocus);
     }
+    const openCards = new Set(Array.from(
+      el.board.querySelectorAll(".board-card-details[open]"),
+      details => details.closest(".board-row").dataset.id
+    ));
     const openReadiness = new Set(Array.from(
       el.board.querySelectorAll(".feature-readiness-details[open]"),
       details => details.closest(".board-row")?.dataset.id
@@ -1228,6 +1232,16 @@
         if (!colEl) return;
         colEl.innerHTML = "";
         let rows = visibleView[tier][col] || [];
+        if (tier === "tasks" && col === "2_active") {
+          const review = tierEl.querySelector('[data-column="task_review"]');
+          const pending = rows.filter(item => item.execution?.phase === "reviewing");
+          review.hidden = !pending.length;
+          review.querySelector("[data-review-rows]").replaceChildren(
+            ...pending.map(item => buildRow(item, tier, "task_review"))
+          );
+          rows = rows.filter(item => item.execution?.phase !== "reviewing");
+          colEl.hidden = pending.length > 0 && !rows.length;
+        }
         if (tier === "features" && col === "1_backlog" && backlogPriorityUi) {
           rows = backlogPriorityUi.orderRows(rows);
         }
@@ -1243,6 +1257,11 @@
         renderCompletedEpicsHistory(tierEl, view);
       }
     });
+    if (openCards.size) {
+      for (const details of el.board.querySelectorAll(".board-card-details")) {
+        if (openCards.has(details.closest(".board-row").dataset.id)) details.open = true;
+      }
+    }
     if (openReadiness.size) {
       for (const details of el.board.querySelectorAll(".feature-readiness-details")) {
         if (openReadiness.has(details.closest(".board-row")?.dataset.id)) details.open = true;
@@ -1277,6 +1296,17 @@
       // A fresh projection may remove the focused action or work row.
       if (document.activeElement === document.body) {
         document.getElementById("board-heading")?.focus();
+      }
+    }
+    // The transient loading button is disabled. Restore the new action by
+    // identity once it is available, unless focus has moved to another control.
+    if (focusedFeatureApprovalId) {
+      const button = el.board.querySelector('[data-feature-approval-action="' + CSS.escape(focusedFeatureApprovalId) + '"]');
+      if (!button || !button.disabled) {
+        focusedFeatureApprovalId = null;
+        if (document.activeElement === document.body || document.activeElement === document.getElementById("board-heading")) {
+          button?.focus({ preventScroll: true });
+        }
       }
     }
     performance.measure("cascade.board.render", {
@@ -1326,24 +1356,29 @@
     }
   }
 
-  function appendFeatureReadinessUi(row, actions, item) {
+  function appendFeatureReadinessUi(row, actions, item, planReason) {
     const readiness = item.readiness;
     if (!readiness) return;
 
     if (FeatureReadinessUi && readiness.explanation) {
-      const readinessUi = FeatureReadinessUi.render(document, readiness, item.id);
+      const readinessUi = FeatureReadinessUi.render(document, readiness, item.id, function (href) {
+        if (!href.startsWith("/plan/")) return true;
+        const id = href.slice(6).split("#")[0];
+        return readyFeaturePlans.has(id);
+      });
       if (readinessUi) row.appendChild(readinessUi);
       if (!readiness.approved || featureApprovalActions[item.id]) {
-        actions.appendChild(featureApproveActionButton(item));
+        actions.appendChild(featureApproveActionButton(item, planReason));
       }
       return;
     }
 
-    if (readiness.approved && item.status === "active") {
+    if (readiness.approval?.read_only) {
       const current = document.createElement("span");
       current.className = "feature-review-status";
-      current.textContent = "Feature approval is current.";
+      current.textContent = readiness.approval.explanation;
       row.appendChild(current);
+      return;
     }
     if (!readiness.approved) {
       const approvalStatus = document.createElement("span");
@@ -1354,7 +1389,7 @@
         "Feature approval status: " + approvalStatus.textContent
       );
       row.appendChild(approvalStatus);
-      actions.appendChild(featureApproveActionButton(item));
+      actions.appendChild(featureApproveActionButton(item, planReason));
       return;
     }
 
@@ -1408,7 +1443,7 @@
     return state;
   }
 
-  function featureApproveActionButton(item) {
+  function featureApproveActionButton(item, planReason) {
     const state = featureApprovalActionState(item);
     const wrap = document.createElement("section");
     wrap.className = "feature-approval-action feature-approval-" + state.phase;
@@ -1450,17 +1485,20 @@
       feedback.textContent = "This feature can be approved from its written plan.";
     } else if (state.reviewContext) {
       feedback.textContent = "Review the tuple above before approving this Feature.";
-    } else {
-      feedback.textContent = "Load the exact reviewed scope before approval is enabled.";
     }
-    wrap.appendChild(feedback);
+    if (feedback.textContent) wrap.appendChild(feedback);
 
     if (state.phase.indexOf("saved") === 0) return wrap;
 
     const btn = document.createElement("button");
     btn.type = "button";
     btn.dataset.featureApprovalAction = item.id;
-    btn.disabled = state.phase === "loading_context" || state.phase === "pending" ||
+    const approval = item.readiness.approval;
+    const unavailable = approval?.eligible === false
+      ? approval.explanation || "Approval is unavailable for the current scope."
+      : state.withoutContext && planReason;
+    if (unavailable) btn.title = unavailable;
+    btn.disabled = !!unavailable || state.phase === "loading_context" || state.phase === "pending" ||
       (state.phase === "unconfirmed" && !state.retryAllowed);
     btn.setAttribute("aria-busy", state.phase === "loading_context" || state.phase === "pending" ? "true" : "false");
     btn.textContent = state.phase === "loading_context" ? "Loading scope…" :
@@ -1470,12 +1508,10 @@
       state.phase === "unconfirmed" && !state.retryAllowed ? "Checking approval state…" :
       state.phase === "refused" || state.phase === "unconfirmed" ? "Retry approval" :
       "Approve feature";
-    btn.addEventListener("focus", function () {
-      focusedFeatureApprovalId = item.id;
-    });
     btn.addEventListener("click", function (ev) {
       ev.stopPropagation();
       if (btn.disabled || state.phase === "pending" || state.phase === "loading_context") return;
+      if (document.activeElement === btn) focusedFeatureApprovalId = item.id;
       const sequence = ++state.sequence;
       if (!state.reviewContext && !state.withoutContext) {
         state.phase = "loading_context";
@@ -1511,8 +1547,6 @@
       renderBoard(lastBoardView);
       apiPost("/api/approve_feature", {
         id: item.id,
-        ...(item.status === "active" && item.readiness.approval.revision
-          ? {expected_scope_revision: item.readiness.approval.revision} : {}),
         ...(state.reviewContext ? {review_context: state.reviewContext} : {}),
       }, LIFECYCLE_ACTION_DEADLINE_MS)
         .then(function (response) {
@@ -1590,16 +1624,6 @@
         });
     });
     wrap.appendChild(btn);
-    if (focusedFeatureApprovalId === item.id && !btn.disabled) {
-      queueMicrotask(function () {
-        // A disabled intermediate action falls back to the board heading.
-        // Restore focus only if the operator has not moved elsewhere.
-        if (btn.isConnected && (document.activeElement === document.body ||
-            document.activeElement === document.getElementById("board-heading"))) {
-          btn.focus({ preventScroll: true });
-        }
-      });
-    }
     return wrap;
   }
 
@@ -1669,7 +1693,9 @@
     if (!recovery) return;
     const feedback = document.createElement("div");
     feedback.className = "provider-recovery-feedback";
-    feedback.textContent = "Provider recovery: " + (recovery.reason || "Provider recovery is required.");
+    feedback.textContent = recovery.diagnostics?.supported
+      ? "Provider settings now pass. The next launch will recheck the previous failure."
+      : "Provider recovery: " + (recovery.reason || "Provider recovery is required.");
     feedback.setAttribute("aria-label", feedback.textContent);
     row.appendChild(feedback);
   }
@@ -1816,6 +1842,17 @@
     const active = document.activeElement;
     const focusedRemedy = active?.closest?.("#provider-recovery-remedies") ? active.textContent : null;
     el.providerRecoveryRemedies.replaceChildren();
+    const epicSelection = providerRecoveryTarget.provider_configuration?.epic_selection;
+    if (epicSelection && !providerRecoverySubmitInFlight) {
+      el.providerRecoveryRemedies.appendChild(remedyButton("Use Epic settings", function () {
+        providerRecoverySelection = ProviderRecoveryDialogUi.initialSelection(
+          providerRecoveryInventory, epicSelection, "feature"
+        );
+        providerRecoveryError = "";
+        renderProviderRecoverySelectors();
+        updateProviderRecoveryDialogState();
+      }));
+    }
     if (readinessAction(readiness, "refresh")) {
       el.providerRecoveryRemedies.appendChild(remedyButton("Refresh provider inventory", retryProviderRecoveryInventory));
     }
@@ -1899,10 +1936,8 @@
       return;
     }
     const status = ProviderRecoveryDialogUi.statusMessage(providerRecoveryInventory);
-    const canChange = providerRecoveryAction(
-      providerRecoveryTarget && providerRecoveryTarget.provider_recovery,
-      "change_provider"
-    );
+    const canChange = !!providerRecoveryTarget?.provider_configuration ||
+      providerRecoveryAction(providerRecoveryTarget?.provider_recovery, "change_provider");
     let statusText = providerRecoveryError || (canChange ? status.text : "");
     const valid = ProviderRecoveryDialogUi.canSubmit(
       providerRecoveryInventory,
@@ -2009,12 +2044,21 @@
     providerRecoveryInventory = { loading: true, providers: [] };
     providerRecoverySelection = ProviderRecoveryDialogUi.initialSelection(
       providerRecoveryInventory,
-      (item.provider_recovery || {}).selection || {},
-      item.tier
+      item.provider_configuration?.selection || item.provider_recovery?.selection || {},
+      item.tier,
+      item.provider_readiness
     );
     providerRecoverySubmitInFlight = false;
     providerRecoveryError = "";
     el.providerRecoveryTitle.textContent = "Provider diagnostics for " + item.id;
+    el.providerRecoverySummary.textContent = item.tier === "task"
+      ? "This selection applies to this Task only."
+      : item.tier === "feature"
+        ? "Changing the SWE selection updates every unfinished Task, including Task overrides. Completed and cancelled Tasks keep their history."
+        : "This selection applies to this Epic and future Features. Existing Features keep their own models.";
+    if (item.provider_configuration) {
+      el.providerRecoverySummary.textContent += " Review and approve the new selection before dispatch.";
+    }
     renderProviderRecoverySelectors();
     updateProviderRecoveryDialogState();
     if (!el.providerRecoveryDialog.open) el.providerRecoveryDialog.showModal();
@@ -2044,7 +2088,12 @@
       await loadProviderRecoveryInventory(true, loadToken);
       await refreshBoard();
       const refreshed = findBoardItem(providerRecoveryTarget.id);
-      if (refreshed) providerRecoveryTarget = refreshed;
+      // Refresh diagnostics without rebasing an open edit onto another selection.
+      if (refreshed && (!providerRecoveryTarget.provider_configuration ||
+          (refreshed.provider_configuration && refreshed.provider_readiness.selection_fingerprint ===
+            providerRecoveryTarget.provider_readiness.selection_fingerprint))) {
+        providerRecoveryTarget = refreshed;
+      }
       renderProviderRecoveryDiagnostics();
       renderProviderRecoveryRemedies();
     } catch (_err) {
@@ -2071,7 +2120,11 @@
       providerRecoveryTarget.tier
     )) return;
     const item = providerRecoveryTarget;
+    if (!item.provider_configuration && !providerRecoveryAction(item.provider_recovery, "change_provider")) return;
     const payload = ProviderRecoveryDialogUi.buildPayload(providerRecoverySelection, item.tier);
+    if (item.provider_configuration) {
+      payload.expected_selection_fingerprint = item.provider_readiness.selection_fingerprint;
+    }
     providerRecoverySubmitInFlight = true;
     el.providerRecoveryStatus.focus({ preventScroll: true });
     updateProviderRecoveryDialogState();
@@ -2079,10 +2132,16 @@
     el.providerRecoveryStatus.textContent = "Applying provider selection…";
     try {
       const { body } = await apiPost(
-        "/api/provider-recovery/" + encodeURIComponent(item.id) + "/change",
-        payload
+        "/api/provider-recovery/" + encodeURIComponent(item.id) +
+          (item.provider_configuration ? "/configure" : "/change"),
+        payload, LIFECYCLE_ACTION_DEADLINE_MS
       );
-      setStatus("Provider changed and recovery resumed for " + item.id + ".", false);
+      if (item.provider_configuration) {
+        delete featureApprovalActions[item.id];
+        setStatus("Provider selection saved for " + item.id + ". Check approval readiness on the Feature card.", false);
+      } else {
+        setStatus("Provider selection saved for " + item.id + ". Check the board for approval or execution status.", false);
+      }
       await refreshBoard();
       el.providerRecoveryDialog.close();
       return body;
@@ -2141,6 +2200,23 @@
     if (seconds < 1) return Math.round(seconds * 1000) + "ms";
     if (seconds < 60) return Math.floor(seconds) + "s";
     return Math.floor(seconds / 60) + "m " + Math.floor(seconds % 60) + "s";
+  }
+
+  function updateReviewClock(clock) {
+    const seconds = taskSpanSeconds(clock.dateTime, new Date().toISOString());
+    if (seconds !== null) {
+      const elapsed = seconds < 1 ? "0s" : taskDuration(seconds);
+      clock.textContent = " · " + elapsed + " elapsed";
+    }
+  }
+
+  function appendReviewActivity(parent, activity) {
+    if (activity.tests_started_at) parent.appendChild(document.createTextNode(" · Running tests"));
+    const clock = document.createElement("time");
+    clock.className = "review-clock";
+    clock.dateTime = activity.tests_started_at || activity.started_at;
+    updateReviewClock(clock);
+    parent.appendChild(clock);
   }
 
   function taskEvidenceLabel(value) {
@@ -2326,7 +2402,8 @@
     const history = Array.isArray(current.attempt_history) ? current.attempt_history : [];
     const now = new Date().toISOString();
     for (const run of [current, ...history.slice(-4).reverse()]) {
-      const end = run.finished_at || (run === current && run.phase !== "terminal" ? now : null);
+      const blocked = run.phase === "repair_blocked";
+      const end = run.finished_at || (blocked ? run.heartbeat_at : run === current && run.phase !== "terminal" ? now : null);
       const attempt = document.createElement("section");
       attempt.className = "task-attempt";
       const heading = document.createElement("h5");
@@ -2340,6 +2417,11 @@
       appendTaskMetric(metrics, "Checks", taskDuration(run.validation_seconds));
       appendTaskMetric(metrics, "Check setup", taskDuration(run.validation_preflight_seconds));
       appendTaskMetric(metrics, "Merge wait", taskDuration(taskSpanSeconds(run.merge_wait_started_at, end)));
+      if (blocked) appendTaskMetric(metrics, "SWE launch refused", "");
+      if (run.session_count && !blocked) appendTaskMetric(metrics, "Finished sessions", run.session_count);
+      if (run.session_tool_calls) appendTaskMetric(metrics, "Tools in finished sessions", run.session_tool_calls);
+      if (run.validation_count) appendTaskMetric(metrics, "Supervised checks", run.validation_count);
+      if (run.failed_check_count) appendTaskMetric(metrics, "Failed checks this attempt", run.failed_check_count);
       if (run.dispatch_wait_started_at) {
         appendTaskMetric(metrics, "Blocked before dispatch", taskDuration(taskSpanSeconds(run.dispatch_wait_started_at, queued)));
       }
@@ -2425,12 +2507,31 @@
     title.textContent = item.id + " — " + item.title;
     row.appendChild(title);
 
+    const cancellationReview = tier === "epics" && column === "1_backlog"
+      ? pendingBriefCancels[item.id] : null;
+    const info = tier === "tasks" ? row : appendCardStages(row, item, tier, column, cancellationReview);
+    const scope = tier === "features" && column === "1_backlog" &&
+      !(item.readiness?.approved ?? item.approved);
+    const parent = scope && lastBoardView?.epics?.["2_active"]?.find(epic => epic.id === item.parent);
+    const planReady = tier === "tasks" || (tier === "epics"
+      ? column !== "1_backlog" && epicPlanReady(item)
+      : scope ? epicPlanReady(parent)
+      : featurePlanReady(item));
+    const planReason = planReady ? null : tier === "epics" || scope
+      ? "The Epic team must finish and sign off the plan before review."
+      : "The Feature team must finish planning its tasks first.";
+    if (planReason) {
+      const reason = document.createElement("p");
+      reason.textContent = planReason;
+      info.appendChild(reason);
+    }
+
     if (typeof appendProviderReadinessUi === "function") {
-      appendProviderReadinessUi(row, item);
+      appendProviderReadinessUi(info, item);
     }
 
     if (typeof appendProviderRecoveryFeedback === "function") {
-      appendProviderRecoveryFeedback(row, item.provider_recovery);
+      appendProviderRecoveryFeedback(info, item.provider_recovery);
     }
 
     if (
@@ -2448,13 +2549,13 @@
         item.review.state === "closed_unmerged" ? "Review closed without merge" :
         item.review.state === "awaiting_review" ? "Awaiting review" : "Preparing review";
       reviewStatus.setAttribute("aria-label", "Feature review status: " + reviewStatus.textContent);
-      row.appendChild(reviewStatus);
-      appendAccountableReviewState(row, item.review, true);
+      info.appendChild(reviewStatus);
+      appendAccountableReviewState(info, item.review, true);
       if (item.review.closeout_blocker && item.review.closeout_blocker.message) {
         const blocker = document.createElement("div");
         blocker.className = "feature-readiness-blockers";
         blocker.textContent = item.review.closeout_blocker.message;
-        row.appendChild(blocker);
+        info.appendChild(blocker);
       }
     }
 
@@ -2462,11 +2563,9 @@
       const teamStatus = document.createElement("span");
       teamStatus.className = "feature-review-status";
       teamStatus.textContent = item.team_close_state === "closed" ? "Team closed" : "Merged · team closing";
-      row.appendChild(teamStatus);
+      info.appendChild(teamStatus);
     }
 
-    const cancellationReview = tier === "epics" && column === "1_backlog"
-      ? pendingBriefCancels[item.id] : null;
     if (cancellationReview) {
       row.classList.add("board-row-cancelling");
       const status = document.createElement("span");
@@ -2481,8 +2580,9 @@
       const status = document.createElement("span");
       status.className = "task-execution-status task-execution-status-" + execution.kind;
       status.textContent = execution.label;
+      if (execution.activity) appendReviewActivity(status, execution.activity);
       status.title = execution.title;
-      status.setAttribute("aria-label", "Execution status: " + execution.label);
+      if (!execution.activity) status.setAttribute("aria-label", "Execution status: " + execution.label);
       row.appendChild(status);
 
       if (execution.detail || item.status === "active") {
@@ -2496,9 +2596,17 @@
       if (item.status === "active" || item.status === "blocked") {
         const observations = [];
         if (run.attempt) observations.push("Attempt " + run.attempt);
+        const turn = run.phase === "running" && run.in_flight_turn;
+        const now = new Date().toISOString();
+        if (turn?.tool_reporting) {
+          const count = turn.completed_tool_calls;
+          observations.push(count + (count === 1 ? " tool result" : " tool results") + " this session");
+          if (turn.last_tool_at) observations.push("Last result " + taskDuration(taskSpanSeconds(turn.last_tool_at, now)) + " ago");
+        }
+        if (turn?.started_at) observations.push("Session " + taskDuration(taskSpanSeconds(turn.started_at, now)));
         if (Number.isFinite(run.last_validation_seconds)) observations.push("Last check " + Math.round(run.last_validation_seconds) + "s");
-        if (run.validation_failures) observations.push("Failed validations " + run.validation_failures);
-        if (Number.isFinite(run.heartbeat_age_seconds)) {
+        if (run.validation_failures) observations.push("Validation retries " + run.validation_failures);
+        if (run.phase !== "reviewing" && Number.isFinite(run.heartbeat_age_seconds)) {
           const seconds = Math.floor(run.heartbeat_age_seconds);
           observations.push((run.phase === "queued" ? "Queue update " : "Heartbeat ") +
             (seconds < 60 ? seconds + "s" : Math.floor(seconds / 60) + "m") + " ago");
@@ -2519,17 +2627,10 @@
       row.appendChild(branch);
     }
 
-    if ((tier === "features" || tier === "epics") && column === "2_active" &&
-        typeof item.team_turn_live === "boolean") {
-      const activity = document.createElement("div");
-      activity.className = item.team_turn_live ? "task-activity" : "task-recovery-feedback";
-      activity.textContent = item.team_turn_live ? "Team working" : "Team idle · No local turn is running.";
-      row.appendChild(activity);
-    }
     if (tier === "epics" && column === "2_active") {
-      appendEpicReturnFeedback(row, item.return_to_backlog);
+      appendEpicReturnFeedback(info, item.return_to_backlog);
       if (item.software_dependency_status && DependencyReviewUi) {
-        DependencyReviewUi.appendPanel(document, row, item.software_dependency_status, {
+        DependencyReviewUi.appendPanel(document, info, item.software_dependency_status, {
           onProjection: function (projection) {
             item.software_dependency_status = projection;
             if (projection.planning_readiness) {
@@ -2592,12 +2693,14 @@
         row,
         actions,
         item.recovery_progress || {},
-        item.recovery_incident
+        item.recovery_incident,
+        info
       );
     }
 
     const providerRecovery = item.provider_recovery;
-    if (typeof providerRecoveryAction === "function" && providerRecoveryAction(providerRecovery, "change_provider")) {
+    if (item.provider_configuration ||
+        (typeof providerRecoveryAction === "function" && providerRecoveryAction(providerRecovery, "change_provider"))) {
       actions.appendChild(actionButton("Change provider", function () {
         return changeProviderRecovery(item);
       }));
@@ -2618,7 +2721,7 @@
 
     const startable = OPEN_STATUSES[item.status] === true;
     if (tier === "epics") {
-      if (startable) {
+      if (startable && !cancellationReview) {
         actions.appendChild(actionButton("Activate team", function () {
           if (!activationDialog) return Promise.reject(new Error("Activation confirmation is unavailable"));
           return activationDialog.open(item.id);
@@ -2631,7 +2734,7 @@
           EpicPlanReadinessUi &&
           EpicPlanReadinessUi.appendPlanEntryStatusToRow
         ) {
-          EpicPlanReadinessUi.appendPlanEntryStatusToRow(document, row, item.plan_readiness);
+          EpicPlanReadinessUi.appendPlanEntryStatusToRow(document, info, item.plan_readiness);
         }
         if (item.plan_approved) {
           const approved = actionButton(
@@ -2646,11 +2749,12 @@
             EpicPlanReadinessUi && EpicPlanReadinessUi.approvePlanDisabledReason
               ? EpicPlanReadinessUi.approvePlanDisabledReason(item.plan_readiness)
               : null;
+          epicApproveDisabled = epicApproveDisabled || planReason;
           var approveBtn = lifecycleActionButton(
             item, "/api/approve_epic_plan", "Approve plan", "Approving…",
             "Approved — refreshing…", epicApproveDisabled
           );
-          if (epicApproveDisabled && EpicPlanReadinessUi.decorateSemanticallyDisabledButton) {
+          if (epicApproveDisabled && EpicPlanReadinessUi?.decorateSemanticallyDisabledButton) {
             EpicPlanReadinessUi.decorateSemanticallyDisabledButton(
               approveBtn,
               epicApproveDisabled,
@@ -2660,10 +2764,11 @@
           actions.appendChild(approveBtn);
         }
         const closeReview = item.implementation_review;
-        if (!closeReview || closeReview.close_stage !== "completed") {
+        if (!closeReview) {
           actions.appendChild(actionButton("Close epic", function () {
             return confirmEpicComplete(item.id);
-          }));
+          }, !planReady || !item.child_count || item.completed_count !== item.child_count
+            ? "Finish the plan and all Features before closing the Epic." : null));
         }
         const returnEligibility = item.return_to_backlog;
         if (returnEligibility) {
@@ -2678,13 +2783,7 @@
       if (typeof appendFeatureAttention === "function") {
         appendFeatureAttention(row, actions, item);
       }
-      appendFeatureReadinessUi(row, actions, item);
-      if (item.team_turn_live && column !== "2_active") {
-        const live = document.createElement("span");
-        live.className = "feature-review-status";
-        live.textContent = "Team working";
-        row.appendChild(live);
-      }
+      appendFeatureReadinessUi(info, actions, item, planReason);
       if (column === "2_active" || item.merged_attention) {
         actions.appendChild(actionButton("Open team", function () {
           return attach(item.id, "feature");
@@ -2694,8 +2793,10 @@
         const merged = ["awaiting_integration", "awaiting_closeout", "merged"].includes(item.review.state);
         const label = merged ? "View merged review" :
           item.review.state === "closed_unmerged" ? "View closed review" : "Open review";
-        actions.appendChild(actionLink(label, item.review.url));
-        if (item.review.state === "awaiting_integration" && item.review.integration_review_url) {
+        const published = globalThis.OpenReviewsPane?.publishedReview(item.review);
+        actions.appendChild(published ? actionLink(label, item.review.url) :
+          actionButton(label, null, "Waiting for the Feature team to publish its review."));
+        if (published && item.review.state === "awaiting_integration" && item.review.integration_review_url) {
           actions.appendChild(actionLink("Upstream review", item.review.integration_review_url));
         }
       }
@@ -2707,7 +2808,8 @@
       if (column === "2_active") {
         actions.appendChild(actionButton("Merge task", function () {
           return mergeTask(item.id, row);
-        }));
+        }, item.execution && !["awaiting_merge", "merge_blocked"].includes(item.execution.phase)
+          ? "Wait for Task delivery and Feature review." : null));
         if (retryable) {
           const retry = actionButton("Retry execution", function () {
             return retryTask(item.id);
@@ -2737,7 +2839,7 @@
         appendEpicAttention(row, actions, item);
       }
       if (globalThis.EpicCloseReviewUi && globalThis.EpicCloseReviewUi.append) {
-        globalThis.EpicCloseReviewUi.append(document, row, actions, item.implementation_review, {
+        globalThis.EpicCloseReviewUi.append(document, info, actions, item.implementation_review, {
           actionLink: actionLink,
           actionButton: actionButton,
           finishClose: function () { return confirmEpicComplete(item.id); },
@@ -2754,22 +2856,24 @@
           actions.appendChild(actionButton("Cancel", function () { return cancelBacklogEpic(item); }, cancelDisabled));
         }
       }
-      actions.appendChild(actionButton("Attach", function () {
-        return attach(item.id, "epic");
-      }));
+      if (column === "2_active") {
+        actions.appendChild(actionButton("Attach", function () {
+          return attach(item.id, "epic");
+        }));
+      }
     }
 
-    actions.appendChild(actionButton("View plan", function () {
+    actions.appendChild(actionButton(scope ? "Review scope" : "View plan", function () {
       var planUrl = "/plan/" + item.id;
       if (tier === "epics" || tier === "features") {
         planUrl += "#plan-comments";
       }
       window.location.assign(planUrl);
       return Promise.resolve();
-    }));
+    }, planReason));
 
     function prepareLensSelection(ev) {
-      if (ev.target !== lens && ev.target.closest(".board-row-actions, button, a, input, select, textarea, summary, label, [role='button'], [role='link']")) return false;
+      if (ev.target !== lens && ev.target.closest(".board-card-details, .board-row-actions, button, a, input, select, textarea, summary, label, [role='button'], [role='link']")) return false;
       if (!boardFocus || !BoardFocusApi || !lastBoardView) return false;
       // A projection deferred during a pointer gesture belongs to the old lens.
       deferredBoardView = null;
@@ -2800,23 +2904,155 @@
         );
         renderBoard(lastBoardView);
         refreshBoard({ refreshRelated: false, forceFresh: false });
+        scheduleBoardPoll(BOARD_POLL_BASE_MS);
       });
     }
 
     const syncHelpers = branchSyncHelpers();
     if (syncHelpers) {
-      syncHelpers.appendBranchSyncToRow(row, item, column, actions);
+      syncHelpers.appendBranchSyncToRow(info, item, column, actions);
     }
 
     if (globalThis.OperatorDecisionUi && (item.periodic_check || item.operator_requests || item.cancellation)) {
       const decisions = document.createElement("div");
       decisions.className = "board-operator-decisions";
       globalThis.OperatorDecisionUi.appendDecisionSummary(decisions, item);
-      row.appendChild(decisions);
+      info.appendChild(decisions);
     }
     row.appendChild(actions);
     if (tier === "epics") appendLifecycleActionFeedback(row, item);
     return row;
+  }
+
+  function epicPlanReady(item) {
+    return item?.plan_approved === true || item?.plan_readiness?.can_approve_plan === true;
+  }
+
+  function featurePlanReady(item) {
+    return ["implementing", "repair_blocked", "reviewing", "preparing_pr", "monitoring_pr", "closing", "closed"].includes(item?.team_phase);
+  }
+
+  function appendCardStages(row, item, tier, column, cancelling) {
+    const epic = tier === "epics";
+    const labels = {
+      brief: "Brief", planning: "Planning", awaiting_approval: "Awaiting approval",
+      coordinating: "Coordinating features", queued: "Queued", implementing: "Implementing",
+      reviewing: "Reviewing tasks", preparing_pr: "Preparing PR", monitoring_pr: "Monitoring PR",
+      closing: "Closing", closed: "Closed", cancelling: "Cancelling", cancelled: "Cancelled",
+    };
+    const stages = epic
+      ? ["brief", "planning", "awaiting_approval", "coordinating", "preparing_pr", "monitoring_pr", "closing", "closed"]
+      : ["awaiting_approval", "queued", "planning", "implementing", "reviewing", "preparing_pr", "monitoring_pr", "closing", "closed"];
+    const phase = cancelling ? "cancelling" :
+      ["cancelling", "cancelled"].includes(item.status) ? item.status :
+      item.team_phase || (column === "3_completed" ? "closed" :
+        column === "1_backlog" ? (epic ? "brief" : "awaiting_approval") : "unknown");
+    const current = stages.indexOf(phase);
+    const failure = phase === "preparing_pr" && item.publication_failure;
+    const review = phase === "reviewing" && item.active_review;
+    if (review && !review.task_id) labels.reviewing = "Reviewing integration";
+    if (failure) labels.preparing_pr = "PR preparation failed";
+    if (epic && phase === "monitoring_pr") {
+      const health = item.implementation_review?.recovery?.evidence?.health_state;
+      labels.monitoring_pr = ({
+        pending: "PR open · CI running", failed: "PR open · CI failed",
+        green: "PR open · CI passed", approval_only_wait: "PR open · awaiting approval",
+        missing: "PR open · waiting for checks", transient_outage: "PR open · checks unavailable",
+      })[health] || "Monitoring PR";
+    }
+    if (item.repair_blocker) labels.repair_blocked = item.repair_blocker.label;
+    const name = labels[phase] || "Phase unknown";
+    const activity = document.createElement("div");
+    activity.className = "team-activity";
+    const label = document.createElement("strong");
+    label.textContent = review
+      ? review.task_id ? "Architect · Reviewing " + review.task_id : "Lead · Reviewing integration"
+      : phase === "reviewing" && item.reviewing_task_ids?.length
+        ? "Review queued · " + item.reviewing_task_ids.join(", ") : name;
+    if (review) appendReviewActivity(label, review);
+    activity.appendChild(label);
+    if (column === "2_active" || item.team_turn_live) {
+      const turn = item.team_turn_live ? "Team active" : item.worker_active ? "Worker active" :
+        item.team_turn_live === false ? "Team idle" : "Activity unknown";
+      if (!review) activity.appendChild(document.createTextNode(" · " + turn));
+      if (item.child_count) {
+        activity.appendChild(document.createTextNode(" · " + item.completed_count + "/" +
+          item.child_count + (epic ? " features" : " tasks") + " done"));
+      }
+    }
+    row.appendChild(activity);
+
+    // A point on the current path, never a ledger of completed transitions.
+    if (current >= 0) {
+      const captions = {
+        brief: "Brief", planning: "Plan", awaiting_approval: "Approval", coordinating: "Features",
+        queued: "Queue", implementing: "Build", reviewing: "Review", preparing_pr: "Prep PR",
+        monitoring_pr: "Monitor", closing: "Close", closed: "Done",
+      };
+      const rail = document.createElement("ol");
+      rail.className = "card-stages";
+      rail.setAttribute("aria-label", (epic ? "Epic" : "Feature") + " stages");
+      stages.forEach(function (stage, index) {
+        const step = document.createElement("li");
+        const caption = document.createElement("span");
+        caption.textContent = captions[stage];
+        step.appendChild(caption);
+        step.title = labels[stage];
+        step.setAttribute("aria-label", labels[stage]);
+        if (index === current) step.setAttribute("aria-current", "step");
+        if (index < current) step.className = "past";
+        rail.appendChild(step);
+      });
+      row.appendChild(rail);
+    }
+    const info = document.createElement("details");
+    info.className = "board-card-details";
+    const summary = document.createElement("summary");
+    const attention = failure || item.repair_blocker || item.status === "blocked" || item.implementation_review?.blocker ||
+      item.review?.closeout_blocker || item.review?.state === "closed_unmerged" ||
+      item.readiness?.explanation?.summary === "needs_action" || item.recovery_incident ||
+      ["waiting_blocked", "retryable_failed", "exhausted"].includes(item.recovery_progress?.primary?.state) ||
+      item.provider_recovery ||
+      item.operator_requests?.length;
+    summary.textContent = attention ? "Needs attention · Details" : "Details";
+    summary.setAttribute("aria-label", summary.textContent + " for " + item.id);
+    if (attention) summary.className = "card-attention";
+    info.appendChild(summary);
+    if (current >= 0) {
+      const path = document.createElement("p");
+      stages.forEach(function (stage, index) {
+        const node = document.createElement(stage === phase ? "strong" : "span");
+        node.textContent = (index ? " → " : "") + labels[stage];
+        path.appendChild(node);
+      });
+      info.appendChild(path);
+      const description = {
+        brief: "Activate the Epic team to turn this brief into a plan.",
+        planning: epic ? "The Epic team is defining Feature scopes and dependencies." :
+          "The Feature team is breaking its scope into Tasks.",
+        awaiting_approval: epic ? "Review the signed plan and approve the Epic or individual Features." :
+          "Review this scope for individual approval or approve the Epic plan.",
+        queued: "Scope approved. Dispatch waits for capacity and any predecessors.",
+        coordinating: "The Epic team coordinates approved Features and their dependencies.",
+        implementing: "The Feature team is implementing Tasks or revising work after feedback.",
+        reviewing: review && !review.task_id
+          ? "The Feature Lead is checking how the accepted changes work together against the Feature criteria."
+          : "Tasks awaiting an Architect decision · " + (item.reviewing_task_ids || []).join(", "),
+        preparing_pr: epic ? "The Epic team is preparing the integration PR for review." :
+          "The Feature team is preparing its changes for review.",
+        monitoring_pr: "Cascade monitors the published PR for conflicts, checks and feedback.",
+        closing: "The team is reconciling delivery and closeout evidence.",
+        closed: "Work is complete.",
+      };
+      const detail = document.createElement("p");
+      detail.textContent = failure
+        ? failure.reason + " Last attempt " + new Date(failure.attempted_at).toLocaleString() +
+          ". Cascade will retry automatically."
+        : description[phase];
+      info.appendChild(detail);
+    }
+    row.appendChild(info);
+    return info;
   }
 
   function appendAccountableReviewState(container, review, compact, requests) {
@@ -2848,16 +3084,17 @@
         " · freshness: " + (evidence.freshness || "unknown"),
       "Prospective: " + (prospective.state || "unavailable") +
         " · Accepted: " + (accepted.merge_sha || accepted.state || "pending") +
-        " · Merge CI: " + (mergeCi.state || "unavailable"),
+        (mergeCi.state === "not_applicable" ? " · Integration checks on the Epic PR" :
+          " · Merge CI: " + (mergeCi.state || "unavailable")),
       "Trunk: " + (sync.state || "unavailable") +
         " · local: " + (sync.local_sha || "unavailable") +
         " · remote: " + (sync.remote_sha || "unavailable") +
         " · Board: " + (physicalBoard.state || "unavailable") +
         " · Closure: " + (closure.state || "pending"),
       "Repair generation: " + String(repair.generation || 0) +
-        " · " + (repair.verified ? "verified" : repair.executing ? "executing" :
+        " · " + (repair.blocker?.label || (repair.verified ? "verified" : repair.executing ? "executing" :
           repair.admitted ? "admitted" : repair.refused ? "refused" :
-          repair.waiting ? "waiting" : "not requested"),
+          repair.waiting ? "waiting" : "not requested")),
     ];
     lines.forEach(function (text) {
       const line = document.createElement("p");
@@ -2873,7 +3110,7 @@
       else globalThis.OpenReviewsPane.appendPeriodicCheck(details, review);
     }
     if (!compact) globalThis.OpenReviewsPane?.appendReviewDecision(details, review, requests);
-    if (review.url && !compact) details.appendChild(actionLink("Open original review", review.url));
+    if (!compact && globalThis.OpenReviewsPane?.publishedReview(review)) details.appendChild(actionLink("Open original review", review.url));
     container.appendChild(details);
   }
 
@@ -2912,7 +3149,32 @@
 
   function taskExecutionStatus(item) {
     if (item.status === "completed" || item.status === "cancelled") {
+      const replacement = item.execution?.task_review?.replacement_id || item.cancellation?.replacement_id;
+      if (replacement) return {kind: "idle", label: "Replaced by " + replacement, title: "The Feature team issued revised instructions."};
       return {kind: "idle", label: item.status === "completed" ? "Complete" : "Cancelled", title: "Execution ended."};
+    }
+    if (item.execution?.repair_blocker) {
+      const {label, detail} = item.execution.repair_blocker;
+      return {kind: "blocked", label, title: detail, detail};
+    }
+    if (item.execution?.phase === "reviewing") {
+      const review = item.execution.task_review;
+      const message = (item.parent || "The Feature team") + (review?.failure
+        ? " must review the failed attempt." : " must review the proposed changes.");
+      const revisions = review?.replacement_of ? " Replacement for " + review.replacement_of + "."
+        : review?.focused_revision_used ? " Final focused correction used."
+        : review ? " " + review.round + " of " + review.limit + " revisions used." : "";
+      const activity = item.execution.review_activity;
+      if (activity) {
+        const subject = review?.failure ? "the failed attempt" : "the proposed changes";
+        return {kind: "reviewing", label: "Under review", activity,
+          title: "The Feature Architect is reviewing " + subject + "." + revisions};
+      }
+      if (review?.needs_attention) {
+        const detail = "The Architect finished twice without recording a decision. Check the Feature conversation and ask the team to retry review_task.";
+        return {kind: "blocked", label: "Review needs attention", title: detail, detail};
+      }
+      return { kind: "reviewing", label: "Awaiting Feature review", title: message + revisions };
     }
     const unmet = (item.dependency_status?.dependencies || []).filter(function (dep) {
       return dep.outcome !== "satisfied";
@@ -2981,8 +3243,10 @@
     ) {
       return { kind: "stuck", label: "Heartbeat overdue", title: "The worker has stopped checking in. The supervisor must verify its state before retrying." };
     }
+    const revision = ["request_changes", "focused_revision", "replan"].includes(execution.task_review?.decision);
     if (runtime === "queued") {
-      return { kind: "queued", label: "Queued", title: "Waiting for an execution slot." };
+      return { kind: "queued", label: revision ? "Revision queued" : "Queued",
+        title: revision ? "The Feature team requested changes." : "Waiting for an execution slot." };
     }
     if (runtime === "succeeded") {
       return {kind: "healthy", label: "Run complete", title: "The worker succeeded. Waiting for the board to confirm delivery."};
@@ -2992,7 +3256,8 @@
     }
     if (runtime === "running" || runtime === "healthy") {
       if (execution.validation_started_at) {
-        return {kind: "running", label: "Validating", title: "Running repository checks in the task checkout."};
+        const elapsed = taskSpanSeconds(execution.validation_started_at, new Date().toISOString());
+        return {kind: "running", label: "Validating", title: "Running repository checks · " + taskDuration(elapsed)};
       }
       const turn = execution.in_flight_turn;
       if (turn && turn.pending_provider_await) {
@@ -3000,6 +3265,9 @@
       }
       if (execution.last_error === "final_validation_required") {
         return {kind: "running", label: "Validation needed", title: "Tests passed. The worker still needs to validate the committed changes."};
+      }
+      if (turn && revision) {
+        return {kind: "running", label: "Revising", title: "Working on Feature feedback."};
       }
       return { kind: "running", label: "Running", title: execution.validation_failures || execution.last_error === "tests_red" ?
         "Worker is revising the task after validation failed." : turn ? "The coding agent is working through the task instructions." : "Worker is active. Waiting for its next progress update." };
@@ -3054,7 +3322,7 @@
     stale_unavailable: "Stale / unavailable",
   };
 
-  function appendRecoveryProgressSummary(row, actions, progress, incident) {
+  function appendRecoveryProgressSummary(row, actions, progress, incident, info = row) {
     progress = progress && typeof progress === "object" ? progress : {};
     const primary = progress.primary && typeof progress.primary === "object"
       ? progress.primary : (incident ? {
@@ -3071,7 +3339,7 @@
       const pending = document.createElement("div");
       pending.className = "task-recovery-feedback";
       pending.textContent = "No recovery report yet.";
-      row.appendChild(pending);
+      info.appendChild(pending);
       return;
     }
 
@@ -3096,7 +3364,7 @@
       const error = progress.error && progress.error.message;
       appendRecoveryIncidentLine(warning, "Evidence", error || "Current evidence is unavailable.");
     }
-    row.appendChild(warning);
+    info.appendChild(warning);
 
     const target = incident && incident.target;
     if (actions && target && safeLocalRecoveryHref(target.href)) {
@@ -4391,6 +4659,11 @@
     if (document.hidden || boardEvents || typeof EventSource === "undefined") return;
     const stream = new EventSource("/api/board-events");
     boardEvents = stream;
+    stream.onopen = function () {
+      if (stream === boardEvents && !document.hidden && lastBoardView && !boardFocus?.selected_feature_id) {
+        scheduleBoardPoll(BOARD_POLL_MAX_MS);
+      }
+    };
     stream.onmessage = function (event) {
       if (stream !== boardEvents || document.hidden) return;
       const hint = JSON.parse(event.data);
@@ -4406,6 +4679,7 @@
       if (wakeClose) wakeClose();
       // EventSource reconnects on transport loss. A refused stream is closed.
       if (stream.readyState === EventSource.CLOSED) boardEvents = null;
+      scheduleBoardPoll(BOARD_POLL_BASE_MS);
     };
   }
 
@@ -4424,8 +4698,11 @@
       if (document.hidden) return;
       checkLocalChanges();
       const loaded = watchingClose ? true : await pollBoard();
+      // The stream carries local writes. Reconcile external changes less often,
+      // except when the selected Task lens needs fresh heartbeat ages.
+      const streaming = boardEvents?.readyState === 1 && !boardFocus?.selected_feature_id;
       boardPollDelayMs = loaded
-        ? BOARD_POLL_BASE_MS
+        ? (streaming ? BOARD_POLL_MAX_MS : BOARD_POLL_BASE_MS)
         : Math.min(BOARD_POLL_MAX_MS, boardPollDelayMs * 2);
       scheduleBoardPoll(boardPollDelayMs);
     }, delayMs);
@@ -5206,6 +5483,12 @@
     pollSupervisorHealth();
     pollAuditStatus();
 
+    if (el.amendmentPane) el.amendmentPane.addEventListener("toggle", function () {
+      if (el.amendmentPane.open && !pendingToastFocus) refreshAmendments();
+    });
+    if (el.auditPane) el.auditPane.addEventListener("toggle", function () {
+      if (el.auditPane.open) pollAuditStatus();
+    });
     if (el.bossPane) el.bossPane.addEventListener("toggle", function () {
       if (el.bossPane.open) refreshBossView();
     });
@@ -5226,7 +5509,6 @@
       (lastBoardView ? loadChat({ userInitiated: true }) : Promise.resolve()).catch(function (err) {
         reportChatLoadFailure(err, { userInitiated: true });
       }),
-      refreshAmendments(),
       pollToasts(),
     ]);
 
@@ -5235,7 +5517,9 @@
     if (!document.hidden) scheduleBoardPoll(boardPollDelayMs);
     checkLocalChanges();
     setInterval(function () {
-      if (!document.hidden) pollSupervisorHealth();
+      if (document.hidden) return;
+      document.querySelectorAll("time.review-clock").forEach(updateReviewClock);
+      pollSupervisorHealth();
     }, 3000);
     setInterval(function () {
       if (!document.hidden) pollAuditStatus();

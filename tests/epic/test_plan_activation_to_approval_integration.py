@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import socket
 import threading
-import time
 import urllib.error
 import urllib.request
 from http import HTTPStatus
@@ -15,12 +14,6 @@ from typing import Any
 import pytest
 
 from cascade.approvals import epic_plan_approved
-from cascade.agent.discovery.inventory import (
-    InventoryFreshness,
-    ProviderInventoryItem,
-    ProviderInventoryResult,
-)
-from cascade.agent.discovery.types import DiscoveredModel
 from cascade.board.store import read_doc, write_doc
 from cascade.comments.store import comment, resolve_comment
 from cascade.epic.planning_signoffs import canonical_plan_revision
@@ -29,6 +22,8 @@ from tests.support import (
     add_doc,
     approve_epic_plan_when_ready,
     commit_board,
+    configure_dispatch_provider,
+    configure_planning_selection,
     declare_no_dependencies,
     make_repo,
 )
@@ -157,30 +152,12 @@ def planning_board(
         status="backlog",
         parent="epic_002",
     )
+    selection = configure_dispatch_provider(monkeypatch, root)
     for work_id in ("epic_001", "epic_002", "feat_001", "feat_002"):
         doc = read_doc(work_id, root=root)
-        roles = (
-            ("epic_manager", "epic_architect", "feature_lead", "feature_architect", "swe")
-            if doc.meta.tier == "epic"
-            else ("feature_lead", "feature_architect", "swe")
-        )
-        doc.meta.provider = "codex"
-        doc.meta.models = {role: "offered" for role in roles}
-        write_doc(doc, root=root)
-    now = time.time()
-    inventory = ProviderInventoryResult(
-        providers=(
-            ProviderInventoryItem(
-                provider_id="codex",
-                display_name="Codex",
-                models=(DiscoveredModel(id="offered", display_name="Offered"),),
-            ),
-        ),
-        failures=(),
-        freshness=InventoryFreshness(False, now, now + 300, 300),
-    )
-    monkeypatch.setattr("cascade.approvals.get_provider_inventory", lambda: inventory)
-    monkeypatch.setattr("cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory)
+        configure_planning_selection(doc, root=root, selection=selection)
+    from cascade.agent.discovery.inventory import get_provider_inventory
+    monkeypatch.setattr("cascade.war_room.server.get_provider_inventory", get_provider_inventory)
     commit_board(root, "initial")
     declare_no_dependencies("epic_002", root=root)
     approve_epic_plan_when_ready("epic_002", root=root)
@@ -266,7 +243,9 @@ def test_activation_to_approval_planning_gate_flow(
     root, base = planning_board
     epic_id = "epic_001"
 
-    status, body = _post(base, "/api/activate_epic", {"id": epic_id, "by": "human"})
+    from tests.war_room.test_dispatch_routes import _activation_payload
+
+    status, body = _post(base, "/api/activate_epic", _activation_payload(root))
     assert status == HTTPStatus.OK
     assert body["ok"] is True
     assert read_doc(epic_id, root=root).meta.status == "active"

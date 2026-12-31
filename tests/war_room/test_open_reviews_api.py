@@ -710,6 +710,7 @@ def test_board_projects_exact_post_merge_delivery_and_verified_epic_closure(
         exact_candidate_proof={
             "fingerprint": "f" * 64,
             "identity": {
+                "board_history": "private_history" * 3000,
                 "candidate": {
                     "source_sha": "1" * 40,
                     "target_sha": "2" * 40,
@@ -786,11 +787,12 @@ def test_board_projects_exact_post_merge_delivery_and_verified_epic_closure(
         if row["id"] == "feat_001"
     )
     feature_delivery = feature["review"]["post_merge_delivery"]
+    assert "private_history" not in json.dumps(feature_delivery)
     assert feature_delivery["prospective_validation"]["source_sha"] == "1" * 40
     assert feature_delivery["prospective_validation"]["result_sha"] == "5" * 40
     assert feature_delivery["prospective_validation"]["result_tree"] == "6" * 40
     assert feature_delivery["accepted_merge"]["merge_sha"] == "3" * 40
-    assert feature_delivery["merge_ci"]["state"] == "green"
+    assert feature_delivery["merge_ci"]["state"] == "not_applicable"
     assert feature_delivery["repair"]["owner"] == "feature_team:feat_001"
     assert feature["review"]["url"] == "https://github.example/o/r/pull/1"
 
@@ -1033,6 +1035,11 @@ def test_review_repair_post_rejects_unauthenticated_and_changed_envelopes(
         changed = _repair_body()
         changed["requesting_parent_id"] = "epic_001"
         changed_status, changed_payload = _post_json(base, changed, token=token)
+        resume = base.removesuffix("repair") + "resume"
+        body = {"feature_id": "feat_001", "action_id": "expired", "task_id": "task_001"}
+        assert _post_json(resume, body)[0] == HTTPStatus.UNAUTHORIZED
+        assert _post_json(resume, {**body, "paid_turns": 999}, token=token)[0] == HTTPStatus.BAD_REQUEST
+        assert _post_json(resume, body, token=token)[0] == HTTPStatus.CONFLICT
     finally:
         server.shutdown()
         server.server_close()
@@ -1168,7 +1175,7 @@ def test_periodic_projection_cadence_provenance_and_passive_refresh(war_room_ser
         row = next(row for row in payload["reviews"] if row["id"] == "feat_001")
         check = row["periodic_check"]
         assert check["outcome"] == "passive_wait"
-        assert check["cadence_seconds"] == 37
+        assert check["cadence_seconds"] == 1800
         assert check["owner_id"] == "feat_001"
         assert check["policy"]["project_required"] == ["Recovery contract"]
         assert check["policy"]["forge_policy"] == "known_empty"

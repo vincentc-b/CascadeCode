@@ -34,9 +34,7 @@ from cascade.task.git_tools import swe_commit, swe_run_tests
 from cascade.task.wiring import on_tests_finished
 from cascade.task.worktree import clear_task_runs, get_task_run
 from cascade.task_rollup import pending_task_merges, retry_pending_task_merges
-from cascade.war_room.serialize import project_attempt_evidence
 from cascade.watchdog import activate_epic, dispatch_feature, dispatch_task, read_events
-from cascade.workspace.architecture_review import ArchitectureProposalError
 from cascade.workspace.integration_worktree import get_integration_worktree
 from tests.support import add_doc, make_repo
 
@@ -92,6 +90,14 @@ def _retry_after_restart(root: Path) -> list[str]:
     return [task_id for task_id in result.stdout.strip().split(",") if task_id]
 
 
+def _accept(task_id: str, *, root: Path) -> None:
+    from cascade.feature.task_review import review_task
+
+    assert retry_pending_task_merges(root) == []
+    review = execution_view(task_id, root=root)["task_review"]
+    review_task(task_id, review["review_id"], "accept", feature_id="feat_001", root=root)
+
+
 def _deliver(task_id: str, filename: str, *, root: Path) -> None:
     assert dispatch_task(task_id, "human", root=root).ok
     run = get_task_run(task_id)
@@ -113,6 +119,7 @@ def _deliver(task_id: str, filename: str, *, root: Path) -> None:
     )
     assert result["exit_code"] == 0, result
     on_tests_finished(task_id, result, root=root)
+    _accept(task_id, root=root)
     assert pending_task_merges(root) == {task_id}
     # Prime the request-local projection before completion. The retained trunk
     # card must still move even though this snapshot continues to describe the
@@ -194,73 +201,37 @@ def test_original_third_task_crosses_authorized_admission_and_delivery_once(
     _deliver(tasks[0], "one.txt", root=root)
     _deliver(tasks[1], "two.txt", root=root)
 
-    # The second delivery changes approved scope. Architecture publication and
-    # scope renewal remain separate gates for the already-minted third Task.
+    # The PR carries active plan changes. Architecture evidence is still required.
     plan = read_doc("feat_001", root=feature_run.path)
     plan.body += "\n\n## Acceptance requirements\n\nReconcile the delivered architecture.\n"
     write_doc(plan, root=feature_run.path)
     current = read_doc("feat_001", root=root)
-    assert approval_evidence(current.meta, root=root)[0] == "stale"
+    assert approval_evidence(current.meta, root=root)[0] == "current"
 
-    architecture_reason: str | None = "architecture_proposal_stale"
+    # A blocking review thread still holds delivery, independently of scope.
+    from cascade.comments.store import comment, resolve_comment
+
+    thread = comment("feat_001", "Acceptance", "Clarify this check", author="human", blocks=[tasks[2]],
+                     blocking=True, root=root)
     provider_checks = 0
-
-    def architecture_gate(*_args, **_kwargs):
-        if architecture_reason:
-            raise ArchitectureProposalError(architecture_reason, "refresh owner artifact")
 
     def provider_gate(*_args, **_kwargs):
         nonlocal provider_checks
         provider_checks += 1
         return None
 
-    monkeypatch.setattr(
-        "cascade.workspace.architecture_review.require_planning_architecture",
-        architecture_gate,
-    )
     monkeypatch.setattr("cascade.watchdog.dispatch._provider_preflight_refusal", provider_gate)
-
     for _ in range(2):
-        assert dispatch_task(tasks[2], "boss", root=root).reason == architecture_reason
-    refreshes = [
-        event for event in read_events("feat_001", 0, root=root)[0]
-        if event.type == "TaskPlanningEvidenceRefreshRequested"
-    ]
-    assert len(refreshes) == 1
+        refusal = dispatch_task(tasks[2], "boss", root=root)
+        assert not refusal.ok and "blocking" in refusal.reason
     assert provider_checks == 0
-    projected = project_attempt_evidence(execution_view(tasks[2], root=root))
-    assert projected is not None
-    blocker = projected["dispatch_blocker"]
-    assert blocker["reason"] == "architecture_proposal_stale"
-    assert blocker["accountable_role"] == "feature_architect"
-    assert blocker["task_id"] == tasks[2]
-    observation = projected["dispatch_observations"][-1]
-    assert observation["reason"] == "architecture_proposal_stale"
-    assert observation["owner"] == "watchdog"
-    assert observation["next_action"] == "resolve_dispatch_refusal"
-
-    architecture_reason = None
-    assert dispatch_task(tasks[2], "boss", root=root).reason == "feature_approval_stale"
-    assert provider_checks == 0
-    state, revision = approval_evidence(read_doc("feat_001", root=root).meta, root=root)
-    assert state == "stale"
-
-    # A delegated planning edit changes the full owner artifact but not the
-    # signed scope generation. It cannot renew the stale operator decision.
+    assert get_task_run(tasks[2]) is None
+    resolve_comment("feat_001", thread, author="human", root=root)
     delegated = read_doc("feat_001", root=feature_run.path)
     delegated.body += "\n\n## Task breakdown\n\n- Retain the original recovery Task identity.\n"
     write_doc(delegated, root=feature_run.path)
-    delegated_state, delegated_revision = approval_evidence(
-        read_doc("feat_001", root=root).meta, root=root
-    )
-    assert (delegated_state, delegated_revision) == ("stale", revision)
-    assert dispatch_task(tasks[2], "boss", root=root).reason == "feature_approval_stale"
-    assert provider_checks == 0
-    assert get_task_run(tasks[2]) is None
-    with pytest.raises(ValueError, match="scope changed"):
-        approve_feature("feat_001", root=root, expected_scope_revision="obsolete")
-    approve_feature("feat_001", root=root, expected_scope_revision=revision)
     assert approval_evidence(read_doc("feat_001", root=root).meta, root=root)[0] == "current"
+    assert dispatch_task(tasks[2], "boss", root=root).ok
     assert provider_checks == 1
     assert get_task_run(tasks[2]) is not None
     assert sum(
@@ -284,6 +255,7 @@ def test_original_third_task_crosses_authorized_admission_and_delivery_once(
     validation_runs = 1
     assert validation["exit_code"] == 0, validation
     on_tests_finished(tasks[2], validation, root=root)
+    _accept(tasks[2], root=root)
     action_id = f"{tasks[2]}:queued_merge"
     first_action = load_action(action_id, root=root)
 
@@ -320,6 +292,7 @@ def test_original_third_task_crosses_authorized_admission_and_delivery_once(
     assert replacement["exit_code"] == 0, replacement
     assert replacement["final_validation"] != validation["final_validation"]
     on_tests_finished(tasks[2], replacement, root=root)
+    _accept(tasks[2], root=root)
     original_action = load_action(action_id, root=root)
     assert original_action["action_id"] == action_id
     assert original_action["attempt_count"] == 0

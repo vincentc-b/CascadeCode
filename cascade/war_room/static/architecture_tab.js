@@ -619,6 +619,10 @@
       var generation = ++state.generation;
       setStatus("Loading known architecture contexts…");
       try {
+        if (!viewerApi) {
+          await Promise.all([import("./vendor/marked.min.js"), import("./plan_viewer.js")]);
+          viewerApi = win.PlanViewer;
+        }
         var catalog = await loadCatalog();
         if (generation !== state.generation) return;
         var link = currentLink();

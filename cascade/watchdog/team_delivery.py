@@ -117,16 +117,6 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
             facts["status_digest"] = hashlib.sha256(dirty).hexdigest()
             facts["status_rows"] = dirty.count(b"\0")
             return "passive_wait", "dirty_owned_checkout_unproved_provenance", facts
-        if tier == "feature" and not review_record_for_feature(owner_id, root=root):
-            pin = f"refs/cascade/publication-recovery/{owner_id}-stack"
-            if _git(entry.path, "for-each-ref", "--format=%(refname)", pin, deadline=deadline).strip():
-                saved = json.loads(_git(entry.path, "cat-file", "blob", pin, deadline=deadline))
-                target, expected = saved["target"]
-                observed = _git(entry.path, "rev-parse", "--verify", target, deadline=deadline).decode().strip()
-                facts.update(stack_target=target, target_head=observed, expected_target=expected,
-                             prerequisite="refresh stack authority before review publication")
-                if observed != expected or saved["normalized"] != head:
-                    return "passive_wait", "stack_publication_heads_changed", facts
         if (postcheck and tier == "epic" and meta.status == "active"
                 and meta.plan_approved_at is not None and action
                 and action["recovery"]["evidence"]["obligation_evidence"].get("obligation") == _PLANNING_GATE):
@@ -137,7 +127,7 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
         record = {}
         if tier == "epic":
             snapshot = epic_review_snapshot(owner_id, root=root)
-            if snapshot and snapshot.blocker and snapshot.blocker.code.startswith(("trunk_sync_", "trunk_preflight_")):
+            if snapshot and snapshot.blocker and snapshot.blocker.code.startswith("trunk_sync_"):
                 facts["sync_generation"] = material_generation(snapshot.sync_receipt)
                 facts["sync_blocker"] = snapshot.blocker.code
                 return "passive_wait", "operator_trunk_reconciliation_required", facts
@@ -163,7 +153,12 @@ def _observe(root, owner_id, *, action=None, postcheck=False, executing=False, d
             if record.get("closed") or record.get("forge_state") == "merged" or record.get("state") == "merged" or (snapshot and snapshot.forge_state == "merged"):
                 return "passive_wait", "merged_review_independent_verification_pending", facts
             return "passive_wait", "review_acceptance_or_verification_pending", facts
-        if tier == "epic" and not planning and not (snapshot and snapshot.review_url):
+        # Only local promotion needs the local base. A forge PR can be opened
+        # while the operator has independent commits on the product branch.
+        from cascade.review import epic_review_forge
+
+        if (tier == "epic" and not planning and not (snapshot and snapshot.review_url)
+                and epic_review_forge(root) is None):
             from cascade.workspace.trunk import resolve_product_trunk
 
             base = resolve_product_trunk(root)
@@ -775,6 +770,19 @@ def filter_team_delivery_events(work_id, events, *, root):
         and event.payload.get("action_kind") == _KIND
     )]
     if normal:
+        # A repair already handed to the publisher needs no second planning
+        # turn for its merge receipt. Keep other instructions in the batch.
+        if any(event.type == "TaskMerged" for event in normal):
+            from cascade.feature.repair import current_feature_repair_record
+
+            repair = current_feature_repair_record(work_id, root=root) or {}
+            if repair.get("phase") == "review_pending":
+                receipt = repair.get("delivery_receipt") or {}
+                merge = receipt.get("merge_sha")
+                if merge:
+                    normal = [event for event in normal if not (
+                        event.type == "TaskMerged" and event.payload.get("merge_sha") == merge
+                    )]
         return normal
     if len(events) != 1:
         return []

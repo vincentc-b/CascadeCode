@@ -52,7 +52,7 @@ def test_both_roles_can_read_append_and_reload_real_declaration(board, role):
         role,
     )
     assert first["manifest_revision"] == 1
-    assert first["software_dependency_status"]["status"] == "unchecked"
+    assert first["software_dependency_status"]["status"] == "dependency_blocked"
     assert (
         first["software_dependency_status"]["dependencies"][0]["installation_approval"][
             "state"
@@ -188,6 +188,7 @@ def test_completed_owner_and_path_escape_cannot_author(board, tmp_path):
         )
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_real_declared_dependency_requires_human_approval_and_trusted_execution(
     board, monkeypatch
 ):
@@ -196,12 +197,7 @@ def test_real_declared_dependency_requires_human_approval_and_trusted_execution(
         InstallationApprovalDenied,
         approve_dependency_installations,
     )
-    from cascade.epic.dependency_bootstrap import (
-        BootstrapEntryScope,
-        BootstrapLimits,
-        BootstrapScope,
-        create_bootstrap,
-    )
+    from cascade.epic.dependency_bootstrap import read_bootstrap
     from cascade.epic.dependency_evidence import (
         CheckOperationKind,
         CheckResult,
@@ -219,27 +215,8 @@ def test_real_declared_dependency_requires_human_approval_and_trusted_execution(
         {"manifest": manifest(item), "expected_revision": 0},
         "epic_architect",
     )
-    bootstrap = create_bootstrap(
-        "epic_001",
-        BootstrapScope(
-            manifest_revision=1,
-            entries=(
-                BootstrapEntryScope(
-                    dependency_id=item.dependency_id,
-                    source=item.source,
-                    integrity_reference=item.integrity_reference,
-                    setup_operation=item.operation,
-                    check_operation=item.verification_recipe,
-                    paths=(item.install_destination,),
-                    destination=item.install_destination,
-                    cleanup=item.cleanup_plan,
-                ),
-            ),
-            feasibility_artifacts=(),
-            limits=BootstrapLimits(60, 2, 4096),
-        ),
-        root=board,
-    )
+    bootstrap = read_bootstrap("epic_001", root=board)
+    assert bootstrap is not None and bootstrap.scope.manifest_revision == 1
     kwargs = dict(
         root=board,
         operation_kind=CheckOperationKind.INSTALL,

@@ -247,7 +247,13 @@ def path_for_work_id(root: Path, rev: str, work_id: str) -> str | None:
         rf"^docs/(?:epics|features|tasks)/(?:1_backlog|2_active|3_completed)/"
         rf"{re.escape(work_id)}_[^/]+\.md$"
     )
-    matches = [line for line in result.stdout.splitlines() if pattern.fullmatch(line)]
+    from cascade.board.paths import filename_work_id
+
+    # A hierarchical successor can share a legacy Task's entire ID prefix.
+    matches = [
+        line for line in result.stdout.splitlines()
+        if pattern.fullmatch(line) and filename_work_id(Path(line)) == work_id
+    ]
     if not matches:
         return None
     if len(matches) > 1:

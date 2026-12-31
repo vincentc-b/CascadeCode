@@ -212,12 +212,12 @@ def test_request_snapshot_stays_fixed_then_observes_board_invalidation(
     [(False, False, "feature_awaiting_merge"), (True, True, None)],
 )
 def test_completed_dependency_does_not_replace_stacked_dispatch_gate(
-    tmp_path: Path,
+    tmp_path: Path, make_dispatch_repo,
     stacked_enabled: bool,
     expected_ok: bool,
     expected_reason: str | None,
 ) -> None:
-    root = make_repo(tmp_path, git=False)
+    root = make_dispatch_repo(tmp_path, git=False)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     assert activate_epic("epic_001", "human", root=root).ok
     write_stacked_pr_enabled("epic_001", stacked_enabled, root=root)

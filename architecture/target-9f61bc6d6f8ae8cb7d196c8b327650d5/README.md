@@ -28,8 +28,12 @@ explains the test boundary, expected transitions and failure cases.
 | Operator question | View keys | Behavioral contract |
 | --- | --- | --- |
 | Who owes the next planning turn after a signature or restart? | `cascade-epic-code`, `cascade-workspace-code` | [Role handoff](../../cascade/epic/DESIGN.md#periodic-delivery-handoff) and [checkpoint recovery](../../cascade/workspace/DESIGN.md#queue-eligibility-and-restart) |
-| Which diagram inventory edits preserve inherited approval? | `cascade-epic-code`, `cascade-feature-code` | [Template hierarchy](../../cascade/epic/DESIGN.md#feature-plan-template) and [signed scope](../../cascade/feature/DESIGN.md#approval-evidence-and-readiness) |
+| How do plan changes, Task review and replacement work? | `cascade-epic-code`, `cascade-feature-code` | [Template hierarchy](../../cascade/epic/DESIGN.md#feature-plan-template) and [Feature phases and review](../../cascade/feature/DESIGN.md#approval-evidence-and-readiness) |
+| Which Tasks change when I replace a Feature’s SWE model? | `cascade-dashboard-code`, `cascade-agent-code`, `cascade-approval-code` | [Selection scope and recovery](../../cascade/DESIGN.md#provider-selection-recovery) and [approval feedback](../../cascade/war_room/DESIGN.md#provider-recovery-and-approval-feedback) |
 | Why is approval current while publication is pending? | `cascade-dashboard-code`, `cascade-workspace-code` | [Shared scope checks and separate review evidence](../../cascade/war_room/DESIGN.md#refresh-latency-and-coherent-read-projections) |
+| Why does a card highlight this stage or disable a plan or review action? | `cascade-dashboard-code` | [Epic and Feature cards](../../cascade/war_room/DESIGN.md#epic-and-feature-cards) |
+| When can a dependent Feature start after a card moves? | `cascade-watchdog-code` | [Stack coverage and relocation evidence](../../cascade/watchdog/DESIGN.md#dependent-feature-retries) |
+| How often does Cascade check open PRs? | `cascade-watchdog-code` | [Review schedule](../../cascade/watchdog/DESIGN.md#open-review-observation) |
 | Why did an approved Task remain in backlog? | `cascade-watchdog-code`, `cascade-board-code`, `cascade-workspace-code` | [Admission and checkout refusal](../../cascade/watchdog/DESIGN.md#task-planning-evidence-recovery) and [card classification](../../cascade/board/DESIGN.md#lifecycle-mutation-owner-interface) |
 
 ## Derived render artifact contract
@@ -125,7 +129,46 @@ execution, persistence and recovery flows.
 
 The War Room component view leads to `cascade-war-room-http-code` for
 negotiated JSON responses and `cascade-dashboard-code` for the initial load,
-focused board request, single-flight admission, scoped projection and polling.
+focused board request, single-flight admission, scoped projection and the
+board event stream. Follow `cascade-agent-code` from provider registration
+to command events, then `cascade-dashboard-code` from board projection to
+the [review clocks](../../cascade/war_room/DESIGN.md#live-task-review).
+The [Feature phase diagram](../../cascade/feature/DESIGN.md#approval-evidence-and-readiness)
+covers revision, PR preparation, monitoring and closeout. Follow
+`cascade-feature-code` from `feature_turn_events` through `_first_feature_role`
+to the Architect for Task review or the Lead for integration. The Lead route
+ends at `_after_feature_lead` before automatic PR preparation.
+
+For [model recovery](../../cascade/DESIGN.md#provider-selection-recovery),
+open `cascade-agent-code`. Follow `configure_backlog_feature_command` for
+a queued Feature or `recover_active_item_provider_command` for an active
+team. Both reach `apply_provider_selection` for role validation and writes
+to the owning checkout. Only active recovery resumes a team. The approval
+service checks the saved Feature and its unfinished Tasks separately.
+
+For [assignment changes](../../cascade/feature/DESIGN.md#writing-and-clarifying-assignments),
+open `revise_task` in `cascade-feature-code` to see the lease check and board
+write. In `cascade-task-code`, follow `_swe_role_content` to the execution
+phase check and `run_swe_turn` to `augment_swe_prompt_with_work_context`.
+The [Task handoff](../../cascade/task/DESIGN.md#feature-review) explains why
+a late message can wait and which plan the next coding turn receives.
+
+In `cascade-teams-code`, follow `plan_feature_dispatch` to `_combine_stack_heads`
+for [parallel dependencies](../../cascade/DESIGN.md#unpublished-stacked-review-selection).
+The dependent checkout starts with the published commits from every open
+prerequisite. Its review targets the Epic.
+
+Follow `prepare_feature_publication` to `_exclude_predecessor_notes` and
+`adopt_feature_publication` for [stacked PR publication](../../cascade/feature/DESIGN.md#stacked-publication-history).
+The Boss view links the advertised predecessor check to the publisher.
+For [Feature approval](../../cascade/DESIGN.md#feature-approval-authority),
+follow `approve_feature` to `_set_feature_approved` in `cascade-approval-code`.
+In Workspace, follow `merged_board` to `_meta_preference`. The selected
+Feature owns its approval timestamp even when another branch retains an
+older copy. In Watchdog, `_dispatch_task` reuses the original admission. Watchdog's `_try_revert` passes the inspected path to the
+Board's `move_doc` so a stale plan cannot move a different copy.
+Follow `watchdog_tick` to `prune_completed_work_queues` for retention of
+dispatch evidence until checkout retirement.
 The [refresh sequence](../../cascade/war_room/DESIGN.md#refresh-latency-and-coherent-read-projections)
 shows admission and busy-response behavior. The Service component view leads
 to `cascade-workspace-code` for queue-size checks, batched retained-Feature

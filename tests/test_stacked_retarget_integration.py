@@ -96,6 +96,17 @@ def _native_snapshot(mr, target):
     }
 
 
+def test_retarget_skips_closed_history_without_live_base_lookup(tmp_path, monkeypatch):
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="completed")
+    add_doc(root, id="feat_002", title="Second", tier="feature", status="completed", parent="epic_001")
+    _seed_review(root, "feat_001", closed=True)
+    _seed_dispatch_stack(root, "feat_002", "feat_001")
+    _seed_review(root, "feat_002", closed=True)
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *_: pytest.fail("closed PR read"))
+    assert reconcile_stacked_native_retargeting(root) == {"reconciled": [], "stale": [], "blocked": []}
+
+
 def test_native_retarget_reconciles_dispatch_and_registry(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path, git=False)
     _activate_and_open_epic(root)

@@ -971,6 +971,8 @@ def test_branch_architecture_is_pinned_navigable_and_refreshes_whole_snapshot(
         )
         _wait_for_snapshot(page)
         assert old_snapshot_id not in page.url
+        # The SVG and the debounced documentation lookup finish independently.
+        page.locator("#architecture-documentation-content", has_text=refreshed_revision).wait_for()
         assert page.locator(
             ".architecture-context-row", has_text="REQ-BRANCH-CONTEXT"
         ).count() == 0
@@ -1327,6 +1329,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         elif family == "managed-stack":
             nodes = (
                 ("teams", "teams", "teams.dispatch", "plan_feature_dispatch"),
+                ("teams", "teams", "teams.combine-stack", "_combine_stack_heads"),
                 ("teams", "teams", "teams.review-target", "review_target_branch"),
                 ("teams", "teams", "teams.native-retarget", "reconcile_stacked_native_retargeting"),
                 ("workspace", "workspace", "workspace.stack-objects", "stack_objects_current"),
@@ -1364,7 +1367,15 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         elif family == "scoped-skills":
             nodes = (
                 ("feature-team", "feature", "feature.validate-skills", "_validate_skills"),
+                ("feature-team", "feature", "feature.revise-task", "revise_task"),
+                ("task-team", "task", "task.swe-role", "_swe_role_content"),
+                ("task-team", "task", "task.assignment", "augment_swe_prompt_with_work_context"),
                 ("agent", "agent", "agent.review-catalog", "mcp_tool_catalog"),
+                ("agent", "agent", "agent.backlog-selection", "configure_backlog_feature_command"),
+                ("agent", "agent", "agent.apply-selection", "apply_provider_selection"),
+                ("agent", "agent", "agent.selection-change", "recover_active_item_provider_command"),
+                ("agent", "agent", "agent.selection-recovery", "recover_active_item_provider"),
+                ("agent", "agent", "agent.affected-tasks", "affected_feature_tasks"),
                 ("watchdog", "watchdog", "watchdog.dispatch-task", "_dispatch_task"),
                 ("task-team", "task", "task.restore-runs", "restore_active_task_runs"),
                 ("teams", "teams", "teams.skills", "load_role_skills_context"),
@@ -1385,9 +1396,15 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("task-team", "task", "task.render-receipt", "_task_render_receipt"),
                 ("task-team", "task", "task.reconcile-render-observation", "_reconcile_render_observation"),
                 ("task-team", "task", "task.reconcile-render-completion", "reconcile_render_completion"),
+                ("feature-team", "feature", "feature.turn-events", "feature_turn_events"),
+                ("feature-team", "feature", "feature.first-role", "_first_feature_role"),
+                ("feature-team", "feature", "feature.after-lead", "_after_feature_lead"),
+                ("agent", "agent", "agent.register", "register_turn"),
+                ("agent", "agent", "agent.events", "_read_events"),
                 ("task-team", "task", "task.deliverable-history", "_deliverable_commits"),
             )
             war_room_nodes = (
+                ("dashboard", "dashboard", "dashboard.review-activity", "appendReviewActivity"),
                 ("dashboard", "dashboard", "dashboard.attempt-timing", "appendTaskTiming"),
                 ("dashboard", "dashboard", "dashboard.attempt-evidence-load", "loadAttemptEvidence"),
                 ("dashboard", "dashboard", "dashboard.attempt-evidence-render", "renderAttemptEvidence"),
@@ -1427,12 +1444,24 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             )
         elif family == "child-closeout":
             nodes = (
+                ("watchdog", "watchdog", "watchdog.poll-reviews", "poll_reviews"),
+                ("boss", "boss", "boss.completion-sweep", "reconcile_completion"),
+                ("boss", "boss", "boss.finish-epic", "_finish_epic_completion_result"),
+                ("boss", "boss", "boss.merged-epic", "_merged_epic_review_landed"),
+                ("workspace", "workspace", "workspace.pinned-trunk", "create_pinned_trunk_workspace"),
+                ("boss", "boss", "boss.finish-retirement", "_finish_epic_retirement"),
+                ("boss", "boss", "boss.emit-epic", "_emit_epic_completed"),
                 ("boss", "boss", "boss.epic-child-gate", "_epic_close_blocker"),
                 ("boss", "boss", "boss.epic-review-children", "_incomplete_epic_review_children"),
                 ("boss", "boss", "boss.feature-child-gate", "_all_child_tasks_completed"),
                 ("watchdog", "watchdog", "watchdog.team-observe", "_observe"),
                 ("workspace", "workspace", "workspace.physical-closeout-board", "read_closeout_board"),
                 ("feature-team", "feature", "feature.publication-retirements", "prepare_feature_publication"),
+                ("watchdog", "watchdog", "watchdog.revert", "_try_revert"),
+                ("watchdog", "watchdog", "watchdog.prune", "prune_completed_work_queues"),
+                ("workspace", "workspace", "workspace.select", "_meta_preference"),
+                ("feature-team", "feature", "feature.inherited-notes", "_exclude_predecessor_notes"),
+                ("feature-team", "feature", "feature.adopt", "adopt_feature_publication"),
                 ("board", "board", "board.cancellation-closeout", "cancellation_satisfies_closeout"),
             )
             war_room_nodes = ()

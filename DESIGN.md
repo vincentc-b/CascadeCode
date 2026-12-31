@@ -28,8 +28,8 @@ A flat todo list cannot express this. A single chat window cannot isolate it. Ca
 - `REQ-ROOT-005` — **Decisions outlive the chat.** Every persisting team keeps an append-only decision log on its `.md`. Dropping in later still answers "why," even if the transcript is gone.
 - `REQ-ROOT-006` — **Context isolation.** Agents only load the documents and messages required for their tier. The human may attach to several graphs; those graphs still cannot see each other.
 - `REQ-ROOT-007` — **Upward negotiation.** A Feature may not silently violate Epic constraints. It must propose an amendment and wait.
-- `REQ-ROOT-008` — **Approval boundaries, automatic execution.** The human approves a brief by merging its MR, activates the resulting backlog epic, and reviews feature MRs. The watchdog automatically starts eligible Feature and Task teams between those boundaries.
-- `REQ-ROOT-009` — **Forge-backed review.** The runtime stays local, while GitHub or GitLab holds brief approvals, draft feature reviews, and reviewer discussion. Cascade uses the operator's authenticated `gh` or `glab` session.
+- `REQ-ROOT-008` — **Approval boundaries, automatic execution.** The human approves a brief by merging its MR, activates the resulting backlog epic, approves the signed Epic plan or individual Features, and reviews Feature MRs. The watchdog automatically starts eligible Feature and Task teams between those boundaries.
+- `REQ-ROOT-009` — **Forge-backed review.** The runtime stays local, while GitHub or GitLab holds brief approvals, Feature reviews, and reviewer discussion. Cascade uses the operator's authenticated `gh` or `glab` session.
 
 - `REQ-ROOT-010` — **Inspectable implementation architecture.** The pinned Structurizr validator checks the integrated workspace, including declaration order for relationships across components. Operators can follow authored system, container and component views into integrated Structurizr code views, then inspect source from the same pinned revision. Navigation and source behavior are owned by [War Room](cascade/war_room/DESIGN.md#integrated-c4-exploration-and-source-inspection); model, rendering and identity guarantees are owned by [Workspace](cascade/workspace/DESIGN.md#c4-code-model-and-rendering-contract).
 
@@ -37,6 +37,8 @@ A flat todo list cannot express this. A single chat window cannot isolate it. Ca
 - `DEC-ROOT-VISUAL-CONTEXT-001` — Reserve hierarchical `DESIGN.md` files for architecture. An interface's visual specification links to its owning design. A tool that infers context from a conventional filename can otherwise read or replace the wrong document. UI review evidence belongs in revision-bound work records. [Task playbook lifecycle](cascade/task/DESIGN.md#scoped-playbooks-at-boot)
 
 - `REQ-ROOT-011` — **Inspectable committed proposals.** Operators must be able to read the selected plan and reach its comment threads while a comparison is pending or unavailable. They can compare plans and changed designs by module against the registered planning base, and inspect a single diagram of current project architecture and the proposed additions, removals and edits. Previews preserve committed evidence and local viewing position across refreshes; publication, approval and accepted lineage remain separate. Detailed requirements and decisions belong to [War Room](cascade/war_room/DESIGN.md#committed-planning-comparisons-and-project-previews) and [Workspace](cascade/workspace/DESIGN.md#server-resolved-preview-snapshots).
+
+- `REQ-ROOT-012` — **Team judgment and enforcement.** The owning team decides whether an assignment is clear and the result meets its intent. Cascade enforces authority, scope, dependencies, lifecycle state, required validation and human approvals. A prose convention alone must never trigger a rejection or another coding turn. See [Feature assignments](cascade/feature/DESIGN.md#writing-and-clarifying-assignments) and [Task review](cascade/task/DESIGN.md#feature-review).
 
 Non-goals for v1:
 
@@ -67,13 +69,23 @@ flowchart LR
   MR -->|human merges| POLL[War Room pulls trunk]
   POLL --> BACKLOG[Epic backlog]
   BACKLOG -->|human activates| EPIC[Epic Team plans]
-  EPIC -->|human approves plan| FEATURES[Features dispatched in dependency order]
-  FEATURES --> TASKS[Tasks planned and automatically dispatched]
-  TASKS --> COMMITS[Task commits merged to feature branch]
-  COMMITS --> DRAFT[Draft feature MR]
-  DRAFT -->|review comment| TEAM[Feature Team + fixer tasks]
+  EPIC -->|approve Epic or individual Features| FEATURES[Dispatch eligible Features]
+  FEATURES --> TASKS[Feature team plans Tasks]
+  TASKS --> SWE[Implement and test]
+  SWE -->|tested change or failed attempt| REVIEW{Architect reviews Task}
+  REVIEW -->|ambiguous assignment| CLARIFY[Feature team clarifies same Task between turns]
+  CLARIFY --> REVIEW
+  REVIEW -->|specific changes within allowance| SWE
+  REVIEW -->|original allowance spent| SUCCESSOR[One replacement with revised instructions]
+  SUCCESSOR --> SWE
+  REVIEW -->|new approach for existing replacement| SWE
+  REVIEW -->|accept current tested change| COMMITS[Integrate on Feature branch]
+  COMMITS -->|all Tasks finished| LEAD{Lead reviews integrated Feature}
+  LEAD -->|corrective Task needed| TASKS
+  LEAD -->|ready| DRAFT[Cascade prepares and monitors Feature PR]
+  DRAFT -->|conflict, CI failure or feedback| TEAM[Feature team resolves issue]
   TEAM --> DRAFT
-  DRAFT -->|current acceptance and intended Epic integration proved| CLOSE[Feature closes; Epic continues]
+  DRAFT -->|current acceptance and intended Epic integration proved| CLOSE[Feature closes and Epic continues]
 ```
 
 At activation the operator confirms a provider, role-specific models and
@@ -84,7 +96,29 @@ changes. The board distinguishes active checks, blocked delivery and idle work.
 Upgrade verification and permission to work are separate supervisor facts.
 A healthy local launch without an upgrade requires no operator action.
 
-After activation the Epic Team starts planning immediately. Its Feature documents remain queued until the human selects **Approve plan** on the active Epic. The Epic document records `plan_approved_at`; each included Feature records `approved_at` and a matching receipt in the tracking repository’s `.cascade/feature_approvals.json`. A human may separately approve reviewed Feature scope while a known, legally incomplete predecessor keeps execution waiting; unknown, cancelled, missing, or structurally invalid dependency evidence refuses before either durable approval fact is written. Approval triggers the existing dependency-ordered reconciliation path. Execution still requires current approval evidence and all dispatch gates. See [approval authority](cascade/DESIGN.md#feature-approval-authority) and [approval evidence](cascade/feature/DESIGN.md#approval-evidence-and-readiness).
+After activation the Epic team turns the brief into a plan and queued Features.
+**Approve plan** authorizes the included Features together. An individual
+approval authorizes one Feature, which can wait for a declared predecessor.
+Each approval is recorded on the document and in the tracking repository's
+`.cascade/feature_approvals.json`. Once dispatched, the Feature team owns
+tactical planning, Task review and the PR. It can correct unforeseen plan or
+requirements issues in that PR without another Cascade decision. Model
+changes before activation can invalidate the queued approval. Active
+teams keep their original approval when replacing a model. Changes to
+shared Epic constraints go to the Epic owner. See [approval authority](cascade/DESIGN.md#feature-approval-authority)
+and [Feature phases](cascade/feature/DESIGN.md#approval-evidence-and-readiness).
+
+[War Room cards](cascade/war_room/DESIGN.md#epic-and-feature-cards) show the
+current stage, team activity and child progress at a glance. Expand Details
+for the path, blockers and supporting evidence. Plan and review actions
+follow team sign-off and publication without adding workflow gates.
+While the Feature reviews a child, both cards identify the handoff.
+The [supervisor](cascade/feature/DESIGN.md#approval-evidence-and-readiness)
+reports replacement and delivery status even when the product checkout
+contains an older version of Cascade.
+A [resumed Task](cascade/workspace/DESIGN.md) handles its interrupted
+assignment once. The [activity display](cascade/war_room/DESIGN.md#local-progress-and-long-running-closeout)
+distinguishes worker availability from observed tool and validation activity.
 
 ### Software dependency review and approval
 
@@ -179,10 +213,12 @@ Verification locations: [dispatch](tests/watchdog/test_dispatch.py),
 These tests cover their current boundaries; a changed reuse or acceptance rule
 needs its own exact-input and failure/restart evidence before delivery.
 
-Feature completion first pushes the target `epic/{epic_id}` branch and source
-`feat/{feature_id}` branch, then opens a draft MR from `feat/{feature_id}` to
-`epic/{epic_id}` when the configured forge CLI is available. It does not push
-`main`. The watchdog polls tracked MRs. New review comments become
+The Feature team accepts each validated Task before local integration.
+[Publication](cascade/feature/DESIGN.md) builds one commit per accepted
+Task and opens a non-draft review of the Feature branch. A stacked Feature
+targets its open predecessor. After that predecessor merges, the target is
+the Epic. A publication retry preserves the working branch and reuses a
+matching review. The watchdog polls tracked MRs. New review comments become
 `MergeRequestComment` events for the persistent Feature Team, including the MR
 URL and comment identity. The team evaluates the comment against the whole
 Feature plan, mints fixer Tasks when code must change, and can answer through
@@ -311,11 +347,18 @@ not infer work from its cursor or from the passage of time.
 #### Periodic delivery checks
 
 `REQ-ROOT-CHECK-001` — A periodic delivery check must classify fresh evidence
-as healthy, actionable failure, passive wait or unavailable. For open reviews,
+as healthy, actionable failure, passive wait or unavailable. With automation
+enabled, the supervisor must periodically inspect each open Feature PR, including
+stacked PRs after local completion. A confirmed mandatory failure wakes the
+owning Feature Team once per evidence generation, even while approval is pending.
+Rate-limited reads require a later fresh observation. Missing target evidence
+cannot establish movement. After a target becomes uncertain, a failed GitHub
+check can trigger repair when the run identifies the same PR, branches and
+both current commits. A source-only result cannot resolve that uncertainty. Open reviews must have
+polling capacity independent of closed review history. For open reviews,
 the obligations include both project-declared mandatory checks and known forge
 requirements. An explicitly empty forge policy leaves project requirements in
-force. A current mandatory failure requires action even while approval is
-pending. An unknown policy or a stale run cannot establish success.
+force. An unknown policy or a stale run cannot establish success.
 
 `DEC-ROOT-CHECK-001` — Use deterministic observation and independent recheck for
 both review failures and unfinished team handoffs. A confirmed failure warrants
@@ -327,17 +370,20 @@ the outcome even when an owner stops after publishing a partial repair.
 [Watchdog](cascade/watchdog/DESIGN.md) owns observation and recheck. The
 [team handoff](cascade/DESIGN.md#team-execution) owns scoped delivery.
 
-`REQ-ROOT-CHECK-002` — Before Epic review publication or finalization, and again
-after remote merge, synchronization checks must distinguish proven system-owned
-changes from operator, mixed or unknown work. A blocked checkout must preserve
-commits and files and identify the observed heads, affected paths and action
-needed from the owner. Remote acceptance and local synchronization require
-separate evidence before closeout. See [Workspace synchronization](cascade/workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+`REQ-ROOT-CHECK-002` — Publish an Epic PR from its registered branch against
+the configured remote product branch. Local edits, local commits and the
+operator's current branch must neither block publication nor enter the PR.
+A verified merge of the reviewed terminal plan closes the Epic automatically.
+Closing the PR without merging keeps the Epic open. Required PR CI precedes
+merge. The post-merge check and local fast-forward are separate from delivery.
+A dirty or diverged checkout retains its commits, index and files, and cleanup
+waits for safe local reconciliation. See [Workspace synchronization](cascade/workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
 and [Boss closeout](cascade/boss/DESIGN.md).
 
 Verification requires tracing a mandatory failure through owner dispatch to a
-fresh passing run on the original review, and tracing an accepted remote merge
-with mixed local changes through preservation and explicit reconciliation.
+fresh passing run on the original review. The [Epic publication journey](tests/lifecycle/test_operator_trunk_closure_journey.py)
+must publish with local changes intact and preserve mixed work through
+post-merge reconciliation.
 The [review recovery scenarios](tests/test_review_recovery_journey.py) and
 [Boss tests](tests/boss/) cover the adjoining review and closeout paths.
 
@@ -516,7 +562,7 @@ tier: feature                  # epic | feature | task
 status: ready_to_plan          # backlog | ready_to_plan | active | blocked | completed
 parent: epic_001               # required for feature + task
 children: []                   # filled as children are minted
-depends_on: []                 # sibling IDs that must be completed before dispatch
+depends_on: []                 # sibling IDs used to determine readiness
 owners: [feature_lead, feature_architect]
 skills: []                     # tasks: additive SKILL.md paths; empty = SWE + role defaults
 parent_rev: null               # git SHA of the parent doc last read (feature + task)
@@ -525,9 +571,9 @@ updated: 2026-10-09
 ---
 ```
 
-`depends_on` is required to be listed in both frontmatter and the body's breakdown section. The watchdog will not dispatch a Feature or Task whose dependencies are not all in `3_completed`. Cycles are illegal and fail validation.
+The `depends_on` frontmatter defines dependency edges. A plan can explain them in prose. Cycles fail validation. Tasks wait for completed dependencies. An approved Feature can build on an eligible open predecessor under the [stacking rules](cascade/feature/DESIGN.md#stacked-publication-history).
 
-`skills` is a list of **in-repo paths** to `SKILL.md` files (Cursor-style playbooks). It is meaningful on Tasks. Empty Task `skills` means the general SWE agent plus default in-repo role philosophy playbooks (frugal engineering, software developer, code reviewer); listed paths are additive specialization on top of those defaults. There is no `stack` enum — a path is the playbook, a label is not. Feature Team may fill `skills` when minting. Human or Boss may add, replace, or clear the list at dispatch; that list is merged with SWE role defaults at boot. A path that is missing or outside the repo fails dispatch (no silent skip).
+`skills` is a list of **in-repo paths** to `SKILL.md` files (Cursor-style playbooks). It is meaningful on Tasks. Empty Task `skills` means the general SWE agent plus default in-repo role philosophy playbooks (frugal engineering, software developer, code reviewer and design); listed paths are additive specialization on top of those defaults. There is no `stack` enum — a path is the playbook, a label is not. Feature Team may fill `skills` when minting. Human or Boss may add, replace, or clear the list at dispatch; that list is merged with SWE role defaults at boot. A path that is missing or outside the repo fails dispatch (no silent skip).
 
 ### 4.2 Epic body (strategic)
 
@@ -565,18 +611,13 @@ Features do **not** contain the implementation of those APIs.
 
 ### 4.4 Task body (execution)
 
-A Task is one Merge Request.
-
-Required sections:
-
-1. **Parent Feature** — link (and, transitively, the Epic) plus `parent_rev` git SHA
-2. **Depends on** — task IDs that must merge before this one may be dispatched
-3. **Acceptance criteria** — testable, reviewable on the local branch
-4. **Files likely touched**
-5. **Implementation notes** — only what the SWE agent needs
-6. **Skills** — same paths as frontmatter `skills` (may be empty)
-7. **Test plan**
-8. **Out of scope** — explicit, to stop drive-by refactors
+The Feature team writes a reviewable assignment for one change on its branch.
+The [planning skill](skills/roles/feature_planning/SKILL.md) suggests an
+objective, observable outcomes, guidance, verification and scope. A short
+assignment may need only one sentence. The board stores ownership, dependencies,
+skills and the pinned parent revision in frontmatter. The Architect judges
+the result from the full assignment, diff and available evidence. The Lead
+reviews the integrated Feature before publication.
 
 The Task agent may read the parent Feature for types and APIs. It may **not** read sibling tasks, Feature comment threads, or the Epic amendment debate. Tasks have no durable team chat; they are not a drop-in target.
 
@@ -654,14 +695,14 @@ The Epic Manager mints Feature files into `/docs/features/1_backlog/`. The watch
 | **Roster** | Feature Lead, Feature Architect. |
 | **Reads** | Parent Epic at `parent_rev` (git SHA) plus that commit's decision log, own Feature doc, own decision log, own comment threads, own Task list. |
 | **Does not read** | Other Features' planning transcripts or comments, Task implementation chats, unrelated Epics, the Epic War Room transcript. |
-| **Role** | Scope the feature, lock data structures / APIs / logic flow, decompose into tasks, reply to human comments on this Feature. |
+| **Role** | The Lead and Architect define scope, interfaces and Task assignments and answer comments. The Architect reviews each Task. The Lead checks the integrated Feature and identifies any corrective work. |
 | **Output** | Task `.md` files in `/docs/tasks/1_backlog/` (the watchdog moves eligible tasks to `2_active`). Decision-log entries whenever an API, type, or flow is locked. |
 
 If the Feature Architect discovers that the Epic's constraints cannot support a required design (e.g. a spatial acceleration hierarchy that violates a mandated memory layout), they **do not write code and they do not silently edit the Epic**. They call `propose_epic_amendment` (see §7).
 
 The planning-tool catalog exposes the amendment ID and an explicit accept, reject or revise decision. The workspace stores the proposal sidecar centrally. Acceptance updates the parent Epic and the requesting Feature in their respective owning checkouts.
 
-Epic approval is recorded in the owning checkout so a backlog copy cannot create a competing change when the completed plan reaches trunk. The Epic publishes its completion event after verified integration and worktree retirement. If its checkout has already retired, verification reads the plan at the accepted review’s source commit. A stale forge refresh cannot reopen verified work. On this repository’s Epic pull requests, CI checks the proposed merge tree against the exact base board before review sign-off. Final reconciliation verifies the actual landed commit, its required CI, and trunk synchronization. The amendment diff is a review artifact. Physical board validation excludes the amendment store’s generated diff files when publishing an Epic close review.
+Epic approval is recorded in the owning checkout so a backlog copy cannot create a competing change when the completed plan reaches trunk. The Epic PR checks the proposed merge against the exact base board. After merge, the controller compares the plan at the accepted source with the completed plan on the fetched remote target and verifies the landed history. It records completion and publishes one `EpicCompleted` event before attempting local synchronization and worktree retirement. Post-merge CI and checkout maintenance have independent status. A stale forge refresh cannot reopen verified work. See [the closeout decision and recovery cases](cascade/boss/DESIGN.md#epic-remote-acceptance). The amendment diff is a review artifact. Physical board validation excludes the amendment store’s generated diff files when publishing an Epic close review.
 
 While an amendment is pending, the Feature subgraph enters `status: blocked` and stops minting tasks. Its active Tasks retain their queued merge and retry budget until the amendment is resolved.
 
@@ -672,13 +713,18 @@ The human may attach to this graph at any time it is persisting (see §10). Atta
 | | |
 |---|---|
 | **Lifecycle** | Ephemeral. The watchdog starts a team as soon as its plan and dependencies are ready. The graph ends when its commit is automatically merged to the Feature branch (or the task blocks). |
-| **Roster** | One specialized SWE agent (routing is an open discussion — §15). |
+| **Roster** | One SWE agent with role defaults and any assigned skills. |
 | **Reads** | The Task `.md` and the linked parent Feature `.md` at `parent_rev`. |
 | **Does not read** | Epic body, other Features, other Tasks, War Room chat. |
 | **Role** | Work in the task integration worktree (`.cascade/worktrees/task_{id}` on branch `task/{task_id}`). Implement, test, commit there. |
-| **Output** | Local commits on `task/{task_id}`. A successful turn automatically runs `merge_task_branch` into `feat/{parent_feature_id}`; the operator `--root` checkout stays on the product trunk. On success the Task `.md` moves to `3_completed`. |
+| **Output** | A validated change on `task/{task_id}` for the Feature team to review. Acceptance releases the queued integration into `feat/{parent_feature_id}`. |
 
-Task agents have no amendment, comment, or dispatch tools. If a Task fails, the failure event automatically starts a Feature Team turn. That supervisor owns recovery: it inspects the child in the context of the whole Feature, uses `revise_task` when the plan is wrong, and uses `retry_task` to send its own blocked child back through the normal dispatch gates. A pre-execution stale parent pin is refreshed and retried deterministically by the watchdog. Ordinary successful Tasks need no manual merge or dispatch step.
+A failed implementation or test also returns to the Feature team. The Architect
+uses [review_task](cascade/feature/task_review.py) to send actionable feedback.
+After the configured revision allowance a rejection creates a fresh Task and
+redirects pending dependents. Reviews release execution capacity. Explicit
+holds, missing credentials and unsafe checkout conditions remain visible to
+the owner. Legacy blocked records still support supervised recovery.
 
 ---
 
@@ -698,7 +744,7 @@ Task agents have no amendment, comment, or dispatch tools. If a Task fails, the 
                     │  checkpointer: epic_{id}         │
                     └─────────────┬────────────────────┘
                                   │ mint feature (backlog only)
-                                  │ Feature ready_to_plan = human | boss
+                                  │ Watchdog starts eligible approved Features
                                   ▼
                     ┌──────────────────────────────────┐
                     │  Feature subgraph                │
@@ -706,7 +752,7 @@ Task agents have no amendment, comment, or dispatch tools. If a Task fails, the 
                     │  checkpointer: feat_{id}         │
                     └─────────────┬────────────────────┘
                                   │ mint task (backlog only)
-                                  │ Task dispatch = human | boss
+                                  │ Watchdog dispatches eligible Tasks
                                   ▼
                     ┌──────────────────────────────────┐
                     │  Task subgraph (watchdog)        │
@@ -727,11 +773,11 @@ Rules:
 
 1. Human marks the Epic `ready_to_plan`. Watchdog moves it to `/docs/epics/2_active/` and boots the Epic graph.
 2. Epic Manager writes `feat_001_usd_schema.md` into `/docs/features/1_backlog/` (with `depends_on` if any).
-3. Human reviews the Epic plan and selects **Approve plan**. Watchdog selects the next dependency-ready Feature for this Epic, moves it to `2_active`, boots `feat_001`, and informs the Epic Team.
-4. Feature Team reads the parent Epic at `parent_rev`, drafts structures/APIs, writes Task files into `/docs/tasks/1_backlog/` with `depends_on`. Stops.
+3. The operator approves the Epic plan or the first Feature. Watchdog selects the next dependency-ready Feature for this Epic, moves it to `2_active`, boots `feat_001`, and informs the Epic Team.
+4. Feature Team reads the parent Epic at `parent_rev`, drafts structures/APIs, writes Task files into `/docs/tasks/1_backlog/` with `depends_on`.
 5. Watchdog dispatches each Task whose dependencies are complete without exceeding the parallelism cap.
 6. Watchdog boots that Task subgraph. SWE agent commits on `task/{task_id}`.
-7. Cascade merges the successful Task branch locally. Task → `3_completed`. When all children complete, it opens a draft Feature MR. Review comments return to the Feature Team; merging that MR completes the Feature. When all Features complete, the Epic Team proposes close and the human confirms.
+7. The Architect reviews each proposed delivery. Cascade integrates accepted Tasks locally. When all children finish and the Lead finds no further work, Cascade prepares the PR against the open predecessor or the Epic. Cascade monitors the PR until delivery is verified. A [reported conflict](cascade/watchdog/DESIGN.md#open-review-observation) reaches the Feature Lead even if the team has completed its Tasks and an automated repair cannot start. The Epic team proposes close after all Features finish.
 
 ---
 
@@ -796,6 +842,10 @@ DecisionRecorded       { doc_id, decision_id, section }
 TasksMinted            { feature_id, task_ids[] }
 TaskDispatched         { task_id, feature_id, by, skills }  # by = human | boss; skills = effective paths
 TaskActivated          { task_id, feature_id }
+TaskReviewRequested    { feature_id, task_id, review_id, evidence, failure, round, limit, decision, instruction, replacement_of? }
+TaskChangesRequested   { task_id, review_id, feedback }
+TaskValidationRetryRequested { task_id, reason, instruction, replacement_pair?, stale_validation? }
+TeamMessage            { sender, recipient, request_id, body }
 TaskMerged             { task_id, branch, merge_sha }
 TaskFailed             { task_id, reason }
 FeatureCompleted       { feature_id }
@@ -819,13 +869,16 @@ A single process watches the board directories (fs events or a short poll).
 | Event | Action |
 |---|---|
 | Human marks Epic `ready_to_plan` | `mv` to `2_active`, start Epic graph. Boss cannot do this. |
-| Epic plan approved and an eligible Feature is in backlog | If `depends_on` are completed and no sibling Feature is active: `mv` to `2_active`, start Feature subgraph |
-| Eligible Task appears in backlog | If `depends_on` completed **and** `# status=active Tasks in 2_active < parallelism`: `mv` to `2_active`, start Task subgraph |
-| `TaskFailed` | Set status `blocked` (stay in `2_active`), preserve its worktree for diagnosis, and enqueue the failure to the Feature Team. The next watchdog tick starts a Feature Team recovery turn. A pre-execution `stale_parent_rev` is reconciled and re-dispatched deterministically; other failures remain blocked until the Feature Team revises/retries or replaces the child. `blocked` does not consume a slot. |
-| Successful Task turn (task → `feat/{parent}`) | Run `merge_task_branch`, `mv` Task to `3_completed`, enqueue `TaskMerged` |
-| All child Tasks of a Feature completed | Open/update draft Feature MR; poll review comments and merge state |
+| Eligible approved Feature in backlog | Resolve the open predecessor or owning Epic, move to `2_active` and start the Feature team. |
+| Eligible Task appears in backlog | Start implementation when dependencies are complete and an implementation slot is available. |
+| Validated Task or failed attempt | Ask the Feature Architect to review the exact proposal or redirect the attempt. A failed attempt cannot be accepted. |
+| `TaskChangesRequested` | Resume the same Task with feedback. A replacement instead starts with a new Task plan. |
+| Accepted Task | Integrate the validated change, move the Task to `3_completed` and enqueue `TaskMerged`. |
+| All child Tasks finished | Route the integrated change to the Lead. If no new work is needed, prepare the PR and monitor conflicts, CI and feedback. |
 | Feature MR merged | Complete Feature locally and enqueue `FeatureCompleted` to its Epic |
-| All child Features of an Epic completed | War Room prompt: close the Epic? |
+| All child Features of an Epic completed | Reconcile Epic readiness and prepare the Epic review when eligible. |
+| Epic PR merged | Verify remote delivery, move the Epic to Done and publish `EpicCompleted` once. |
+| Epic PR closed without merge | Keep the Epic open and show the original review blocker. |
 | Feature calls `propose_epic_amendment` | Sidecar diff + War Room alert + Epic queue event |
 | Illegal `mv` into a child `2_active` by a planning team | Reject, log, toast |
 
@@ -839,7 +892,7 @@ Workspace config (local file, e.g. `cascade.toml`):
 task_parallelism = 4
 ```
 
-Default is **4** concurrent Task subgraphs against the repo. Configurable. The watchdog counts Tasks in `/docs/tasks/2_active/` whose status is `active`. `blocked` (failed, awaiting a retry) does not count. Work beyond the cap stays in backlog and starts on a later tick.
+The default limit is **4** concurrent Task implementations per workspace. A Task in review, awaiting integration or finished releases its slot. Pending work starts on a later sweep.
 
 Dependencies live on the plan, not in the watchdog's head:
 
@@ -852,11 +905,17 @@ Lifecycle dependency readiness does not establish delivery. Integration-required
 execution also consumes the [shared Feature delivery contract](cascade/DESIGN.md#delivery-and-review-boundaries).
 The [Watchdog dependency gate](cascade/watchdog/DESIGN.md#feature-delivery-dependency-gate)
 and Boss candidate projection require current intended-target evidence; explicit
-stacked Feature dispatch retains its separate predecessor-base policy. Queued
+stacked Feature dispatch retains its separate predecessor-base policy.
+An approved dependent Feature starts on the first eligible sweep after the
+serial planning gate clears. A unique predecessor must contain the required
+implementation history. Activation can remove a sibling backlog card from an
+older checkout after the stack branches. The [Watchdog](cascade/watchdog/DESIGN.md#dependent-feature-retries)
+verifies each such relocation against the registered destination before
+comparing ancestry. Dispatch uses the selected branch at its current tip. Queued
 Tasks in declared same-Epic dependent Features retain upstream review generations
-through the [Task delivery fence](cascade/task/DESIGN.md#durable-delivery-collaborators),
-which rechecks ownership and route before waiting and spends no retry attempt on
-unchanged upstream evidence.
+as [diagnostic evidence](cascade/task/DESIGN.md#durable-delivery-collaborators).
+The upstream team owns its PR health. Local acceptance and delivery can
+continue while that team responds.
 
 ### 9.2 Git as the revision store
 
@@ -871,14 +930,16 @@ No integer `rev` field. Plan edits are ordinary local commits.
 
 | Kind | Action |
 |---|---|
-| Infra/tool flake in a **live** Task subgraph | Retry up to **2** times, then `TaskFailed` |
-| Test failure or bad spec | Fail closed immediately → `TaskFailed` |
+| Infra/tool flake in a **live** Task subgraph | Retry up to **2** times, then return the failed attempt to the Feature. |
+| Failed validation | [Queue a corrective turn](cascade/task/graph.py) within the validation allowance. Send an exhausted attempt to Feature review. |
 | Finished turn with no deliverable commit | Fail closed as `no_task_changes`; never merge an empty lifecycle-only branch |
-| Scoped verification | `swe_run_tests` accepts guarded pytest argv so the Task follows its test plan instead of forcing the entire repository suite |
+| Scoped verification | `swe_run_tests` selects changed and matching tests and accepts focused pytest arguments from the SWE |
 | Recoverable SWE tool error | Deny the attempted action and return the error to the agent for correction within the turn; final delivery/test gates still fail closed |
-| `TaskFailed` | Graph torn down. Doc stays in `2_active` with `status: blocked`. Toast Feature room + War Room. Slot freed (`blocked` not counted). |
-| Stale parent before execution | Supervisor refreshes the Task's `parent_rev`, fast-forwards its untouched branch to the current Feature tip, and re-dispatches it. |
-| Other failures | `TaskFailed` automatically authorizes a Feature Team turn. The supervisor diagnoses the failed child holistically, then revises and retries it or replaces the plan. The deterministic watchdog does not blindly loop unchanged implementation work. |
+| Failed automated Task | [Request a Feature decision](cascade/task/DESIGN.md#feature-review). Release the implementation slot. A failed attempt cannot merge. |
+| Manual recovery | If automated review does not apply, [fail_task](cascade/task/failure.py) records the failure, marks the child blocked and notifies the Feature via `TaskFailed`. |
+| Unclear assignment | The Feature team can clarify the current Task between turns. A pending review stays with the Architect. |
+| Changed Task commit or Feature base after validation | Discard stale evidence and [revalidate the existing Task](cascade/task_rollup.py) before accepting delivery. |
+| Stale parent before execution | Refresh the Task's `parent_rev`, fast-forward its untouched branch to the current Feature tip and dispatch again. |
 
 ### 9.4 Workspace supervisor
 
@@ -940,10 +1001,17 @@ Registry: `.cascade/worktrees.json`. Paths: `.cascade/worktrees/epic_{id}`, `.ca
   inputs from per-provider tables in trunk `cascade.toml` `[providers]` and from
   legacy document frontmatter `provider`, `model`, and `models`, which stays
   readable and editable without conversion. A legacy sole `[models]` table is
-  treated as the **cursor** table when `[providers]` is absent; both tables in
-  one file is invalid. Blank `init` templates never become `auto`; a feature
-  does not inherit its epic's provider or model. Resolution failure toasts and
-  **does not** call the model.
+  treated as the **cursor** table when `[providers]` is absent. Using both
+  tables in one file is invalid. Blank `init` templates never become `auto`.
+- **Model selection after activation.** At creation, [Features](cascade/epic/mint.py)
+  and [Tasks](cascade/feature/mint.py) copy their parent's applicable choices
+  through [the shared model resolver](cascade/work_backend.py). An operator
+  can edit a queued Feature directly or copy the active Epic's current
+  settings into it for review. Changing the Feature SWE selection updates
+  unfinished Tasks. See
+  [provider selection recovery](cascade/DESIGN.md#provider-selection-recovery)
+  for the scope and [War Room instructions](README.md#replacing-an-unavailable-model)
+  for resolving a model refusal.
 - One supervisor process shares the same resolver outcomes for every role in that workspace (not one global key — env/user-store/CLI may differ per provider).
 
 **Kickoff — boot vs model turn**
@@ -962,7 +1030,6 @@ Cursor SWE turns receive guarded in-process custom tools because the Cursor brid
 
 `cascade up` and the compatibility command `python -m cascade.war_room` both start the combined War Room HTTP server and watchdog. There is no passive UI entry point that can leave an active board without its supervisor. The HTTP server binds before graph recovery begins, so the War Room remains reachable while a resumed agent turn is running.
 
-| `dispatch_task` on `blocked` task | New implementation turn (new order) |
 
 These do **not** directly start a model turn: the mint tool call itself; War Room open/refresh, Attach, View plan; watchdog poll with no new queue or newly eligible work; task-targeted chat (tasks have no room). A minted child may become eligible on the same or next watchdog tick.
 
@@ -970,6 +1037,8 @@ These do **not** directly start a model turn: the mint tool call itself; War Roo
 pending state and suppress duplicate submissions across background refreshes.
 A durable acknowledgement is shown independently of optional panels; canonical
 board reads determine the final lane and approval state without a page reload.
+The [review cards](cascade/war_room/DESIGN.md#live-task-review)
+distinguish a queued request from a live reviewer and observed tests.
 The browser projects the selected Epic/Feature scope and loads utility details
 on demand. The HTTP boundary serializes expensive board computations and
 negotiates compressed JSON for remote browser sessions. Global attention and
@@ -1000,8 +1069,8 @@ For colocated projects, the [document resolver](cascade/workspace/doc_root.py) f
 
 | Action | Target |
 |---|---|
-| Automatic `merge_task_branch` after a green Task turn | `task/{id}` → `feat/{parent}` |
-| Draft Feature MR after all Tasks complete | push `epic/{parent}` and `feat/{id}`; MR `feat/{id}` → `epic/{parent}` |
+| Automatic `merge_task_branch` after Architect acceptance of a current validated change | `task/{id}` → `feat/{parent}` |
+| Automatic Feature MR after Lead integration review | `feat/{id}` → eligible open predecessor or `epic/{parent}` |
 | Offline `merge_feature_branch` fallback | `feat/{id}` → `epic/{parent}` |
 | `promote_epic_to_trunk` (human epic complete) | `epic/{id}` → product trunk |
 
@@ -1011,7 +1080,7 @@ For colocated projects, the [document resolver](cascade/workspace/doc_root.py) f
 
 The human is not locked to the Epic graph. Persisting teams (Epic, Feature) are rooms you can enter. Plans are documents you can annotate. The "why" lives on the document so you can arrive late and still reconstruct the call.
 
-Task teams are not rooms. They are jobs. You inspect their commits through the Feature diff and draft MR, not the SWE agent's inner monologue.
+Inspect each Task on the board and review its accepted commit in the Feature diff.
 
 ### 10.1 Surfaces
 
@@ -1023,7 +1092,7 @@ Task teams are not rooms. They are jobs. You inspect their commits through the F
 | **Decision log** | Append-only section on every Epic/Feature `.md`. | Understand why a decision was locked without replaying the transcript. |
 | **Board** | The `/docs` columns. | Activate an Epic, approve its plan, see automatic child progress and recovery, and watch rollup. |
 | **Amendment pane** | Split diff of an Epic section. | Accept / Reject / Revise a Feature proposal. |
-| **Stacked branches** | `task/{id}` on its worktree; automatic Task merges land in `feat/{id}`; the draft Feature MR targets `epic/{id}`; Epic promotion targets trunk. | Review Feature diffs and MR discussion while the operator checkout stays on trunk. |
+| **Stacked branches** | `task/{id}` has its own worktree. Accepted Tasks land in `feat/{id}`. Its MR targets the open predecessor or `epic/{id}`. Epic promotion targets trunk. | Review Feature diffs and MR discussion while the operator checkout stays on trunk. |
 
 The War Room still shows the board and toasts (amendments, new comments on the Epic, blocked Features, failed Tasks, merged MRs). Feature rooms show that Feature's doc, comments, decision log, and child Tasks.
 
@@ -1152,15 +1221,19 @@ The War Room and checkpointers remain local. GitHub/GitLab stores review state a
 - `record_decision` — append to the Feature decision log
 - `reply_comment` / `resolve_comment` — this Feature's threads only
 - `reply_merge_request_comment` — answer the tracked feature MR after assessing the review holistically
-- `revise_task` / `retry_task` — repair and restart this Feature's own blocked child after diagnosing `TaskFailed`
+- `review_task` — the Feature Architect decides the pending review by ID, with feedback for revisions or replanning
+- `revise_task` — replace an owned [assignment](cascade/feature/DESIGN.md#writing-and-clarifying-assignments) between turns while preserving review state
+- `retry_task` — request dispatch of an owned blocked child after diagnosing `TaskFailed` and resolving its prerequisites
 - `list_children` — Task status rollup
 - **no** general `dispatch_*`; retry is limited to an owned blocked child
 
 ### Task Team
 
 - guarded `swe_read` / `swe_write` — scoped file access in the active `task/{task_id}` worktree
-- guarded `swe_run_tests` / `swe_commit` / `fail_task` — verify, commit, or block the active Task
+- guarded `swe_run_tests` / `swe_commit` / `fail_task` — verify, commit or return the attempt to the Feature with a reason
 - `read_doc` — own Task + parent Feature at `parent_rev` (read-only; no comment sidecar, no Epic)
+- `message_team` — send a durable message to the owning Feature
+- `read_historical_evidence` / `read_architecture_amendments` — inspect related evidence and requests addressed to this Task
 - skill playbooks listed on the Task (in-repo `SKILL.md` paths), loaded at boot
 - no write access to `/docs/epics` or `/docs/features`
 - no amendment, comment, drop-in, or dispatch tools
@@ -1175,8 +1248,8 @@ A path sandbox enforces the above. Prompting alone is not sufficient.
 
 | Object | Completes when |
 |---|---|
-| Task | `task/{id}` is merged into `feat/{parent}` (tests green) and the file is in `3_completed` |
-| Feature | Child delivery and governing comment gates pass, the Feature Architect records closeout, and current-generation acceptance plus independent intended-Epic integration proof satisfy the [shared delivery contract](cascade/DESIGN.md#delivery-and-review-boundaries). Review-disabled delivery requires local integration proof. Completed-source staging alone is nonterminal. |
+| Task | The validated change is integrated into `feat/{parent}` after Architect acceptance in automated workspaces. The document moves to `3_completed`. A cancelled predecessor contributes no delivery. |
+| Feature | Child delivery and governing comment gates pass, Cascade records closeout after the [integration review](cascade/feature/DESIGN.md#approval-evidence-and-readiness), and current-generation acceptance plus independent intended-Epic integration proof satisfy the [shared delivery contract](cascade/DESIGN.md#delivery-and-review-boundaries). Review-disabled delivery requires local integration proof. Completed-source staging alone is nonterminal. |
 | Epic | Every `children` Feature is completed, **no open human comment threads**, and the human confirms in the War Room |
 
 Orphans are illegal: a Feature without `parent`, a Task whose Feature is completed, a completed Epic with an active child. The watchdog flags these; it does not auto-repair strategy.
@@ -1195,13 +1268,13 @@ changes intact. A completed board card alone cannot prove delivery. The
 | Requirement | Observable evidence |
 |---|---|
 | REQ-LIFECYCLE-001 — Release only eligible work | Activation dispatches the first Task once. The loopback board keeps the dependent Feature in backlog until the first Feature integrates. Reconciliation releases its Task once. |
-| REQ-LIFECYCLE-002 — Deliver only tested work | For each Task, a failing assertion leaves no queued merge or delivery evidence. The corrected run identifies the tested commit and Feature base. Production `advance_work` consumes the queue and the execution succeeds. |
+| REQ-LIFECYCLE-002 — Deliver only tested work | For each Task, a failing assertion leaves no queued merge or delivery evidence. The corrected run identifies the tested commit and Feature base. After acceptance, production `advance_work` consumes the queue and the execution succeeds. |
 | REQ-LIFECYCLE-003 — Keep review and integration independent | A closed flag, an old generation or mismatched source evidence cannot announce completion. Even after staging a completed Feature, require current acceptance and fresh proof on the intended Epic branch before emitting `FeatureCompleted`. |
 | REQ-LIFECYCLE-004 — Verify the delivered tree and operator view | Local main and origin/main resolve to the same commit. `gate.txt` and `follow.txt` contain the respective Task IDs. `GET /api/board` shows all five records completed and none active. |
 | REQ-LIFECYCLE-005 — Recover without duplicate effects | Clear automation memory and replay reconciliation. Dispatch and completion counts stay at one. In the separate local delivery case, interrupt the Feature handoff, observe no premature completion and verify a single completion after retry. |
 | REQ-LIFECYCLE-006 — Finish internal planning | The [paired role journey](tests/watchdog/test_epic_planning_recovery.py) blocks the Manager on architecture publication. A new Architect receipt releases exactly one Manager inquiry, including on restart. Reusing an existing receipt leaves the idle threshold intact. Human approval and child dispatch remain separate. |
-| REQ-LIFECYCLE-007 — Retry interrupted stacked publication | After Task delivery rewrites a dependent Feature's history, an unavailable predecessor review must leave the Feature active. Retry must open one review against the advertised predecessor without repeating dispatch or pushing predecessor changes. |
-| REQ-LIFECYCLE-008 — Preserve inherited approval during planning | A dependent Feature must proceed without a second approval when its team adds a recognized diagram inventory. Its Task must dispatch exactly once across publication retries. |
+| REQ-LIFECYCLE-007 — Retry interrupted stacked publication | After Task delivery rewrites a dependent Feature's history, an unavailable predecessor review must leave the Feature active through subsequent closeout edits and Watchdog restarts. Retry must open one review against the advertised predecessor without repeating dispatch or pushing predecessor changes. An inherited active plan must never stall the next eligible approved sibling. |
+| REQ-LIFECYCLE-008 — Preserve approval during implementation | A dependent Feature keeps inherited approval when adding its diagram inventory. An ordinary active Feature may adapt its plan and acceptance criteria in the PR. A follow-up Task starts once across publication retries. A queued Task reports the current refusal and owner. |
 | REQ-LIFECYCLE-009 — Keep the current plan usable during review | [Browser scenario](tests/lifecycle/test_approval_to_rollup_scenario.py) `test_progressive_plan_during_delivery` checks the committed plan, comments, approval refusal and independent comparison retries on the loopback server. |
 
 The browser uses the same disposable scenario and HTTP fixture as the delivery
@@ -1257,8 +1330,11 @@ sequenceDiagram
   with two scripted deliveries, a local bare remote and controlled forge responses.
   The scenario moves the Git commit clock beyond dispatch tolerance, checks invalid
   history pins, clears automation memory and runs the active-path scan. It also
-  introduces and reverts an unrelated predecessor edit to verify that exact
-  lifecycle changes are the only allowed difference.
+  covers predecessor edits on both sides of the fork. A dependent that inherited
+  private documentation must publish only its own changes and retain its
+  original dispatch after the local completion move. Two further scans with
+  an inherited active plan must keep the predecessor head unchanged and
+  dispatch its next approved sibling exactly once.
 - **DEC-LIFECYCLE-005** uses the same [scripted retry scenario](tests/lifecycle/test_approval_to_rollup_scenario.py)
   to capture the dependent Feature's current approval evidence, add a standalone
   `Diagram impact inventory and design review` section and compare the evidence
@@ -1284,7 +1360,7 @@ sequenceDiagram
         A->>G: Merge tested Task into Feature
         T->>F: Supply incomplete or stale evidence
         T->>A: Verify completion is withheld
-        T->>F: Supply accepted merge and matching checks
+        T->>F: Supply accepted Feature merge and observed Epic head
         T->>G: Make integrated Epic target observable
         T->>A: Reconcile completion and release eligible work
     end
@@ -1294,11 +1370,40 @@ sequenceDiagram
     T->>A: Reset memory and replay without duplicate events
 ```
 
-The [Recovery contract](.github/workflows/recovery-contract.yml) runs the
-scenario and both route checks on pull requests and pushes to `main` and
-`epic/**`. The eight-minute test budget and ten-minute job limit turn a stalled
-run into a failure. A passing run establishes the scripted path for that
-revision only.
+**REQ-EPIC-INTEGRATION-CI-001**. Confirm a Feature merge from its review
+identity and integration into the intended Epic. Feature completion must be
+independent of CI on pushes to the integration branch. Publish the Epic PR
+as soon as its delivery prerequisites are satisfied. Show preparation, the
+review link and current PR checks on the Epic. A reviewer can begin while CI
+runs. The Epic team owns failures and decides whether to fix the PR directly
+or plan a follow-up Feature within its authority.
+
+**DEC-EPIC-INTEGRATION-CI-001**. The [Recovery contract](.github/workflows/recovery-contract.yml)
+uses the same GitHub Actions job name for each stage. The GitHub branch
+ruleset requires that check on `main` without adding an approval or requiring
+a branch update on every base change. Cascade monitors the named check
+through the project's mandatory review policy. A push to an Epic branch
+alone starts no additional run. Full hosted regressions distribute collected
+test modules across six independent jobs. All jobs must pass for the required
+check to succeed. Feature and merged-main checks use a single test job.
+
+**REQ-DELIVERY-TEST-SCOPE-001**. Validate affected behavior on each Task.
+Feature PRs add relevant integration scenarios. Run the full regression and
+end-to-end suite on Epic PRs before merge. Keep the landed revision check
+lightweight and preserve independent merge verification and synchronization.
+
+**DEC-DELIVERY-TEST-SCOPE-001**. [The CI runner](tests/ci.py) compares the
+proposed Feature merge against its first parent, including stacked reviews.
+Changes to automation, review health or persistence, Epic completion or
+completion reconciliation include [automatic closure tests](tests/lifecycle/README.md#automatic-epic-closure).
+These cover detection, a delayed forge response, restart and checkout preservation.
+Every PR into `main` and every Epic PR uses full pytest discovery. Only board
+parsing and completion rollup repeat on the product push. The [scope journey](tests/test_ci.py)
+uses real Git and pytest to show that an unrelated regression blocks the Epic
+while the affected Feature checks and the landed smoke tests stay green.
+[Lifecycle tests](tests/lifecycle/test_approval_to_rollup_scenario.py) cover
+Feature acceptance without a merge-commit job. The [browser journey](tests/war_room/test_ui_render.py)
+covers immediate review access and changes in Epic CI status.
 
 The [C4 model](architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 keeps the system context unchanged. In the [container view](architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl),
@@ -1330,8 +1435,9 @@ Epic: *Re-architect the core pipeline into modular libraries.*
 4. War Room alert: review diff. Human + Epic Architect accept. Epic file is committed. Queue: `AmendmentApproved` with the new SHA.
 5. Feature Team unblocks, updates `parent_rev`, locks APIs, records `dec_012`. You drop into the Feature room and comment on **API contracts**.
 6. Feature Architect replies, revises the signature, resolves `cmt_014`, and mints `task_001_splat_partition_node.md` (and any `depends_on`) into the Task backlog. Stops.
-7. The watchdog dispatches `task_001` once dependencies are done and a parallelism slot is free. The SWE agent implements, tests, and commits on `task/task_001`; Cascade merges it into `feat/feat_001` and marks the Task completed.
-8. When all Tasks finish, Cascade pushes `epic/epic_001` and `feat/feat_001`, then opens a draft MR from the Feature branch to the Epic branch. Review comments return to the Feature Team, which mints and dispatches fixer Tasks as needed and replies on the MR. Merging the MR completes the Feature and lets the Epic proceed to its next Feature.
+7. The watchdog dispatches `task_001` once dependencies are done and a parallelism slot is free. The SWE agent implements, tests, and commits on `task/task_001`. After the Architect accepts the validated change, Cascade merges it into `feat/feat_001` and marks the Task completed.
+8. Once all Tasks land and the Lead finishes integration review without adding work, Cascade pushes `epic/epic_001` and `feat/feat_001`, then opens a non-draft MR from the Feature branch to the Epic branch. Review comments return to the Feature Team, which plans fixes for automatic dispatch as needed and replies on the MR. Merging the MR completes the Feature and lets the Epic proceed to its next Feature.
+9. After the last Feature lands, review the Epic PR while integration checks run. Merge it when ready. The monitor verifies the landed plan and closes the Epic automatically. A dirty local checkout can wait for cleanup.
 
 At no point did the SWE agent see the memory-layout debate, and at no point did the Epic Architect see CUDA kernel drafts.
 
@@ -1345,8 +1451,8 @@ At no point did the SWE agent see the memory-layout debate, and at no point did 
 4. **Feature graph** — boot on `ready_to_plan`, `mint_task`, `propose_epic_amendment`, `record_decision`.
 5. **Drop-in + comments** — attach/detach, briefing pack, section-anchored comment sidecars, resolve-before-complete.
 6. **Amendment pane** — diff review, resolve tool, downward queue message.
-7. **Task graph + local branch** — ephemeral SWE agent, automatic task-to-feature merge → `3_completed`.
-8. **Forge review + rollup completion** — brief MR creation, trunk polling, draft Feature MRs, review-comment delivery, and Feature/Epic closeout gates.
+7. **Task graph + local branch** — ephemeral SWE agent, automatic task-to-feature merge after acceptance → `3_completed`.
+8. **Forge review + rollup completion** — brief MR creation, trunk polling, Feature MRs, review-comment delivery, and Feature/Epic closeout gates.
 
 ---
 
@@ -1357,15 +1463,16 @@ At no point did the SWE agent see the memory-layout debate, and at no point did 
 | ID | Topic | Decision | Rationale |
 |---|---|---|---|
 | `DEC-ROOT-001` | Epic activation | **Human only.** The Boss cannot mark an Epic `ready_to_plan`. | Starting strategic work is an explicit product-ownership boundary. |
-| `DEC-ROOT-002` | Feature planning start | **Automatic after Epic plan approval.** Watchdog starts one dependency-ready Feature per Epic at a time. | Approval fixes the strategic contract; serialized feature planning limits conflicting tactical decisions. |
-| `DEC-ROOT-003` | Task dispatch | **Automatic after planning.** Watchdog starts dependency-ready Tasks with current Feature planning evidence and scope approval or exact repair-child authority up to the parallelism cap. | Sealed task contracts need no additional human scheduling gate. Material scope changes require explicit Feature approval renewal. |
+| `DEC-ROOT-002` | Feature planning start | Approve the Epic plan or an individual Feature. Watchdog starts eligible Features in dependency order. | A team can start while other plans are under review. |
+| `DEC-ROOT-003` | Task dispatch | Automatic under the active Feature approval or a live repair assignment. | The team reviews changes together in the Feature PR. |
 | `DEC-ROOT-004` | Parallelism | Configurable (`task_parallelism`, default **4**). Watchdog enforces. | A bounded workspace limit permits concurrency without unbounded local resource use. |
-| `DEC-ROOT-005` | Dependencies | Declared on the `.md` (`depends_on` in frontmatter and body). Dispatch is illegal until they are `3_completed`. | Keeping dependency evidence with the work artifact makes dispatch reproducible and reviewable. |
+| `DEC-ROOT-005` | Dependencies | Declare `depends_on` in the plan. Tasks wait for their prerequisites to finish. A Feature can stack on its open predecessor. | Branch selection follows the declared order and the current PR target. |
 | `DEC-ROOT-006` | Doc versioning | **Git commits.** Children pin `parent_rev` to a SHA. No integer rev counter. | Git already supplies immutable content revisions and avoids a second version authority. |
 | `DEC-ROOT-007` | Deployment | **Local runtime with forge review.** Local UI/checkpointers plus GitHub (`gh`) or GitLab (`glab`) for brief and feature MRs. | Local execution preserves workspace control while existing forge review supplies durable approval and discussion. |
-| `DEC-ROOT-008` | Comment severity | Default **non-blocking**. Human may mark `blocking`, which pauses `mint_task` only. Agents cannot set it. Open human threads still gate completion. | Discussion should continue delivery by default, while only the human can impose an early planning stop. |
+| `DEC-ROOT-008` | Comment severity | Default non-blocking. Only the human can select a blocking comment. Scoped holds and unresolved human review still apply. | Discussion can continue alongside delivery. |
 | `DEC-ROOT-009` | Task specialization | **No enum.** Optional in-repo `SKILL.md` paths on the Task. Empty = general SWE agent with role-default playbooks, including design authoring/review. Human/Boss may override the list at dispatch. Missing/out-of-repo paths fail dispatch. No classifier. | Repository playbooks are inspectable and extensible without a parallel specialization taxonomy. |
-| `DEC-ROOT-010` | Failure policy | Live-run infra flakes retry **2** times. A pre-execution stale parent pin is refreshed and retried automatically. Spec/test misses fail closed and automatically wake the Feature Team, which can revise and retry its own blocked child; the blocked Task does **not** count toward the cap. | Bounded retries absorb transient failures, while specification failures return to the contract owner instead of looping execution. |
+| `DEC-ROOT-010` | Failure policy | Refresh stale parent pins automatically. Failed attempts return to Feature review. Allow `automation.task_review_rounds` ordinary revisions and one Architect-selected focused correction for a converging validated original at a positive limit. On rejection at the limit issue one replacement. Further changes require a revised approach on that same Task. | The Feature team can change implementers without restarting the allowance or requiring operator intervention. |
+| `DEC-ROOT-011` | Team judgment | Use [shared guidance](skills/roles/frugal_engineering/SKILL.md), clear assignments and existing reviews for questions of intent. Reserve automatic gates for observable violations with a recovery path. | A heading or test count cannot establish that the change works. The reviewer can evaluate a diff and reuse evidence, while Cascade can tell when the tested revisions have changed. |
 
 All DESIGN.md §15 questions are locked.
 
@@ -1391,8 +1498,8 @@ recovery.
 
 Completed Feature plans can receive explicit, revision-bound delivery approval from the operator. The Feature approval store retains the original dispatch receipt and records the delivered revision separately.
 
-During active Feature delivery, a stale architecture prerequisite produces a durable Task dispatch refusal and one refresh request to the owning Feature team for the observed evidence generation. Explicit scope approval renewal retains the original approval history and plan commit. The supervisor resumes eligible Tasks when both prerequisites are current.
+The Feature team owns adjustments to the active plan. [Task review](cascade/feature/DESIGN.md#approval-evidence-and-readiness) handles validation failures and requests for changes. The PR carries the amended plan alongside implementation for review against the approved Epic.
 
-External merge recovery verifies Git history and exact-merge checks. Where the forge requires approval it verifies the approved source. An explicitly unprotected target can use the recorded operator decision for the exact delivery. A published Feature architecture must also have its reviewed tuple accepted at that merge.
+External Feature merge recovery verifies Git history and target inclusion. Where the forge requires approval it verifies the approved source. An explicitly unprotected target can use the recorded operator decision for the exact delivery. Architecture reconciliation applies at Epic closeout when configured.
 
 Terminal checkout retirement carries child Feature conversations and comment threads forward to the surviving owner. The accepted Git branches remain available for inspection.

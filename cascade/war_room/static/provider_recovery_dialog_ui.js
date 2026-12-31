@@ -6,8 +6,8 @@
   root.ProviderRecoveryDialogUi = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function (selectors) {
   const TIER_ROLES = {
-    epic: ["epic_manager", "epic_architect"],
-    feature: ["feature_lead", "feature_architect"],
+    epic: ["epic_manager", "epic_architect", "feature_lead", "feature_architect", "swe"],
+    feature: ["feature_lead", "feature_architect", "swe"],
     task: ["swe"],
   };
 
@@ -23,7 +23,7 @@
     };
   }
 
-  function initialSelection(inventory, saved, tier) {
+  function initialSelection(inventory, saved, tier, readiness) {
     const roles = rolesForTier(tier);
     const selection = selectors.initialSelection(
       inventory,
@@ -32,6 +32,14 @@
     );
     selection.provider = (saved && saved.provider) || selection.provider;
     roles.forEach(function (role) {
+      // Older recovery clients dropped child defaults. Show the effective
+      // inherited model so the operator can see and replace it explicitly.
+      const effective = (readiness?.checks || []).find(check =>
+        check.role === role && check.provider === selection.provider);
+      if (effective && effective.model_id && !saved?.models?.[role]) {
+        selection.models[role] = effective.model_id;
+        selection.reasoning[role] = effective.reasoning_level || "";
+      }
       if (saved && saved.models && saved.models[role]) selection.models[role] = saved.models[role];
       if (saved && saved.reasoning && saved.reasoning[role]) selection.reasoning[role] = saved.reasoning[role];
     });

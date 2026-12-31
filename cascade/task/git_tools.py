@@ -19,6 +19,7 @@ from cascade.task.guard import TaskToolDenied, task_tool_guard
 from cascade.task.lifecycle_lock import lifecycle_root
 from cascade.task.registry import register_task_tool
 from cascade.task.worktree import TaskRun, get_task_run
+from cascade.validation_command import affected_tests, configured_validation_command
 
 _OUTPUT_SUMMARY_LIMIT = 32_000
 _NON_DELIVERABLE_PREFIXES = ("docs/tasks/", "docs/_queue/", "docs/_war_room/")
@@ -226,16 +227,27 @@ def swe_run_tests(
     preflight_started = time.monotonic()
     _assert_task_run(task_id, task_run)
     wt = task_run.worktree.resolve()
-    from cascade.validation_command import validation_command
-    configured = validation_command(Path(root).resolve())
-    argv = list(cmd) if cmd is not None else list(configured)
-    if tuple(argv) != configured:
+    configured = configured_validation_command(root)
+    argv = list(cmd) if cmd is not None else list(configured or ())
+    if cmd is not None and tuple(argv) != configured:
         _validate_pytest_cmd(argv)
     if not _git(wt, "status", "--porcelain").stdout.strip() and _deliverable_commits(task_run):
         synchronization = integrate_feature(task_id=task_id, task_run=task_run, root=root)
         if not synchronization["ok"]:
             return {"exit_code": 1, "output": synchronization["output"], "recovery": synchronization}
     final_validation = _validation_target(task_id, task_run, root=Path(root).resolve())
+    tests = ()
+    if not argv:
+        base = final_validation["feature_base_sha"] if final_validation else task_run.base_sha
+        tracked = _git(wt, "diff", "--name-only", "--no-renames", "-z", base, "--").stdout
+        new = _git(wt, "ls-files", "--others", "--exclude-standard", "-z").stdout
+        tests = affected_tests(wt, tuple((tracked + new).split("\0")))
+        if not tests:
+            raise TaskToolDenied(
+                "No matching tests found. Choose relevant tests from the Task plan and "
+                'retry swe_run_tests with cmd such as ["pytest", "tests/test_example.py", "-q"].'
+            )
+        argv = ["python3", "-m", "pytest", "-q", "--", *tests]
     material = _validation_identity(
         task_id=task_id, root=Path(root).resolve(), worktree=wt, argv=argv,
         final_validation=final_validation,
@@ -323,7 +335,7 @@ def swe_run_tests(
                 encoding="utf-8",
                 env=run_environment,
             )
-        outcome = _validation_outcome(result, final_validation)
+        outcome = _validation_outcome(result, final_validation, tests)
     except subprocess.TimeoutExpired as exc:
         outcome = {
             "exit_code": 1,
@@ -439,6 +451,7 @@ def _cleanup_validation_runtime(report: Path | None, control: Path | None) -> No
 def _validation_outcome(
     result: subprocess.CompletedProcess[str],
     final_validation: dict[str, str] | None,
+    tests: tuple[str, ...] = (),
 ) -> dict[str, object]:
     """Preserve the public supervised-run result shape for cold and warm calls."""
 
@@ -446,6 +459,8 @@ def _validation_outcome(
         "exit_code": result.returncode,
         "output": _output_summary(result.stdout, result.stderr),
     }
+    if tests:
+        outcome["selected_tests"] = list(tests)
     if final_validation is not None:
         outcome["final_validation"] = final_validation
     elif result.returncode == 0:

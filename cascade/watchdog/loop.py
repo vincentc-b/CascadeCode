@@ -84,12 +84,11 @@ def watchdog_tick(root: Path | None = None) -> None:
     _consume_explicit_events(repo, force_work_queues=True)
     with process_lock:
         _maybe_enqueue_orphan_toasts(repo)
-    from cascade.automation import advance_work, poll_reviews
+    from cascade.automation import advance_work
     from cascade.workspace.kickoff import deferred_kickoffs
 
     with deferred_kickoffs():
         advance_work(repo)
-    poll_reviews(repo)
     with process_lock:
         from cascade.workspace.flight import refresh_flight_report_if_stale
 
@@ -227,11 +226,12 @@ def run_watchdog(
     install_recovery_progress_publisher(repo)
     _resume_reclaimable_task_runs(repo)
     from cascade.automation import reconcile_approval_dispatch
-    from cascade.workspace.kickoff import deferred_kickoffs
+    from cascade.workspace.kickoff import deferred_kickoffs, deliver_validated_tasks
 
     # Start work already authorized by durable approval before completion
     # reconciliation, which may need slow remote review I/O. Completion still
     # runs on startup even when automation is disabled.
+    deliver_validated_tasks(repo)
     with deferred_kickoffs():
         reconcile_approval_dispatch(repo)
     from cascade.completion_reconcile import reconcile_completion_with_prompts
@@ -328,10 +328,15 @@ def _consider(root: Path, path: Path, still: set[tuple[str, int, int]]) -> None:
     try:
         authorized = _authorized(root, doc.meta)
     except Exception:
-        authorized = False
+        # A failed read is not evidence of an illegal move.
+        if key not in _stuck:
+            _toast(root, doc.meta.id, f"Could not verify dispatch for {doc.meta.id}. Retrying.",
+                   unavailable=True)
+        still.add(key)
+        return
     if authorized:
         return
-    reverted = _try_revert(root, doc.meta.id)
+    reverted = _try_revert(root, doc.meta)
     if key not in _stuck:
         _toast(
             root,
@@ -399,7 +404,7 @@ def _authorized(root: Path, meta: WorkMeta) -> bool:
     if meta.tier == "feature" and newest.type == "FeatureReadyToPlan":
         from cascade.feature.publication import publication_original_tip
 
-        original = publication_original_tip(meta.id, root=doc_root)
+        original = publication_original_tip(meta.id, root=doc_root, active_path=rel)
         if original:
             prior = introduced_at(doc_root, rel, revision=original)
             return prior is not None and prior <= latest + _AUTH_SKEW
@@ -434,9 +439,9 @@ def _event_authorizes(meta: WorkMeta, event: Event, *, root: Path) -> bool:
     return False
 
 
-def _try_revert(root: Path, work_id: str) -> bool:
+def _try_revert(root: Path, meta: WorkMeta) -> bool:
     try:
-        move_doc(work_id, "backlog", root=root)
+        move_doc(meta.id, "backlog", root=root, expected_path=meta.path)
     except BoardError:
         return False
     return True
@@ -488,15 +493,15 @@ def _maybe_enqueue_orphan_toasts(root: Path) -> None:
     _orphan_toast_signatures[repo] = signature
 
 
-def _toast(root: Path, work_id: str, message: str) -> None:
+def _toast(root: Path, work_id: str, message: str, *, unavailable: bool = False) -> None:
     event = Event(
         type="Toast",
         ts=datetime.now(timezone.utc),
         payload={
-            "kind": "illegal_move",
+            "kind": "dispatch_verification_unavailable" if unavailable else "illegal_move",
             "id": work_id,
             "message": message,
-            "reason": "unauthorized",
+            "reason": "unavailable" if unavailable else "unauthorized",
         },
         dest="war_room",
     )

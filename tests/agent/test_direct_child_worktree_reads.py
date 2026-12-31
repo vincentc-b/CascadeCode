@@ -35,10 +35,12 @@ def test_direct_child_read_tracks_registered_checkout_and_preserves_denials(
         child_tier, child, branch=f"{'feat' if tier == 'epic' else 'task'}/{child}",
         base_ref="main", trunk=root,
     )
-    move_doc(child, "active", root=child_entry.path)
-    doc = read_doc(child, root=child_entry.path)
+    # Tasks own execution checkouts. Their Feature owns the live plan.
+    plan_root = owner_entry.path if child_tier == "task" else child_entry.path
+    move_doc(child, "active", root=plan_root)
+    doc = read_doc(child, root=plan_root)
     doc.body += "\nCanonical child-only acceptance detail.\n"
-    write_doc(doc, root=child_entry.path)
+    write_doc(doc, root=plan_root)
     guard = epic_guard if tier == "epic" else feature_guard
     kwargs = {f"{tier}_id": owner, "root": root}
     assert guard(doc.meta.path, "read", **kwargs)

@@ -17,7 +17,7 @@ from cascade.epic.mint import mint_feature
 from cascade.feature.mint import mint_task
 from cascade.task.graph import clear_task_graph_sessions, seed_task_role_models
 from cascade.watchdog.model_resolve import resolve_backend
-from tests.support import add_doc, make_repo
+from tests.support import add_doc, declare_no_dependencies, make_repo
 
 
 @pytest.fixture(autouse=True)
@@ -82,6 +82,7 @@ def _stack_epic(root: Path) -> WorkDoc:
 def test_mint_feature_copies_reasoning_from_epic(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     _stack_epic(root)
+    declare_no_dependencies("epic_001", root=root)
     feature_id = mint_feature("Child", epic_id="epic_001", root=root)
     child = read_doc(feature_id, root=root)
     assert child.meta.reasoning == {

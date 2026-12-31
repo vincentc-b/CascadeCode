@@ -41,8 +41,8 @@ const inventory = {
   refresh: { failed: false },
 };
 
-assert.deepEqual(recoveryUi.rolesForTier("epic"), ["epic_manager", "epic_architect"]);
-assert.deepEqual(recoveryUi.rolesForTier("feature"), ["feature_lead", "feature_architect"]);
+assert.deepEqual(recoveryUi.rolesForTier("epic"), ["epic_manager", "epic_architect", "feature_lead", "feature_architect", "swe"]);
+assert.deepEqual(recoveryUi.rolesForTier("feature"), ["feature_lead", "feature_architect", "swe"]);
 assert.deepEqual(recoveryUi.rolesForTier("task"), ["swe"]);
 assert.deepEqual(recoveryUi.rolesForTier("unknown"), []);
 
@@ -112,12 +112,30 @@ epicSelection = recoveryUi.applyProviderChange(
 assert.deepEqual(epicSelection.models, {
   epic_manager: "composer",
   epic_architect: "composer",
+  feature_lead: "composer",
+  feature_architect: "composer",
+  swe: "composer",
 });
 assert.deepEqual(recoveryUi.buildPayload(epicSelection, "epic"), {
   provider: "cursor",
-  models: { epic_manager: "composer", epic_architect: "composer" },
+  models: epicSelection.models,
   flex_mode: false,
   reasoning: {},
+});
+
+let feature = recoveryUi.initialSelection(inventory, {
+  provider: "codex",
+  models: { feature_lead: "manager", feature_architect: "manager" },
+}, "feature", {
+  checks: [{ provider: "codex", role: "swe", model_id: "retired", reasoning_level: "medium" }],
+});
+assert.equal(feature.models.swe, "retired");
+assert.equal(feature.reasoning.swe, "medium");
+assert.equal(recoveryUi.canSubmit(inventory, feature, "feature"), false);
+feature = recoveryUi.applyModelChange(inventory, feature, "swe", "worker");
+assert.equal(recoveryUi.canSubmit(inventory, feature, "feature"), true);
+assert.deepEqual(recoveryUi.buildPayload(feature, "feature").models, {
+  feature_lead: "manager", feature_architect: "manager", swe: "worker",
 });
 
 const empty = recoveryUi.statusMessage({ loading: false, providers: [] });

@@ -235,7 +235,10 @@ def test_artifact_ref_requires_persisted_owner_and_committed_key_is_immutable(
     _git(target=target, args=("add", "architecture/design-mappings.json"))
     _git(target=target, args=("commit", "-m", "record architecture identity"))
     payload = json.loads(project.design_ownership_path.read_text(encoding="utf-8"))
+    # Keep the row consistent with the changed key so the committed identity
+    # check is reached independently of row validation.
     payload["target_repository_key"] = f"target-{'0' * 32}"
+    payload["designs"]["."]["artifact_id"] = f"design:{payload['target_repository_key']}:."
     project.design_ownership_path.write_text(
         json.dumps(payload), encoding="utf-8"
     )

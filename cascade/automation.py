@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 import time
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -10,7 +13,7 @@ from typing import Callable
 from cascade.board.errors import GitError
 from cascade.board.paths import column_for_status
 from cascade.boss.view import compute_boss_view
-from cascade.watchdog.config import read_automation_config
+from cascade.watchdog.config import AutomationConfig, read_automation_config
 from cascade.watchdog.dispatch import dispatch_feature, dispatch_task
 from cascade.watchdog.events import append_event, read_events
 from cascade.watchdog.types import DispatchResult, Event
@@ -19,7 +22,20 @@ from cascade.workspace.trunk import resolve_product_trunk
 from cascade.workspace.errors import WorkspaceError
 
 _last_remote_poll: dict[str, float] = {}
-_last_review_poll: dict[str, float] = {}
+
+
+@dataclass
+class _ReviewSchedule:
+    checked: dict[str, float] = field(default_factory=dict)
+    routes: dict[str, tuple] = field(default_factory=dict)
+    heads: dict[str, str] = field(default_factory=dict)
+    merge_recheck: set[str] = field(default_factory=set)
+    next_probe: float = 0
+    next_history: float = 0
+    next_maintenance: float = 0
+
+
+_last_review_poll: dict[str, _ReviewSchedule] = {}
 _last_planning_poll: dict[str, float] = {}
 
 
@@ -104,6 +120,82 @@ def maybe_sync_briefs(root: Path) -> None:
         return
 
 
+def _branch_heads(root: Path, remote: str, branches: set[str]) -> dict[str, str] | None:
+    """One Git advertisement for all open routes. It grants no review authority."""
+    try:
+        result = subprocess.run(
+            ["git", "ls-remote", "--heads", "--", remote, *sorted(f"refs/heads/{b}" for b in branches)],
+            cwd=root, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            capture_output=True, text=True, timeout=10, check=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {ref.removeprefix("refs/heads/"): sha for sha, ref in
+            (line.split("\t", 1) for line in result.stdout.splitlines() if "\t" in line)}
+
+
+def _due_reviews(root: Path, cfg: AutomationConfig, now: float, schedule: _ReviewSchedule) -> set[str] | None:
+    """Wake affected PRs on a publication, accepted merge or remote ref change."""
+    from cascade.review import _load, review_poll_interval, review_poll_state
+    from cascade.workspace.integration_worktree import locate_trunk
+
+    records = {k: v for k, v in _load(locate_trunk(root)).items() if isinstance(v, dict)}
+    live = {key: row for key, row in records.items()
+            if not row.get("closed") and row.get("stage") != "completed"}
+    pending = {key for key, row in records.items() if key not in live and row.get("kind") == "epic_close"
+               and (row.get("post_merge_ci") or {}).get("state") == "pending"}
+    routes = {key: tuple(row.get(name) for name in (
+        "source_branch", "target_branch", "source_head", "current_generation",
+        "accepted_merge_sha", "closed", "stage",
+    )) for key, row in records.items()}
+    changed = {branch for key, route in routes.items()
+               if key in schedule.routes and route != schedule.routes[key] and key not in live
+               for branch in route[:2] if branch}
+
+    branches = {branch for key in live for branch in routes[key][:2] if branch}
+    due = set()
+    if branches and now >= schedule.next_probe:
+        # Git may advertise the merge before the forge marks the PR merged.
+        # Give still-open Epics one more observation, then resume normal cadence.
+        due.update(schedule.merge_recheck.intersection(live))
+        schedule.merge_recheck.clear()
+        # While an Epic PR is open, a single Git advertisement catches a
+        # target update on the normal automation tick without polling the API.
+        epic_open = any(row.get("kind") == "epic_close" for row in live.values())
+        schedule.next_probe = now + (cfg.poll_seconds if epic_open else max(60, cfg.poll_seconds))
+        heads = _branch_heads(root, cfg.remote, branches)
+        if heads is not None:
+            moved = {b for b in branches if b in schedule.heads and schedule.heads[b] != heads.get(b, "")}
+            changed.update(moved)
+            for key, row in live.items():
+                target = row.get("target_branch")
+                if row.get("kind") != "epic_close" or not target:
+                    continue
+                if target in moved:
+                    schedule.merge_recheck.add(key)
+                elif target not in schedule.heads and key in schedule.routes:
+                    # A failed initial Git probe left no baseline.
+                    due.add(key)
+            schedule.heads = {b: heads.get(b, "") for b in branches}
+
+    history = now >= schedule.next_history
+    if history:
+        schedule.next_history = now + review_poll_interval(root, cfg.poll_seconds, records=records, state="terminal")
+    for key in live.keys() | pending:
+        cadence = review_poll_interval(
+            root, cfg.poll_seconds, records=records, state=review_poll_state(records[key]),
+        )
+        if (key in due or routes[key] != schedule.routes.get(key)
+                or (key in live and changed.intersection(routes[key][:2]))
+                or now - schedule.checked.get(key, -float("inf")) >= cadence):
+            due.add(key)
+            schedule.checked[key] = now
+    schedule.routes = routes
+    if history:
+        due.update(records.keys() - live.keys())
+    return None if len(due) == len(records) else due
+
+
 def poll_reviews(root: Path) -> None:
     cfg = read_automation_config(root)
     if not cfg.enabled:
@@ -119,26 +211,32 @@ def poll_reviews(root: Path) -> None:
             reconcile_team_delivery(root, planning_only=True)
         except (GitError, OSError, WorkspaceError, ValueError):
             pass
-    last_poll = _last_review_poll.get(key)
-    if last_poll is not None and now - last_poll < cfg.poll_seconds:
+    from cascade.review import poll_feature_reviews
+    from cascade.review_health import reconcile_open_review_health
+    from cascade.completion_reconcile import reconcile_completion_with_prompts
+
+    schedule = _last_review_poll.setdefault(key, _ReviewSchedule())
+    due = _due_reviews(root, cfg, now, schedule)
+    if (due == set() or not schedule.routes) and now < schedule.next_maintenance:
         return
-    _last_review_poll[key] = now
+    schedule.next_maintenance = now + (max(300, cfg.poll_seconds) if schedule.routes else cfg.poll_seconds)
+    observed = {}
     try:
-        from cascade.review import poll_feature_reviews
-
-        poll_feature_reviews(root)
-        from cascade.review_health import reconcile_open_review_health
-
-        reconcile_open_review_health(root)
-        from cascade.completion_reconcile import reconcile_completion_with_prompts
-
-        reconcile_completion_with_prompts(root=root)
-    except (GitError, OSError, WorkspaceError):
-        pass
-    try:
-        reconcile_team_delivery(root, planning_only=False)
+        observed = poll_feature_reviews(root) if due is None else poll_feature_reviews(root, due)
     except (GitError, OSError, WorkspaceError, ValueError):
-        return
+        pass
+    shared = {"observed": observed} if observed else {}
+    if due is not None:
+        shared["review_ids"] = due
+    for action in (
+        lambda: reconcile_open_review_health(root, **shared),
+        lambda: reconcile_completion_with_prompts(root=root, **shared),
+        lambda: reconcile_team_delivery(root, planning_only=False),
+    ):
+        try:
+            action()
+        except (GitError, OSError, WorkspaceError, ValueError):
+            continue
 
 
 def advance_work(root: Path) -> dict[str, list[str]]:
@@ -158,9 +256,7 @@ def advance_work(root: Path) -> dict[str, list[str]]:
     from cascade.task_rollup import retry_pending_task_merges
 
     retry_pending_task_merges(repo)
-    from cascade.completion_reconcile import reconcile_completion_with_prompts
-
-    reconcile_completion_with_prompts(root=repo)
+    poll_reviews(repo)
     # Completion may release dependencies in this same tick.
     released = reconcile_approval_dispatch(repo)
     for tier in result:
@@ -185,7 +281,6 @@ def reconcile_approval_dispatch(
     if not cfg.enabled:
         return result
 
-    from cascade.feature.readiness import compute_feature_readiness
     from cascade.feature.readiness_evidence import migrate_legacy_approvals, read_dispatch_attempt
     from cascade.stacked_dispatch import plan_feature_dispatch
 
@@ -196,8 +291,8 @@ def reconcile_approval_dispatch(
         meta = board.by_id.get(feature_id)
         if meta is None:
             continue
-        readiness = compute_feature_readiness(feature_id, root=repo, board=board)
-        if readiness is None or "epic_inactive" in readiness.blockers:
+        parent = board.by_id.get(meta.parent)
+        if parent is None or parent.path.parent.name != "2_active":
             continue
         last = read_dispatch_attempt(feature_id, root=repo)
         if last and last.get("reason_code") == "unsupported_topology":
@@ -229,18 +324,11 @@ def reconcile_approval_dispatch(
 
     # Recompute after feature activation because its integration worktree may
     # change the merged board and expose task specs.
-    view = compute_boss_view(root=repo)
-    for task_id in _stale_parent_failures(view.failed_tasks, board=merged_board(repo), root=repo):
-        dispatched = dispatch_task(task_id, "boss", root=repo)
-        if dispatched.ok:
-            result["tasks"].append(task_id)
-        elif dispatched.preflight is not None and on_refusal is not None:
-            on_refusal(task_id, dispatched)
-        elif dispatched.reason == "cap":
-            break
-
-    view = compute_boss_view(root=repo)
-    for task_id in view.dispatchable_tasks:
+    if result["features"]:
+        board = merged_board(repo)
+        view = compute_boss_view(root=repo)
+    retries = _stale_parent_failures(view.failed_tasks, board=board, root=repo)
+    for task_id in [*retries, *view.dispatchable_tasks]:
         dispatched = dispatch_task(task_id, "boss", root=repo)
         if dispatched.ok:
             result["tasks"].append(task_id)

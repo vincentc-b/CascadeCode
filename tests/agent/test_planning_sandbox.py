@@ -122,7 +122,7 @@ def test_dispatch_planning_tool_hits_guarded_mint_feature(
     load_epic_tools()
     calls: list[tuple[str, dict]] = []
 
-    from cascade.epic.registry import epic_tools, register_epic_tool
+    from cascade.epic.registry import _tools, epic_tools
 
     original = epic_tools()["mint_feature"]
 
@@ -130,7 +130,7 @@ def test_dispatch_planning_tool_hits_guarded_mint_feature(
         calls.append(("mint_feature", dict(kwargs)))
         return original(*args, **kwargs)
 
-    register_epic_tool("mint_feature", spy_mint_feature)
+    monkeypatch.setitem(_tools, "mint_feature", spy_mint_feature)
 
     collector = ToolEffectCollector()
     result = dispatch_planning_tool(

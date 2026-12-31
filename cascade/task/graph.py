@@ -312,13 +312,21 @@ def _swe_role_content(state: TaskGraphState) -> str:
         return no_input_message("swe")
 
     messages = state.get("messages") or []
-    if latest_input(messages) is None:
+    latest = latest_input(messages)
+    if latest is None:
         return no_input_message("swe")
 
     model_id, model_source = model_for_role(state, "swe")
     provider_id, provider_source = provider_for_role(state, "swe")
     task_id = state.get("task_id") or ""
     repo = _repo_for_state(task_id)
+    # Messages may arrive during validation and be delivered after the handoff.
+    # Keep them in context without taking the review away from the Architect.
+    if latest["kind"] == "event" and latest["text"].partition(" ")[0] == "TeamMessage":
+        from cascade.task.execution import execution_view
+
+        if (execution_view(task_id, root=repo) or {}).get("phase") in {"repair_blocked", "reviewing", "awaiting_merge"}:
+            return "Team message saved for the next coding turn."
     if _run_role_fn is None and (model_id is None or provider_id is None):
         from cascade.agent.execution_preflight import (
             ProviderSelection,
@@ -408,9 +416,11 @@ def _auto_merge_finished_task(task_id: str, root: Path) -> None:
 
         run = get_task_run(task_id)
         task = read_doc(task_id, root=root)
-        # A red test can block the Task while the provider continues and later
-        # reports "finished".  Only the green-test state is authoritative.
-        if task.meta.status != "active" or run is None:
+        from cascade.task.execution import execution_view
+
+        execution = execution_view(task_id, root=root)
+        # A failure reported inside the provider turn already belongs to the Feature.
+        if task.meta.status != "active" or run is None or (execution or {}).get("phase") == "reviewing":
             return
         if not has_deliverable_commit(run):
             fail_task(task_id, "no_task_changes", root=root)
@@ -420,9 +430,6 @@ def _auto_merge_finished_task(task_id: str, root: Path) -> None:
             from cascade.task_rollup import defer_uncommitted_delivery
             defer_uncommitted_delivery(task_id, root=root)
             return
-        from cascade.task.execution import execution_view
-
-        execution = execution_view(task_id, root=root)
         tests_passed = run.state == "awaiting_merge" or (
             execution is not None and execution.get("phase") == "awaiting_merge"
         )
@@ -438,7 +445,6 @@ def _auto_merge_finished_task(task_id: str, root: Path) -> None:
                 return
             fail_task(task_id, reason, root=root)
             return
-        from cascade.task_rollup import retry_pending_task_merges
         from cascade.task.execution import mark_awaiting_merge
         from cascade.task.wiring import enqueue_validated_delivery
 
@@ -451,7 +457,6 @@ def _auto_merge_finished_task(task_id: str, root: Path) -> None:
             fail_task(task_id, "final_validation_required", root=root)
             return
         mark_awaiting_merge(task_id, root=root)
-        retry_pending_task_merges(root)
     except Exception:
         # The task commit remains durable. A later watchdog/review turn can retry
         # rollup without turning successful implementation into a failed task.

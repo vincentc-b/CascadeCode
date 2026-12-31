@@ -334,6 +334,7 @@ def test_approved_feature_waits_for_sibling_then_refreshes_without_reapproval(
             row = page.locator('.board-row[data-id="feat_004"]')
             row.wait_for(state="visible")
 
+            row.locator(".board-card-details > summary").press("Enter")
             readiness = row.locator(".feature-readiness")
             assert readiness.get_attribute("aria-label") == "Activation readiness for feat_004"
             disclosure = readiness.locator("summary")
@@ -342,7 +343,8 @@ def test_approved_feature_waits_for_sibling_then_refreshes_without_reapproval(
             assert "Another feature in this Epic is actively executing." in readiness.inner_text()
             assert "Affected: feat_002." in readiness.inner_text()
             assert "The feature is approved." in readiness.inner_text()
-            assert readiness.locator('a[href="/plan/feat_002"]').count() == 1
+            # This sibling is still planning. The readiness panel must respect its disabled plan.
+            assert readiness.locator('a[href="/plan/feat_002"]').count() == 0
             assert row.get_by_role("button", name="Approve feature").count() == 0
 
             move_doc("feat_002", "completed", root=root)
@@ -452,7 +454,7 @@ def test_feature_approval_action_survives_rerenders_and_announces_typed_outcomes
             assert context["plan_revision"] in scope.inner_text()
             assert context["review_unit_id"] in scope.inner_text()
             assert context["reviewed_tuple_digest"] in scope.inner_text()
-            assert approve.evaluate("element => document.activeElement === element") is True
+            playwright.expect(approve).to_be_focused()
 
             approve.press("Enter")
             assert approval_started.wait(timeout=5)

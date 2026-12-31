@@ -124,6 +124,8 @@ def test_board_lens_keyboard(width, tmp_path):
             page.locator(f'[data-board-tier="{tier}"][data-board-completed-collapse]').click()
         expect(row("feat_922")).to_be_visible()
         # Disclosure within a card is independent of the card's lens.
+        row("epic_920").locator(".board-card-details > summary").press("Enter")
+        expect(lens("epic_920")).to_have_attribute("aria-pressed", "false")
         summary = row("epic_920").get_by_text("Exact installation binding", exact=True)
         summary.click()
         expect(summary.locator("..")).not_to_have_attribute("open", "")

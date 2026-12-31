@@ -52,7 +52,7 @@ def run_update_preflight(
     )
     try:
         completed = subprocess.run(
-            [sys.executable, "-m", _PREFLIGHT_MODULE, str(root)],
+            [sys.executable, "-P", "-m", _PREFLIGHT_MODULE, str(root)],
             cwd=root,
             env=env,
             capture_output=True,

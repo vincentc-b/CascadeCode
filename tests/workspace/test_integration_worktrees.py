@@ -91,6 +91,32 @@ def _initial_commit(root: Path) -> None:
     )
 
 
+def test_watchdog_revert_is_scoped_to_the_inspected_copy(tmp_path: Path) -> None:
+    from cascade.watchdog.loop import _try_revert
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="Owner", tier="feature", parent="epic_001", status="active")
+    commit_board(root)
+    owner, sibling = [
+        ensure_integration_worktree(
+            "feature", fid, branch=integration_branch("feature", fid), base_ref="HEAD", trunk=root
+        ).path
+        for fid in ("feat_001", "feat_002")
+    ]
+    stale = read_doc_in_worktree("feat_001", sibling).meta
+    scanned = read_doc_in_worktree("feat_001", owner).meta
+    assert not _try_revert(root, stale)
+    move_doc("feat_001", "completed", root=root)
+    assert not _try_revert(root, scanned)
+    assert merged_board(root).by_id["feat_001"].status == "completed"
+    move_doc("feat_001", "active", root=root)
+    assert merged_board(root).by_id["feat_001"].path.is_relative_to(owner)
+    assert _try_revert(root, read_doc_in_worktree("feat_001", owner).meta)
+    assert merged_board(root).by_id["feat_001"].status == "backlog"
+    assert stale.path.is_file()
+
+
 def test_mutation_owner_ignores_completed_copy_in_sibling_worktree(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
@@ -418,8 +444,8 @@ def test_mutation_owner_accepts_returned_lifecycle_root(tmp_path: Path) -> None:
 
 
 def _chain(root: Path) -> None:
-    assert activate_epic("epic_001", "human", root=root).ok
     approve_board_feature(root, "feat_001")
+    assert activate_epic("epic_001", "human", root=root).ok
     assert dispatch_feature("feat_001", "human", root=root).ok
 
 
@@ -1695,6 +1721,21 @@ def test_merged_board_scans_each_checkout_once(tmp_path: Path, monkeypatch: pyte
     assert calls == roots + roots
 
 
+def test_task_checkout_cannot_resurrect_an_active_card(tmp_path):
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="completed")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001", status="completed")
+    _initial_commit(root)
+    task = create_integration_worktree(
+        "task", "task_001", branch="task/task_001", base_ref="HEAD", trunk=root,
+    )
+    add_doc(task.path, id="task_001", title="Old copy", tier="task", parent="feat_001", status="active")
+    invalidate_merged_board(root)
+    assert task.path not in scan_active_markdown_roots(root)
+    assert "task_001" not in merged_board(root).by_id
+    assert list_board(task.path).by_id["task_001"].status == "active"
+
+
 def test_planning_tools_write_into_integration_checkouts(tmp_path: Path) -> None:
     from cascade.board.store import pin_parent
     from cascade.epic.mint import mint_feature
@@ -1710,6 +1751,11 @@ def test_planning_tools_write_into_integration_checkouts(tmp_path: Path) -> None
     subprocess.run(["git", "add", "-A"], cwd=root, check=True)
     subprocess.run(["git", "commit", "-qm", "seed"], cwd=root, check=True)
     _chain(root)
+    # The Epic checkout must stay valid as a base for the next Feature.
+    epic = integration_worktree_path("epic", "epic_001", trunk=root)
+    assert read_doc_in_worktree("task_001", epic).meta.parent == "feat_001"
+    assert read_doc_in_worktree("feat_001", epic).meta.status == "backlog"
+    assert merged_board(root).by_id["feat_001"].status == "active"
     declare_no_dependencies("epic_001", root=root)
     pin_parent("feat_001", "epic_001", root=doc_filesystem_root("feat_001", trunk=root))
 

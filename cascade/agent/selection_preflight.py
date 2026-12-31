@@ -75,6 +75,11 @@ def evaluate_work_selection(
         root=Path(root).resolve(),
         provider_reasoning_defaults=reasoning_defaults,
     )
+    meta = doc.meta if isinstance(doc, WorkDoc) else doc
+    if action == "execution" and meta.tier == "feature" and meta.status == "completed":
+        # A retained team reviews its PR. The historical default for future
+        # Tasks is checked again if the Feature reopens and dispatches work.
+        selections = replace(selections, roles=tuple(r for r in selections.roles if r.role != "swe"))
     if disable_flex:
         selections = replace(
             selections,

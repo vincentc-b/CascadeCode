@@ -95,6 +95,13 @@ def _revision(doc: WorkDoc, *, scope: bool = False) -> str:
     return digest(value)
 
 
+def _execution_identity(doc: WorkDoc, approved_scope: str) -> str:
+    """Bind the execution team and dependency graph independently of plan prose."""
+    from dataclasses import replace
+
+    return _revision(replace(doc, body=approved_scope))
+
+
 def owning_revision(meta: WorkMeta, *, root: Path) -> str | None:
     try:
         return _revision(read_doc(meta.id, root=root))
@@ -106,14 +113,10 @@ def _approval_timestamp(meta: WorkMeta) -> str | None:
     return meta.approved_at.astimezone(timezone.utc).isoformat() if meta.approved_at else None
 
 
-def write_approval_evidence(
-    meta: WorkMeta, *, root: Path, renewal_revision: str | None = None
-) -> None:
+def write_approval_evidence(meta: WorkMeta, *, root: Path) -> None:
     try:
         doc = read_doc(meta.id, root=root)
     except (OSError, ValueError, KeyError, BoardError):
-        if renewal_revision is not None:
-            raise
         return
     from cascade.epic.change_dispositions import is_corrective_feature
 
@@ -126,21 +129,14 @@ def write_approval_evidence(
     else:
         record["approval_mode"] = "scope"
         record["scope_revision"] = _revision(doc, scope=True)
-    if renewal_revision is not None:
-        if (_revision(doc) != renewal_revision or doc.meta.status != "active"
-                or doc.meta.approved_at is None or record["approval_mode"] != "scope"):
-            raise ValueError("feature scope changed before approval renewal")
-        record["renewal"] = {
-            "approved_at": datetime.now(timezone.utc).isoformat(),
-            "document_revision": doc.sha,
-        }
+        record["execution_identity"] = _execution_identity(doc, record["scope_revision"])
     path = _state_dir(root) / "feature_approvals.json"
     with _locked(path):
         payload = _read_json(path, {"version": 1, "features": {}})
         features = payload.setdefault("features", {})
         previous = features.get(meta.id)
         if isinstance(previous, dict):
-            if (renewal_revision is None and record["approved_at"] is not None
+            if (record["approved_at"] is not None
                     and previous.get("approved_at") == record["approved_at"]
                     and previous.get("approval_mode") == record["approval_mode"]):
                 key = "scope_revision" if record["approval_mode"] == "scope" else "revision"
@@ -256,11 +252,10 @@ def approval_evidence(
         doc = reader(meta.id, root=root)
     except (OSError, ValueError, KeyError, BoardError):
         return "unknown", None
-    current = _revision(doc)
     if _approval_timestamp(meta) != _approval_timestamp(doc.meta):
-        return "unknown", current
+        return "unknown", _revision(doc)
     if doc.meta.approved_at is None:
-        return "current", current
+        return "current", _revision(doc)
     features = _read_json(_state_dir(root) / "feature_approvals.json", {}).get("features")
     record = features.get(meta.id) if isinstance(features, dict) else None
     if (
@@ -268,22 +263,21 @@ def approval_evidence(
         or not isinstance(record.get("revision"), str)
         or record.get("approved_at") != _approval_timestamp(doc.meta)
     ):
-        return "unknown", current
-    if doc.meta.status == "completed":
-        receipts = record.get("delivery_approvals")
-        if isinstance(receipts, dict) and any(
-            isinstance(row, dict) and row.get("delivery_commit") == commit
-            and row.get("revision") == current and row.get("approved_at")
-            for commit, row in receipts.items()
-        ):
-            return "current", current
+        return "unknown", _revision(doc)
     if record.get("approval_mode") == "scope":
-        current = _revision(doc, scope=True)
         accepted = record.get("scope_revision")
         if not isinstance(accepted, str):
-            return "unknown", current
+            return "unknown", _revision(doc)
+        # Approval admits the Feature once. After dispatch its PR carries the
+        # plan diff, including changes to acceptance criteria and closeout notes.
+        # Explicit repair generations verify their own committed introduction.
+        if (doc.meta.status in {"active", "completed"}
+                and "<!-- cascade-feature-repair:" not in doc.body):
+            return "current", accepted
+        current = _revision(doc, scope=True)
     else:
         accepted = record["revision"]
+        current = _revision(doc)
     return ("current" if accepted == current else "stale"), current
 
 
@@ -292,9 +286,8 @@ def repair_scope_approved(
 ) -> bool:
     """Check the original receipt against the committed pre-repair scope.
 
-    Only the exact introduction marker and the immutable Closeout from the
-    original completed review can be accounted for here. Ordinary approval
-    reads continue to retain both in their digest.
+    A repair starts from the delivered plan, which can include changes made
+    during implementation. It cannot substitute a different execution team.
     """
     features = _read_json(_state_dir(root) / "feature_approvals.json", {}).get("features")
     record = features.get(prior.meta.id) if isinstance(features, dict) else None
@@ -325,19 +318,10 @@ def repair_scope_approved(
         return False
     if _revision(prior, scope=scope) == accepted:
         return True
-    if not scope or prior.meta.status != "completed":
-        return False
-    # The original review contains the lifecycle Closeout committed before
-    # introduction. Account for its exact terminal section only when the
-    # preceding retained material independently matches the accepted receipt.
-    closeout = "\n\n## Closeout\n\n"
-    if prior.body.count(closeout) != 1:
-        return False
-    preceding, paragraph = prior.body.rsplit(closeout, 1)
-    if not paragraph.strip() or re.search(r"^ {0,3}##[ \t]+", paragraph, re.MULTILINE):
-        return False
-    before_closeout = replace(prior, body=preceding.rstrip() + "\n")
-    return _revision(before_closeout, scope=True) == accepted
+    return (
+        scope and prior.meta.status == "completed"
+        and record.get("execution_identity") in (None, _execution_identity(prior, accepted))
+    )
 
 
 def migrate_legacy_approvals(board: BoardIndex, *, root: Path) -> None:
@@ -390,6 +374,7 @@ def migrate_legacy_approvals(board: BoardIndex, *, root: Path) -> None:
             else:
                 record["approval_mode"] = "scope"
                 record["scope_revision"] = _revision(approved, scope=True)
+                record["execution_identity"] = _execution_identity(approved, record["scope_revision"])
                 record.pop("migration_checked_revision", None)
             changed = True
         if changed:

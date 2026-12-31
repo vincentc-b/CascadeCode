@@ -143,6 +143,7 @@ def test_browser_recovers_lost_answer_then_waits_for_explicit_plan_approval(epic
 
             page.goto(base, wait_until="domcontentloaded")
             card = page.locator('.board-row[data-id="' + EPIC + '"]')
+            card.locator(".board-card-details > summary").click()
             link = card.get_by_role("link", name="Review and respond")
             playwright.expect(link).to_be_visible(timeout=30_000)
             playwright.expect(card).to_contain_text("User input needed")
@@ -163,6 +164,9 @@ def test_browser_recovers_lost_answer_then_waits_for_explicit_plan_approval(epic
 
             request_url = page.url
             page.go_back(wait_until="domcontentloaded")
+            pane = page.locator("#open-reviews-pane")
+            if not pane.evaluate("node => node.open"):
+                pane.locator(":scope > summary").click()
             team_card = page.locator('[data-team-check-id="' + EPIC + '"]')
             check = team_card.get_by_role("button", name="Recheck now")
             playwright.expect(check).to_be_visible()

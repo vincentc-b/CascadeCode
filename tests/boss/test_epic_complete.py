@@ -219,11 +219,14 @@ def test_epic_close_waits_for_completed_feature_on_its_review_branch(
 
     snapshot["post_merge_ci"]["state"] = "pending"
     reconcile_feature_review_completions(root)
-    assert read_doc_in_worktree("feat_001", epic.path).meta.status == "backlog"
-    assert not epic_ready_to_close("epic_001", root=root)
-    snapshot["post_merge_ci"]["state"] = "green"
-    reconcile_feature_review_completions(root)
+    assert read_doc_in_worktree("feat_001", epic.path).meta.status == "completed"
+    assert epic_ready_to_close("epic_001", root=root)
+    from cascade.war_room.serialize import board_view_from_index
 
+    active = board_view_from_index(merged_board(root), root=root)["epics"]["2_active"]
+    assert active[0]["team_phase"] == "preparing_pr"
+    snapshot["post_merge_ci"]["state"] = "red"
+    reconcile_feature_review_completions(root)
     assert read_doc_in_worktree("feat_001", epic.path).meta.status == "completed"
     assert epic_ready_to_close("epic_001", root=root) is True
 

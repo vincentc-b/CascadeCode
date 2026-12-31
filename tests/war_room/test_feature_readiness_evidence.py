@@ -273,7 +273,7 @@ def test_operator_confirms_exact_delivered_revision_without_replacing_dispatch(t
     assert subprocess.run(
         ["git", "merge-base", "--is-ancestor", original, final], cwd=root
     ).returncode == 1
-    assert approval_evidence(delivered.meta, root=root)[0] == "stale"
+    assert approval_evidence(delivered.meta, root=root)[0] == "current"
     args = dict(root=root, original_approval_commit=original, delivery_commit=final,
                 source_commit=source, review_url="https://example.test/pulls/1",
                 expected_revision=_revision(read_doc("feat_001", root=root)))
@@ -294,7 +294,8 @@ def test_operator_confirms_exact_delivered_revision_without_replacing_dispatch(t
     assert updated == prior
     delivered.body += "\nAnother requirement.\n"
     write_doc(delivered, root=root)
-    assert approval_evidence(delivered.meta, root=root)[0] == "stale"
+    assert not delivered_revision_approved("feat_001", **identity)
+    assert approval_evidence(delivered.meta, root=root)[0] == "current"
 
 
 def test_dispatch_replay_preserves_attempt_until_provider_changes(tmp_path):

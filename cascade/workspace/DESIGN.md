@@ -19,9 +19,12 @@ board owner. Malformed, duplicate, reopened terminal, changed cancellation or
 feedback history, unavailable ownership evidence, or movement of either pin
 refuses admission.
 
-The creator accepts a preparation callback only after that proof. Epic activation
-uses it to remove inherited Feature/Task documents in a single-repository project,
-so a newly registered checkout never contributes those stale copies to the board.
+[Checkout admission](integration_worktree.py) scans a clean checkout at
+the exact pinned base once. A divergent checkout or separate tracking root
+requires comparison with the accepted history. On interrupted activation the
+latest board is checked before advancing the clean checkout. A pinned commit
+reachable only through a remote-tracking ref can be fetched by its exact ID
+from the local repository. Automated Epic preparation retains inherited work.
 Refusal detaches only the not-yet-admitted checkout. A branch that existed before
 the attempt is preserved; a branch minted by the refused attempt is removed only
 while it still equals the approved base. A previous unregistered checkout or
@@ -113,10 +116,12 @@ flowchart TD
     Target[Configured product trunk] --> Fetch[Fetch remote and resolve exact commit]
     Fetch -->|inspection| Detached[Private detached worktree]
     Detached --> History{Physical board and pinned history current?}
-    History -->|yes| Caller[Boss checks forge acceptance and document identity]
-    History -->|no| Refuse
+    History -->|PR preparation| Publish[Restore unrelated specs and publish Epic source]
+    Publish --> Cleanup
+    History -->|after merge| Caller[Boss checks forge acceptance and document identity]
+    History -->|invalid| Stop[Retry after remote history repair]
     Caller --> Cleanup[Remove only private worktree]
-    Target -->|preflight or sync| Inspect[Inspect heads, paths and provenance]
+    Caller -->|verified remote delivery| Inspect[Inspect local heads, paths and provenance]
     Inspect -->|unknown / mixed / conflict| Refuse
     Inspect -->|clean equal or ancestor| SyncProof[Fetch and prove physical board]
     SyncProof --> Branch{Clean configured branch and ancestor head?}
@@ -530,6 +535,11 @@ and repository-lifecycle owner.
 
 ### Queue eligibility and restart
 
+For active Features, [queue delivery](kickoff.py) advances the cursor across
+all classified receipts, even when [role selection](../feature/graph.py)
+needs no provider. Explicit instructions and retained repair delivery keep
+their existing routes. See the [review decision](../feature/DESIGN.md#approval-evidence-and-readiness).
+
 `REQ-WORKSPACE-QUEUE-001`: Recovery preserves the original queue, graph and
 admitted action identities across restart. An idle historical Feature under a
 physically completed Epic needs current delivery work before recovery opens
@@ -553,9 +563,33 @@ whose size differs from its cursor remains eligible, including a recreated
 shorter queue. A completed Feature whose shared delivery projection is
 nonterminal retains its original review and graph identity when it has queued
 input.
+
+For an active Feature whose queue is caught up, the sweep checks for
+[unresolved Task reviews](../feature/DESIGN.md).
+A live owner, interrupted turn or unanswered staged input keeps priority.
+Once idle, the Feature can receive one reminder through normal queue delivery.
+
 `REQ-WORKSPACE-PLANNING-RESUME-001` — Restart must resume an interrupted
 first planning turn even if its queue input was consumed. Completed turns
 must stay complete across repeated startup.
+
+**REQ-WORKSPACE-TASK-RESUME-001**. A restored Task must run its interrupted
+assignment once. A new request for changes must still reach the implementer.
+
+**DEC-WORKSPACE-TASK-RESUME-001**. When [queue delivery](kickoff.py) resumes
+a pending SWE checkpoint under the graph lock, the same delivery consumes
+`TaskResumeRequested` without staging another turn. It advances the cursor
+through those bytes and stages other instructions normally. Without a pending
+checkpoint, the notice can start recovery. The [interruption test](../../tests/workspace/test_kickoff.py)
+uses the real persisted graph and a scripted SWE.
+
+**DEC-WORKSPACE-TASK-HANDOFF-001**. [deliver_validated_tasks](kickoff.py)
+runs after the Task graph saves its final checkpoint and during watchdog
+startup. A pending coding node still owns its worktree, so delivery from
+inside that node would defer its own work. With automation enabled, the
+supervisor retries the existing guarded delivery for the owning Feature
+and wakes its queue. [Delivery tests](../../tests/task/test_post_validation_edits.py)
+verify a single review request for the tested commit before the next poll.
 
 `DEC-WORKSPACE-PLANNING-RESUME-001` — [resume_inflight_graphs](kickoff.py) applies the same eligibility boundary to
 interrupted turns, unread events and unanswered staged input. The first Epic
@@ -598,10 +632,18 @@ flowchart LR
     Eligible -->|yes and actionable input| Schedule[Coalesced graph worker]
     Eligible -->|retained Feature with unread input| Schedule
     Schedule --> Recheck[Recheck eligibility under graph lock]
-    Recheck -->|idle retained Feature| Cursor[Advance cursor without a role turn]
+    Recheck -->|retained Feature with generic traffic| Cursor[Advance cursor without a role turn]
+    Recheck -->|FeatureReviewConflict| Lead[Stage the conflict for the retained Lead]
+    Lead --> Resume
     Recheck -->|active input, admitted repair or interrupted turn| Resume[Resume checkpoint or persist classified queue input]
     Resume --> Invoke[Invoke owning graph and advance durable cursor]
 ```
+
+For a completed Feature awaiting review, the worker stages a
+[conflict notice](../feature/DESIGN.md#owned-review-conflict-resolution)
+even when no repair writer is active. It consumes unrelated events in the
+same batch without passing them to the Lead. A retry can resume unanswered
+conflict input from the checkpoint.
 
 These entry points appear in `cascade-workspace-code`, reached through the
 [supervisor component view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
@@ -858,6 +900,24 @@ are read-only. Missing, conflicting, detached or changed ownership raises an
 actionable `MutationOwnerError`; a sibling historical copy never authorizes a
 write. Document reads may still project registered checkouts, returned graphs,
 backlog snapshots and historical copies.
+
+**REQ-WORKSPACE-OWNER-003**. The board, dispatch and Watchdog must agree
+on the current Feature plan. A snapshot carried by another Feature cannot
+reopen a completed predecessor, conceal its reactivation or occupy the Epic's
+active slot while an approved sibling waits.
+
+**DEC-WORKSPACE-OWNER-003**. [Select the Feature plan](integration_worktree.py)
+by checkout first and column second. Prefer its own Feature checkout, then
+the parent Epic, then trunk, then inherited copies. A published commit can
+predate a local completion move. The reverse happens when a team resumes
+work on a completed Feature. Choosing a column globally fails in one of
+these two cases. Take the Feature approval timestamp from the same document
+as the status and plan. An inherited backlog copy can carry an earlier
+approval. Both board scans use this selection, independent of scan order.
+The [approval integration test](../../tests/test_approval_dispatch_integration.py)
+covers a sibling snapshot, a revised pre-launch approval and automatic Task
+dispatch. No extra Git or forge lookup is needed.
+
 `DEC-WORKSPACE-OWNER-001`: Keep `merged_board` and `_meta_preference` as read
 projections. A Task checkout can inherit active copies of sibling Tasks.
 Rank those snapshots below the Feature owner's backlog card so a watchdog
@@ -901,6 +961,7 @@ conflict; unrelated conflicts remain refused.
 
 [reconcile_managed_stack](branch_synchronization.py) in cascade-workspace-code
 enforces [Teams coverage](../DESIGN.md#unpublished-stacked-review-selection)
+for a single selected predecessor
 under the process and lifecycle locks. A unique common base bounds the incoming
 lifecycle diff. The selected predecessor can advance while the dependent
 retains product work. Review identities and dispatch state are read-only.
@@ -1011,7 +1072,7 @@ their own design artifact and owner rather than inheriting the package document.
 | [create_integration_worktree / _prove_integration_checkout_history](integration_worktree.py) | Exact product base plus canonical physical board → a prepared registration, or a typed `CheckoutHistoryRefused` before preparation/registry publication with attempt-owned cleanup only. Task dispatch can report the specific refusal while unrelated Git errors propagate. |
 | [VerifiedTrunkWorkspace.verify_history](closeout.py) | Fetched product revision plus canonical board and pinned accepted revision → a target-fenced proof fingerprint or disposable-workspace refusal. |
 | [read_closeout_board](closeout.py) | Reads required Markdown records from canonical Epic, Feature and Task document directories at one explicit Git revision. Excludes work-named artifacts outside those directories and recognizes reserved planning evidence and marked amendment diffs using Board's shared evidence classifier. Refuses duplicate, nonregular or invalid lifecycle paths without routing to a different checkout. |
-| [merged_board / _meta_preference](integration_worktree.py) | Tracking board, registry and snapshot provenance → preferred documents with retained approval metadata. Ranking includes column and generic worktree-path bonuses; it does not prove exact mutation ownership. |
+| [merged_board / _meta_preference](integration_worktree.py) | Scan trunk and the Epic and Feature owners once per projection. Task branches retain execution snapshots only. Historical copies there cannot recreate active assignments. Keep Feature approvals with the selected plan. Rank Feature plans by checkout before column. Resolve mutation ownership independently. |
 | [preflight_lifecycle_merge_target](branch_synchronization.py) | Source/target work IDs and branches → read-only synchronization check or typed refusal, including `not_active` and `checkout_missing`; repair remains a separate authorized action. |
 | [merge_exact_lifecycle_candidate](branch_synchronization.py) | Exact source/target refs → private physical scan and accepted-history proof → fenced matching-tree commit or actionable refusal. |
 | [prove_terminal_retirement / TerminalRetirementProof](integration_worktree.py) | Registered parent, fresh external acceptance when applicable, shared Feature delivery phase, exact destination, descendant closure, Git/event/review evidence → canonical terminal readback or an actionable refusal. |
@@ -1266,11 +1327,12 @@ Feature retirement preserves comment threads alongside the transcript. Epic reti
 
 Historical architecture replay reads the accepted generation for each exact review unit, including earlier generations on an Epic branch. Reconciliation records a design cited by both parent and child once under the child’s leaf designs.
 
-[Terminal retirement proof](integration_worktree.py) re-observes retained
-Feature open-review repairs and Epic reviewed closure independently before
-terminal descendant persistence. A dirty or missing checkout, changed review
-route or unavailable current merge evidence prevents removal. The Epic path
-uses Boss's exact merge, physical-board and operator-trunk synchronization gate.
+[Terminal retirement proof](integration_worktree.py) rechecks Feature repairs
+and descendant delivery before removing a checkout. For an Epic with verified
+remote delivery, local HEAD must contain the accepted merge. A dirty, missing
+or behind checkout can defer removal while the Epic remains Done. Older Epic
+receipts without a landed source still require a fresh review, physical board
+proof and synchronized operator trunk.
 
 ### Epic approval transition proof
 
@@ -1289,6 +1351,11 @@ architecture evidence. This read path has no approval or dispatch authority.
 
 
 ### Delayed mandatory review queue delivery
+
+A reserved repair Task shares the Feature's incident allowance. While its
+parent owns a live turn, dispatch and queue delivery leave the child's
+input unread for the next watchdog sweep. The same input then starts the
+SWE with the original budget. This wait issues no model call or review.
 
 The [locked queue delivery](kickoff.py) preserves an unread mandatory owner
 authority event when its current persisted failure has the same material
@@ -1318,7 +1385,7 @@ owns the document-store interface.
 | [activate_epic_on_worktree](../epic/activation.py) | Human admitted brief revision → registered Epic worktree, or split tracking document. Automated activation does not commit a trunk pointer. |
 | [_activate_epic / _relocate_active / _place_task_active](../watchdog/dispatch.py) | Exact admission and selected branch → integration owner; Task parent pin and active status belong to Feature. Retain operator copies rather than committing their deletion. |
 | [resolve_mutation_owner](integration_worktree.py) | Canonical registry identity, path, branch and parent → one document mutation owner. |
-| [_complete_epic_trunk_pointer](../boss/epic_complete.py) | Manual, colocated pointer completion only. Automated remote closeout retains independent acceptance and synchronization gates. |
+| [_complete_epic_trunk_pointer](../boss/epic_complete.py) | Manual, colocated pointer completion only. Automated remote closeout records delivery before local synchronization. |
 | [ArchitectureReviewStore](architecture_review.py) | Target workspace runtime authority `.cascade/architecture-review-units.json`; review tuples, decisions, gate policy, accepted lineage and promotion journal persist together, independent of architecture source destination. |
 | [ReconciliationReceiptStore](reconciliation.py) | Authorized exact implementation-to-architecture receipts append to target runtime `.cascade/reconciliation-receipts.json`, even when planning/designs live in tracking. |
 | [Epic impact baseline](../epic/impact_decisions.py) | Reads the same review store, including exact accepted-lineage identity, not a separate working-file registry. |
@@ -1399,7 +1466,7 @@ state is authoritative across restart regardless of later legacy changes.
 
 | Consumer | Evidence boundary |
 |---|---|
-| [validate_reconciliation_closeout](reconciliation.py), [lifecycle gate](../lifecycle_review_gate.py) | Exact current implementation receipt, rollout policy, accepted baseline and promotion gates; missing, stale or mismatch evidence cannot establish closure. |
+| [validate_reconciliation_closeout](reconciliation.py), [lifecycle gate](../lifecycle_review_gate.py) | For Epic closeout under rollout, require the current implementation receipt, accepted baseline and promotion gates. Task integration and Feature PRs use Feature review. |
 | [Architecture context](architecture_context.py) (`_target_commit_evidence`) | Live receipt-bound commits that remain reachable; unreadable evidence is unavailable. |
 | [Architecture browsing](architecture_browsing.py) (`_read_receipt_state`) | Same live receipts for revision associations with pinned review units; not a second authority. |
 | [Watchdog postcheck](../watchdog/incident_postcheck.py) (`record_team_delivery_restoration`) | Independently invokes the validator for the original owed head; restoration does not establish delivery acceptance. |
@@ -1516,11 +1583,11 @@ point. Its model pins the source declarations for exploration. The
 exercise diverged cancelling history, distinct index and working bytes,
 isolated restore, restart, interruption, drift and scoped replay.
 
-[Boss preflight](../review.py) uses the inspection generation before staging
-or publishing an Epic review. The [landed-review verifier](../boss/epic_complete.py)
-calls Workspace synchronization only after it identifies the accepted merge and
-checks physical history. It then reads the checkout again before it verifies
-closure. See [Boss remote acceptance](../boss/DESIGN.md#epic-remote-acceptance)
+[Epic PR preparation](../review.py) uses the verified detached remote
+workspace independently of the local checkout and its recovery state. The [landed-review verifier](../boss/epic_complete.py)
+records remote completion before attempting a safe local fast-forward.
+Local checkout preservation can defer worktree retirement while the delivered
+Epic stays closed. See [Boss remote acceptance](../boss/DESIGN.md#epic-remote-acceptance)
 for the gate and [operator decision delivery](#operator-decision-delivery)
 for the scoped request and restart contract.
 
@@ -1665,8 +1732,9 @@ the independent Watchdog postcheck evaluates restoration.
 
 [Checkout decision reconciliation](operator_checkout_decision.py) is the
 handoff from the [checkout recovery contract](#authorized-checkout-application)
-to the shared operator request. Epic preflight and verified closeout each
-retain one owner action. The first request requires a rehearsed intent
+to the shared operator request. Verified closeout retains one owner action.
+Earlier preflight decisions remain available for replay until publication.
+New PRs require no checkout decision. The first request requires a rehearsed intent
 conflict. Workspace preserves and proves the original checkout before asking
 the operator to keep it in place or retain its work in private recovery and
 align local trunk. The request binds the gate and registered owner, current
@@ -1690,7 +1758,7 @@ output readback.
 
 ```mermaid
 sequenceDiagram
-    participant Gate as Epic preflight or Boss verification
+    participant Gate as Boss post-merge verification
     participant Workspace
     participant Ledger as Original action and owner queue
     Gate->>Workspace: Inspect obstructed operator trunk

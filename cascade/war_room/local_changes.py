@@ -11,7 +11,7 @@ def board_revision(root: Path) -> str:
 
     state = root / ".cascade"
     paths = [state / name for name in (
-        "executions.json", "reviews.json", "worktrees.json", "approvals.json",
+        "executions.json", "reviews.json", "publication-failures", "worktrees.json", "approvals.json",
         "feature_approvals.json", "feature_attention.json", "feature_dispatch.json",
         "pending-task-merges.json", "backlog_epic_priority.json",
         "backlog_feature_priority.json", "resolution_actions.json", "provider_blockers.json",

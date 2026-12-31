@@ -69,12 +69,9 @@ def test_get_home_is_server_rendered_html(ui_server):
         assert 'id="branch-label-example">task_001<' in html
         assert "Timed out after 10s" in html
         assert "load-deadline-banner" in html
-        # The shared page must load both audit and architecture dependencies
-        # before starting the board; each script must execute only once.
+        # Only the tab controller loads before the board.
         scripts = (
             "/static/audit_status_ui.js",
-            "/static/vendor/marked.min.js",
-            "/static/plan_viewer.js",
             "/static/architecture_tab.js",
             "/static/war_room.js",
         )
@@ -109,6 +106,10 @@ def test_board_loads_task_details_and_optional_reviews_on_demand(ui_server):
             playwright.expect(feature).to_be_visible(timeout=15000)
             assert not any("/api/open-reviews" in url or "/api/boss_view" in url or "/api/providers" in url for url in reads)
             assert any("view=focused" in url for url in reads)
+            assert not any("plan_viewer.js" in url or "marked.min.js" in url
+                           or "/api/amendments?" in url for url in reads)
+            epic = page.locator('.board-row[data-id="epic_002"] .team-activity')
+            playwright.expect(epic).to_contain_text("Planning · Team idle · 0/1 features done")
             assert page.locator('.board-row[data-id="task_001"]').count() == 0
             feature.click(position={"x": 5, "y": 5})
             playwright.expect(page.locator('.board-row[data-id="task_001"]')).to_be_visible(timeout=15000)
@@ -118,6 +119,9 @@ def test_board_loads_task_details_and_optional_reviews_on_demand(ui_server):
             assert any("feature=feat_001" in url for url in reads)
             page.locator("#open-reviews-pane > summary").click()
             playwright.expect(page.locator("#open-reviews-status")).to_contain_text("0 open merge requests")
+            page.locator("#war-room-architecture-tab").click()
+            page.wait_for_function("() => window.PlanViewer && window.marked")
+            assert sum("plan_viewer.js" in url for url in reads) == 1
         finally:
             browser.close()
 
@@ -128,6 +132,60 @@ def test_features_lens_empty_marker_in_html(ui_server):
     _status, html, _headers = _get_html(f"{base}/")
     assert "data-board-features-lens-empty" in html
     assert "No epic is active or selected." in html
+
+
+def test_unexpanded_feature_tracks_task_review_and_delivery(ui_server):
+    base, root = ui_server
+    move_doc("feat_001", "active", root=root)
+
+    def phase():
+        board = json.loads(_get_html(base + "/api/board?view=focused")[1])
+        assert not board["tasks"]["2_active"]
+        return board["features"]["2_active"][0]["team_phase"]
+
+    assert phase() == "implementing"
+    state = root / ".cascade" / "executions.json"
+    state.write_text(json.dumps({"executions": {"task_001": {
+        "phase": "reviewing", "task_review": {"decision": "pending", "review_id": "current"},
+    }}}))
+    assert phase() == "reviewing"
+
+    # The collapsed card must use the current request, even when a late
+    # reviewer for the preceding attempt is still running.
+    import asyncio
+    from cascade.agent.turn_registry import register_turn
+
+    def collapsed():
+        return json.loads(_get_html(base + "/api/board?view=focused")[1])["features"]["2_active"][0]
+
+    async def overlapping_turns():
+        with register_turn("feature_architect", review_id="old"):
+            assert "active_review" not in collapsed()
+            with register_turn("feature_architect", review_id="current"):
+                assert collapsed()["active_review"]["task_id"] == "task_001"
+            assert "active_review" not in collapsed()
+
+    asyncio.run(overlapping_turns())
+    # Reopened work should take priority over a still-open PR.
+    reviews = root / ".cascade" / "reviews.json"
+    reviews.write_text(json.dumps({"feat_001": {
+        "url": "https://github.example/pull/4", "number": "4", "forge": "github",
+        "source_branch": "feat/feat_001", "target_branch": "epic/epic_002",
+        "draft": False, "closed": False,
+    }}))
+    assert phase() == "reviewing"
+    state.write_text(json.dumps({"executions": {}}))
+    assert phase() == "implementing"
+    reviews.unlink()
+    move_doc("task_001", "completed", root=root)
+    async def integrated():
+        with register_turn("feature_lead", integration_feature_id="feat_001"):
+            card = collapsed()
+            assert card["team_phase"] == "reviewing" and card["active_review"]["started_at"]
+            assert not card["reviewing_task_ids"]
+
+    asyncio.run(integrated())
+    assert phase() == "preparing_pr"
 
 
 def test_completed_feature_awaiting_review_remains_in_active_lane(ui_server):
@@ -157,6 +215,7 @@ def test_completed_feature_awaiting_review_remains_in_active_lane(ui_server):
 
     active = {item["id"]: item for item in board["features"]["2_active"]}
     completed = {item["id"] for item in board["features"]["3_completed"]}
+    assert active["feat_001"]["team_phase"] == "monitoring_pr"
     review = active["feat_001"]["review"]
     assert {key: review[key] for key in ("state", "url", "number", "draft")} == {
         "state": "awaiting_review",
@@ -168,6 +227,13 @@ def test_completed_feature_awaiting_review_remains_in_active_lane(ui_server):
     assert review["delivery_status"] == "review_pending"
     assert review["repair"]["generation"] == 0
     assert "feat_001" not in completed
+
+    records = json.loads(state.read_text())
+    records["feat_001"]["draft"] = True
+    state.write_text(json.dumps(records))
+    with urllib.request.urlopen(base + "/api/board") as response:
+        draft = json.load(response)["features"]["2_active"][0]
+    assert draft["team_phase"] == "preparing_pr"
 
 
 def test_completed_feature_with_merged_review_and_unverified_repair_is_merged(ui_server):
@@ -206,8 +272,8 @@ def test_completed_feature_with_merged_review_and_unverified_repair_is_merged(ui
     assert review["next_prerequisite"] == "refresh_current_review_generation"
 
 
-@pytest.mark.parametrize("accepted", [True, False])
-def test_completed_feature_with_accepted_epic_merge_awaiting_closeout_is_merged(ui_server, accepted):
+@pytest.mark.parametrize(("accepted", "ci_pending"), [(True, False), (False, False), (False, True)])
+def test_completed_feature_with_accepted_epic_merge_awaiting_closeout_is_merged(ui_server, accepted, ci_pending):
     base, root = ui_server
     move_doc("feat_001", "completed", root=root)
     state = root / ".cascade/reviews.json"
@@ -220,7 +286,9 @@ def test_completed_feature_with_accepted_epic_merge_awaiting_closeout_is_merged(
         "observed_review_state": "merged",
         **({"forge_acceptance": {"url": url, "target_branch": "epic/epic_002",
                                  "generation": 0, "merge_sha": "c" * 40}} if accepted else {}),
-        "closeout_blocker": {"code": "closeout_pending", "message": "Merged; lifecycle closeout pending"},
+        **({"post_merge_ci": {"state": "pending"}} if ci_pending else {
+            "closeout_blocker": {"code": "closeout_pending", "message": "Merged; lifecycle closeout pending"},
+        }),
     }}), encoding="utf-8")
     status, raw, _headers = _get_html(f"{base}/api/board")
     assert status == HTTPStatus.OK
@@ -229,7 +297,11 @@ def test_completed_feature_with_accepted_epic_merge_awaiting_closeout_is_merged(
     assert "feat_001" not in {item["id"] for item in board["2_active"]}
     assert merged["feat_001"]["merged_attention"]
     assert merged["feat_001"]["review"]["state"] == "awaiting_closeout"
-    assert merged["feat_001"]["review"]["closeout_blocker"]["code"] == "closeout_pending"
+    blocker = merged["feat_001"]["review"].get("closeout_blocker")
+    if ci_pending:
+        assert not blocker
+    else:
+        assert blocker["code"] == "closeout_pending"
 
 
 def test_completed_feature_remains_active_while_team_turn_is_live(ui_server, monkeypatch):
@@ -388,7 +460,7 @@ def test_war_room_js_renders_and_submits_epic_return_control():
         Path(__file__).resolve().parents[2] / "cascade" / "war_room" / "static" / "war_room.js"
     ).read_text(encoding="utf-8")
 
-    assert "appendEpicReturnFeedback(row, item.return_to_backlog)" in source
+    assert "appendEpicReturnFeedback(info, item.return_to_backlog)" in source
     assert 'actionButton("Return to backlog"' in source
     assert 'apiPost("/api/return_epic_to_backlog"' in source
     assert "epic_id: item.id" in source
@@ -434,7 +506,7 @@ def test_board_projects_safe_provider_recovery_for_active_work(tmp_path, monkeyp
         encoding="utf-8",
     )
     monkeypatch.setattr(
-        "cascade.feature.recovery.recovery_status", lambda *_args, **_kwargs: None
+        "cascade.feature.recovery.project_task_recovery", lambda *_args, **_kwargs: None
     )
 
     task = board_view_from_index(list_board(root), root=root)["tasks"]["2_active"][0]
@@ -459,13 +531,13 @@ def test_war_room_js_renders_only_eligible_provider_recovery_controls():
         / "war_room.js"
     ).read_text(encoding="utf-8")
 
-    assert "appendProviderRecoveryFeedback(row, item.provider_recovery)" in source
+    assert "appendProviderRecoveryFeedback(info, item.provider_recovery)" in source
     assert 'providerRecoveryAction(providerRecovery, "change_provider")' in source
     assert 'providerRecoveryAction(providerRecovery, "retry")' in source
     assert 'providerRecoveryAction(providerRecovery, "provider_setup")' in source
     assert 'providerRecoveryAction(providerRecovery, "continue_without_flex")' in source
     assert 'actionButton("Continue without Flex"' in source
-    assert '"/api/provider-recovery/" + encodeURIComponent(item.id) + "/change"' in source
+    assert 'actionButton("Change provider"' in source
     assert '"/api/provider-recovery/" + encodeURIComponent(item.id) + "/retry"' in source
     assert '"/continue-without-flex"' in source
     assert "await refreshBoard();" in source
@@ -908,8 +980,109 @@ def test_open_review_repair_journey_in_real_browser(ui_server):
             browser.close()
 
 
+def test_card_stages_and_controls_follow_current_evidence(ui_server):
+    from cascade.board_changes import board_changed
+
+    playwright = pytest.importorskip("playwright.sync_api")
+    base, _root = ui_server
+    with urllib.request.urlopen(base + "/api/board") as response:
+        board = json.load(response)
+    epic = board["epics"]["2_active"][0]
+    feature = board["features"]["1_backlog"].pop()
+    board["features"]["2_active"].append(feature)
+    feature.update(status="active", approved=True, team_phase="planning", team_turn_live=True)
+    feature.pop("readiness", None)
+    with playwright.sync_playwright() as runtime:
+        try:
+            browser = runtime.chromium.launch(headless=True)
+        except playwright.Error as exc:
+            pytest.skip(f"Chromium unavailable: {exc}")
+        try:
+            page = browser.new_page(viewport={"width": 1440, "height": 950})
+            page.route("**/api/board?*", lambda route: route.fulfill(json=board))
+            page.goto(base)
+            parent = page.locator('.board-row[data-id="epic_002"]')
+            row = page.locator('.board-row[data-id="feat_001"]')
+            plan = row.get_by_role("button", name="View plan")
+            current = row.locator('.card-stages [aria-current="step"]')
+            details = row.locator(".board-card-details")
+            expect = playwright.expect
+            expect(parent.get_by_role("button", name="View plan")).to_be_disabled()
+            expect(parent.get_by_role("button", name="Approve plan")).to_be_disabled()
+            expect(parent.get_by_role("button", name="Close epic")).to_be_disabled()
+            expect(current).to_have_attribute("aria-label", "Planning")
+            expect(plan).to_be_disabled()
+            expect(details.locator("p").first).to_be_hidden()
+            details.locator(":scope > summary").press("Enter")
+            expect(details).to_contain_text("finish planning")
+            expect(details.locator("p").first).to_be_visible()
+            epic.update(plan_readiness={"status": "ready_for_review", "can_approve_plan": True},
+                        team_phase="awaiting_approval")
+            feature.update(team_phase="preparing_pr", team_turn_live=False, review={
+                "url": "https://forge.example/pull/8", "state": "awaiting_review",
+                "draft": True, "implementation_complete": True,
+            })
+            board_changed()
+            expect(current).to_have_attribute("aria-label", "Preparing PR", timeout=15000)
+            expect(parent.get_by_role("button", name="View plan")).to_be_enabled()
+            expect(plan).to_be_enabled()
+            expect(details.locator("p").first).to_be_visible()
+            expect(row.get_by_role("button", name="Open review")).to_be_disabled()
+            expect(row.locator("a[href='https://forge.example/pull/8']")).to_have_count(0)
+            feature["publication_failure"] = {"reason": "Could not verify the predecessor PR.",
+                                              "attempted_at": "2026-12-27T14:00:00+00:00"}
+            board_changed()
+            expect(current).to_have_attribute("aria-label", "PR preparation failed", timeout=15000)
+            expect(details).to_contain_text("Could not verify the predecessor PR. Last attempt")
+            expect(details).to_contain_text("Needs attention")
+            expect(row.get_by_role("button", name="Open review")).to_be_disabled()
+            feature.pop("publication_failure")
+            feature["review"].update(draft=False, implementation_complete=False)
+            feature.update(team_phase="reviewing")
+            board_changed()
+            expect(current).to_have_attribute("aria-label", "Reviewing tasks", timeout=15000)
+            expect(row.get_by_role("button", name="Open review")).to_be_disabled()
+            feature["active_review"] = {"started_at": "2026-12-27T14:00:00+00:00"}
+            board_changed()
+            expect(current).to_have_attribute("aria-label", "Reviewing integration", timeout=15000)
+            expect(row.locator(".team-activity")).to_contain_text("Lead · Reviewing integration")
+            expect(row.get_by_role("button", name="Open review")).to_be_disabled()
+            feature.pop("active_review")
+            feature.update(team_phase="monitoring_pr")
+            feature["review"]["implementation_complete"] = True
+            epic.update(plan_approved=True, completed_count=1, child_count=1)
+            board_changed()
+            expect(current).to_have_attribute("aria-label", "Monitoring PR", timeout=15000)
+            expect(row.locator(".team-activity")).to_contain_text("Team idle")
+            expect(row.get_by_role("link", name="Open review")).to_have_attribute(
+                "href", "https://forge.example/pull/8")
+            expect(parent.get_by_role("button", name="Close epic")).to_be_enabled()
+            epic.update(team_phase="preparing_pr")
+            board_changed()
+            expect(parent.locator(".team-activity")).to_contain_text("Preparing PR", timeout=15000)
+            epic.update(team_phase="monitoring_pr", implementation_review={
+                "close_stage": "implementation_review_pending", "forge_state": "open",
+                "review_url": "https://forge.example/pull/9",
+                "recovery": {"accountable_epic_id": "epic_002", "evidence": {"health_state": "pending"}},
+            })
+            board_changed()
+            expect(parent.locator(".team-activity")).to_contain_text("PR open · CI running", timeout=15000)
+            expect(parent.get_by_role("link", name="Open implementation review")).to_have_attribute(
+                "href", "https://forge.example/pull/9")
+            epic["implementation_review"]["recovery"]["evidence"]["health_state"] = "failed"
+            board_changed()
+            expect(parent.locator(".team-activity")).to_contain_text("PR open · CI failed", timeout=15000)
+            page.set_viewport_size({"width": 390, "height": 844})
+            expect(details.locator("p").first).to_be_visible()
+            assert row.evaluate("node => node.scrollWidth <= node.clientWidth")
+        finally:
+            browser.close()
+
+
 def test_epic_lifecycle_buttons_reconcile_in_real_browser(ui_server):
-    """Exercise actual board DOM with delayed writes and intervening poll responses."""
+    """Exercise actual board DOM with delayed writes and live invalidations."""
+    from cascade.board_changes import board_changed
+
     playwright = pytest.importorskip("playwright.sync_api")
     base, _root = ui_server
     with urllib.request.urlopen(base + "/api/board") as response:
@@ -917,7 +1090,6 @@ def test_epic_lifecycle_buttons_reconcile_in_real_browser(ui_server):
 
     epic = next(row for row in board["epics"]["1_backlog"] if row["id"] == "epic_001")
     writes = []
-    reads = []
     with playwright.sync_playwright() as runtime:
         try:
             browser = runtime.chromium.launch(headless=True)
@@ -927,21 +1099,14 @@ def test_epic_lifecycle_buttons_reconcile_in_real_browser(ui_server):
             page = browser.new_page()
 
             def read_board(route):
-                reads.append(route.request.url)
                 route.fulfill(json=board)
 
             def hold_write(route):
                 writes.append(route)
 
-            def wait_for_poll():
-                previous = len(reads)
-                for _ in range(60):
-                    page.wait_for_timeout(200)
-                    if len(reads) > previous:
-                        # Allow the delivered response to reach the render callback.
-                        page.wait_for_timeout(100)
-                        return
-                pytest.fail("no board poll completed")
+            def refresh_from_event():
+                with page.expect_response("**/api/board?*"):
+                    board_changed()
 
             page.route("**/api/board?*", read_board)
             page.route("**/api/activate_epic", hold_write)
@@ -955,7 +1120,7 @@ def test_epic_lifecycle_buttons_reconcile_in_real_browser(ui_server):
             # lifecycle write before explicit confirmation.
             activate.hover()
             page.mouse.down()
-            wait_for_poll()
+            refresh_from_event()
             page.mouse.up()
             dialog = page.get_by_role("dialog", name="Confirm Epic activation models")
             playwright.expect(dialog).to_be_visible()
@@ -964,18 +1129,20 @@ def test_epic_lifecycle_buttons_reconcile_in_real_browser(ui_server):
             board["epics"]["1_backlog"].remove(epic)
             epic.update(status="active", plan_readiness={"status": "ready_for_review", "can_approve_plan": True})
             board["epics"]["2_active"].append(epic)
+            refresh_from_event()
             active_row = page.locator('[data-tier="epics"] [data-column="2_active"] .board-row[data-id="epic_001"]')
             approve = active_row.get_by_role("button", name="Approve plan", exact=True)
             playwright.expect(approve).to_be_enabled(timeout=15000)
             approve.click()
             playwright.expect(active_row.get_by_role("button", name="Approving…")).to_be_disabled()
             assert len(writes) == 1
-            wait_for_poll()
+            refresh_from_event()
             playwright.expect(active_row.get_by_role("button", name="Approving…")).to_be_disabled()
             assert len(writes) == 1
             writes[0].fulfill(json={"ok": True})
             playwright.expect(active_row.get_by_role("button", name="Approved — refreshing…")).to_be_disabled()
             epic["plan_approved"] = True
+            refresh_from_event()
             playwright.expect(active_row.get_by_role("button", name="Approved", exact=True)).to_be_disabled(timeout=15000)
             assert len(writes) == 1
         finally:
@@ -1087,7 +1254,76 @@ def test_team_obligation_and_operator_sync_in_real_browser(ui_server):
             browser.close()
 
 
-def test_live_task_progress_in_real_browser(ui_server):
+def test_exhausted_repair_in_real_browser(ui_server):
+    """The original PR, collapsed Feature and legacy Task share the same stopped state."""
+    playwright = pytest.importorskip("playwright.sync_api")
+    from cascade.feature.task_review import pending_task_reviews
+
+    base, root = ui_server
+    move_doc("feat_001", "active", root=root)
+    ledger = root / ".cascade" / "executions.json"
+    failure = "mandatory_repair_budget:bounded_extension_required"
+    ledger.write_text(json.dumps({
+        "actions": {"repair": {
+            "kind": "feature_repair", "action_id": "repair", "feature_id": "feat_001",
+            "phase": "delivery_pending", "generation": 1, "repair_route": "open_review",
+            "incident_budget_id": "incident", "reserved_task_id": "task_001",
+            "next_action": "deliver_reserved_task",
+        }},
+        "incident_budgets": {"incident": {"status": "exhausted"}},
+        "executions": {"task_001": {
+            "phase": "reviewing", "last_error": failure, "attempt": 1, "session_count": 1,
+            "queued_at": "2026-01-01T00:00:00Z", "heartbeat_at": "2026-01-01T00:00:15Z",
+            "task_review": {"feature_id": "feat_001", "review_id": "old", "decision": "pending",
+                            "failure": failure, "evidence": None},
+        }},
+    }))
+    (root / ".cascade/reviews.json").write_text(json.dumps({"feat_001": {
+        "url": "https://github.example/pull/394", "state": "open", "draft": False,
+        "source_branch": "feat/feat_001", "target_branch": "epic/epic_002",
+    }}))
+    before = ledger.read_bytes()
+    assert not pending_task_reviews("feat_001", root=root)
+    row = json.loads(_get_html(base + "/api/open-reviews")[1])["reviews"][0]
+    assert row["delivery_status"] == "repair_blocked"
+    assert row["repair"]["waiting"] and not row["repair"]["executing"]
+    assert row["next_prerequisite"] == "bounded_extension_required"
+    with playwright.sync_playwright() as runtime:
+        browser = runtime.chromium.launch(headless=True)
+        try:
+            page = browser.new_page()
+            page.goto(base)
+            feature = page.locator('.board-row[data-id="feat_001"]')
+            playwright.expect(feature.locator(".team-activity")).to_contain_text("Repair budget exhausted")
+            page.get_by_role("button", name="Show tasks for feat_001").click()
+            task = page.locator('.board-row[data-id="task_001"]')
+            playwright.expect(task.locator(".task-execution-status")).to_have_text("Repair budget exhausted")
+            playwright.expect(task).to_contain_text("bounded extension")
+            playwright.expect(task.locator(".task-timing")).to_contain_text("Repair Blocked")
+            playwright.expect(task.locator(".task-timing")).to_contain_text("Elapsed 15s")
+            playwright.expect(task.locator(".task-timing")).not_to_contain_text("Finished sessions")
+            playwright.expect(page.locator('[data-column="task_review"] .board-row')).to_have_count(0)
+            page.locator("#open-reviews-pane > summary").click()
+            card = page.locator('.open-review-card[data-review-id="feat_001"]')
+            playwright.expect(card).to_contain_text("Execution: Repair budget exhausted")
+            playwright.expect(card).to_contain_text("bounded extension")
+            playwright.expect(card).not_to_contain_text("deliver_reserved_task")
+            playwright.expect(card).to_contain_text("3 paid turns")
+            resume = card.get_by_role("button", name="Extend and resume task_001")
+            playwright.expect(resume).to_be_visible()
+            page.route("**/api/open-reviews/resume", lambda route: route.fulfill(
+                json={"ok": True, "outcome": "queued"}))
+            with page.expect_request("**/api/open-reviews/resume") as submitted:
+                resume.click()
+            assert submitted.value.post_data_json == {
+                "feature_id": "feat_001", "action_id": "repair", "task_id": "task_001",
+            }
+            assert ledger.read_bytes() == before
+        finally:
+            browser.close()
+
+
+def test_live_task_progress_in_real_browser(ui_server, monkeypatch):
     """A local lifecycle write updates the selected task without a page reload."""
     playwright = pytest.importorskip("playwright.sync_api")
     from cascade.task.execution import mark_running, validation_activity, mark_awaiting_merge, mark_terminal
@@ -1107,6 +1343,7 @@ def test_live_task_progress_in_real_browser(ui_server):
     mark_queued("task_001", root=root, now=started + timedelta(seconds=20))
     mark_terminal("task_001", "failed", root=root, now=started + timedelta(seconds=35))
     mark_queued("task_001", root=root, now=started + timedelta(seconds=40))
+    move_doc("feat_001", "active", root=root)
     mark_running("task_001", root=root)
 
     execution_path = root / ".cascade/executions.json"
@@ -1198,9 +1435,12 @@ def test_live_task_progress_in_real_browser(ui_server):
             playwright.expect(page.locator("#supervisor-detail")).to_contain_text("accepting work")
             playwright.expect(page.locator("#supervisor-status-banner")).to_be_hidden()
             page.get_by_role("button", name="Show features for epic_002").click(timeout=15000)
+            feature = page.locator('.board-row[data-id="feat_001"] .team-activity')
+            playwright.expect(feature).to_contain_text("Implementing · Worker active · 3/4 tasks done")
             page.get_by_role("button", name="Show tasks for feat_001").click(timeout=15000)
             task = page.locator('.board-row[data-id="task_001"]')
             playwright.expect(task).to_contain_text("Running", timeout=15000)
+            playwright.expect(task.get_by_role("button", name="Merge task")).to_be_disabled()
             cohort = page.locator("[data-task-cohort]")
             playwright.expect(cohort).to_be_visible()
             playwright.expect(cohort).to_contain_text("Selected Feature feat_001")
@@ -1215,6 +1455,95 @@ def test_live_task_progress_in_real_browser(ui_server):
                 playwright.expect(task).to_contain_text("Validating", timeout=6000)
                 playwright.expect(task).to_contain_text("repository checks")
                 playwright.expect(task).to_contain_text("Heartbeat")
+
+            from cascade.feature.task_review import request_task_review, review_task
+            from cascade.task.execution import execution_view
+            from cascade.watchdog.config import AutomationConfig
+
+            monkeypatch.setattr("cascade.feature.task_review.read_automation_config",
+                                lambda _: AutomationConfig(enabled=True))
+            assert request_task_review("task_001", failure="tests_red", root=root)
+            review = execution_view("task_001", root=root)["task_review"]
+            playwright.expect(feature).to_contain_text("Review queued · task_001")
+            playwright.expect(page.locator('[data-column="task_review"] .board-row[data-id="task_001"]')).to_be_visible()
+            playwright.expect(task.locator(".task-execution-status")).to_have_text("Awaiting Feature review")
+            playwright.expect(task).not_to_contain_text("Heartbeat")
+            playwright.expect(task.get_by_role("button", name="Merge task")).to_have_count(0)
+
+            # Hold a mock provider open across two overlapping test commands.
+            # Complete one suite and keep the other active until the card updates.
+            import asyncio
+            from concurrent.futures import ThreadPoolExecutor
+            from cascade.agent.codex_cli import _read_events
+            from cascade.agent.turn_registry import register_turn
+
+            finish_tests, exit_turn = threading.Event(), threading.Event()
+
+            async def reviewer():
+                with register_turn("feature_architect", review_id=review["review_id"]):
+                    pipe = asyncio.StreamReader()
+
+                    def emit(event, key, command=""):
+                        item = dict(type="command_execution", id=key, command=command)
+                        pipe.feed_data((json.dumps(dict(type=event, item=item)) + "\n").encode())
+
+                    reading = asyncio.create_task(_read_events(pipe))
+                    emit("item.started", "search", "rg pytest private-path")
+                    emit("item.started", "first", "/bin/bash -lc 'python3.12 -m pytest -q'")
+                    emit("item.started", "second", "pytest -q private-path")
+                    emit("item.completed", "first")
+                    await asyncio.to_thread(finish_tests.wait, 15)
+                    emit("item.completed", "second")
+                    await asyncio.to_thread(exit_turn.wait, 15)
+                    pipe.feed_eof()
+                    await reading
+
+            status = task.locator(".task-execution-status")
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                future = pool.submit(asyncio.run, reviewer())
+                try:
+                    playwright.expect(status).to_contain_text("Under review · Running tests")
+                    playwright.expect(feature).to_contain_text("Architect · Reviewing task_001 · Running tests")
+                    playwright.expect(status).to_contain_text("elapsed")
+                    first = status.inner_text()
+                    playwright.expect(status).not_to_have_text(first)
+                    assert "private-path" not in _get_html(base + "/api/board")[1]
+                    finish_tests.set()
+                    playwright.expect(status).not_to_contain_text("Running tests")
+                    playwright.expect(status).to_contain_text("Under review")
+                finally:
+                    finish_tests.set()
+                    exit_turn.set()
+                    future.result(timeout=5)
+            playwright.expect(status).to_have_text("Awaiting Feature review")
+            from cascade.feature.task_review import nudge_idle_reviews
+
+            assert nudge_idle_reviews("feat_001", root=root, active_tasks={"task_001"})
+            assert not nudge_idle_reviews("feat_001", root=root, active_tasks={"task_001"})
+            playwright.expect(status).to_have_text("Review needs attention")
+            review_task("task_001", review["review_id"], "request_changes", "Fix the test.",
+                        feature_id="feat_001", root=root)
+            playwright.expect(task).to_contain_text("Revision queued")
+            playwright.expect(page.locator('[data-column="task_review"]')).to_be_hidden()
+            playwright.expect(feature).to_contain_text("Implementing")
+            mark_running("task_001", root=root)
+            playwright.expect(task).to_contain_text("Running")
+
+            from cascade.task.execution import clear_validation_failures, heartbeat, record_running_error
+            from cascade.workspace.in_flight_turn_watchdog import swe_task_turn_context
+
+            record_running_error("task_001", "tests_red", root=root)
+            clear_validation_failures("task_001", root=root)
+
+            with swe_task_turn_context("task_001", root=root, provider="codex", model_id="fake") as activity:
+                activity.update(tool_reporting=True, completed_tool_calls=7,
+                                last_tool_at=datetime.now(timezone.utc).isoformat())
+                heartbeat("task_001", root=root, activity=activity)
+                playwright.expect(task).to_contain_text("Revising")
+                playwright.expect(task).to_contain_text("7 tool results this session")
+                playwright.expect(task).to_contain_text("Last result")
+                heartbeat("task_001", root=root, activity=activity)
+                playwright.expect(task).to_contain_text("7 tool results this session")
 
             timing = task.locator(".task-timing")
             timing.locator("summary").focus()
@@ -1235,6 +1564,8 @@ def test_live_task_progress_in_real_browser(ui_server):
             playwright.expect(evidence_button).to_have_attribute("aria-busy", "true")
             assert len(held_detail) == 1
 
+            playwright.expect(timing).to_contain_text("Tools in finished sessions 7")
+            playwright.expect(timing).to_contain_text("Failed checks this attempt 1")
             mark_awaiting_merge("task_001", root=root)
             playwright.expect(task).to_contain_text("Awaiting merge", timeout=6000)
             playwright.expect(timing.locator(".task-attempt").first).to_be_visible()

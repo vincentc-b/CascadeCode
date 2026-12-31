@@ -35,8 +35,8 @@ def _stall_toasts(root: Path) -> list[Event]:
     ]
 
 
-def test_newly_stalled_item_emits_one_durable_diagnostic(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_newly_stalled_item_emits_one_durable_diagnostic(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     approve_board_feature(root, "feat_001")
@@ -65,8 +65,8 @@ def test_newly_stalled_item_emits_one_durable_diagnostic(tmp_path: Path) -> None
     assert mapped[0]["link"] == "/api/doc/feat_001"
 
 
-def test_unchanged_stall_evidence_is_not_repeated_every_poll(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_unchanged_stall_evidence_is_not_repeated_every_poll(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     approve_board_feature(root, "feat_001")
@@ -86,8 +86,8 @@ def test_unchanged_stall_evidence_is_not_repeated_every_poll(tmp_path: Path) -> 
     assert len(_stall_toasts(root)) == 1
 
 
-def test_recovery_then_stall_emits_fresh_diagnostic(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_recovery_then_stall_emits_fresh_diagnostic(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     approve_board_feature(root, "feat_001")

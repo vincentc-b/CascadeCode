@@ -239,7 +239,7 @@ def test_reconcile_pulled_epic_only_after_its_review_merges(
     persist_epic_review_snapshot("epic_001", review, root=root)
     forge_state = "open"
 
-    def refresh(_epic_id: str, *, root: Path) -> EpicReviewSnapshot:
+    def refresh(_epic_id: str, *, root: Path, observation=None) -> EpicReviewSnapshot:
         return EpicReviewSnapshot(
             stage="implementation_review_pending",
             review_url=review.review_url,

@@ -5,19 +5,15 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-import pytest
 
 from cascade.board.store import pin_parent, read_doc
-from cascade.epic.activation import activate_epic_on_worktree
 from cascade.feature.scoped_docs import feature_read_doc, list_children
 from cascade.feature.mint import mint_task
 from cascade.watchdog import activate_epic, dispatch_feature
 from cascade.workspace.integration_worktree import (
-    create_integration_worktree,
-    integration_branch,
     integration_worktree_path,
 )
-from tests.support import add_doc, make_repo, approve_board_feature
+from tests.support import add_doc, approve_board_feature
 
 
 def _commit_all(root: Path) -> None:
@@ -30,8 +26,8 @@ def _commit_all(root: Path) -> None:
     )
 
 
-def test_feature_read_and_mint_on_dispatched_worktree(tmp_path: Path) -> None:
-    root = make_repo(tmp_path, models=True, role_skills=True)
+def test_feature_read_and_mint_on_dispatched_worktree(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path, role_skills=True)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     add_doc(
         root,

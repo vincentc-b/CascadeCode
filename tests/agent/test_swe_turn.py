@@ -111,6 +111,9 @@ def test_build_swe_role_turn_uses_worktree_cwd(tmp_path: Path) -> None:
     assert turn.tools == []
     assert turn.custom_tools is not None
     assert set(turn.custom_tools) == {
+        "message_team",
+        "read_historical_evidence",
+        "read_architecture_amendments",
         "swe_read",
         "swe_write",
         "read_doc",
@@ -135,7 +138,7 @@ def test_build_swe_role_turn_uses_stdio_mcp_for_cli_provider(tmp_path: Path) -> 
     assert turn.custom_tools is None
     mcp = turn.tools[MCP_SERVER_NAME]
     assert mcp["command"] == sys.executable
-    assert mcp["args"] == ["-m", "cascade.task.swe_mcp_stdio"]
+    assert mcp["args"] == ["-P", "-m", "cascade.task.swe_mcp_stdio"]
     assert "CASCADE_TASK_MCP_CONFIG" in mcp["env"]
 
 
@@ -180,6 +183,7 @@ def test_happy_path_commits_on_task_branch(tmp_path: Path) -> None:
     assert branch == f"task/{task_id}"
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_task_provider_launch_blocks_drift_and_recovers_after_fresh_recheck(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

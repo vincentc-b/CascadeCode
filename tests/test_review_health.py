@@ -75,6 +75,133 @@ def test_open_mergeable_github_review_reaches_healthy_path_with_supported_fields
     ]
 
 
+def test_monitor_shares_open_snapshot_with_closeout_within_one_sweep(tmp_path, monkeypatch):
+    from cascade import automation, review
+
+    root, turn = _execution_ready_turn(tmp_path)
+    (root / "cascade.toml").write_text("[automation]\nenabled=true\npoll_seconds=60\n")
+    calls = []
+
+    def snapshot(_repo, mr):
+        calls.append(mr.url)
+        return _green_check_snapshot(turn)
+
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
+    monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
+    automation.poll_reviews(root)
+    automation.poll_reviews(root)
+    assert len(calls) == 1
+    assert review_record_for_feature("feat_035_001", root=root)["review_health"]["state"] == "green"
+
+
+def test_monitor_wakes_only_affected_reviews_on_push_and_merge(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from cascade import automation, review
+
+    root, turn = _execution_ready_turn(tmp_path)
+    (root / "cascade.toml").write_text("[automation]\nenabled=true\npoll_seconds=15\n")
+    path = root / ".cascade/reviews.json"
+    rows = json.loads(path.read_text())
+    original = rows["feat_035_001"]
+    original.update(forge="github")
+    rows["feat_099_001"] = {**original, "url": "https://forge.example/repo/pull/149",
+                            "source_branch": "feat/other", "target_branch": "epic/other",
+                            "review_health": {"state": "green"}}
+    path.write_text(json.dumps(rows))
+    monkeypatch.setattr(automation, "time", SimpleNamespace(monotonic=lambda: now))
+    calls = []
+    def snapshot(repo, mr):
+        calls.append((now, mr.source_branch))
+        return _green_check_snapshot(turn)
+
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
+    monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
+    now = 0
+    automation.poll_reviews(root)
+    assert len(calls) == 2
+    calls.clear()
+    source = original["source_branch"]
+    target = original["target_branch"]
+    _git(root, "push", "origin", f"+{source}:{target}")
+    for now in (15, 59, 60, 120):
+        automation.poll_reviews(root)
+    assert calls == [(60, source)]
+    # A locally recorded merge wakes siblings immediately, even between probes.
+    rows = json.loads(path.read_text())
+    rows["feat_035_002"] = {**original, "source_branch": "feat/sibling"}
+    path.write_text(json.dumps(rows))
+    now = 121
+    automation.poll_reviews(root)
+    calls.clear()
+    rows = json.loads(path.read_text())
+    rows["feat_035_002"].update(closed=True, accepted_merge_sha="a" * 40)
+    path.write_text(json.dumps(rows))
+    for now in (122, 123, 422):
+        automation.poll_reviews(root)
+    assert calls == [(122, source)]
+    # Pending CI gets the five minute fallback. A settled review stays quiet.
+    rows = json.loads(path.read_text())
+    rows["feat_035_001"]["review_health"] = {"state": "pending"}
+    path.write_text(json.dumps(rows))
+    now = 423
+    automation.poll_reviews(root)
+    assert calls == [(122, source), (423, source)]
+    now = 723
+    automation.poll_reviews(root)
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize("closed", [False, True])
+def test_only_unfinished_feature_closeout_uses_pending_cadence(tmp_path, monkeypatch, closed):
+    from datetime import datetime, timedelta
+    from types import SimpleNamespace
+    from cascade import automation, review
+
+    root, turn = _execution_ready_turn(tmp_path)
+    (root / "cascade.toml").write_text("[automation]\nenabled=true\npoll_seconds=15\n")
+    path = root / ".cascade/reviews.json"
+    feature = "feat_035_001"
+    row = json.loads(path.read_text())[feature]
+    row.update(forge="github", observed_review_state="merged", closed=closed)
+    path.write_text(json.dumps({feature: row}))
+    snapshot = _green_check_snapshot(turn)
+    snapshot["required_check_policy"].update(project_policy="declared", project_required=["build"])
+    snapshot.update(state="merged", review_health={"state": "terminal", "reason": "merged"},
+                    post_merge_ci={"state": "pending", "merge_sha": turn.observed_target_sha,
+                                   "observed_target_sha": turn.observed_target_sha})
+    assert review.record_feature_review_evidence(feature, snapshot, root=root)
+    current = review_record_for_feature(feature, root=root)
+    check = current["periodic_check"]
+    observed = datetime.fromisoformat(check["observed_at"])
+    cadence = timedelta(minutes=30 if closed else 5)
+    assert datetime.fromisoformat(check["next_check_at"]) == observed + cadence
+    assert datetime.fromisoformat(check["fresh_until"]) == observed + 2 * cadence
+    calls = []
+    monkeypatch.setattr(automation, "time", SimpleNamespace(monotonic=lambda: now))
+    def poll(repo, review_ids=None):
+        if review_ids is None or feature in review_ids:
+            calls.append(now)
+
+    monkeypatch.setattr(review, "poll_feature_reviews", poll)
+    monkeypatch.setattr(review_health, "reconcile_open_review_health", lambda *a, **kw: [])
+    monkeypatch.setattr("cascade.completion_reconcile.reconcile_completion_with_prompts", lambda **kw: None)
+    monkeypatch.setattr("cascade.watchdog.team_delivery.reconcile_team_delivery", lambda *a, **kw: None)
+    for now in (0, 60, 299, 300):
+        automation.poll_reviews(root)
+    expected = [0] if closed else [0, 300]
+    assert calls == expected
+    assert review.review_poll_state({**current, "kind": "epic_close"}) == "pending"
+    if not closed:
+        assert review.review_poll_state(current) == "pending"
+    current["closed"] = True
+    path.write_text(json.dumps({feature: current}))
+    now = 600
+    automation.poll_reviews(root)
+    assert calls == expected
+
+
 def _green_check_snapshot(
     turn: object, *, name: object = "build", generation: object = 0
 ) -> dict[str, object]:
@@ -885,7 +1012,7 @@ def test_scripted_normalized_check_runs_update_downstream_fence_without_redispat
     assert "upstream_review_observation" not in unrelated_action["metadata"]
 
 
-def test_accepted_red_review_reports_human_corrective_scope_without_reopening(
+def test_accepted_feature_does_not_reopen_for_red_epic_push(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     record = {
@@ -917,22 +1044,17 @@ def test_accepted_red_review_reports_human_corrective_scope_without_reopening(
     monkeypatch.setattr(
         review_health, "record_feature_review_evidence", lambda *_a, **_k: True
     )
-    monkeypatch.setattr(
-        review_health,
-        "_reconcile_completed_review",
-        lambda *_a, **_k: pytest.fail("red accepted work must not be retired"),
-    )
-
+    monkeypatch.setattr(review_health, "_merged_health_outcome",
+                        lambda fid, root: {"owner_id": fid, "outcome": "completed"})
     result = review_health._reconcile_accepted_review_health(
         "feat_035_001", tmp_path, record, forge="github", owner=None
     )
-
-    assert result["outcome"] == "waiting"
-    assert result["wait_type"] == "approval_required"
-    assert (
-        result["prerequisite"]
-        == "authorize_supported_corrective_scope_on_current_target"
+    assert result == {"owner_id": "feat_035_001", "outcome": "completed", "merge_sha": "a" * 40}
+    # Product trunk still has its independent post-merge policy.
+    result = review_health._reconcile_accepted_review_health(
+        "epic_035", tmp_path, record, forge="github", owner=None
     )
+    assert result["wait_type"] == "approval_required"
     assert result["original_lineage_preserved"] is True
 
 
@@ -941,20 +1063,39 @@ def test_poll_rotates_completed_epic_history_after_live_reviews(tmp_path):
     from cascade.review_health import _poll_order
 
     records = {
+        **{f"closed_{i}": {"closed": True} for i in range(111)},
         "epic_old": {"stage": "completed"},
         "feat_old": {"closed": True, "accepted_merge_sha": "abc"},
         "feat_live": {},
         "feat_verifying": {"closed": True, "accepted_merge_sha": "def"},
+        "feat_verifying_next": {"closed": True, "accepted_merge_sha": "ghi"},
     }
     board = SimpleNamespace(by_id={
         "feat_old": SimpleNamespace(parent="epic_old"),
         "feat_live": SimpleNamespace(parent="epic_live"),
         "feat_verifying": SimpleNamespace(parent="epic_live"),
     })
-    for historical in ("epic_old", "feat_old", "epic_old"):
-        assert _poll_order(tmp_path, records, board) == [
-            "feat_live", "feat_verifying", historical
-        ]
+    for verifying, historical in (
+        ("feat_verifying", "epic_old"),
+        ("feat_verifying_next", "feat_old"),
+        ("feat_verifying", "epic_old"),
+    ):
+        assert _poll_order(tmp_path, records, board) == ["feat_live", verifying, historical]
+
+
+def test_restart_checks_pending_epic_ci_alongside_older_history(tmp_path):
+    from types import SimpleNamespace
+
+    records = {
+        "epic_013": {"stage": "completed", "kind": "epic_close"},
+        "epic_061": {"stage": "completed", "kind": "epic_close",
+                     "closed": True, "post_merge_ci": {"state": "pending"}},
+    }
+    board = SimpleNamespace(by_id={})
+    assert review_health._poll_order(tmp_path, records, board) == ["epic_061", "epic_013"]
+    records["epic_061"]["post_merge_ci"]["state"] = "green"
+    assert review_health._poll_order(tmp_path, records, board) == ["epic_061"]
+    assert review_health._poll_order(tmp_path, records, board) == ["epic_013"]
 
 
 def test_green_merge_keeps_feature_health_pending_until_team_retires(tmp_path, monkeypatch):
@@ -1648,3 +1789,56 @@ def test_merged_poll_cannot_overwrite_newer_stack_observation(tmp_path):
         fid, {"state": "merged"}, root=root, expected_review=polled,
     )
     assert review.review_record_for_feature(fid, root=root) == newer
+
+
+def test_operator_push_wakes_epic_review_without_replaying_unrelated_repairs(tmp_path, monkeypatch):
+    from cascade import automation
+    from cascade.workspace.integration_worktree import IntegrationWorktree, integration_worktree_path, save_registry
+    from tests.support import make_repo
+
+    root = make_repo(tmp_path)
+    epic = "epic_035"
+    source = f"epic/{epic}"
+    add_doc(root, id=epic, title="Published Epic", tier="epic", status="completed")
+    _git(root, "add", "docs")
+    _git(root, "commit", "--allow-empty", "-m", "plan")
+    old = _git(root, "rev-parse", "HEAD")
+    checkout = integration_worktree_path("epic", epic, trunk=root)
+    _git(root, "worktree", "add", "-b", source, str(checkout))
+    save_registry(root, [IntegrationWorktree("epic", epic, source, checkout, old)])
+    record = {
+        "kind": "epic_close", "stage": "implementation_review_pending", "forge_state": "open",
+        "forge": "github", "url": "https://github.com/example/repo/pull/395", "number": "395",
+        "current_generation": 1, "source_branch": source, "target_branch": "main",
+        "source_head": old, "target_head": old, "review_health": {"state": "green"},
+    }
+    (root / ".cascade/reviews.json").write_text(json.dumps({epic: record}))
+    from types import SimpleNamespace
+    cfg = SimpleNamespace(remote="origin", poll_seconds=15)
+    schedule = automation._ReviewSchedule()
+    heads = {source: old, "main": old}
+    monkeypatch.setattr(automation, "_branch_heads", lambda *_: dict(heads))
+    automation._due_reviews(root, cfg, 0, schedule)
+    assert automation._due_reviews(root, cfg, 14, schedule) == set()
+    _git(checkout, "commit", "--allow-empty", "-m", "targeted fix")
+    new = heads[source] = _git(checkout, "rev-parse", "HEAD")
+    assert automation._due_reviews(root, cfg, 15, schedule) is None  # all live reviews due
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    monkeypatch.setattr("cascade.task.action_recovery.recovery_actions", lambda **_: [
+        {"action_kind": "review_rebase", "action_id": "other",
+         "recovery": {"owning_team": {"kind": "epic_team", "work_id": "epic_099"}}},
+    ])
+    monkeypatch.setattr("cascade.team_review_recovery.reconcile_review_publication",
+                        lambda *a, **kw: pytest.fail("retried a different Epic's repair"))
+    snapshot = dict(state="open", source_revision=new, target_revision=old,
+                    source_branch=source, target_branch="main", url=record["url"],
+                    review_health={"state": "pending", "reason": "checks_running"})
+    monkeypatch.setattr(review_health, "merge_request_snapshot", lambda *_: snapshot)
+    reconcile_open_review_health(root, owner_id=epic)
+    observed = review_record_for_feature(epic, root=root)
+    assert observed["source_head"] == new
+    assert observed["generations"]["1"]["source_head"] == old
+    assert observed["review_health"]["state"] == "pending"
+    snapshot["source_revision"] = old
+    reconcile_open_review_health(root, owner_id=epic)
+    assert review_record_for_feature(epic, root=root)["source_head"] == new

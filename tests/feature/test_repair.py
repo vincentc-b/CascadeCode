@@ -913,7 +913,6 @@ def test_exact_repair_approval_accounts_only_for_introduction_marker(tmp_path: P
 def test_open_review_repair_mint_mcp_refuses_unproven_verifier(tmp_path: Path) -> None:
     import os
     import subprocess
-    import sys
 
     from cascade.agent.mcp_wrappers import build_planning_mcp_servers
     from cascade.agent.planning_sandbox import PlanningSandbox
@@ -1427,3 +1426,107 @@ def test_registered_repair_classification_reserves_one_lane(tmp_path, monkeypatc
         assert resumed["action_id"] == action["action_id"]
         review.poll_feature_reviews(root)
         assert repair.current_feature_repair_record("feat_001", root=root) == resumed
+
+
+def test_stacked_repair_pins_allow_completion_and_verified_predecessor_notes(tmp_path, monkeypatch):
+    import subprocess
+    from cascade.board.errors import GitError
+    from cascade.board.store import move_doc
+
+    target = make_repo(tmp_path)
+    add_doc(target, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(target, id="feat_001", title="First", tier="feature", status="active", parent="epic_001")
+    first = read_doc("feat_001", root=target)
+    first.body += "\n## Closeout\n\nPending.\n"
+    write_doc(first, root=target)
+    commit_board(target)
+    target_head = repair.head_sha(target)
+    move_doc("feat_001", "completed", root=target)
+    source = tmp_path / "dependent"
+    subprocess.run(["git", "worktree", "add", "-b", "dependent", str(source)], cwd=target, check=True)
+    add_doc(source, id="feat_002", title="Second", tier="feature", status="active", parent="epic_001")
+    source_head = repair.head_sha(source)
+    move_doc("feat_002", "completed", root=source)
+    prior = read_doc("feat_001", root=target)
+    prior.body += "\nVerified independently.\n"
+    write_doc(prior, root=target)
+    monkeypatch.setattr(review, "registered_review_checkouts", lambda *a, **kw: (source, target))
+    route = {"target_branch": "feat/feat_001", "target_head": target_head, "source_head": source_head}
+    assert review.clean_review_pins("feat_002", route, root=target) == {
+        "local_source_head": repair.head_sha(source), "local_target_head": repair.head_sha(target),
+    }
+    prior.body += "\n## Scope\n\nRequire new behavior.\n"
+    write_doc(prior, root=target)
+    with pytest.raises(GitError, match="material_target_change"):
+        review.clean_review_pins("feat_002", route, root=target)
+
+
+def test_merge_before_repair_publication_hands_unpublished_work_to_epic_once(tmp_path, monkeypatch):
+    from tests.test_stacked_review_recovery import _accepted
+
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    admitted = _open_review_request(root)
+    record = review.review_record_for_feature("feat_001", root=root)
+    snapshot = _accepted(record, record["source_head"], "c" * 40)
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda *_: snapshot)
+    monkeypatch.setattr(review, "_sync_merged_target", lambda *_: "c" * 40)
+
+    snapshot["post_merge_ci"]["state"] = "red"
+    review.poll_feature_reviews(root)
+    assert repair.current_feature_repair_record("feat_001", root=root) is None
+    snapshot.pop("post_merge_ci")
+    review.poll_feature_reviews(root)
+    review.poll_feature_reviews(root)
+    assert repair.current_feature_repair_record("feat_001", root=root) is None
+    action = repair.feature_repair_actions("feat_001", root=root)[0]
+    assert action["phase"] == "superseded"
+    assert action["superseded_by_merge"] == snapshot["merge_sha"]
+    assert not action.get("verification_postcheck")
+    view = review.feature_review_view("feat_001", root=root)
+    assert view["repair"]["phase"] == "superseded"
+    assert view["delivery"] == review.feature_delivery_view("feat_001", root=root)
+    events, _ = read_events("epic_001", 0, root=root)
+    messages = [event.payload for event in events if event.type == "TeamMessage"]
+    assert len(messages) == 1
+    assert admitted["action_id"] in messages[0]["request_id"]
+    assert record["source_branch"] in messages[0]["body"]
+
+
+def test_passive_request_cannot_hold_a_green_direct_merge(tmp_path):
+    from tests.test_stacked_review_recovery import _accepted
+
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    waiting = _open_review_request(root, observed_source_head="stale-source")
+    assert waiting["waiting"]
+    record = review.review_record_for_feature("feat_001", root=root)
+    snapshot = _accepted(record, record["source_head"], "d" * 40)
+    repair.retire_obsolete_review_request("feat_001", record, snapshot, root=root)
+    assert repair.feature_repair_actions("feat_001", root=root)[0]["phase"] == "superseded_unexecuted"
+    assert not read_events("epic_001", 0, root=root)[0]
+
+
+def test_feature_review_replaces_repair_child_without_losing_action(tmp_path, monkeypatch):
+    from cascade.board.store import move_doc
+    from cascade.feature.mint import mint_task
+    from cascade.feature.task_review import request_task_review, review_task
+    from cascade.task.execution import execution_view
+    from cascade.watchdog.config import AutomationConfig
+
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    _open_review_request(root)
+    child = mint_task("Fix", repair_request_id="review-fix:comment-7", feature_id="feat_001", root=root)
+    move_doc(child, "active", root=root)
+    before = repair.current_feature_repair_record("feat_001", root=root)
+    monkeypatch.setattr("cascade.feature.task_review.read_automation_config",
+                        lambda _: AutomationConfig(task_review_rounds=0))
+    assert request_task_review(child, failure="tests_red", root=root)
+    pending = execution_view(child, root=root)["task_review"]
+    result = review_task(child, pending["review_id"], "request_changes", "Use the corrected fixture",
+                         feature_id="feat_001", root=root)
+    after = repair.current_feature_repair_record("feat_001", root=root)
+    assert after["action_id"] == before["action_id"]
+    assert after["reserved_task_id"] == result["replacement_id"] != child
+    assert after["child_persisted"] and not after.get("final_validation")

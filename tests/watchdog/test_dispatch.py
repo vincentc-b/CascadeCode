@@ -279,18 +279,8 @@ def test_dispatch_task_emits_and_boots(tmp_path: Path) -> None:
     config = root / "cascade.toml"
     previous = config.read_text() if config.exists() else ""
     config.write_text(previous + "\n[architecture]\nrequire_planning_evidence = true\n")
-    blocked = dispatch_task("task_001", "human", root=root)
-    assert not blocked.ok and blocked.reason == "architecture_proposal_missing"
     from cascade.task.execution import execution_view
-
-    refusal = execution_view("task_001", root=root)["dispatch_observations"][-1]
-    assert refusal["stage"] == "eligibility"
-    assert refusal["eligible"] is False
-    assert refusal["reason"] == "architecture_proposal_missing"
-    assert read_doc("task_001", root=root).meta.status == "backlog"
-    assert not booted
-    config.write_text(previous)
-
+    # Architecture policy applies to the plan, not each implementation attempt.
     result = dispatch_task("task_001", "human", root=root)
     assert result.ok is True
     assert result.reason is None
@@ -346,11 +336,39 @@ def test_dispatch_task_refreshes_parent_pin_after_feature_plan_changes(tmp_path:
     assert read_doc("task_001", root=feature_root).meta.parent_rev == current_feature_sha
 
 
-def test_ready_task_recovers_stale_architecture_and_scope_approval(tmp_path, monkeypatch):
-    from cascade.approvals import approve_feature
+def test_independent_recheck_after_closeout_dispatches_once(tmp_path):
     from cascade.feature.readiness_evidence import approval_evidence
     from cascade.task.execution import execution_view
-    from cascade.workspace.architecture_review import ArchitectureProposalError
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+    _open_feature(root)
+    feature = read_doc("feat_001", root=root)
+    owner = feature.meta.path.parents[3]
+    accepted = approval_evidence(feature.meta, root=root)
+    receipt = root / ".cascade/feature_approvals.json"
+    before = receipt.read_bytes()
+    add_doc(owner, id="task_001", title="Implementation", tier="task", parent="feat_001", status="completed")
+    add_doc(owner, id="task_002", title="Recheck", tier="task", parent="feat_001", depends_on=["task_001"])
+    feature.meta.children = ["task_001", "task_002"]
+    feature.body += ("\n\n## Closeout\n\nImplementation landed.\n\n"
+                     "## Scoped independent recheck request\n\nVerify the original criteria.")
+    feature.body += "\n\n## Final integrated Feature review\n\nAll verification Tasks completed."
+    feature.body += "\n\n## Unexpected integration constraint\n\nRequire idempotent delivery."
+    write_doc(feature, root=owner)
+    assert approval_evidence(feature.meta, root=root) == accepted
+    assert dispatch_task("task_002", "boss", root=root).ok
+    assert not dispatch_task("task_002", "boss", root=root).ok
+    assert "dispatch_blocker" not in execution_view("task_002", root=root)
+    assert receipt.read_bytes() == before
+    events, _ = read_events("task_002", 0, root=root)
+    assert sum(e.type == "TaskDispatched" for e in events) == 1
+
+
+def test_ready_task_recovers_stale_architecture_and_scope_approval(tmp_path, monkeypatch):
+    from cascade.feature.readiness_evidence import approval_evidence
+    from cascade.task.execution import execution_view
 
     root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
@@ -363,56 +381,15 @@ def test_ready_task_recovers_stale_architecture_and_scope_approval(tmp_path, mon
     feature.body += "\n\n## Acceptance requirements\n\nRequire an additional integration check.\n"
     write_doc(feature, root=feature_root)
     current = read_doc("feat_001", root=root)
-    state, scope_revision = approval_evidence(current.meta, root=root)
-    assert state == "stale"
+    assert approval_evidence(current.meta, root=root)[0] == "current"
+    assert current.meta.approved_at == original_approval
 
-    architecture_reason = "architecture_proposal_stale"
-    provider_checks = 0
 
     def stale_architecture(*args, **kwargs):
-        raise ArchitectureProposalError(architecture_reason, "Refresh planning evidence")
+        pytest.fail("Task dispatch must not request new planning evidence")
 
-    def count_provider_checks(*args, **kwargs):
-        nonlocal provider_checks
-        provider_checks += 1
-        return None
-
-    with monkeypatch.context() as patch:
-        patch.setattr("cascade.workspace.architecture_review.require_planning_architecture", stale_architecture)
-        patch.setattr("cascade.watchdog.dispatch._provider_preflight_refusal", count_provider_checks)
-        for _ in range(2):
-            assert dispatch_task("task_001", "boss", root=root).reason == "architecture_proposal_stale"
-        architecture_reason = "artifact_changed"
-        assert dispatch_task("task_001", "boss", root=root).reason == "artifact_changed"
-        assert provider_checks == 0
-        blocker = execution_view("task_001", root=root)["dispatch_blocker"]
-        assert blocker["reason"] == "artifact_changed"
-        events, _ = read_events("feat_001", 0, root=root)
-        refreshes = [event for event in events if event.type == "TaskPlanningEvidenceRefreshRequested"]
-        assert len(refreshes) == 1
-        assert refreshes[0].payload["architecture_generation"]
-
-    with monkeypatch.context() as patch:
-        patch.setattr("cascade.watchdog.dispatch._provider_preflight_refusal", count_provider_checks)
-        assert dispatch_task("task_001", "boss", root=root).reason == "feature_approval_stale"
-    assert provider_checks == 0
-    assert read_doc("task_001", root=root).meta.status == "backlog"
-    with pytest.raises(ValueError, match="scope changed"):
-        approve_feature("feat_001", root=root, expected_scope_revision="obsolete")
-    assert approval_evidence(current.meta, root=root)[0] == "stale"
-    result = approve_feature("feat_001", root=root, expected_scope_revision=scope_revision)
-    assert result["approval_state"] == "approved"
-    renewed = read_doc("feat_001", root=root)
-    assert renewed.sha == current.sha
-    assert renewed.meta.approved_at == original_approval
-    assert approval_evidence(renewed.meta, root=root)[0] == "current"
-    import json
-    receipt = json.loads((root / ".cascade/feature_approvals.json").read_text())["features"]["feat_001"]
-    assert receipt["prior_approvals"]
-    assert receipt["renewal"]["document_revision"] == current.sha
-
-    # The approval is now current. A checkout failure must replace that old
-    # wait and leave the original queued Task available for a clean replay.
+    monkeypatch.setattr("cascade.workspace.architecture_review.require_planning_architecture", stale_architecture)
+    # A corrupt checkout still requires repair, without a new approval.
     from tests.support import commit_board
 
     proposal = feature_root / "docs/features/2_active/_planning/feat_001_architecture_proposal.md"
@@ -994,3 +971,36 @@ def test_automated_legacy_feature_relocation_never_deletes_operator_copy(tmp_pat
     assert legacy.meta.path.read_bytes() == source_bytes
     assert git("rev-parse", "HEAD") == head
     assert git("write-tree") == index
+
+
+def test_active_feature_task_consumes_prior_wait_without_rechecking_scope(tmp_path, monkeypatch):
+    from cascade.feature.readiness_evidence import approval_evidence
+    from cascade.task.execution import execution_view
+    from cascade.watchdog.dispatch import _record_task_planning_wait
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
+    _open_feature(root)
+    plan = read_doc("feat_001", root=root)
+    owner = plan.meta.path.parents[3]
+    admitted = approval_evidence(plan.meta, root=root)
+    receipt = root / ".cascade/feature_approvals.json"
+    original = receipt.read_bytes()
+    task = add_doc(owner, id="task_001", title="Verify", tier="task", parent="feat_001")
+    plan.body += "\n## Acceptance\n\nVerify the revised scope in the PR.\n"
+    plan.meta.owners.append("reviewer")
+    write_doc(plan, root=owner)
+    assert approval_evidence(plan.meta, root=root) == admitted
+    _record_task_planning_wait(task.meta, plan.meta, merged_board(root),
+                               "feature_approval_unavailable", "Previous refusal", root=root)
+
+    def no_second_approval(*args, **kwargs):
+        pytest.fail("ordinary Task dispatch must reuse Feature admission")
+
+    monkeypatch.setattr("cascade.feature.readiness_evidence.approval_evidence", no_second_approval)
+    assert dispatch_task("task_001", "boss", root=root).ok
+    execution = execution_view("task_001", root=root)
+    assert execution["attempt"] == 1 and "dispatch_blocker" not in execution
+    assert execution["dispatch_wait_started_at"]
+    assert receipt.read_bytes() == original

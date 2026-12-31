@@ -10,10 +10,12 @@ from cascade.agent.execution_preflight import provider_blocker
 from cascade.agent.errors import ProviderConfigError
 from cascade.agent.providers import parse_provider_id, probe_providers
 from cascade.board.errors import BoardError, NotFound
+from cascade.board_changes import board_changed
 from cascade.workspace.doc_root import read_doc_resolved
 from cascade.provider_recovery import ProviderRecoveryRequest
 from cascade.provider_recovery_command import (
     AuthenticatedHumanPrincipal,
+    configure_backlog_feature_command,
     continue_without_flex_command,
     recover_active_item_provider_command,
 )
@@ -71,13 +73,13 @@ def _handle_recovery_post(
 ) -> bool:
     """Run a human recovery action from the loopback War Room.
 
-    This is intentionally not a general provider mutation endpoint.  The
-    browser may only ask for a recovery on a currently blocked item; the
-    command rechecks active state and lifecycle quiescence under its own lock.
+    Backlog configuration saves a selection only. Active recovery requires
+    an execution blocker and can hand off a turn.
     """
 
     parts = path.removeprefix(_RECOVERY_PREFIX).strip("/").split("/")
     if len(parts) != 2 or not parts[0] or parts[1] not in {
+        "configure",
         "change",
         "retry",
         _CONTINUE_ACTION,
@@ -85,6 +87,22 @@ def _handle_recovery_post(
         handler._json_error(HTTPStatus.NOT_FOUND, "not found")
         return True
     work_id, action = parts
+    if action == "configure":
+        expected = body.get("expected_selection_fingerprint")
+        if not isinstance(expected, str) or not expected.strip():
+            handler._json_error(HTTPStatus.BAD_REQUEST, "expected_selection_fingerprint is required")
+            return True
+        request = _recovery_request(handler, None, body, retry=False)
+        if request is None:
+            return True
+        result = configure_backlog_feature_command(
+            work_id, request, expected_selection_fingerprint=expected,
+            actor="human", root=handler.server.root,
+        )
+        if result.ok:
+            board_changed()
+        handler._json_response(HTTPStatus.OK if result.ok else HTTPStatus.CONFLICT, result.to_dict())
+        return True
     if action == _CONTINUE_ACTION:
         return _handle_continue_without_flex(handler, work_id, body)
     try:
@@ -295,7 +313,7 @@ def provider_api_path_exists(path: str) -> bool:
         return (
             len(parts) == 2
             and bool(parts[0])
-            and parts[1] in {"change", "retry", _CONTINUE_ACTION}
+            and parts[1] in {"configure", "change", "retry", _CONTINUE_ACTION}
         )
     if not path.startswith("/api/providers/"):
         return False

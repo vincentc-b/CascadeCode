@@ -834,20 +834,19 @@ def settle_incident_operation(
             limits, _ = _trusted_policy(record.get("policy"))
         except IncidentBudgetError:
             return _decision("owner_decision", "incident_accounting_corrupt")
-        # Unavailable observations cannot release a worst-case reservation as
-        # though zero use had been measured.  This is especially important for
-        # providers whose transports expose no token or remote-runtime usage.
-        conservative = outcome in {"interrupted", "unknown"} or (
+        # Missing token counts do not erase the adapter's monotonic clock.
+        # Interrupted or uncertain work retains at least its reservation.
+        uncertain = outcome in {"interrupted", "unknown"}
+        conservative = uncertain or (
             quality == "unavailable" and facts.get("provider_started") is not False
         )
-        applied = (
-            dict(reserved_for_operation)
-            if conservative
-            else {
-                dimension: max(actual[dimension], 0)
-                for dimension in _DIMENSIONS
-            }
-        )
+        applied = dict(actual)
+        if conservative:
+            for dimension in _DIMENSIONS:
+                applied[dimension] = max(actual[dimension], reserved_for_operation[dimension])
+            if (not uncertain and str(receipt.get("kind", "")).startswith("provider_turn:")
+                    and facts.get("provider_started") is True and actual["model_seconds"]):
+                applied["model_seconds"] = actual["model_seconds"]
         elapsed = max(0, int((stamped - origin).total_seconds()))
         applied["elapsed_seconds"] = elapsed
         record["reserved"] = {

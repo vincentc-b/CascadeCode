@@ -150,6 +150,20 @@ def test_pending_queue_and_missing_prerequisite_are_passive(delivery, monkeypatc
 
 
 @pytest.mark.parametrize("delivery", ["epic"], indirect=True)
+def test_forge_epic_ignores_unpublished_operator_commit_and_old_preflight(delivery, monkeypatch):
+    from cascade.review import EpicCloseBlocker, EpicReviewSnapshot
+
+    root, owner, *_ = delivery
+    subprocess.run(["git", "commit", "--allow-empty", "-m", "private"], cwd=root, check=True)
+    legacy = EpicReviewSnapshot(stage="blocked", blocker=EpicCloseBlocker(
+        "trunk_preflight_checkout_recovery_wait", "Local edits", True,
+    ))
+    monkeypatch.setattr("cascade.review.epic_review_snapshot", lambda *a, **kw: legacy)
+    monkeypatch.setattr("cascade.review.epic_review_forge", lambda _: "github")
+    assert reconcile_owner_delivery(root, owner)["reason"] == "closeout_reconciliation_receipt_due"
+
+
+@pytest.mark.parametrize("delivery", ["epic"], indirect=True)
 def test_peer_trunk_advance_waits_for_owner_repair(delivery):
     root, owner, _, entry, *_ = delivery
     subprocess.run(["git", "commit", "--allow-empty", "-m", "peer landed"], cwd=root, check=True)
@@ -336,3 +350,16 @@ def test_production_queue_preserves_original_inquiry(delivery, monkeypatch, ordi
     receipt = load_action(key, root=root)["check_restoration"]
     assert receipt["verified"] and not receipt["delivery_verified"]
     assert receipt["original_generation"] == common["material_generation"]
+
+
+def test_publisher_owns_only_the_confirmed_repair_merge(tmp_path, monkeypatch):
+    repair = {"phase": "review_pending", "delivery_receipt": {"merge_sha": "a" * 40}}
+    monkeypatch.setattr("cascade.feature.repair.current_feature_repair_record", lambda *a, **kw: repair)
+    now = datetime.now(timezone.utc)
+    accepted = Event("TaskMerged", now, {"merge_sha": "a" * 40}, "feat_001")
+    sibling = Event("TaskMerged", now, {"merge_sha": "b" * 40}, "feat_001")
+    feedback = Event("MergeRequestComment", now, {"body": "Check this case"}, "feat_001")
+    batch = [accepted, sibling, feedback]
+    assert filter_team_delivery_events("feat_001", batch, root=tmp_path) == [sibling, feedback]
+    repair["phase"] = "delivery_pending"
+    assert filter_team_delivery_events("feat_001", batch, root=tmp_path) == batch

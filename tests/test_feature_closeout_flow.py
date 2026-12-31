@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import subprocess
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -21,9 +20,8 @@ from cascade.board.store import move_doc, read_doc
 from cascade.boss.rollup import on_task_merged, try_complete_feature
 from cascade.review import ensure_feature_review
 from cascade.tracking import MergeRequest
-from cascade.watchdog.events import append_event, read_events
+from cascade.watchdog.events import read_events
 from cascade.watchdog.dispatch import activate_epic
-from cascade.watchdog.types import Event
 from cascade.war_room.room_settings import write_stacked_pr_enabled
 from cascade.workspace.integration_worktree import (
     get_integration_worktree,
@@ -149,13 +147,15 @@ def test_review_open_toast_is_linked_idempotent_and_restart_safe(
 
     move_doc("feat_001", "completed", root=root)
     assert ensure_feature_review("feat_001", root=root).url == mr.url
+    assert len(create_kwargs) == 1
+    body = create_kwargs[0]["body"]
+    assert "Implements `feat_001` for `epic_001`" in body
+    assert "managed by Cascade" in body
+    assert "review comments" in body.lower() and "Feature Team" in body
     assert create_kwargs == [
         {
             "title": "feat_001: First feature",
-            "body": (
-                "Implements `feat_001` for `epic_001`. This review is managed by "
-                "Cascade; review comments are delivered to the Feature Team."
-            ),
+            "body": body,
             "source_branch": "feat/feat_001",
             "target_branch": "epic/epic_001",
             "draft": False,
@@ -394,338 +394,122 @@ def test_merged_review_releases_next_dependent_feature_on_next_pass(
     ) == 1
 
 
-def test_polling_merged_review_does_not_create_source_completion_commit(
-    tmp_path: Path, monkeypatch
-) -> None:
-    root = make_repo(tmp_path, git=False)
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_accepted_merge_completes_on_epic_and_retries_failed_push(tmp_path, monkeypatch, interrupted):
+    """A local terminal move cannot substitute for delivery on the Epic branch."""
+    from cascade.board.errors import GitError
+    from tests.support import commit_board
+    from tests.test_stacked_review_recovery import _accepted
+
+    root = make_repo(tmp_path)
+    target = "epic/epic_001"
+    source = "feat/feat_001"
+    remote = tmp_path / "origin.git"
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    (root / ".gitignore").write_text(".cascade/\ndocs/_queue/\n")
     _completed_feature_board(root)
-    state_path = root / ".cascade" / "reviews.json"
-    state_path.parent.mkdir(parents=True, exist_ok=True)
-    state_path.write_text(
-        json.dumps(
-            {
-                "feat_001": {
-                    "url": "https://github.example/o/r/pull/19",
-                    "number": "19",
-                    "forge": "github",
-                    "source_branch": "feat/feat_001",
-                    "target_branch": "epic/epic_001",
-                    "draft": False,
-                    "seen_comments": [],
-                    "toast_notified": True,
-                }
-            }
-        ),
-        encoding="utf-8",
+    commit_board(root)
+    git("switch", "-c", target)
+    git("branch", source)
+    git("init", "--bare", str(remote))
+    git("remote", "add", "origin", str(remote))
+    git("push", "origin", target)
+    head = git("rev-parse", "HEAD")
+    record = review_module._store_review_generation(
+        root, "feat_001", {
+            "url": "https://github.example/o/r/pull/20", "number": "20", "forge": "github",
+            "source_branch": source, "target_branch": target, "source_head": head,
+            "target_head": head, "closed": False, "draft": False,
+        }, generation=0, action_id=None,
     )
-    from cascade.board.store import move_doc
+    monkeypatch.setattr(review_module, "review_enabled", lambda _: True)
+    monkeypatch.setattr(review_module, "get_integration_worktree", lambda *_: SimpleNamespace(path=root))
+    snapshot = _accepted(record, head, head)
+    monkeypatch.setattr(review_module, "merge_request_snapshot", lambda *_: snapshot)
+    real_push = review_module.push_branch
+    pushes = []
 
-    monkeypatch.setattr("cascade.review.review_enabled", lambda _root: True)
-    move_doc("feat_001", "completed", root=root)
-    monkeypatch.setattr(
-        "cascade.review.merge_request_snapshot",
-        lambda *_args, **_kwargs: {"state": "merged", "comments": []},
-    )
-    synced: list[tuple[Path, str]] = []
-    monkeypatch.setattr(
-        "cascade.review.get_integration_worktree",
-        lambda *_args, **_kwargs: SimpleNamespace(path=root),
-    )
-    monkeypatch.setattr(
-        "cascade.review.fast_forward_branch",
-        lambda path, branch: synced.append((path, branch)) or "merged-sha",
-    )
-    monkeypatch.setattr("cascade.review.push_branch", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(
-        "cascade.boss.rollup.move_doc",
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("post-merge move")),
-    )
-
-    review_module.poll_feature_reviews(root)
-
-    state = json.loads(state_path.read_text(encoding="utf-8"))
-    assert state["feat_001"]["closed"] is True
-    assert synced == [(root, "epic/epic_001")]
-    feature = read_doc("feat_001", root=root)
-    assert feature.meta.status == "completed"
-
-
-def test_merged_review_closes_active_feature_copy_on_target(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    root = make_repo(tmp_path, git=False)
-    _completed_feature_board(root)
-    state_path = root / ".cascade" / "reviews.json"
-    state_path.parent.mkdir(parents=True, exist_ok=True)
-    state_path.write_text(json.dumps({
-        "feat_001": {
-            "url": "https://github.example/o/r/pull/20",
-            "number": "20",
-            "forge": "github",
-            "source_branch": "feat/feat_001",
-            "target_branch": "epic/epic_001",
-            "draft": False,
-            "seen_comments": [],
-            "toast_notified": True,
-        }
-    }), encoding="utf-8")
-    monkeypatch.setattr("cascade.review.review_enabled", lambda _root: True)
-    monkeypatch.setattr(
-        "cascade.review.merge_request_snapshot",
-        lambda *_args, **_kwargs: {"state": "merged", "comments": []},
-    )
-    monkeypatch.setattr(
-        "cascade.review.get_integration_worktree",
-        lambda *_args, **_kwargs: SimpleNamespace(path=root),
-    )
-    monkeypatch.setattr("cascade.review.fast_forward_branch", lambda *_args: "merged-sha")
-    pushes: list[str] = []
-
-    def push_target(_root: Path, branch: str) -> None:
+    def push(checkout, branch):
         pushes.append(branch)
-        if len(pushes) == 1:
-            from cascade.board.errors import GitError
-
+        if interrupted and len(pushes) == 1:
             raise GitError("temporary push failure")
+        real_push(checkout, branch)
 
-    monkeypatch.setattr("cascade.review.push_branch", push_target)
-
-    assert read_doc("feat_001", root=root).meta.status == "active"
+    monkeypatch.setattr(review_module, "push_branch", push)
     review_module.poll_feature_reviews(root)
     assert read_doc("feat_001", root=root).meta.status == "completed"
-    assert json.loads(state_path.read_text(encoding="utf-8"))["feat_001"].get("closed") is None
+    if interrupted:
+        assert git("rev-parse", f"origin/{target}") == head
+        assert not any(e.type == "FeatureCompleted" for e in read_events("epic_001", 0, root=root)[0])
+    for _ in range(2):
+        review_module.reconcile_feature_review_completions(root)
+    assert git("rev-parse", source) == head
+    assert git("rev-parse", f"origin/{target}") == git("rev-parse", target) != head
+    assert pushes == [target] * (2 if interrupted else 1)
     events, _ = read_events("epic_001", 0, root=root)
-    assert not any(event.type == "FeatureCompleted" for event in events)
-    review_module.poll_feature_reviews(root)
-    review_module.poll_feature_reviews(root)
+    assert [e.payload["feature_id"] for e in events if e.type == "FeatureCompleted"] == ["feat_001"]
+    assert review_module.feature_delivery_view("feat_001", root=root)["phase"] == "verified_integrated"
+    assert review_module.review_record_for_feature("feat_001", root=root)["completion_receipt"]
 
-    feature = read_doc("feat_001", root=root)
-    assert feature.meta.status == "completed"
-    assert feature.meta.path.parent.name == "3_completed"
-    assert json.loads(state_path.read_text(encoding="utf-8"))["feat_001"]["closed"] is True
-    events, _ = read_events("epic_001", 0, root=root)
-    assert not any(event.type == "FeatureCompleted" for event in events)
-    assert pushes == ["epic/epic_001", "epic/epic_001"]
-
-
-def test_closed_review_repairs_active_target_even_after_completion_event(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    root = make_repo(tmp_path, git=False)
-    _completed_feature_board(root)
-    state_path = root / ".cascade" / "reviews.json"
-    state_path.parent.mkdir(parents=True, exist_ok=True)
-    state_path.write_text(json.dumps({
-        "feat_001": {
-            "url": "https://github.example/o/r/pull/20",
-            "number": "20",
-            "forge": "github",
-            "source_branch": "feat/feat_001",
-            "target_branch": "epic/epic_001",
-            "draft": False,
-            "closed": True,
-        }
-    }), encoding="utf-8")
-    append_event("epic_001", Event(
-        type="FeatureCompleted",
-        ts=datetime.now(timezone.utc),
-        payload={"feature_id": "feat_001"},
-        dest="epic_001",
-    ), root=root)
-    monkeypatch.setattr(
-        "cascade.review.get_integration_worktree",
-        lambda *_args, **_kwargs: SimpleNamespace(path=root),
-    )
-    monkeypatch.setattr("cascade.review.fast_forward_branch", lambda *_args: "merged-sha")
-    pushes: list[str] = []
-    monkeypatch.setattr(
-        "cascade.review.push_branch", lambda _root, branch: pushes.append(branch)
-    )
-
-    assert review_module.reconcile_feature_review_completions(root) == []
+    # A later merge restores a stale active target after completion. The
+    # durable event must not suppress target repair or be emitted twice.
+    move_doc("feat_001", "active", root=root)
+    review_module.reconcile_feature_review_completions(root)
     assert read_doc("feat_001", root=root).meta.status == "completed"
-    assert pushes == ["epic/epic_001"]
-
-    assert review_module.reconcile_feature_review_completions(root) == []
+    assert git("rev-parse", f"origin/{target}") == git("rev-parse", target)
     events, _ = read_events("epic_001", 0, root=root)
-    assert len([event for event in events if event.type == "FeatureCompleted"]) == 1
-    assert pushes == ["epic/epic_001"]
+    assert [e.payload["feature_id"] for e in events if e.type == "FeatureCompleted"] == ["feat_001"]
 
 
-@pytest.mark.parametrize(
-    "epic_status,feature_status,feature_parent,expected_replays",
-    [
-        ("completed", "completed", "epic_001", []),
-        ("active", "completed", "epic_001", ["feat_001"]),
-        ("completed", "active", "epic_001", ["feat_001"]),
-        ("completed", "completed", "epic_002", ["feat_001"]),
-    ],
-)
-def test_closed_review_with_pruned_feed_uses_terminal_trunk_evidence(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    epic_status,
-    feature_status,
-    feature_parent,
-    expected_replays,
-) -> None:
-    root = make_repo(tmp_path, git=False)
-    add_doc(root, id="epic_001", title="Epic", tier="epic", status=epic_status)
-    if feature_parent != "epic_001":
-        add_doc(
-            root, id=feature_parent, title="Other Epic", tier="epic", status="completed"
-        )
-    add_doc(
-        root,
-        id="feat_001",
-        title="Feature",
-        tier="feature",
-        status=feature_status,
-        parent=feature_parent,
-    )
-    state_path = root / ".cascade" / "reviews.json"
-    state_path.parent.mkdir(parents=True, exist_ok=True)
-    state_path.write_text(
-        json.dumps(
-            {
-                "feat_001": {
-                    "url": "https://github.example/o/r/pull/20",
-                    "number": "20",
-                    "forge": "github",
-                    "source_branch": "feat/feat_001",
-                    "target_branch": "epic/epic_001",
-                    "draft": False,
-                    "closed": True,
-                }
-            }
-        ),
-        encoding="utf-8",
-    )
-    replays = []
-    monkeypatch.setattr(
-        "cascade.boss.rollup.try_complete_feature",
-        lambda feature_id, **kwargs: replays.append(feature_id) or False,
-    )
-    # A missing parent feed is normal after terminal queue retention runs.
-    assert not (root / "docs/_queue/epic_001.jsonl").exists()
-    assert review_module.reconcile_feature_review_completions(root) == []
-    assert replays == expected_replays
-    assert not (root / "docs/_queue/epic_001.jsonl").exists()
-
-
-def test_terminal_trunk_does_not_skip_incomplete_target_repair(tmp_path, monkeypatch):
+@pytest.mark.parametrize("stacked", [False, True])
+def test_retired_history_never_repolls_or_reopens_completed_work(tmp_path, monkeypatch, stacked):
     root = make_repo(tmp_path, git=False)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="completed")
-    add_doc(
-        root,
-        id="feat_001",
-        title="Feature",
-        tier="feature",
-        status="completed",
-        parent="epic_001",
-    )
-    state_path = root / ".cascade" / "reviews.json"
-    state_path.parent.mkdir(parents=True, exist_ok=True)
-    state_path.write_text(
-        json.dumps(
-            {
-                "feat_001": {
-                    "url": "https://github.example/o/r/pull/20",
-                    "number": "20",
-                    "forge": "github",
-                    "source_branch": "feat/feat_001",
-                    "target_branch": "epic/epic_001",
-                    "draft": False,
-                    "closed": True,
-                }
-            }
-        ),
-        encoding="utf-8",
-    )
-    monkeypatch.setattr(
-        review_module,
-        "_closed_review_has_incomplete_target",
-        lambda *args, **kwargs: True,
-    )
-    repaired = []
-    monkeypatch.setattr(
-        review_module,
-        "_finalize_merged_review_record",
-        lambda feature_id, *args, **kwargs: repaired.append(feature_id) or False,
-    )
+    add_doc(root, id="feat_001", title="Feature", tier="feature", status="completed", parent="epic_001")
+    branch = "epic/epic_001"
+    record = {
+        "url": "https://github.example/o/r/pull/20", "forge": "github",
+        "source_branch": "feat/feat_001", "target_branch": branch, "closed": True,
+    }
+    if stacked:
+        record.update(target_branch="feat/feat_000", integration_target_branch=branch)
+    review_module._update_record(root, "feat_001", record, create=True)
+    calls = []
+    monkeypatch.setattr(review_module, "merge_request_snapshot", lambda *_: calls.append("polled"))
     assert review_module.reconcile_feature_review_completions(root) == []
-    assert repaired == ["feat_001"]
+    assert not calls
+    assert not (root / "docs/_queue/epic_001.jsonl").exists()
+
+    # An active parent still needs an observation. A forge outage must never
+    # invent acceptance from a legacy "closed" flag or a pruned event feed.
+    move_doc("epic_001", "active", root=root)
+    assert review_module.reconcile_feature_review_completions(root) == []
+    assert calls == ["polled"]
+    assert not (root / "docs/_queue/epic_001.jsonl").exists()
 
 
-@pytest.mark.parametrize(
-    "listed,parent,status,pointer,on_trunk,expected_replays",
-    [
-        (True, "epic_001", "completed", False, False, []),
-        (False, "epic_001", "completed", False, False, ["feat_001"]),
-        (True, "epic_002", "completed", False, False, ["feat_001"]),
-        (True, "epic_001", "active", False, False, ["feat_001"]),
-        (True, "epic_001", "completed", True, False, ["feat_001"]),
-        (True, "epic_001", "completed", True, True, ["feat_001"]),
-    ],
-)
-def test_historical_source_copy_requires_canonical_terminal_parent(
-    tmp_path, monkeypatch, listed, parent, status, pointer, on_trunk, expected_replays
-):
-    from cascade.board.types import BoardIndex
+@pytest.mark.parametrize("change", ["active_child", "other_parent", "pointer", "retained_child", "retained_parent"])
+def test_pruned_feed_needs_both_terminal_records_on_trunk(tmp_path, change):
+    from cascade.board.store import list_board
 
     root = make_repo(tmp_path, git=False)
-    epic = SimpleNamespace(
-        id="epic_001",
-        tier="epic",
-        status="completed",
-        path=root / "docs/epics/3_completed/epic_001.md",
-        children=["feat_001"] if listed else [],
-    )
-    feature = SimpleNamespace(
-        id="feat_001",
-        tier="feature",
-        status=status,
-        parent=parent,
-        path=root
-        / ("docs" if on_trunk else ".cascade/worktrees/source/docs")
-        / "features"
-        / ("3_completed" if status == "completed" else "2_active")
-        / "feat_001.md",
-    )
-    trunk_rows = {epic.id: epic}
-    if on_trunk:
-        trunk_rows[feature.id] = feature
-    monkeypatch.setattr(
-        review_module, "list_board", lambda root: BoardIndex(trunk_rows)
-    )
-    monkeypatch.setattr(
-        review_module,
-        "merged_board",
-        lambda root: BoardIndex({epic.id: epic, feature.id: feature}),
-    )
-    monkeypatch.setattr(review_module, "is_trunk_pointer", lambda meta: pointer)
-    monkeypatch.setattr(
-        review_module, "_closed_review_has_incomplete_target", lambda *a, **kw: False
-    )
-    monkeypatch.setattr(
-        "cascade.stacked_review_recovery.persist_if_stacked_review_integration_gap",
-        lambda *a, **kw: False,
-    )
-    monkeypatch.setattr(
-        review_module,
-        "_load",
-        lambda root: {
-            "feat_001": {
-                "closed": True,
-                "target_branch": "epic/epic_001",
-            }
-        },
-    )
-    replays = []
-    monkeypatch.setattr(
-        "cascade.boss.rollup.try_complete_feature",
-        lambda feature_id, **kw: replays.append(feature_id) or False,
-    )
-    assert review_module.reconcile_feature_review_completions(root) == []
-    assert replays == expected_replays
-    assert not (root / "docs/_queue/epic_001.jsonl").exists()
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="completed")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", status="completed", parent="epic_001")
+    board = list_board(root)
+    feature = board.by_id["feat_001"]
+    epic = board.by_id["epic_001"]
+    record = {"closed": True, "source_branch": "feat/feat_001", "target_branch": "epic/epic_001"}
+    if change == "active_child":
+        feature.status = "active"
+    elif change == "other_parent":
+        feature.parent = "epic_002"
+    elif change == "pointer":
+        epic.integration_branch = "epic/epic_001"
+    elif change == "retained_child":
+        feature.path = root / ".cascade/worktrees/source" / feature.path.relative_to(root)
+    else:
+        epic.path = root / ".cascade/worktrees/parent" / epic.path.relative_to(root)
+    assert not review_module._retired_feature_review(root, board, set(), feature.id, record)

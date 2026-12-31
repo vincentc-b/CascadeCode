@@ -21,6 +21,7 @@ task_parallelism = 4
 
 [automation]
 enabled = true
+task_review_rounds = 2
 poll_seconds = 15
 remote = "origin"
 
