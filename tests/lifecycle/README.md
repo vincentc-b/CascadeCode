@@ -138,7 +138,46 @@ unchanged and the third Feature must receive exactly one `FeatureReadyToPlan`.
   pip install -e ".[dev]"
   ```
 
-No Playwright or browser driver is required for the current scenario. The War Room HTTP server runs in-process on a free loopback port.
+The browser case requires Python Playwright and its matching Chromium.
+Use the Recovery contract workflow's installation steps in a provisioned CI job.
+Run `python -m pytest -q tests/lifecycle/test_approval_to_rollup_scenario.py -k progressive`
+for just the review journey. Pytest's temporary directory holds failure and
+recovery screenshots. The preview fixture maps each Git proposal to a distinct snapshot pair and
+checks selected requests against that mapping. Switch files and views on the
+same page before releasing held replies. Reload separately for the new plan.
+The performance probe uses the real scheduler and renderer. The server runs in-process on a free loopback port.
+
+## Measure plan review
+
+Run the opt-in [probe](benchmark_plan.py) from each isolated product checkout
+with the same absolute fixture source. The optional diagram stage needs the
+approved local renderer runtime and image. Use a fresh pytest process for
+each tier, product and dataset to reset application and scheduler caches.
+For a quick content and Markdown check, omit `PLAN_C4`.
+
+```bash
+export PLAN_SOURCE="$PWD"
+export PLAN_C4=1
+PLAN_TIER=epic PLAN_DESIGNS=4 python -m pytest -qs tests/lifecycle/benchmark_plan.py
+PLAN_TIER=feature PLAN_DESIGNS=128 python -m pytest -qs tests/lifecycle/benchmark_plan.py
+```
+
+For an older checkout, copy only the probe into its disposable
+`tests/lifecycle/` and retain the same `PLAN_SOURCE`. The probe copies the model,
+source, tests and root design into a private Git repository and registers a
+planning worktree. It opens a cold page and a second page against the same
+server and checkout. Each navigation overlaps a board read. Capture stdout
+for the product SHA, work ID, comparison commits, file count and stage records.
+The probe posts “Verify proposed scope” before either visit. The comments
+clock requires that text inside the anchored thread and its full visible box
+inside the viewport. Region records rendered text even outside the viewport.
+A separate control holds response consumption after transfer through two frames
+and checks that neither thread clock fires before release.
+Times are milliseconds. Counts accumulate within a trial. Resource entries
+give route, HTTP status, encoded body bytes and decoded bytes. Cached responses
+can have zero transfer. Missing entries mean no observed response in the stage.
+Only the legacy product combines inventory and diagram selection in one request.
+The opt-in command can take minutes while the full architecture renders.
 
 ## Run the scenario
 
@@ -202,7 +241,7 @@ the original Task.
 The fixture scripts the plan, approvals, agent choices and forge responses.
 It drives automation passes directly. It does not launch a model, use real
 GitHub credentials, rely on wall-clock polling or restart a supervisor process.
-The test checks the server through HTTP. Browser controls have separate tests.
+The delivery scenario reads the HTTP board. Its companion browser case uses the same disposable Git and loopback fixtures.
 
 ## Cleanup and troubleshooting
 

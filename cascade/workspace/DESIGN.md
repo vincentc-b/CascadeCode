@@ -1200,6 +1200,62 @@ SVG and 16 MiB of combined SVG text. Exceeding a bound is an explicit error, nev
 a truncated comparison. Pending or failed renders never become a ready graph.
 Polling reuses the same render identity and pinned inputs.
 
+
+`REQ-WORKSPACE-C4-008` — Inventory and selected-view reads must share the
+authorized current and projected snapshot pair. Compare the committed entry
+point, full include closure and contract under the resolved mapping. Equal
+inputs can reuse a verified semantic inventory with matching renderer settings
+and source provenance. Rebind source links to the authorized side revision.
+Unresolved mappings, absent models and incomplete artifacts require explicit
+states. Changed inputs require [compute_c4_semantic_diff](c4_diff.py) across
+both complete semantic indexes. A change to a shared element or relationship
+can affect every view containing it. Return view keys, levels, side presence
+and change status before returning target detail or layout bytes.
+
+[comparison_targets and attach_comparison](c4_comparison.py) bind the selected
+overlay to the view key, both snapshot IDs and verified render identity.
+[comparison_batch](c4_comparison.py) retains bindings for up to eight batches
+by ledger, owner, pinned pair and renderer settings. A cold miss reconstructs
+the bounded source and recovers its operation by content identity. A warm hit
+uses only the selected member’s bindings and rechecks the scheduler result.
+Verified empty exports contribute zero views and retain their semantic status.
+Explicit retry of a failed verification checks the durable row under the queue
+lock. [C4ArtifactRenderer.prepare_retry](c4_render.py) moves invalid output aside
+before rendering from the retained closure. Valid cache entries remain reusable. Inventory and
+navigation must avoid starting a renderer per selection or transferring
+unselected SVGs. [C4RenderScheduler](c4_scheduler.py) owns durable operations,
+leases and verified artifacts. On restart, retry the same authorized pair,
+reattach to pending work or reuse validated results. A missing or invalid
+artifact cannot supply a partial overlay. The [War Room sequence](../war_room/DESIGN.md#single-diagram-architecture-differences)
+owns panel retry and explicit refresh when the project advances.
+
+[preview_fingerprint](architecture_snapshots.py) includes repository/mapping identity, the committed model,
+contract and transitive local view/include inputs, renderer settings and adapter
+identity. Equality is a reuse hint, never an authorization decision. Different
+code revisions may share architecture content; source inspection still resolves
+the authorized side revision. Changed inputs are classified from complete
+semantic indexes, not from filenames. [The semantic index](c4_diff.py) retains
+up to four verified workspace byte strings with their semantic IDs and view sets.
+Every read checks the pinned digest before reuse. Revision-specific associations,
+source links and rename decisions are resolved per pair. Inventory and selected
+detail can be rebuilt from the validated snapshots; the scheduler ledger remains the owner of
+render progress and recovery. When the queue is full, the snapshot ledger retains
+the rejected descriptor without an operation. Explicit retry on the authorized
+pair calls [ArchitectureSnapshotStore.retry_admission](architecture_snapshots.py)
+to rebuild the pinned closure and verify its render identity and fingerprint.
+Bounded admission precedes attaching the operation to the original snapshot
+under the ledger lock. Repeating admission after interruption reuses the scheduler
+identity even when the branch has advanced.
+
+The first selected overlay may admit a bounded multi-view layout batch; later
+selections reuse that operation and bind only the selected verified SVG through
+[comparison_svg](c4_comparison.py). Batch
+construction is separate from response assembly: inventory reads neither attach
+combined layouts nor deliver per-target metadata. The existing view, target,
+source and SVG limits apply before caching and before response delivery. An
+invalid artifact is refused and retried through the same scheduler identity;
+no selection creates an independent renderer process lifecycle.
+
 Verification: [comparison tests](../../tests/workspace/test_c4_comparison.py)
 cover semantic union, reviewed renames, endpoint rewiring, native rendering,
 verified SVG delivery and scheduler/cache reuse. The authored

@@ -431,16 +431,22 @@ def _read_index(project: ProjectContext) -> tuple[str, dict[str, dict[str, str]]
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise WorkspaceError(f"invalid design ownership index: {path}") from exc
-    if not isinstance(payload, dict) or payload.get("version") != _SCHEMA_VERSION:
-        raise WorkspaceError(f"unsupported design ownership index: {path}")
-    target_key = payload.get("target_repository_key")
-    if not isinstance(target_key, str) or not target_key.startswith("target-"):
-        raise WorkspaceError(f"invalid target repository key in mapping index: {path}")
+    target_key, rows = validate_design_index(payload, path)
     committed_key = _committed_index_key(project)
     if committed_key is not None and committed_key != target_key:
         raise WorkspaceError(
             "target repository key differs from the committed architecture mapping index"
         )
+    return target_key, rows
+
+
+def validate_design_index(payload, path: Path) -> tuple[str, dict[str, dict[str, str]]]:
+    """Validate an already acquired ownership index without reopening Git."""
+    if not isinstance(payload, dict) or payload.get("version") != _SCHEMA_VERSION:
+        raise WorkspaceError(f"unsupported design ownership index: {path}")
+    target_key = payload.get("target_repository_key")
+    if not isinstance(target_key, str) or not target_key.startswith("target-"):
+        raise WorkspaceError(f"invalid target repository key in mapping index: {path}")
     rows = payload.get("designs")
     if not isinstance(rows, dict) or not all(
         isinstance(key, str) and isinstance(value, dict)

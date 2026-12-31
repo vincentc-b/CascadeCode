@@ -1,0 +1,4 @@
+    page.locator("#architecture-ready:not([hidden])").wait_for(timeout=timeout)
+E           playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 240000ms exceeded.
+E             - waiting for locator("#architecture-ready:not([hidden])") to be visible
+E       AssertionError: assert 'cascade-comparison-render-code' in 'cascade-workspace-code\x00codeViews'

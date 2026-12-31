@@ -174,7 +174,8 @@ def _authorized_snapshot(
         if snapshot.render_operation_id is not None
         else {**snapshot.descriptor, "failure": snapshot.reason_code}
     )
-    if expected != snapshot.snapshot_id:
+    # A queue rejection predates the operation. Its opaque ID survives admission.
+    if expected != snapshot.snapshot_id and not store.matches_admission(snapshot):
         raise ArchitectureHTTPError(409, "architecture snapshot descriptor changed")
     context = snapshot.descriptor.get("context")
     if not isinstance(context, dict) or not isinstance(context.get("context_id"), str):
@@ -193,6 +194,59 @@ def _authorized_snapshot(
     return snapshot
 
 
+def _view_scopes(workspace):
+    export_semantics = {}
+    def index_elements(value):
+        if isinstance(value, list):
+            for item in value:
+                index_elements(item)
+        elif isinstance(value, dict):
+            semantic = value.get("properties", {}).get("cascade.semanticId")
+            if semantic and "id" in value:
+                export_semantics[str(value["id"])] = semantic
+            for key, item in value.items():
+                if key != "properties":
+                    index_elements(item)
+    index_elements(workspace.get("model", {}))
+    view_scopes = {}
+    for group in workspace.get("views", {}).values():
+        if isinstance(group, list):
+            for item in group:
+                if isinstance(item, dict):
+                    scope = item.get("containerId", item.get("softwareSystemId"))
+                    if scope is not None:
+                        view_scopes[item.get("key")] = export_semantics.get(str(scope))
+                    code_scope = item.get("properties", {}).get("cascade.codeComponent")
+                    if code_scope is not None:
+                        view_scopes[item.get("key")] = code_scope
+    return view_scopes
+
+
+def _inventory_views(workspace, rows, levels):
+    scopes = _view_scopes(workspace)
+    hierarchy = ("systemContextViews", "containerViews", "componentViews", "codeViews")
+    memberships = {}
+    for key, row in rows.items():
+        if levels[key] in hierarchy:
+            for target in row["targets"]:
+                memberships.setdefault(target["semantic_id"], set()).add((key, levels[key]))
+
+    # Side-local ordinals preserve exact set inclusion without exposing target details.
+    ordinals = {}
+    views = []
+    for key, level in levels.items():
+        members = sorted({ordinals.setdefault(target["semantic_id"], len(ordinals))
+                          for target in rows[key]["targets"]})
+        candidates = memberships.get(scopes.get(key), set())
+        parents = [(name, depth) for name, depth in candidates
+                   if level in hierarchy and hierarchy.index(depth) < hierarchy.index(level)]
+        if parents:
+            nearest = max(hierarchy.index(depth) for _, depth in parents)
+            parents = [pair for pair in parents if hierarchy.index(pair[1]) == nearest]
+        views.append({"key": key, "level": level, "parents": sorted(parents), "members": members})
+    return views
+
+
 def _snapshot_projection(
     store: ArchitectureSnapshotStore,
     snapshot: ArchitectureBrowsingSnapshot,
@@ -203,6 +257,9 @@ def _snapshot_projection(
     level: str | None = None,
     semantic_target: str | None = None,
     complete_for_comparison: bool = False,
+    inventory_only: bool = False,
+    selected_member: tuple[str, str] | None = None,
+    preview: bool = False,
     documentation_only: bool = False,
 ) -> dict[str, object]:
     descriptor = snapshot.descriptor
@@ -223,14 +280,14 @@ def _snapshot_projection(
         },
         "views": [],
         "targets": [],
-        "resources": _snapshot_resources(snapshot),
+        "resources": [] if preview else _snapshot_resources(snapshot),
         "initial_view": None,
         "selected": {
             "view_key": view_key,
             "level": level,
             "semantic_target": semantic_target,
         },
-        "associated_review": _associated_review(store.project, snapshot),
+        "associated_review": None if preview else _associated_review(store.project, snapshot),
         "documentation_context_url": (
             f"/api/architecture/snapshots/{snapshot.snapshot_id}/context"
         ),
@@ -257,15 +314,23 @@ def _snapshot_projection(
         artifact_root.relative_to(render.artifact_directory.resolve())
     except ValueError as exc:
         raise C4BindingError("snapshot hit-target manifest escapes the render") from exc
-    validate_hit_target_manifest(
-        workspace=workspace,
-        manifest=manifest,
-        artifact_root=artifact_root,
-        expected_view_keys=render.view_keys,
-        expected_semantic_ids=artifact.contract.semantic_ids,
-    )
+    # Preview artifacts come from get_semantic_artifact, whose scheduler
+    # verifies the complete manifest and filesystem evidence on durable reads.
+    # A second full SVG walk here would read every diagram on each selection.
+    if not preview:
+        validate_hit_target_manifest(
+            workspace=workspace,
+            manifest=manifest,
+            artifact_root=artifact_root,
+            expected_view_keys=render.view_keys,
+            expected_semantic_ids=artifact.contract.semantic_ids,
+        )
     levels = _view_levels(workspace, render.view_keys)
     rows = {row["view_key"]: row for row in manifest["views"]}
+    if inventory_only:
+        if len(rows) > 100 or sum(len(row["targets"]) for row in rows.values()) > 5000:
+            raise ValueError("Architecture inventory exceeds 100 views or 5000 memberships")
+        return {"views": _inventory_views(workspace, rows, levels)}
     targets = _semantic_targets(workspace)
     if documentation_only:
         # Membership and kind are the only fields the context resolver uses.
@@ -279,51 +344,29 @@ def _snapshot_projection(
             "views": [{"key": view_key, "target_ids": target_ids}],
             "targets": [{"semantic_id": key, "kind": targets[key].kind} for key in target_ids],
         }
-    export_semantics = {}
-    def index_elements(value):
-        if isinstance(value, list):
-            for item in value:
-                index_elements(item)
-        elif isinstance(value, dict):
-            semantic = value.get("properties", {}).get("cascade.semanticId")
-            if semantic and "id" in value:
-                export_semantics[str(value["id"])] = semantic
-            for key, item in value.items():
-                if key != "properties":
-                    index_elements(item)
-    index_elements(workspace.get("model", {}))
-    view_scopes = {}
-    for group in workspace.get("views", {}).values():
-        if isinstance(group, list):
-            for item in group:
-                if isinstance(item, dict):
-                    scope = item.get("containerId", item.get("softwareSystemId"))
-                    if scope is not None:
-                        view_scopes[item.get("key")] = export_semantics.get(str(scope))
-                    code_scope = item.get("properties", {}).get("cascade.codeComponent")
-                    if code_scope is not None:
-                        view_scopes[item.get("key")] = code_scope
+    view_scopes = _view_scopes(workspace)
     memberships: dict[str, list[dict[str, str]]] = {}
     views: list[dict[str, object]] = []
     for key in render.view_keys:
         row = rows[key]
-        descriptor_row = {
-            "kind": "snapshot_svg",
-            "scope": snapshot.snapshot_id,
-            "render_identity": descriptor["render"]["identity"],
-            "view_key": key,
-            "level": levels[key],
-        }
         target_ids = sorted({str(item["semantic_id"]) for item in row["targets"]})
-        views.append({
-            "key": key,
-            "level": levels[key],
-            "artifact_url": (
-                f"/api/architecture/artifacts/{snapshot.snapshot_id}/"
-                f"{_opaque_id(descriptor_row)}"
-            ),
-            "target_ids": target_ids,
-        })
+        if selected_member is None or (key, levels[key]) == selected_member:
+            descriptor_row = {
+                "kind": "snapshot_svg",
+                "scope": snapshot.snapshot_id,
+                "render_identity": descriptor["render"]["identity"],
+                "view_key": key,
+                "level": levels[key],
+            }
+            views.append({
+                "key": key,
+                "level": levels[key],
+                "artifact_url": (
+                    f"/api/architecture/artifacts/{snapshot.snapshot_id}/"
+                    f"{_opaque_id(descriptor_row)}"
+                ),
+                "target_ids": target_ids,
+            })
         for target_id in target_ids:
             memberships.setdefault(target_id, []).append({
                 "view_key": key,
@@ -397,7 +440,7 @@ def _snapshot_projection(
     page = views[cursor:cursor + limit]
     payload.update({
         "views": page,
-        "targets": public_targets_for(page, include_unrepresented=cursor == 0),
+        "targets": public_targets_for(page, include_unrepresented=cursor == 0 and selected_member is None),
         "initial_view": (
             {"view_key": initial["key"], "level": initial["level"]}
             if initial else None

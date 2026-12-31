@@ -1,0 +1,62 @@
+09b08ec75fbeb768b2102502ed5a65c4ac5fc520 epic_999 100 114fb97efb9d2727d3ceb47807d03f85d7e94f91 0d9021c0150fa80cdc82226f9a0b22ba2883d0b2 1035
+navigation ms {'plan': 375.39999997615814, 'region': 471.2000000476837, 'comments': 471.2999999523163}
+cold 1337 {'git': 57, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['doc/epic_999', 200, 724, 724], ['comments/epic_999', 200, 361, 361]]
+inventory 605 {'git': 80, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/epic_999/design-inventory', 200, 8076, 48863]]
+selection 544 {'git': 105, 'blobs': 2, 'diffs': 1, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/epic_999/design-comparison', 200, 704, 5247]]
+renderer ['docker', 'image'] start_ms 8947 execution_ms 106 exit 0
+renderer ['docker', 'run'] start_ms 9053 execution_ms 10914 exit 0
+renderer ['docker', 'run'] start_ms 19967 execution_ms 8859 exit 0
+renderer ['docker', 'run'] start_ms 28827 execution_ms 8345 exit 0
+renderer ['docker', 'run'] start_ms 37295 execution_ms 63932 exit 0
+diagram inventory 112033 {'git': 590, 'blobs': 2, 'diffs': 1, 'submits': 1, 'admissions': 1, 'docker': 5} [['architecture/reviews/epic_999', 200, 1109, 1109], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 4947, 22059]]
+ledger diagram inventory [('c4-render-7e079ad0b0d83de6e3dc918bbb53ad79e783ade0e20af1f9050ac48a1629b443', 'ready', 1)]
+renderer ['docker', 'image'] start_ms 119191 execution_ms 203 exit 0
+renderer ['docker', 'run'] start_ms 119395 execution_ms 9946 exit 0
+renderer ['docker', 'run'] start_ms 129341 execution_ms 8582 exit 0
+renderer ['docker', 'run'] start_ms 137923 execution_ms 8821 exit 0
+renderer ['docker', 'run'] start_ms 146866 execution_ms 58987 exit 0
+cold default cascade-context
+diagram 94644 {'git': 1886, 'blobs': 2, 'diffs': 1, 'submits': 2, 'admissions': 2, 'docker': 10} [['architecture/plan-preview', 200, 2833, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 4947, 22059], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 4947, 22059], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 4947, 22059], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 4947, 22059], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 4947, 22059], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 8035, 81498]]
+ledger diagram [('c4-render-7e079ad0b0d83de6e3dc918bbb53ad79e783ade0e20af1f9050ac48a1629b443', 'ready', 1), ('c4-render-cd10351be2d85e745fbb27269d389b9a8352a8a48a7d59c4f1770797cd14a608', 'ready', 1)]
+navigation ms {'plan': 289.89999997615814, 'region': 403.10000002384186, 'comments': 403.1999999284744}
+warm 558 {'git': 42, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['doc/epic_999', 200, 724, 724], ['comments/epic_999', 200, 361, 361]]
+inventory 1494 {'git': 88, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/epic_999/design-inventory', 200, 8076, 48863], ['plan/epic_999/review-state', 200, 1520, 5594]]
+selection 290 {'git': 103, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['architecture/reviews/epic_999', 200, 1109, 1109], ['plan/epic_999/design-comparison', 200, 704, 5247]]
+diagram inventory 1877 {'git': 226, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['architecture/plan-preview', 200, 4947, 22059]]
+ledger diagram inventory [('c4-render-7e079ad0b0d83de6e3dc918bbb53ad79e783ade0e20af1f9050ac48a1629b443', 'ready', 1), ('c4-render-cd10351be2d85e745fbb27269d389b9a8352a8a48a7d59c4f1770797cd14a608', 'ready', 1)]
+warm default cascade-context
+diagram 823 {'git': 252, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['architecture/plan-preview', 200, 8035, 81498]]
+ledger diagram [('c4-render-7e079ad0b0d83de6e3dc918bbb53ad79e783ade0e20af1f9050ac48a1629b443', 'ready', 1), ('c4-render-cd10351be2d85e745fbb27269d389b9a8352a8a48a7d59c4f1770797cd14a608', 'ready', 1)]
+diagram distinct 1669 {'git': 287, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['architecture/plan-preview', 200, 17050, 193672]]
+ledger diagram distinct [('c4-render-7e079ad0b0d83de6e3dc918bbb53ad79e783ade0e20af1f9050ac48a1629b443', 'ready', 1), ('c4-render-cd10351be2d85e745fbb27269d389b9a8352a8a48a7d59c4f1770797cd14a608', 'ready', 1)]
+cascade-context cascade-containers {'current': 'architecture-snapshot-4144f1ff29b5c664b08916f0fabb8acb90d81889fa4e8aa27665cffcb530af07', 'proposed': 'architecture-snapshot-7f3f2687e83d9dd45fa313cc9675f81968437a101d8a5c1171d3e8a8f3ea94bb'} Counter({'git': 35})
+transfer control {'plan': 286.39999997615814, 'region': 378.2999999523163, 'comments': 378.39999997615814}
+.
+1 passed in 222.70s (0:03:42)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 55158)
+Traceback (most recent call last):
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_069_004_002/cascade/war_room/server.py", line 586, in _run_handler_thread
+    self.finish_request(request, client_address)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_069_004_002/cascade/war_room/server.py", line 723, in handle
+    super().handle()
+  File "/opt/conda/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_069_004_002/cascade/war_room/server.py", line 661, in handle_one_request
+    method()
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_069_004_002/cascade/war_room/server.py", line 771, in do_GET
+    self._handle_plan_resource(*match.groups())
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_069_004_002/cascade/war_room/server.py", line 2155, in _handle_plan_resource
+    self._json_response(HTTPStatus.OK, {
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_069_004_002/cascade/war_room/server.py", line 2592, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/task_task_069_004_002/cascade/war_room/server.py", line 2621, in _json_response_with_headers
+    self.wfile.write(body)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------

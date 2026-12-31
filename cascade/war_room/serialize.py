@@ -774,6 +774,27 @@ def _provider_readiness_view(
     return result
 
 
+def plan_content_to_dict(doc: WorkDoc) -> dict:
+    """Serialize navigation and lifecycle fields without projecting action evidence."""
+    meta = doc.meta
+    return {
+        "meta": {
+            "id": meta.id,
+            "title": meta.title,
+            "tier": meta.tier,
+            "status": meta.status,
+            "parent": meta.parent,
+            "children": list(meta.children),
+            "depends_on": list(meta.depends_on),
+            "path": _path_str(meta.path),
+            "plan_approved": meta.plan_approved_at is not None,
+            "approved": meta.approved_at is not None,
+        },
+        "body": doc.body,
+        "sha": doc.sha,
+    }
+
+
 def work_doc_to_dict(
     doc: WorkDoc, *, root: Path | None = None, board_snapshot: BoardIndex | None = None
 ) -> dict:

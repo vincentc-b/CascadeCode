@@ -1,0 +1,417 @@
+e6f01a7282df482b88b270eacb1fd70962ccad9a feat_999 128 98ec8be1f474b5c33512cbd976dbb2f948944711 1eb433cdf7a63fde7b0bcb34a49d746acf20e028 1063
+31/Dec/2026 14:30:03 [127.0.0.1] "POST /api/comment HTTP/1.1" 202 -
+31/Dec/2026 14:30:03 [127.0.0.1] done POST /api/comment 0.660s
+31/Dec/2026 14:30:03 [127.0.0.1] "GET /plan/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:03 [127.0.0.1] done GET /plan/feat_999 0.039s
+31/Dec/2026 14:30:03 [127.0.0.1] "GET /static/epic_plan_readiness_ui.js HTTP/1.1" 200 -
+31/Dec/2026 14:30:03 [127.0.0.1] "GET /static/plan_viewer.css?v=progressive-read HTTP/1.1" 200 -
+31/Dec/2026 14:30:03 [127.0.0.1] done GET /static/plan_viewer.css?v=progressive-read 0.056s
+31/Dec/2026 14:30:03 [127.0.0.1] "GET /static/dependency_review.css?v=20261109 HTTP/1.1" 200 -
+31/Dec/2026 14:30:03 [127.0.0.1] "GET /static/operator_decision_ui.js HTTP/1.1" 200 -
+31/Dec/2026 14:30:03 [127.0.0.1] done GET /static/dependency_review.css?v=20261109 0.064s
+31/Dec/2026 14:30:03 [127.0.0.1] done GET /static/epic_plan_readiness_ui.js 0.027s
+31/Dec/2026 14:30:03 [127.0.0.1] "GET /static/dependency_review_ui.js?v=review-state HTTP/1.1" 200 -
+31/Dec/2026 14:30:03 [127.0.0.1] done GET /static/dependency_review_ui.js?v=review-state 0.025s
+31/Dec/2026 14:30:03 [127.0.0.1] done GET /static/operator_decision_ui.js 0.027s
+31/Dec/2026 14:30:03 [127.0.0.1] "GET /static/vendor/marked.min.js HTTP/1.1" 200 -
+31/Dec/2026 14:30:03 [127.0.0.1] done GET /static/vendor/marked.min.js 0.032s
+31/Dec/2026 14:30:03 [127.0.0.1] "GET /static/plan_viewer.js?v=progressive-read HTTP/1.1" 200 -
+31/Dec/2026 14:30:03 [127.0.0.1] done GET /static/plan_viewer.js?v=progressive-read 0.007s
+31/Dec/2026 14:30:03 [127.0.0.1] "GET /api/doc/feat_999?view=content HTTP/1.1" 200 -
+31/Dec/2026 14:30:03 [127.0.0.1] done GET /api/doc/feat_999?view=content 0.050s
+31/Dec/2026 14:30:03 [127.0.0.1] "GET /static/vendor/mermaid.min.js HTTP/1.1" 200 -
+31/Dec/2026 14:30:03 [127.0.0.1] done GET /static/vendor/mermaid.min.js 0.038s
+31/Dec/2026 14:30:03 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:03 [127.0.0.1] done GET /api/comments/feat_999 0.073s
+navigation ms {'plan': 457.59999990463257, 'region': 530.0999999046326, 'comments': 530.0999999046326}
+31/Dec/2026 14:30:04 [127.0.0.1] "GET /api/board HTTP/1.1" 200 -
+31/Dec/2026 14:30:04 [127.0.0.1] done GET /api/board 1.053s
+31/Dec/2026 14:30:05 [127.0.0.1] "GET /api/plan/feat_999/review-state?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d HTTP/1.1" 200 -
+31/Dec/2026 14:30:05 [127.0.0.1] done GET /api/plan/feat_999/review-state?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d 1.654s
+cold 1105 {'git': 52, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['doc/feat_999', 200, 801, 801], ['comments/feat_999', 200, 361, 361]]
+31/Dec/2026 14:30:05 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:05 [127.0.0.1] done GET /api/comments/feat_999 0.054s
+31/Dec/2026 14:30:06 [127.0.0.1] "GET /api/plan/feat_999/design-inventory?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d HTTP/1.1" 200 -
+31/Dec/2026 14:30:06 [127.0.0.1] done GET /api/plan/feat_999/design-inventory?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d 0.284s
+inventory 565 {'git': 75, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/feat_999/design-inventory', 200, 9820, 60623]]
+31/Dec/2026 14:30:06 [127.0.0.1] "GET /api/plan/feat_999/design-comparison?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d&comparison_id=1eb433cdf7a63fde7b0bcb34a49d746acf20e028.200ff7fb56404f657f971b92b7b0961f2f5c8621ea5453703e2b6c918cb456e5&entry_id=863a3d7375bbdb67596284e6dad895e0a8e3ed8326c00d9933e60f40a0e980e8 HTTP/1.1" 200 -
+31/Dec/2026 14:30:06 [127.0.0.1] done GET /api/plan/feat_999/design-comparison?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d&comparison_id=1eb433cdf7a63fde7b0bcb34a49d746acf20e028.200ff7fb56404f657f971b92b7b0961f2f5c8621ea5453703e2b6c918cb456e5&entry_id=863a3d7375bbdb67596284e6dad895e0a8e3ed8326c00d9933e60f40a0e980e8 0.383s
+selection 616 {'git': 101, 'blobs': 2, 'diffs': 1, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/feat_999/design-comparison', 200, 702, 5247]]
+31/Dec/2026 14:30:07 [127.0.0.1] "GET /api/architecture/reviews/feat_999?cursor=0&limit=25 HTTP/1.1" 200 -
+31/Dec/2026 14:30:07 [127.0.0.1] done GET /api/architecture/reviews/feat_999?cursor=0&limit=25 1.549s
+31/Dec/2026 14:30:08 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:08 [127.0.0.1] done GET /api/comments/feat_999 0.119s
+31/Dec/2026 14:30:10 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:10 [127.0.0.1] done GET /api/comments/feat_999 0.050s
+31/Dec/2026 14:30:10 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:30:10 [127.0.0.1] done POST /api/architecture/plan-preview 3.721s
+renderer ['docker', 'image'] start_ms 10896 execution_ms 103 exit 0
+31/Dec/2026 14:30:12 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:12 [127.0.0.1] done GET /api/comments/feat_999 0.049s
+31/Dec/2026 14:30:14 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:14 [127.0.0.1] done GET /api/comments/feat_999 0.051s
+31/Dec/2026 14:30:16 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:16 [127.0.0.1] done GET /api/comments/feat_999 0.069s
+31/Dec/2026 14:30:18 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:18 [127.0.0.1] done GET /api/comments/feat_999 0.060s
+31/Dec/2026 14:30:20 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:20 [127.0.0.1] done GET /api/comments/feat_999 0.054s
+renderer ['docker', 'run'] start_ms 11001 execution_ms 10277 exit 0
+31/Dec/2026 14:30:22 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:22 [127.0.0.1] done GET /api/comments/feat_999 0.049s
+31/Dec/2026 14:30:24 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:24 [127.0.0.1] done GET /api/comments/feat_999 0.030s
+31/Dec/2026 14:30:26 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:30:26 [127.0.0.1] done POST /api/architecture/plan-preview 0.563s
+31/Dec/2026 14:30:26 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:26 [127.0.0.1] done GET /api/comments/feat_999 0.055s
+31/Dec/2026 14:30:28 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:28 [127.0.0.1] done GET /api/comments/feat_999 0.066s
+renderer ['docker', 'run'] start_ms 21278 execution_ms 8168 exit 0
+31/Dec/2026 14:30:30 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:30 [127.0.0.1] done GET /api/comments/feat_999 0.094s
+31/Dec/2026 14:30:32 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:32 [127.0.0.1] done GET /api/comments/feat_999 0.051s
+31/Dec/2026 14:30:35 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:35 [127.0.0.1] done GET /api/comments/feat_999 0.056s
+31/Dec/2026 14:30:37 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:37 [127.0.0.1] done GET /api/comments/feat_999 0.048s
+renderer ['docker', 'run'] start_ms 29446 execution_ms 8763 exit 0
+31/Dec/2026 14:30:39 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:39 [127.0.0.1] done GET /api/comments/feat_999 0.019s
+31/Dec/2026 14:30:41 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:41 [127.0.0.1] done GET /api/comments/feat_999 0.070s
+31/Dec/2026 14:30:41 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:30:41 [127.0.0.1] done POST /api/architecture/plan-preview 0.447s
+31/Dec/2026 14:30:43 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:43 [127.0.0.1] done GET /api/comments/feat_999 0.046s
+31/Dec/2026 14:30:45 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:45 [127.0.0.1] done GET /api/comments/feat_999 0.018s
+31/Dec/2026 14:30:47 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:47 [127.0.0.1] done GET /api/comments/feat_999 0.038s
+31/Dec/2026 14:30:49 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:49 [127.0.0.1] done GET /api/comments/feat_999 0.057s
+31/Dec/2026 14:30:51 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:51 [127.0.0.1] done GET /api/comments/feat_999 0.074s
+31/Dec/2026 14:30:53 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:53 [127.0.0.1] done GET /api/comments/feat_999 0.078s
+31/Dec/2026 14:30:55 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:55 [127.0.0.1] done GET /api/comments/feat_999 0.086s
+31/Dec/2026 14:30:57 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:30:57 [127.0.0.1] done POST /api/architecture/plan-preview 0.588s
+31/Dec/2026 14:30:57 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:57 [127.0.0.1] done GET /api/comments/feat_999 0.059s
+31/Dec/2026 14:30:59 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:30:59 [127.0.0.1] done GET /api/comments/feat_999 0.041s
+31/Dec/2026 14:31:01 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:01 [127.0.0.1] done GET /api/comments/feat_999 0.057s
+31/Dec/2026 14:31:04 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:04 [127.0.0.1] done GET /api/comments/feat_999 0.064s
+31/Dec/2026 14:31:06 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:06 [127.0.0.1] done GET /api/comments/feat_999 0.038s
+31/Dec/2026 14:31:08 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:08 [127.0.0.1] done GET /api/comments/feat_999 0.065s
+31/Dec/2026 14:31:10 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:10 [127.0.0.1] done GET /api/comments/feat_999 0.045s
+31/Dec/2026 14:31:12 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:12 [127.0.0.1] done GET /api/comments/feat_999 0.054s
+31/Dec/2026 14:31:12 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:31:12 [127.0.0.1] done POST /api/architecture/plan-preview 0.422s
+31/Dec/2026 14:31:14 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:14 [127.0.0.1] done GET /api/comments/feat_999 0.038s
+31/Dec/2026 14:31:16 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:16 [127.0.0.1] done GET /api/comments/feat_999 0.038s
+31/Dec/2026 14:31:18 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:18 [127.0.0.1] done GET /api/comments/feat_999 0.034s
+31/Dec/2026 14:31:20 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:20 [127.0.0.1] done GET /api/comments/feat_999 0.049s
+31/Dec/2026 14:31:22 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:22 [127.0.0.1] done GET /api/comments/feat_999 0.049s
+31/Dec/2026 14:31:24 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:24 [127.0.0.1] done GET /api/comments/feat_999 0.048s
+31/Dec/2026 14:31:26 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:26 [127.0.0.1] done GET /api/comments/feat_999 0.069s
+31/Dec/2026 14:31:28 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:31:28 [127.0.0.1] done POST /api/architecture/plan-preview 0.419s
+31/Dec/2026 14:31:28 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:28 [127.0.0.1] done GET /api/comments/feat_999 0.057s
+31/Dec/2026 14:31:30 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:30 [127.0.0.1] done GET /api/comments/feat_999 0.037s
+31/Dec/2026 14:31:32 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:32 [127.0.0.1] done GET /api/comments/feat_999 0.043s
+31/Dec/2026 14:31:34 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:34 [127.0.0.1] done GET /api/comments/feat_999 0.040s
+31/Dec/2026 14:31:36 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:36 [127.0.0.1] done GET /api/comments/feat_999 0.035s
+31/Dec/2026 14:31:38 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:38 [127.0.0.1] done GET /api/comments/feat_999 0.026s
+renderer ['docker', 'run'] start_ms 38298 execution_ms 61003 exit 0
+31/Dec/2026 14:31:41 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:41 [127.0.0.1] done GET /api/comments/feat_999 0.069s
+31/Dec/2026 14:31:43 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:43 [127.0.0.1] done GET /api/comments/feat_999 0.022s
+31/Dec/2026 14:31:43 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:31:43 [127.0.0.1] done POST /api/architecture/plan-preview 0.270s
+diagram inventory 97009 {'git': 558, 'blobs': 2, 'diffs': 1, 'submits': 1, 'admissions': 1, 'docker': 5} [['architecture/reviews/feat_999', 200, 1144, 1144], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 1009, 1009], ['architecture/plan-preview', 200, 4954, 22059]]
+ledger diagram inventory [('c4-render-14362ba9889ec211658c598db75da3f70a4b97dd8fc29ae64f42397e7b1f3625', 'ready', 1)]
+31/Dec/2026 14:31:44 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:31:44 [127.0.0.1] done POST /api/architecture/plan-preview 1.373s
+31/Dec/2026 14:31:45 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:45 [127.0.0.1] done GET /api/comments/feat_999 0.042s
+renderer ['docker', 'image'] start_ms 105963 execution_ms 102 exit 0
+31/Dec/2026 14:31:47 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:47 [127.0.0.1] done GET /api/comments/feat_999 0.060s
+31/Dec/2026 14:31:47 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:31:47 [127.0.0.1] done POST /api/architecture/plan-preview 1.039s
+31/Dec/2026 14:31:49 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:49 [127.0.0.1] done GET /api/comments/feat_999 0.084s
+31/Dec/2026 14:31:51 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:31:51 [127.0.0.1] done POST /api/architecture/plan-preview 1.093s
+31/Dec/2026 14:31:51 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:51 [127.0.0.1] done GET /api/comments/feat_999 0.042s
+31/Dec/2026 14:31:53 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:53 [127.0.0.1] done GET /api/comments/feat_999 0.065s
+31/Dec/2026 14:31:54 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:31:54 [127.0.0.1] done POST /api/architecture/plan-preview 1.191s
+renderer ['docker', 'run'] start_ms 106065 execution_ms 9401 exit 0
+31/Dec/2026 14:31:55 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:55 [127.0.0.1] done GET /api/comments/feat_999 0.027s
+31/Dec/2026 14:31:57 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:57 [127.0.0.1] done GET /api/comments/feat_999 0.080s
+31/Dec/2026 14:31:57 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:31:57 [127.0.0.1] done POST /api/architecture/plan-preview 1.455s
+31/Dec/2026 14:31:59 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:31:59 [127.0.0.1] done POST /api/architecture/plan-preview 0.754s
+31/Dec/2026 14:31:59 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:31:59 [127.0.0.1] done GET /api/comments/feat_999 0.047s
+31/Dec/2026 14:32:01 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:01 [127.0.0.1] done POST /api/architecture/plan-preview 1.609s
+31/Dec/2026 14:32:01 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:01 [127.0.0.1] done GET /api/comments/feat_999 0.047s
+renderer ['docker', 'run'] start_ms 115467 execution_ms 8309 exit 0
+31/Dec/2026 14:32:03 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:03 [127.0.0.1] done GET /api/comments/feat_999 0.060s
+31/Dec/2026 14:32:04 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:04 [127.0.0.1] done POST /api/architecture/plan-preview 0.861s
+31/Dec/2026 14:32:05 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:05 [127.0.0.1] done GET /api/comments/feat_999 0.050s
+31/Dec/2026 14:32:07 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:07 [127.0.0.1] done POST /api/architecture/plan-preview 1.079s
+31/Dec/2026 14:32:08 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:08 [127.0.0.1] done GET /api/comments/feat_999 0.064s
+31/Dec/2026 14:32:10 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:10 [127.0.0.1] done GET /api/comments/feat_999 0.208s
+31/Dec/2026 14:32:10 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:10 [127.0.0.1] done POST /api/architecture/plan-preview 1.266s
+renderer ['docker', 'run'] start_ms 123776 execution_ms 8065 exit 0
+31/Dec/2026 14:32:12 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:12 [127.0.0.1] done GET /api/comments/feat_999 0.050s
+31/Dec/2026 14:32:13 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:13 [127.0.0.1] done POST /api/architecture/plan-preview 0.623s
+31/Dec/2026 14:32:14 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:14 [127.0.0.1] done GET /api/comments/feat_999 0.041s
+31/Dec/2026 14:32:14 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:14 [127.0.0.1] done POST /api/architecture/plan-preview 0.401s
+31/Dec/2026 14:32:16 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:16 [127.0.0.1] done POST /api/architecture/plan-preview 1.072s
+31/Dec/2026 14:32:16 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:16 [127.0.0.1] done GET /api/comments/feat_999 0.039s
+31/Dec/2026 14:32:18 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:18 [127.0.0.1] done GET /api/comments/feat_999 0.054s
+31/Dec/2026 14:32:19 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:19 [127.0.0.1] done POST /api/architecture/plan-preview 0.972s
+31/Dec/2026 14:32:20 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:20 [127.0.0.1] done GET /api/comments/feat_999 0.039s
+31/Dec/2026 14:32:22 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:22 [127.0.0.1] done POST /api/architecture/plan-preview 1.052s
+31/Dec/2026 14:32:22 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:22 [127.0.0.1] done GET /api/comments/feat_999 0.025s
+31/Dec/2026 14:32:24 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:24 [127.0.0.1] done GET /api/comments/feat_999 0.076s
+31/Dec/2026 14:32:25 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:25 [127.0.0.1] done POST /api/architecture/plan-preview 1.217s
+31/Dec/2026 14:32:26 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:26 [127.0.0.1] done GET /api/comments/feat_999 0.046s
+31/Dec/2026 14:32:28 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:28 [127.0.0.1] done POST /api/architecture/plan-preview 1.045s
+31/Dec/2026 14:32:28 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:28 [127.0.0.1] done GET /api/comments/feat_999 0.044s
+31/Dec/2026 14:32:30 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:30 [127.0.0.1] done POST /api/architecture/plan-preview 0.589s
+31/Dec/2026 14:32:30 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:30 [127.0.0.1] done GET /api/comments/feat_999 0.051s
+31/Dec/2026 14:32:31 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:31 [127.0.0.1] done POST /api/architecture/plan-preview 1.023s
+31/Dec/2026 14:32:32 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:32 [127.0.0.1] done GET /api/comments/feat_999 0.041s
+31/Dec/2026 14:32:34 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:34 [127.0.0.1] done POST /api/architecture/plan-preview 0.693s
+31/Dec/2026 14:32:34 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:34 [127.0.0.1] done GET /api/comments/feat_999 0.033s
+31/Dec/2026 14:32:37 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:37 [127.0.0.1] done GET /api/comments/feat_999 0.174s
+31/Dec/2026 14:32:38 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:38 [127.0.0.1] done POST /api/architecture/plan-preview 1.633s
+31/Dec/2026 14:32:39 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:39 [127.0.0.1] done GET /api/comments/feat_999 0.044s
+31/Dec/2026 14:32:41 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:41 [127.0.0.1] done POST /api/architecture/plan-preview 1.103s
+31/Dec/2026 14:32:41 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:41 [127.0.0.1] done GET /api/comments/feat_999 0.082s
+31/Dec/2026 14:32:43 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:43 [127.0.0.1] done GET /api/comments/feat_999 0.061s
+31/Dec/2026 14:32:44 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:44 [127.0.0.1] done POST /api/architecture/plan-preview 0.798s
+31/Dec/2026 14:32:45 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:45 [127.0.0.1] done GET /api/comments/feat_999 0.047s
+31/Dec/2026 14:32:46 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:46 [127.0.0.1] done POST /api/architecture/plan-preview 0.659s
+31/Dec/2026 14:32:47 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:47 [127.0.0.1] done POST /api/architecture/plan-preview 1.076s
+31/Dec/2026 14:32:47 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:47 [127.0.0.1] done GET /api/comments/feat_999 0.041s
+31/Dec/2026 14:32:49 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:49 [127.0.0.1] done GET /api/comments/feat_999 0.055s
+31/Dec/2026 14:32:50 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:50 [127.0.0.1] done POST /api/architecture/plan-preview 1.124s
+31/Dec/2026 14:32:51 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:51 [127.0.0.1] done GET /api/comments/feat_999 0.043s
+31/Dec/2026 14:32:53 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:53 [127.0.0.1] done POST /api/architecture/plan-preview 1.000s
+31/Dec/2026 14:32:53 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:53 [127.0.0.1] done GET /api/comments/feat_999 0.039s
+31/Dec/2026 14:32:55 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:55 [127.0.0.1] done GET /api/comments/feat_999 0.048s
+31/Dec/2026 14:32:56 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:56 [127.0.0.1] done POST /api/architecture/plan-preview 1.480s
+31/Dec/2026 14:32:57 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:57 [127.0.0.1] done GET /api/comments/feat_999 0.042s
+31/Dec/2026 14:32:59 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:32:59 [127.0.0.1] done POST /api/architecture/plan-preview 1.175s
+31/Dec/2026 14:32:59 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:32:59 [127.0.0.1] done GET /api/comments/feat_999 0.157s
+31/Dec/2026 14:33:01 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:33:01 [127.0.0.1] done POST /api/architecture/plan-preview 0.662s
+31/Dec/2026 14:33:02 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:33:02 [127.0.0.1] done GET /api/comments/feat_999 0.061s
+31/Dec/2026 14:33:03 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:33:03 [127.0.0.1] done POST /api/architecture/plan-preview 1.150s
+31/Dec/2026 14:33:04 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:33:04 [127.0.0.1] done GET /api/comments/feat_999 0.041s
+31/Dec/2026 14:33:06 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:33:06 [127.0.0.1] done POST /api/architecture/plan-preview 0.991s
+31/Dec/2026 14:33:06 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:33:06 [127.0.0.1] done GET /api/comments/feat_999 0.056s
+renderer ['docker', 'run'] start_ms 131900 execution_ms 55845 exit 0
+31/Dec/2026 14:33:08 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:33:08 [127.0.0.1] done GET /api/comments/feat_999 0.088s
+31/Dec/2026 14:33:09 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:33:09 [127.0.0.1] done POST /api/architecture/plan-preview 1.254s
+31/Dec/2026 14:33:10 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:33:10 [127.0.0.1] done GET /api/comments/feat_999 0.076s
+31/Dec/2026 14:33:11 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:33:11 [127.0.0.1] done POST /api/architecture/plan-preview 0.520s
+diagram 88021 {'git': 1797, 'blobs': 2, 'diffs': 1, 'submits': 2, 'admissions': 2, 'docker': 10} [['architecture/plan-preview', 200, 2833, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 4954, 22059], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 4954, 22059], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 4954, 22059], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 4954, 22059], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 4954, 22059], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 2834, 25724], ['architecture/plan-preview', 200, 8033, 81498]]
+ledger diagram [('c4-render-118448c9da04f5794acf493161bd04f137d9e90309cfda9d6f17915fc529e1f3', 'ready', 1), ('c4-render-14362ba9889ec211658c598db75da3f70a4b97dd8fc29ae64f42397e7b1f3625', 'ready', 1)]
+31/Dec/2026 14:33:12 [127.0.0.1] "GET /plan/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:33:12 [127.0.0.1] done GET /plan/feat_999 0.035s
+31/Dec/2026 14:33:12 [127.0.0.1] "GET /static/epic_plan_readiness_ui.js HTTP/1.1" 200 -
+31/Dec/2026 14:33:12 [127.0.0.1] done GET /static/epic_plan_readiness_ui.js 0.008s
+31/Dec/2026 14:33:12 [127.0.0.1] "GET /static/dependency_review.css?v=20261109 HTTP/1.1" 200 -
+31/Dec/2026 14:33:12 [127.0.0.1] done GET /static/dependency_review.css?v=20261109 0.035s
+31/Dec/2026 14:33:12 [127.0.0.1] "GET /static/plan_viewer.css?v=progressive-read HTTP/1.1" 200 -
+31/Dec/2026 14:33:12 [127.0.0.1] done GET /static/plan_viewer.css?v=progressive-read 0.036s
+31/Dec/2026 14:33:12 [127.0.0.1] "GET /static/vendor/marked.min.js HTTP/1.1" 200 -
+31/Dec/2026 14:33:12 [127.0.0.1] done GET /static/vendor/marked.min.js 0.013s
+31/Dec/2026 14:33:12 [127.0.0.1] "GET /static/dependency_review_ui.js?v=review-state HTTP/1.1" 200 -
+31/Dec/2026 14:33:12 [127.0.0.1] done GET /static/dependency_review_ui.js?v=review-state 0.004s
+31/Dec/2026 14:33:12 [127.0.0.1] "GET /static/operator_decision_ui.js HTTP/1.1" 200 -
+31/Dec/2026 14:33:12 [127.0.0.1] done GET /static/operator_decision_ui.js 0.009s
+31/Dec/2026 14:33:12 [127.0.0.1] "GET /static/plan_viewer.js?v=progressive-read HTTP/1.1" 200 -
+31/Dec/2026 14:33:12 [127.0.0.1] done GET /static/plan_viewer.js?v=progressive-read 0.021s
+31/Dec/2026 14:33:12 [127.0.0.1] "GET /api/board HTTP/1.1" 200 -
+31/Dec/2026 14:33:12 [127.0.0.1] done GET /api/board 0.269s
+31/Dec/2026 14:33:12 [127.0.0.1] "GET /api/doc/feat_999?view=content HTTP/1.1" 200 -
+31/Dec/2026 14:33:12 [127.0.0.1] done GET /api/doc/feat_999?view=content 0.056s
+31/Dec/2026 14:33:12 [127.0.0.1] "GET /static/vendor/mermaid.min.js HTTP/1.1" 200 -
+31/Dec/2026 14:33:12 [127.0.0.1] done GET /static/vendor/mermaid.min.js 0.022s
+31/Dec/2026 14:33:12 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:33:12 [127.0.0.1] done GET /api/comments/feat_999 0.066s
+navigation ms {'plan': 310.09999990463257, 'region': 378.5, 'comments': 382.89999997615814}
+warm 513 {'git': 31, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['doc/feat_999', 200, 801, 801], ['comments/feat_999', 200, 361, 361]]
+31/Dec/2026 14:33:13 [127.0.0.1] "GET /api/plan/feat_999/design-inventory?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d HTTP/1.1" 200 -
+31/Dec/2026 14:33:13 [127.0.0.1] done GET /api/plan/feat_999/design-inventory?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d 0.682s
+inventory 1647 {'git': 82, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/feat_999/design-inventory', 200, 9820, 60623]]
+31/Dec/2026 14:33:15 [127.0.0.1] "GET /api/plan/feat_999/review-state?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d HTTP/1.1" 200 -
+31/Dec/2026 14:33:15 [127.0.0.1] done GET /api/plan/feat_999/review-state?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d 2.177s
+31/Dec/2026 14:33:15 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:33:15 [127.0.0.1] done GET /api/comments/feat_999 0.066s
+31/Dec/2026 14:33:15 [127.0.0.1] "GET /api/architecture/reviews/feat_999?cursor=0&limit=25 HTTP/1.1" 200 -
+31/Dec/2026 14:33:15 [127.0.0.1] done GET /api/architecture/reviews/feat_999?cursor=0&limit=25 1.839s
+31/Dec/2026 14:33:15 [127.0.0.1] "GET /api/plan/feat_999/design-comparison?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d&comparison_id=1eb433cdf7a63fde7b0bcb34a49d746acf20e028.200ff7fb56404f657f971b92b7b0961f2f5c8621ea5453703e2b6c918cb456e5&entry_id=863a3d7375bbdb67596284e6dad895e0a8e3ed8326c00d9933e60f40a0e980e8 HTTP/1.1" 200 -
+31/Dec/2026 14:33:15 [127.0.0.1] done GET /api/plan/feat_999/design-comparison?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d&comparison_id=1eb433cdf7a63fde7b0bcb34a49d746acf20e028.200ff7fb56404f657f971b92b7b0961f2f5c8621ea5453703e2b6c918cb456e5&entry_id=863a3d7375bbdb67596284e6dad895e0a8e3ed8326c00d9933e60f40a0e980e8 0.350s
+selection 532 {'git': 106, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/feat_999/review-state', 200, 1311, 1311], ['architecture/reviews/feat_999', 200, 1144, 1144], ['plan/feat_999/design-comparison', 200, 702, 5247]]
+31/Dec/2026 14:33:17 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:33:17 [127.0.0.1] done GET /api/comments/feat_999 0.034s
+31/Dec/2026 14:33:17 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:33:17 [127.0.0.1] done POST /api/architecture/plan-preview 2.257s
+diagram inventory 2368 {'git': 232, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['architecture/plan-preview', 200, 4954, 22059]]
+ledger diagram inventory [('c4-render-118448c9da04f5794acf493161bd04f137d9e90309cfda9d6f17915fc529e1f3', 'ready', 1), ('c4-render-14362ba9889ec211658c598db75da3f70a4b97dd8fc29ae64f42397e7b1f3625', 'ready', 1)]
+31/Dec/2026 14:33:18 [127.0.0.1] "POST /api/architecture/plan-preview HTTP/1.1" 200 -
+31/Dec/2026 14:33:18 [127.0.0.1] done POST /api/architecture/plan-preview 0.550s
+diagram 813 {'git': 253, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['architecture/plan-preview', 200, 8033, 81498]]
+ledger diagram [('c4-render-118448c9da04f5794acf493161bd04f137d9e90309cfda9d6f17915fc529e1f3', 'ready', 1), ('c4-render-14362ba9889ec211658c598db75da3f70a4b97dd8fc29ae64f42397e7b1f3625', 'ready', 1)]
+31/Dec/2026 14:33:18 [127.0.0.1] "GET /plan/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:33:18 [127.0.0.1] done GET /plan/feat_999 0.017s
+31/Dec/2026 14:33:18 [127.0.0.1] "GET /static/plan_viewer.css?v=progressive-read HTTP/1.1" 200 -
+31/Dec/2026 14:33:18 [127.0.0.1] done GET /static/plan_viewer.css?v=progressive-read 0.003s
+31/Dec/2026 14:33:18 [127.0.0.1] "GET /static/dependency_review.css?v=20261109 HTTP/1.1" 200 -
+31/Dec/2026 14:33:18 [127.0.0.1] done GET /static/dependency_review.css?v=20261109 0.023s
+31/Dec/2026 14:33:18 [127.0.0.1] "GET /static/vendor/marked.min.js HTTP/1.1" 200 -
+31/Dec/2026 14:33:18 [127.0.0.1] "GET /static/epic_plan_readiness_ui.js HTTP/1.1" 200 -
+31/Dec/2026 14:33:18 [127.0.0.1] done GET /static/epic_plan_readiness_ui.js 0.013s
+31/Dec/2026 14:33:18 [127.0.0.1] done GET /static/vendor/marked.min.js 0.013s
+31/Dec/2026 14:33:18 [127.0.0.1] "GET /static/dependency_review_ui.js?v=review-state HTTP/1.1" 200 -
+31/Dec/2026 14:33:18 [127.0.0.1] done GET /static/dependency_review_ui.js?v=review-state 0.014s
+31/Dec/2026 14:33:18 [127.0.0.1] "GET /static/operator_decision_ui.js HTTP/1.1" 200 -
+31/Dec/2026 14:33:18 [127.0.0.1] done GET /static/operator_decision_ui.js 0.015s
+31/Dec/2026 14:33:18 [127.0.0.1] "GET /static/plan_viewer.js?v=progressive-read HTTP/1.1" 200 -
+31/Dec/2026 14:33:18 [127.0.0.1] done GET /static/plan_viewer.js?v=progressive-read 0.011s
+31/Dec/2026 14:33:18 [127.0.0.1] "GET /api/doc/feat_999?view=content HTTP/1.1" 200 -
+31/Dec/2026 14:33:18 [127.0.0.1] done GET /api/doc/feat_999?view=content 0.028s
+31/Dec/2026 14:33:18 [127.0.0.1] "GET /static/vendor/mermaid.min.js HTTP/1.1" 200 -
+31/Dec/2026 14:33:18 [127.0.0.1] done GET /static/vendor/mermaid.min.js 0.013s
+31/Dec/2026 14:33:18 [127.0.0.1] "GET /api/comments/feat_999 HTTP/1.1" 200 -
+31/Dec/2026 14:33:18 [127.0.0.1] done GET /api/comments/feat_999 0.068s
+transfer control {'plan': 234.39999997615814, 'region': 365.7999999523163, 'comments': 365.7999999523163}
+.
+1 passed in 202.85s (0:03:22)
+31/Dec/2026 14:33:20 [127.0.0.1] "GET /api/plan/feat_999/review-state?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d HTTP/1.1" 200 -
+31/Dec/2026 14:33:20 [127.0.0.1] done GET /api/plan/feat_999/review-state?document_sha=25487b72cb3a097bc92c0b84fff44be78bbf4d7d 1.446s
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 36608)
+Traceback (most recent call last):
+  File "/tmp/tmpd7cdhk0a/e6f01a728/cascade/war_room/server.py", line 586, in _run_handler_thread
+    self.finish_request(request, client_address)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/tmp/tmpd7cdhk0a/e6f01a728/cascade/war_room/server.py", line 723, in handle
+    super().handle()
+  File "/opt/conda/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/tmp/tmpd7cdhk0a/e6f01a728/cascade/war_room/server.py", line 661, in handle_one_request
+    method()
+  File "/tmp/tmpd7cdhk0a/e6f01a728/cascade/war_room/server.py", line 771, in do_GET
+    self._handle_plan_resource(*match.groups())
+  File "/tmp/tmpd7cdhk0a/e6f01a728/cascade/war_room/server.py", line 2155, in _handle_plan_resource
+    self._json_response(HTTPStatus.OK, {
+  File "/tmp/tmpd7cdhk0a/e6f01a728/cascade/war_room/server.py", line 2592, in _json_response
+    self._json_response_with_headers(status, payload)
+  File "/tmp/tmpd7cdhk0a/e6f01a728/cascade/war_room/server.py", line 2621, in _json_response_with_headers
+    self.wfile.write(body)
+  File "/opt/conda/lib/python3.12/socketserver.py", line 840, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------

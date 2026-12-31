@@ -36,7 +36,7 @@ A flat todo list cannot express this. A single chat window cannot isolate it. Ca
 - `REQ-ROOT-VISUAL-CONTEXT-001` — Visual guidance for an interface has an explicit product-side owner and input path. Architecture requirements and decisions retain their mapped design owners in colocated and separate tracking layouts. Changes to architecture documents follow the revision-pinned proposal and approval flow.
 - `DEC-ROOT-VISUAL-CONTEXT-001` — Reserve hierarchical `DESIGN.md` files for architecture. An interface's visual specification links to its owning design. A tool that infers context from a conventional filename can otherwise read or replace the wrong document. UI review evidence belongs in revision-bound work records. [Task playbook lifecycle](cascade/task/DESIGN.md#scoped-playbooks-at-boot)
 
-- `REQ-ROOT-011` — **Inspectable committed proposals.** Operators can compare plans and changed designs by module against the registered planning base, and inspect a single diagram of current project architecture and the proposed additions, removals and edits. Previews preserve committed evidence and local viewing position across refreshes; publication, approval and accepted lineage remain separate. Detailed requirements and decisions belong to [War Room](cascade/war_room/DESIGN.md#committed-planning-comparisons-and-project-previews) and [Workspace](cascade/workspace/DESIGN.md#server-resolved-preview-snapshots).
+- `REQ-ROOT-011` — **Inspectable committed proposals.** Operators must be able to read the selected plan and reach its comment threads while a comparison is pending or unavailable. They can compare plans and changed designs by module against the registered planning base, and inspect a single diagram of current project architecture and the proposed additions, removals and edits. Previews preserve committed evidence and local viewing position across refreshes; publication, approval and accepted lineage remain separate. Detailed requirements and decisions belong to [War Room](cascade/war_room/DESIGN.md#committed-planning-comparisons-and-project-previews) and [Workspace](cascade/workspace/DESIGN.md#server-resolved-preview-snapshots).
 
 - `REQ-ROOT-012` — **Team judgment and enforcement.** The owning team decides whether an assignment is clear and the result meets its intent. Cascade enforces authority, scope, dependencies, lifecycle state, required validation and human approvals. A prose convention alone must never trigger a rejection or another coding turn. See [Feature assignments](cascade/feature/DESIGN.md#writing-and-clarifying-assignments) and [Task review](cascade/task/DESIGN.md#feature-review).
 
@@ -1274,7 +1274,39 @@ changes intact. A completed board card alone cannot prove delivery. The
 | REQ-LIFECYCLE-005 — Recover without duplicate effects | Clear automation memory and replay reconciliation. Dispatch and completion counts stay at one. In the separate local delivery case, interrupt the Feature handoff, observe no premature completion and verify a single completion after retry. |
 | REQ-LIFECYCLE-006 — Finish internal planning | The [paired role journey](tests/watchdog/test_epic_planning_recovery.py) blocks the Manager on architecture publication. A new Architect receipt releases exactly one Manager inquiry, including on restart. Reusing an existing receipt leaves the idle threshold intact. Human approval and child dispatch remain separate. |
 | REQ-LIFECYCLE-007 — Retry interrupted stacked publication | After Task delivery rewrites a dependent Feature's history, an unavailable predecessor review must leave the Feature active through subsequent closeout edits and Watchdog restarts. Retry must open one review against the advertised predecessor without repeating dispatch or pushing predecessor changes. An inherited active plan must never stall the next eligible approved sibling. |
-| REQ-LIFECYCLE-008 — Preserve approval during implementation | An ordinary active Feature may adapt its plan and acceptance criteria in the PR. A follow-up Task starts once across publication retries. A queued Task reports the current refusal and owner. |
+| REQ-LIFECYCLE-008 — Preserve approval during implementation | A dependent Feature keeps inherited approval when adding its diagram inventory. An ordinary active Feature may adapt its plan and acceptance criteria in the PR. A follow-up Task starts once across publication retries. A queued Task reports the current refusal and owner. |
+| REQ-LIFECYCLE-009 — Keep the current plan usable during review | [Browser scenario](tests/lifecycle/test_approval_to_rollup_scenario.py) `test_progressive_plan_during_delivery` checks the committed plan, comments, approval refusal and independent comparison retries on the loopback server. |
+
+The browser uses the same disposable scenario and HTTP fixture as the delivery
+test. Chromium loads production assets. A scripted preview supplies Git-bound
+diagram data at the HTTP handler’s comparison boundary because the sandbox
+contains no architecture model. The [delivery Code view](architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links the HTTP fixture to the browser test. The browser owns transient requests.
+The [Workspace scheduler](cascade/workspace/DESIGN.md) owns durable render recovery.
+
+```mermaid
+sequenceDiagram
+    participant Team
+    participant Browser
+    participant Server as War Room
+    Browser->>Server: Read committed plan, comments and comparison pins
+    Server-->>Browser: Return selected Markdown and diagram
+    Browser->>Browser: Hold both replies before panel updates
+    Browser->>Server: Select another view and file on the original page
+    Server-->>Browser: Return the second selections
+    Team->>Team: Commit the revised design and register its C4 snapshot pair
+    Browser->>Server: Refresh Design and reselect the revised file
+    Browser->>Server: Compare latest C4 revisions
+    Browser->>Browser: Verify current Markdown, Design commits and C4 snapshot IDs
+    Browser->>Browser: Release obsolete replies last into the same mounted panels
+    Browser->>Browser: Verify current Markdown and C4 revision survive
+    Team->>Team: Commit plan and design together, then register the new pair
+    Browser->>Server: Reload at the comments anchor and verify current readiness
+    Server-->>Browser: Refuse approval without current evidence
+    Browser->>Server: Post one comment and retry each interrupted selection
+    Server-->>Browser: Return current comparisons
+    Browser->>Browser: Check current scope, pins and single thread
+```
 
 **Design choices**
 
