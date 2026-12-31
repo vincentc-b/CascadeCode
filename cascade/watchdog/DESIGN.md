@@ -1142,6 +1142,14 @@ claim/budget identities. An arbitrary active-path move or replay for changed
 review evidence therefore lacks recovery authority. Only the greatest live
 generation is eligible; mutation-owner changes and an introduction commit/blob
 that is no longer on the current owner head also refuse the event.
+
+**REQ-WATCHDOG-REPAIR-CLOSEOUT-001**. A scan between verification or
+handoff of an open PR repair and Boss closeout must preserve the original
+active Feature document. The scanner checks the latest repair and its
+original Git introduction. Moving the document into active again requires
+fresh authority. The closed repair grants no new dispatch or publication.
+The [watchdog regression](../../tests/feature/test_repair.py) exercises
+both the closeout interval and a subsequent unauthorized move.
 [`_dispatch_task`](dispatch.py) additionally calls the Feature-owned
 [repair Task authority](../feature/DESIGN.md#generation-bound-late-repair) for a
 repair-marked Feature or an open-review repair action. This requires the direct

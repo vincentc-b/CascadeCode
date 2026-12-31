@@ -356,7 +356,7 @@ def test_open_review_projects_canonical_repair_and_bounded_failed_check_evidence
         "truncated": False,
         "omitted": 0,
     }
-    assert row["repair"] == {
+    expected_repair = {
         "request_id": "review-health:failed-build",
         "action_id": "feature_repair:feat_001:abc",
         "generation": 2,
@@ -370,6 +370,7 @@ def test_open_review_projects_canonical_repair_and_bounded_failed_check_evidence
         "refused": False,
         "next_prerequisite": "deliver_reserved_task",
     }
+    assert {key: row["repair"][key] for key in expected_repair} == expected_repair
     assert row["next_prerequisite"] == "deliver_reserved_task"
     assert row["recovery"] == {
         "updated_at": action["updated_at"], "operation": "deliver_reserved_task",

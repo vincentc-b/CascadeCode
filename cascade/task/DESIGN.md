@@ -64,6 +64,9 @@ dependencies and revised prompt. Outstanding dependents follow the replacement.
 The replacement inherits the exhausted allowance. The Feature can use
 `replan` with a different approach to resume that same child. A repeated
 decision can neither create another child nor queue a second revision.
+If the same validated Task commit and Feature base return after a replan,
+automatic review pauses. The Feature retains the pending decision across
+restart and can act on it when the prerequisite changes.
 The rejected branch stays out of the Feature. [Rollup](../boss/rollup.py)
 and [publication](../feature/publication.py) count the replacement as
 required work. See the [lifecycle scenarios](../../tests/lifecycle/test_approval_to_rollup_scenario.py)
@@ -787,7 +790,10 @@ after the tracking owner has completed the parent.
 ```mermaid
 flowchart LR
     Queue[Queued Task action + green pair] --> Compare[Read source and target heads]
-    Compare -->|exact| Review{Feature review}
+    Compare -->|exact| Repeat{Same delivery after replan?}
+    Repeat -->|yes| Hold[Wait for explicit Feature decision]
+    Hold --> Review{Feature review}
+    Repeat -->|no| Review
     Review -->|accept| Merge[Merge into Feature]
     Review -->|revise| Feedback[Return feedback to SWE]
     Review -->|one focused correction on validated original at positive limit| Feedback

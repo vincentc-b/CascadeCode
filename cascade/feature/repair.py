@@ -2925,9 +2925,10 @@ def _repair_authority_event_matches(action: Mapping[str, Any], event: Event) -> 
 
 
 def repair_event_authorizes(
-    meta, event: Event, *, root: Path, completed_legacy_delivery: bool = False
+    meta, event: Event, *, root: Path, completed_legacy_delivery: bool = False,
+    for_active_scan: bool = False,
 ) -> bool:
-    """Return true only for the exact fenced active introduction."""
+    """Recognize a repair introduction. Only the scanner sees it through closeout."""
 
     if (
         event.type != "FeatureRepairAuthorized"
@@ -2942,25 +2943,28 @@ def repair_event_authorizes(
         with task_lifecycle_read_lock(root=root):
             actions = _actions(_read_payload(root))
             action = actions.get(action_id)
+            # Verification can precede Boss moving the source document. The
+            # original introduction stays legal, without granting new work.
+            def eligible(row):
+                return row.get("phase") in _ACTIVE_PHASES or (
+                    for_active_scan and row.get("repair_route") == "open_review"
+                    and row.get("phase") in {"verified", "superseded"}
+                )
+
             current = max(
                 (
                     row
                     for row in actions.values()
                     if row.get("kind") == "feature_repair"
                     and row.get("feature_id") == meta.id
-                    and row.get("phase") in _ACTIVE_PHASES
+                    and eligible(row)
                 ),
                 key=lambda row: int(row.get("generation") or 0),
                 default=None,
             )
     except ActionRecoveryUnavailable:
         return False
-    if (
-        action is None
-        or current is not action
-        or action.get("kind") != "feature_repair"
-        or action.get("phase") not in _ACTIVE_PHASES
-    ):
+    if action is None or current is not action:
         return False
     if not _repair_authority_event_matches(action, event):
         return False
@@ -2994,6 +2998,13 @@ def repair_event_authorizes(
         ):
             return False
         commit = action.get("introduction_commit")
+        if action["phase"] not in _ACTIVE_PHASES:
+            # A later move back into active needs its own dispatch.
+            from cascade.board.gitutil import _run
+
+            added = _run(["log", "-1", "--diff-filter=A", "--format=%H", "--", rel], owner_root)
+            if not commit or added.stdout.strip() != commit:
+                return False
         if commit:
             from cascade.workspace.trunk import _is_ancestor
 

@@ -2981,6 +2981,9 @@
       : phase === "reviewing" && item.reviewing_task_ids?.length
         ? "Review queued · " + item.reviewing_task_ids.join(", ") : name;
     if (review) appendReviewActivity(label, review);
+    else if (phase === "reviewing" && item.review_attention_task_ids?.length) {
+      label.textContent = "Review needs attention · " + item.review_attention_task_ids.join(", ");
+    }
     activity.appendChild(label);
     if (column === "2_active" || item.team_turn_live) {
       const turn = item.team_turn_live ? "Team active" : item.worker_active ? "Worker active" :
@@ -3181,6 +3184,10 @@
         const subject = review?.failure ? "the failed attempt" : "the proposed changes";
         return {kind: "reviewing", label: "Under review", activity,
           title: "The Feature Architect is reviewing " + subject + "." + revisions};
+      }
+      if (review?.unchanged_after_replan) {
+        const detail = "The Task returned the same commit on the same Feature base after replanning. Automatic review paused. Ask the Feature team to resolve the blocker and review the Task.";
+        return {kind: "blocked", label: "Unchanged after replan", title: detail, detail};
       }
       if (review?.needs_attention) {
         const detail = "The Architect finished twice without recording a decision. Check the Feature conversation and ask the team to retry review_task.";

@@ -1357,3 +1357,61 @@ def test_progressive_plan_during_delivery(lifecycle_war_room, monkeypatch, tmp_p
         assert approval.json()["execution_state"] == "admitted"
         assert writes == [room.base_url + "/api/comment"]
         browser.close()
+
+
+def test_replanned_delivery_waits_for_feature_when_unchanged(lifecycle_scenario, monkeypatch):
+    from cascade.feature.task_review import nudge_idle_reviews, pending_task_reviews, review_task
+    from cascade.task.failure import fail_task
+    from cascade.task_rollup import retry_pending_task_merges
+    from cascade.war_room.serialize import board_view_from_index
+    from cascade.workspace.integration_worktree import refresh_merged_board
+
+    root, ids = lifecycle_scenario.root, lifecycle_scenario.ids
+    original, feature = ids.task_gate, ids.feature_gate
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    config = root / "cascade.toml"
+    config.write_text(config.read_text().replace("[automation]", "[automation]\ntask_review_rounds = 0"))
+    get_task_run(original).state = "coding"
+    fail_task(original, "tests_red", root=root)
+    first = execution_view(original, root=root)["task_review"]["review_id"]
+    task = review_task(original, first, "request_changes", "Replace the broken implementation.",
+                       feature_id=feature, root=root)["replacement_id"]
+    assert reconcile_approval_dispatch(root)["tasks"] == [task]
+    run = get_task_run(task)
+
+    def validate():
+        result = swe_run_tests(task_id=task, task_run=run, root=root)
+        assert result["exit_code"] == 0, result
+        on_tests_finished(task, result, root=root)
+        assert retry_pending_task_merges(root) == []
+        return execution_view(task, root=root)["task_review"]
+
+    def requests():
+        return [event for event in read_events(feature, 0, root=root)[0]
+                if event.type == "TaskReviewRequested" and event.payload["task_id"] == task]
+
+    swe_write("test_output.py", "def test_output(): assert True\n", task_id=task, task_run=run, root=root)
+    swe_commit("Deliver initial fixture", task_id=task, task_run=run, root=root)
+    proposed = validate()
+    review_task(task, proposed["review_id"], "replan", "Measure the corrected fixture.",
+                feature_id=feature, root=root)
+    held = validate()
+    reset_automation_memory()
+    assert retry_pending_task_merges(root) == []
+    assert not nudge_idle_reviews(feature, root=root, active_tasks={task})
+    assert len(requests()) == 1
+    assert pending_task_reviews(feature, root=root) == [held]
+    board = board_view_from_index(refresh_merged_board(root), root=root, focused=True, feature_id=feature)
+    row = next(item for item in board["tasks"]["2_active"] if item["id"] == task)
+    assert row["execution"]["task_review"]["unchanged_after_replan"]
+    assert task in pending_task_merges(root)
+
+    # A deliberate team decision can resume work, and a changed delivery gets reviewed.
+    review_task(task, held["review_id"], "replan", "The baseline is ready. Include measurements.",
+                feature_id=feature, root=root)
+    swe_write("results.txt", "Measured the corrected fixture.\n", task_id=task, task_run=run, root=root)
+    swe_commit("Add measurements", task_id=task, task_run=run, root=root)
+    updated = validate()
+    assert len(requests()) == 2
+    assert updated["evidence"] != proposed["evidence"]
+    assert not updated.get("needs_attention")

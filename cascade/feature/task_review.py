@@ -188,10 +188,15 @@ def request_task_review(
             prompt += "Choosing request_changes now replaces the Task. Explain the required change."
         else:
             prompt += "For request_changes, explain the unmet requirement and how to reproduce it."
-        append_event(task.meta.parent, Event(
-            type="TaskReviewRequested", ts=datetime.now(timezone.utc), dest=task.meta.parent,
-            payload={**review, "instruction": prompt},
-        ), root=root)
+        if evidence and previous.get("decision") == "replan" and previous.get("evidence") == evidence:
+            # Revalidation alone cannot resolve the team's last objection.
+            # Retain an actionable review without scheduling another paid turn.
+            review.update(needs_attention=True, unchanged_after_replan=True)
+        else:
+            append_event(task.meta.parent, Event(
+                type="TaskReviewRequested", ts=datetime.now(timezone.utc), dest=task.meta.parent,
+                payload={**review, "instruction": prompt},
+            ), root=root)
         row.update(task_review=review, phase="reviewing", owner_pid=None, owner_start_token=None,
                    last_error=failure, outcome=None)
         _write(root, records)

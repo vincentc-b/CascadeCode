@@ -587,7 +587,7 @@ code_feature_revise_task = element "revise_task" "Function" "Clarify a direct ch
     }
 }
 
-code_feature_request_review = element "request_task_review" "Function" "Request an Architect decision on the tested commit and base or on a failed attempt." {
+code_feature_request_review = element "request_task_review" "Function" "Request an Architect decision on a delivery or failure. Hold an unchanged delivery after replanning for an explicit Feature decision." {
     properties {
         "cascade.semanticId" "element.code.feature.request-review"
         "cascade.parent" "element.component.feature-team"
@@ -4979,7 +4979,7 @@ code_task_budget_settle_to_reserve = code_task_budget_settle -> code_task_budget
     }
 }
 
-code_watchdog_repair_authority = element "repair_event_authorizes" "Function" "Join repair event, request/review/claim bindings, current live action, mutation owner and committed active-document introduction." {
+code_watchdog_repair_authority = element "repair_event_authorizes" "Function" "Check repair and owner bindings. Preserve the original active introduction through closeout for scanning only." {
     properties {
         "cascade.semanticId" "element.code.watchdog.repair-authority"
         "cascade.parent" "element.component.watchdog"
@@ -4997,7 +4997,7 @@ code_feature_repair_verify = element "mark_feature_repair_verified" "Function" "
     }
 }
 
-code_watchdog_authority_to_repair = code_watchdog_authority -> code_watchdog_repair_authority "Checks generation-bound Feature repair" {
+code_watchdog_authority_to_repair = code_watchdog_authority -> code_watchdog_repair_authority "Checks the current repair introduction through source closeout" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-authority-to-repair-authority"
     }
@@ -10609,7 +10609,7 @@ recovery_doc_write = code_agent_apply_selection -> code_board_write "Saves each 
     }
 }
 
-rel_feature_request_decision = code_feature_request_review -> code_feature_review_task "Delivers the same review ID on the initial request and one idle reminder" {
+rel_feature_request_decision = code_feature_request_review -> code_feature_review_task "Uses the same ID for an initial request and idle reminder. Unchanged replans stay pending without a new turn." {
     properties {
         "cascade.semanticId" "relationship.rel-feature-request-decision"
     }

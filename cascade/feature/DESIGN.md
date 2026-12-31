@@ -299,6 +299,9 @@ review identity and generation, observed heads, claim and budget identity.
 live action, current registered mutation owner and exact committed introduction;
 the event is not independently executable authority. A stale event cannot
 authorize an older generation even when its marker and commit remain in history.
+While Boss closes the source, the [active scan](../watchdog/DESIGN.md)
+continues to recognize its original authorized move after verification or
+handoff. This keeps the registered Feature and the Epic in agreement.
 
 For all open-review repair reasons, the action binds the observed remote pair
 independently of clean local source and actual-target pins. The shared
@@ -758,7 +761,11 @@ Cascade with the supervisor.
 **DEC-FEATURE-REVIEW-002**. [review_task](task_review.py) reads the original
 decision or the committed [handoff](../cancellation_feedback.py) to identify
 the successor. A replay returns the saved result. A replan delivers one
-`TaskChangesRequested` event. Both planning roles receive replacement IDs
+`TaskChangesRequested` event. If validation returns the same Task commit
+and Feature base after that replan, the controller leaves a pending decision
+with the Feature. It sends neither a fresh review event nor an idle reminder.
+The team can accept the validated delivery or explicitly replan once the
+blocker clears. A changed pair follows normal review. Both planning roles receive replacement IDs
 and the [live child delivery check](../boss/rollup.py) in their turn context.
 The [lifecycle scenarios](../../tests/lifecycle/test_approval_to_rollup_scenario.py)
 cover rejection, restart, replanning and single-commit publication.

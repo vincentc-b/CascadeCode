@@ -141,7 +141,7 @@ def project_attempt_evidence(record: object, *, include_history: bool = True) ->
     if include_history:
         # Live review and repair status belong to the current attempt only.
         for field, visible in (
-            ("task_review", ("decision", "round", "limit", "replacement_of", "replacement_id", "needs_attention", "focused_revision_used")),
+            ("task_review", ("decision", "round", "limit", "replacement_of", "replacement_id", "needs_attention", "unchanged_after_replan", "focused_revision_used")),
             ("review_activity", ("started_at", "tests_started_at")),
             ("repair_blocker", ("label", "detail")),
         ):
@@ -2001,6 +2001,10 @@ def board_view_from_index(
             )
             item["reviewing_task_ids"] = [
                 task.id for task in children.get(meta.id, ()) if task.id in reviewing
+            ]
+            item["review_attention_task_ids"] = [
+                task_id for task_id in item["reviewing_task_ids"]
+                if (executions[task_id].get("task_review") or {}).get("needs_attention")
             ]
             for task_id in item["reviewing_task_ids"]:
                 if live := executions[task_id].get("review_activity"):

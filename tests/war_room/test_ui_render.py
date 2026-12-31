@@ -1620,3 +1620,28 @@ def test_live_task_progress_in_real_browser(ui_server, monkeypatch):
             assert not errors
         finally:
             browser.close()
+
+
+def test_unchanged_replan_shows_pending_team_decision_in_browser(ui_server):
+    playwright = pytest.importorskip("playwright.sync_api")
+    base, root = ui_server
+    move_doc("feat_001", "active", root=root)
+    state = root / ".cascade" / "executions.json"
+    state.write_text(json.dumps({"executions": {"task_001": {
+        "phase": "reviewing", "task_review": {
+            "decision": "pending", "needs_attention": True, "unchanged_after_replan": True,
+            "review_id": "held", "replacement_of": "task_000",
+        },
+    }}}))
+    with playwright.sync_playwright() as runtime:
+        browser = runtime.chromium.launch()
+        try:
+            page = browser.new_page()
+            page.goto(base, wait_until="domcontentloaded")
+            feature = page.locator('.board-row[data-id="feat_001"]')
+            playwright.expect(feature).to_contain_text("Review needs attention")
+            feature.get_by_role("button", name="Show tasks for feat_001").click()
+            task = page.locator('.board-row[data-id="task_001"]')
+            playwright.expect(task).to_contain_text("Unchanged after replan")
+        finally:
+            browser.close()
