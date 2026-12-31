@@ -1217,13 +1217,18 @@ sequenceDiagram
     participant Browser
     participant Server as War Room
     Browser->>Server: Read committed plan, comments and comparison pins
-    Server-->>Browser: Hold selected Markdown and diagram
+    Server-->>Browser: Return selected Markdown and diagram
+    Browser->>Browser: Hold both replies before panel updates
     Browser->>Server: Select another view and file on the original page
     Server-->>Browser: Return the second selections
-    Team->>Team: Commit revised scope and design
-    Server-->>Browser: Release first replies into live panels
-    Browser->>Browser: Verify second selections still displayed
-    Browser->>Server: Reload and verify current readiness
+    Team->>Team: Commit the revised design and register its C4 snapshot pair
+    Browser->>Server: Refresh Design and reselect the revised file
+    Browser->>Server: Compare latest C4 revisions
+    Browser->>Browser: Verify current Markdown, Design commits and C4 snapshot IDs
+    Browser->>Browser: Release obsolete replies last into the same mounted panels
+    Browser->>Browser: Verify current Markdown and C4 revision survive
+    Team->>Team: Commit plan and design together, then register the new pair
+    Browser->>Server: Reload at the comments anchor and verify current readiness
     Server-->>Browser: Refuse approval without current evidence
     Browser->>Server: Post one comment and retry each interrupted selection
     Server-->>Browser: Return current comparisons
