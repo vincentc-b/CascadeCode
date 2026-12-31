@@ -49,6 +49,8 @@ def _planning_tool_names(sandbox: PlanningSandbox) -> list[str]:
 
         load_feature_tools()
         names = _feature_tool_names()
+        if sandbox.role == "feature_lead" and sandbox.repair_action_id:
+            names.add("report_repair_progress")
         if sandbox.role != "feature_architect":
             names.discard("publish_architecture_review")
             names.discard("review_task")
@@ -95,6 +97,7 @@ def build_planning_custom_tools(
                 repo_root=sandbox.repo_root,
                 collector=collector,
                 role=sandbox.role,
+                repair_action_id=sandbox.repair_action_id,
             )
 
         tools[name] = CustomTool(
@@ -130,6 +133,7 @@ def build_planning_mcp_servers(
                 ),
                 "tool_names": tool_names,
                 "role": sandbox.role,
+                "repair_action_id": sandbox.repair_action_id,
             }
         ),
         encoding="utf-8",
@@ -188,6 +192,7 @@ def dispatch_planning_tool(
     repo_root: Path,
     collector: ToolEffectCollector,
     role: str | None = None,
+    repair_action_id: str | None = None,
 ) -> object:
     """Invoke a guarded Cascade tool (same entrypoints graphs use)."""
 
@@ -246,6 +251,14 @@ def dispatch_planning_tool(
         result = report_audit_investigation(
             **tool_args, root=repo, **{f"{tier}_id": scope_id},
         )
+    elif name == "report_repair_progress":
+        if tier != "feature" or role != "feature_lead" or not scope_id or not repair_action_id:
+            raise PermissionError("Requires the current Feature Lead conflict repair")
+        if set(tool_args) - {"stage", "additional_paths", "reason"}:
+            raise PermissionError("Repair identity is supplied by the controller")
+        from cascade.feature.review_recovery import report_repair_progress
+
+        result = report_repair_progress(scope_id, repair_action_id, root=repo, **tool_args)
     elif name == "publish_architecture_review":
         expected_role = {
             "epic": "epic_architect", "feature": "feature_architect"
@@ -391,6 +404,10 @@ def mcp_tool_catalog(
 
 
 def _planning_tool_description(tier: PlanningToolTier, name: str) -> str:
+    if name == "report_repair_progress":
+        return ("Record the current merge repair stage. Supply additional_paths and a reason "
+                "to include related files immediately. For a blocker, explain the next step "
+                "in reason without secrets or raw logs.")
     if name == "mint_task":
         return (
             "Create a child Task. Give the SWE a clear Markdown assignment in body. "
@@ -718,6 +735,16 @@ _EPIC_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
 }
 
 _FEATURE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
+    "report_repair_progress": {
+        "type": "object",
+        "properties": {
+            "stage": {"type": "string", "enum": ["resolving", "validating", "blocked"]},
+            "additional_paths": {"type": "array", "items": {"type": "string"}},
+            "reason": {"type": "string"},
+        },
+        "required": ["stage"],
+        "additionalProperties": False,
+    },
     "revise_task": {
         "type": "object",
         "properties": {"task_id": {"type": "string"}, "body": {"type": "string"}},

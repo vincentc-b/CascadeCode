@@ -3989,6 +3989,7 @@ def _repair_projection(repair: Mapping[str, object] | None) -> dict[str, object]
         "action_id": _bounded_text(repair.get("action_id"), limit=160),
         "generation": generation,
         "phase": phase or None,
+        "owner_stage": repair.get("owner_stage"),
         "requested": True,
         "admitted": phase in _REPAIR_ACTIVE_PHASES or phase == "verified",
         "acknowledged": True,

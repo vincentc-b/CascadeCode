@@ -1339,14 +1339,16 @@ evidence across colocated and split roots.
 local exact-pair merge through [resolve_owned_review_conflict](team_review_recovery.py).
 Canonical ownership, active lifecycle and approval, original review URL and refs,
 clean checkout and observed remote heads precede a private merge preview.
-Semantic edits are limited to authorized conflict paths. For a monitored
+Owners can update product documentation and C4 during conflict resolution,
+including files that Git merged cleanly. For a monitored
 Feature PR conflict, the controller defaults to Git’s conflicting paths for the
 pinned pair when there is one merge base and no explicit scope. The
 lifecycle lock serializes the start; the immutable action checkpoint pins the
 head pair and conflict paths. Restart preserves dirty and unresolved edits.
 Readiness requires clean ancestry of both observed heads and, for checkpointed
-merges, a fresh preview comparison limiting semantic changes to the pinned paths.
-This is not publication or independent verification.
+merges, a fresh preview comparison. The Feature Lead can record related
+implementation paths and the reason during the repair. Explicit implementation
+limits and lifecycle ownership still apply. Publication and verification are separate.
 
 [registered_review_checkouts](review.py) resolves the source and actual target
 using the canonical checkout registry and persisted predecessor selection.

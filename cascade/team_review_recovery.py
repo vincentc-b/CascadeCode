@@ -291,7 +291,7 @@ def resolve_owned_review_conflict(
             refs={"source": source, "target": target},
             shas={"source": heads[0], "target": heads[1]},
             affected_paths=conflicts,
-            resume_instructions="Resolve only the pinned conflict paths; retain both parents and commit the merge.",
+            resume_instructions="Resolve the pinned conflicts and update related documentation and C4 as needed. Retain both parents and commit the merge.",
         )
         if tuple(_remote_head(worktree, "origin", ref) for ref in (source, target)) != heads:
             return wait("remote_heads_changed")

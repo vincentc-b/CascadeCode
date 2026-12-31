@@ -27,6 +27,7 @@ class PlanningSandbox:
     scope_id: str | None
     role: RoleId | None = None
     workspace_dir: Path | None = None
+    repair_action_id: str | None = None
 
     @property
     def turn_cwd(self) -> Path:

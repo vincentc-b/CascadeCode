@@ -2960,6 +2960,13 @@
         missing: "PR open · waiting for checks", transient_outage: "PR open · checks unavailable",
       })[health] || "Monitoring PR";
     }
+    const ownerStage = item.review?.repair?.owner_stage;
+    const repairLabel = ({
+      resolving: item.team_turn_live ? "Lead · Resolving PR conflicts" : "PR conflict repair pending",
+      validating: item.team_turn_live ? "Lead · Validating merge" : "Merge validation pending",
+      checking_merge: "Checking merge", publishing: "Updating PR",
+    })[ownerStage];
+    if (repairLabel && !cancelling && !item.repair_blocker && column === "2_active") labels[phase] = repairLabel;
     if (item.repair_blocker) labels.repair_blocked = item.repair_blocker.label;
     const name = labels[phase] || "Phase unknown";
     const activity = document.createElement("div");
@@ -3096,6 +3103,7 @@
           repair.admitted ? "admitted" : repair.refused ? "refused" :
           repair.waiting ? "waiting" : "not requested")),
     ];
+    if (repair.blocker?.detail) lines.push(repair.blocker.detail);
     lines.forEach(function (text) {
       const line = document.createElement("p");
       line.textContent = text;

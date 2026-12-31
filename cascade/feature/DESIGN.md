@@ -334,8 +334,13 @@ through [`_after_feature_lead`](graph.py). A coordination note in the same batch
 keeps the repair actionable. A recovery request for that action reuses its
 original authorization and repeats the authority checks. The Lead resolves
 the conflicts, runs focused checks and commits the two-parent merge. Cascade
-compares it with Git’s automatic merge outside the admitted paths before
-updating the original PR source. The [monitor-to-publication test](../../tests/test_late_repair_convergence.py)
+compares it with Git’s automatic merge before updating the original PR source.
+Product documentation and C4, including the workspace contract, are always
+editable during conflict resolution. This permission excludes lifecycle records.
+For an additional implementation issue, the Lead records specific files and a
+reason with [report_repair_progress](review_recovery.py) and continues in the
+same turn. An explicit implementation scope remains binding. The action retains
+the original conflict list and any justified additions separately. The [monitor-to-publication test](../../tests/test_late_repair_convergence.py)
 also exercises rejection of unrelated edits. Substantial work retains the ordinary
 Lead and Architect planning round. The child-reservation gate refuses repair
 Tasks in both reconciliation lanes. The retained lane material includes the required-check
@@ -1021,7 +1026,8 @@ semantic repair consumes its admitted owner session and retains the same
 action without reserving a Task. The registered tool can
 [start that merge](repair.py) with the persisted path allowance. [`_owner_reconciliation_delivery`](repair.py)
 requires the exact committed pair and uses the isolated merge preview to
-compare all nonconflicting paths. The mechanical lane also matches the admitted
+reject undeclared implementation edits outside the conflicting files. The
+mechanical lane also matches the admitted
 merge tree. The stage receipt records the resolution
 material and the admitted authority. A changed source, dirty checkout or
 changed approval or policy withholds further delivery. When the admitted request

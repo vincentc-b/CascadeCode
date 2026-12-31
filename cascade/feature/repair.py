@@ -22,6 +22,7 @@ from cascade.board.types import WorkMeta
 from cascade.comments.gate import blocking_threads_for, refusal_if_blocked
 from cascade.epic.dependency_approvals import AuthenticatedHuman
 from cascade.feature.registry import register_feature_tool
+from cascade.feature.review_recovery import record_owner_stage
 from cascade.task.action_recovery import (
     ActionRecoveryUnavailable,
     _actions,
@@ -1151,6 +1152,8 @@ def _mark_feature_repair_verified_locked(
                 verified_at=datetime.now(timezone.utc).isoformat(),
                 updated_at=datetime.now(timezone.utc).isoformat(),
             )
+            if action.get("owner_stage"):
+                record_owner_stage(action, "verified")
             actions[action_id] = action
             break
     else:
@@ -1517,6 +1520,8 @@ def _owner_reconciliation_delivery(action: Mapping[str, Any], *, root: Path) -> 
                 "introduction_commit": action.get("introduction_commit"),
                 "request_digest": action.get("request_digest"),
                 "classification": classification}
+    if action.get("related_repairs"):
+        material["related_repairs"] = action["related_repairs"]
     if isinstance(existing, Mapping) and existing.get("material") == material:
         return dict(existing)
     if existing is not None:
@@ -1539,7 +1544,11 @@ def _owner_reconciliation_delivery(action: Mapping[str, Any], *, root: Path) -> 
         action["target_ref"], base, target,
         WorktreeSnapshot(source, action["source_ref"], (), (base, target)), (base, target),
     )
-    preview = inspect_owned_merge(turn, resolved_head=source, fetch_remote=False)
+    from cascade.feature.review_recovery import owner_repair_paths
+
+    related = owner_repair_paths(action) - set(classification["authorized_paths"])
+    preview = inspect_owned_merge(turn, resolved_head=source, fetch_remote=False,
+                                  related_paths=frozenset(related))
     if preview is None or not set(preview["conflict_paths"]) <= set(
         classification.get("authorized_paths") or []
     ):
@@ -1745,6 +1754,16 @@ def reconcile_feature_repair_delivery(feature_id: str, *, root: Path) -> dict[st
             except (BoardError, FeatureRepairError, OSError, subprocess.SubprocessError):
                 owner_receipt = None
             if owner_receipt is None:
+                if action.get("owner_stage") == "checking_merge":
+                    from cascade.workspace.kickoff import graph_turn_owner_is_live
+                    if not graph_turn_owner_is_live(feature_id):
+                        action["repair_blocker"] = {
+                            "reason": "owner_merge_unverified", "label": "PR repair needs review",
+                            "detail": "The committed merge could not be verified against the approved parents and declared files.",
+                        }
+                        record_owner_stage(action, "blocked")
+                        payload["actions"][action["action_id"]] = action
+                        _write_payload(repo, payload)
                 if action.get("owner_delivery_receipt"):
                     return {**action, "delivery_prerequisite": "exact_bounded_owner_delivery"}
                 return action
@@ -1757,6 +1776,8 @@ def reconcile_feature_repair_delivery(feature_id: str, *, root: Path) -> dict[st
                               ),
                               next_action="publish_repair_review", blocker=None,
                               updated_at=datetime.now(timezone.utc).isoformat())
+                if action.get("owner_stage"):
+                    record_owner_stage(action, "publishing")
                 actions[action["action_id"]] = action
                 payload["actions"] = actions
                 _write_payload(repo, payload)
@@ -1823,6 +1844,8 @@ def mark_feature_repair_publication(
                           stage_receipts=append_stage_receipts(action.get("stage_receipts") or [], stage),
                           next_action="independent_review_repair_postcheck_pending",
                           updated_at=datetime.now(timezone.utc).isoformat())
+            if action.get("owner_stage"):
+                record_owner_stage(action, "published")
             actions[action["action_id"]] = action
             payload["actions"] = actions
             _write_payload(repo, payload)
@@ -3095,10 +3118,11 @@ def bounded_owner_turn_material(
                        and repair_event_authorizes(doc.meta, event, root=root) for event in events)
             or not open_review_scope_authorized(doc.meta, action, root=root)):
         raise FeatureRepairError("bounded owner repair authority unavailable")
+    from cascade.feature.review_recovery import owner_repair_paths
     return {"action_id": action["action_id"], "generation": action["generation"],
             "source_head": action["source_head_after_introduction"],
             "target_head": action["target_head"],
-            "authorized_paths": classification["authorized_paths"]}
+            "authorized_paths": sorted(owner_repair_paths(action))}
 
 
 def repair_task_authorized(task: WorkMeta, parent: WorkMeta, *, root: Path) -> bool:

@@ -727,6 +727,12 @@ or local synchronization authority.
 
 ## Recovery summaries and planning transcripts
 
+A Feature PR conflict shows the Lead’s current work on the Feature card and
+the repair stage in Current recovery progress. Board activity requires a live
+turn. A reported blocker, a return without a merge or a rejected candidate
+appears as a repair blocker with detail in the Feature room. A later attempt
+keeps the original PR and clears obsolete blocker text.
+
 `REQ-WARROOM-PROGRESS-001`: A safe current recovery entry distinguishes
 requested/queued, acknowledged, investigating, executing, waiting/blocked with
 a prerequisite and owner, retryable failure, exhausted attempts, verification

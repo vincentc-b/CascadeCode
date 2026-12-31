@@ -80,6 +80,13 @@ generation. On completion [`_upsert`](publisher.py) refreshes the initial wait
 from the same action's first receipt. Each entry retains its own generation,
 attempt and claim. Only a matching postcheck can prove completion.
 
+[Feature conflict repair](../feature/review_recovery.py) records stage receipts
+on the original action. The producer ties execution to the live Lead turn,
+projects a stop as blocked, and distinguishes checking and publishing from
+verified completion. Only the matching generation’s verification postcheck
+proves completion. The Feature room displays blocker details separately from
+the fixed progress summary.
+
 ## Interfaces
 
 | Source entry | Contract |

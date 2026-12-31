@@ -2563,8 +2563,17 @@ print(json.dumps({"child": child, "action": action,
     assert _git(root, "ls-remote", "origin", f"refs/heads/{target_ref}").split()[0] == target_head
 
 
-@pytest.mark.parametrize("unrelated_edit", [False, True])
-def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkeypatch, unrelated_edit):
+@pytest.mark.parametrize("outcome", ["docs", "related", "unrelated", "blocked", "interrupted"])
+def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkeypatch, outcome):
+    from cascade.agent.mcp_stdio import _handle_message
+    from cascade.agent.mcp_wrappers import ToolEffectCollector
+    from cascade.recovery_progress.publisher import publish_committed_transition
+    from cascade.war_room.recovery_progress import read_recovery_progress
+
+    def progress_stage():
+        action = current_feature_repair_record("feat_001", root=root)
+        publish_committed_transition(root, action["transition_receipts"][-1], action)
+        return read_recovery_progress(root, "feat_001")["primary"]
     from types import SimpleNamespace
     from cascade import review_health, tracking
     from tests.test_tracking_find import _github_evidence_runner
@@ -2616,9 +2625,33 @@ def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkey
         conflict = subprocess.run(["git", "merge", "--no-ff", target_head], cwd=turn.cwd, capture_output=True)
         assert conflict.returncode != 0
         assert _git(turn.cwd, "diff", "--name-only", "--diff-filter=U") == "product.py"
+        def report(stage, **kwargs):
+            assert "report_repair_progress" in config["tool_names"]
+            response = _handle_message(
+                {"id": 1, "method": "tools/call", "params": {
+                    "name": "report_repair_progress", "arguments": {"stage": stage, **kwargs}}},
+                "feature", config["scope_id"], root, config["tool_names"], ToolEffectCollector(),
+                role=config["role"], repair_action_id=config["repair_action_id"],
+            )
+            assert "result" in response and not response["result"].get("isError"), response
+
+        if outcome in {"blocked", "interrupted"}:
+            if outcome == "blocked":
+                report("blocked", reason="The Feature Lead needs access to a missing build dependency.")
+            return RoleResult(text="Cannot complete the merge", status="finished")
         (turn.cwd / "product.py").write_text("VALUE = 1\n")
         _git(turn.cwd, "add", "product.py")
-        if unrelated_edit:
+        if outcome == "docs":
+            (turn.cwd / "architecture").mkdir(exist_ok=True)
+            (turn.cwd / "architecture/workspace.contract.json").write_text("{}\n")
+            (turn.cwd / "DESIGN.md").write_text("Combined behavior\n")
+            _git(turn.cwd, "add", "DESIGN.md", "architecture/workspace.contract.json")
+        if outcome == "related":
+            report("resolving", additional_paths=["consumer.py"], reason="Update the caller for the merged API")
+            (turn.cwd / "consumer.py").write_text("from product import VALUE\n")
+            _git(turn.cwd, "add", "consumer.py")
+        report("validating")
+        if outcome == "unrelated":
             (turn.cwd / "unrelated.py").write_text("UNRELATED = True\n")
             _git(turn.cwd, "add", "unrelated.py")
         _git(turn.cwd, "commit", "-m", "Resolve scoped conflict")
@@ -2652,8 +2685,12 @@ def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkey
     assert turns == ["feature_lead"]
     assert current_feature_repair_record("feat_001", root=root)["classification"]["authorized_paths"] == ["product.py"]
     delivered = reconcile_feature_repair_delivery("feat_001", root=root)
-    if unrelated_edit:
+    if outcome in {"unrelated", "blocked", "interrupted"}:
         assert not delivered.get("owner_delivery_receipt")
+        assert delivered["repair_blocker"]["detail"]
+        progress = progress_stage()
+        assert progress["state"] == "waiting_blocked", progress
+        assert progress["owner"] == "feat_001"
         review.poll_feature_reviews(root)
         assert _git(remote, "rev-parse", source.branch) == source_head
         return
@@ -2663,6 +2700,7 @@ def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkey
     assert not delivered.get("reserved_task_id")
     published = review.ensure_feature_review("feat_001", root=root)
     assert published.url == record["url"]
+    assert progress_stage()["state"] == "verification_pending"
     assert _git(remote, "rev-parse", source.branch) == _git(source.path, "rev-parse", "HEAD")
     assert _git(remote, "rev-parse", target.branch) == target_head
 

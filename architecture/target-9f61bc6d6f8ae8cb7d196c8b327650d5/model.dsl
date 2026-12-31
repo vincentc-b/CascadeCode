@@ -11899,7 +11899,7 @@ code_feature_gate_to_review_pins = code_feature_mandatory_gates -> code_teams_cl
     }
 }
 
-code_feature_repair_classification = element "classify_open_review_repair" "Function" "Assign monitored conflicts to the Feature Lead within Git-reported paths, respecting explicit scope and independent acceptance requirements." {
+code_feature_repair_classification = element "classify_open_review_repair" "Function" "Start Feature Lead repair from Git conflicts. Retain explicit implementation scope and independent acceptance obligations." {
     properties {
         "cascade.semanticId" "element.code.feature.repair-classification"
         "cascade.parent" "element.component.feature-team"
@@ -11908,7 +11908,7 @@ code_feature_repair_classification = element "classify_open_review_repair" "Func
     }
 }
 
-code_teams_merge_material = element "inspect_owned_merge" "Function" "Capture exact merge bases, trees and unresolved paths in an isolated Git clone." {
+code_teams_merge_material = element "inspect_owned_merge" "Function" "Check the pinned merge and preserve automatic changes outside conflicts, documentation, C4 and declared related files." {
     properties {
         "cascade.semanticId" "element.code.teams.merge-material"
         "cascade.parent" "element.component.teams"
@@ -12385,7 +12385,7 @@ task_reports_feature_delivery = task_team -> feature_team "Returns tested change
     }
 }
 
-code_feature_bounded_session = element "bounded_owner_turn_material" "Function" "Authenticates the exact bounded owner event and provides only its admitted conflict inputs." {
+code_feature_bounded_session = element "bounded_owner_turn_material" "Function" "Bind the Lead to the repair and original PR. Record related files and publish repair stages and blockers for the War Room." {
     properties {
         "cascade.semanticId" "element.code.feature.bounded-session"
         "cascade.parent" "element.component.feature-team"

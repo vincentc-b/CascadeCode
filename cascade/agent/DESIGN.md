@@ -195,7 +195,10 @@ an authenticated PR conflict. For that turn the repair directive supplies the
 exact commits and permitted paths, asks the Lead to validate the result and
 commit the merge, and leaves publication to Cascade. In default permission
 mode Codex receives workspace write access for this turn. Ordinary planning
-permissions are unchanged. The controller checks the merge before publication.
+permissions are unchanged. Only the repair turn receives `report_repair_progress`.
+Cascade supplies the Feature and action identity. The Lead may update docs and C4
+freely, name further implementation files with a reason, run focused checks and
+report unresolved blockers. The controller checks the merge before publication.
 For a `FeatureReviewConflict` notice, the [planning directive](graph_turn.py)
 asks the Lead to verify the live PR, reproduce the merge in isolation and
 handle the result through the existing review workflow. The notice supplies

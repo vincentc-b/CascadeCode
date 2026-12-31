@@ -144,8 +144,11 @@ team on a confirmed mandatory check failure or merge conflict. When GitHub
 reports a conflict and the live branches merge cleanly, Cascade validates
 the merge and updates the existing PR source. If Git confirms conflicts with
 one merge base, the Feature Lead resolves the files Git identifies and runs
-focused checks. Cascade verifies the merge parents and rejects unrelated edits
-before pushing to the same PR. Explicit file limits still apply. If repair cannot start,
+focused checks. The Lead can update documentation and C4 throughout the merge
+and declare additional implementation files with a reason if validation reveals
+another issue. Cascade checks the merge parents, honors explicit implementation
+limits and rejects undeclared code edits before pushing to the same PR.
+Follow the Lead’s progress in the Feature room under Current recovery progress. If repair cannot start,
 the Feature Lead gets one notice per conflicting pair of commits,
 even after Task completion. The Lead checks the live branches and investigates
 any disagreement between GitHub and a local merge. Set `mandatory_review_checks` in

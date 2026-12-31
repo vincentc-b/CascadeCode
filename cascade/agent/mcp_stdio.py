@@ -39,7 +39,10 @@ def main() -> None:
         if incoming is None:
             break
         message, framing = incoming
-        response = _handle_message(message, tier, scope_id, repo_root, tool_names, collector, role=role)
+        response = _handle_message(
+            message, tier, scope_id, repo_root, tool_names, collector,
+            role=role, repair_action_id=config.get("repair_action_id"),
+        )
         if response is not None:
             write_message(response, framing=framing)
 
@@ -53,6 +56,7 @@ def _handle_message(
     collector: ToolEffectCollector,
     *,
     role: str | None = None,
+    repair_action_id: str | None = None,
 ) -> dict[str, Any] | None:
     msg_id = message.get("id")
     method = message.get("method")
@@ -87,6 +91,7 @@ def _handle_message(
                 repo_root=repo_root,
                 collector=collector,
                 role=role,
+                repair_action_id=repair_action_id,
             )
             payload = json.dumps(result, default=str)
         except Exception as exc:  # noqa: BLE001 — surface tool failures to the agent

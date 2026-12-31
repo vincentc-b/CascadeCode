@@ -179,6 +179,7 @@ async def run_feature_planning_turn(
             tier="feature",
             scope_id=feature_id,
             role=role,
+            repair_action_id=repair_action_id,
             workspace_dir=workspace,
         ),
         permission_mode=provider_permission_mode(repo, provider),
@@ -266,7 +267,13 @@ async def _run_sandbox_turn(
             permission_mode=permission_mode,
         )
     try:
-        result = await run_role(turn)
+        if repair_action_id and role == "feature_lead":
+            from cascade.feature.review_recovery import owner_repair_turn
+
+            with owner_repair_turn(sandbox.scope_id, repair_action_id, root=sandbox.repo_root):
+                result = await run_role(turn)
+        else:
+            result = await run_role(turn)
         if provider in ("cursor", "fake"):
             tool_effects = list(collector.effects)
         else:
