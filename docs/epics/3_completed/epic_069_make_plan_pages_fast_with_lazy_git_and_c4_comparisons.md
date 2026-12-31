@@ -2,7 +2,7 @@
 id: epic_069
 title: Make plan pages fast with lazy Git and C4 comparisons
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_069_001
@@ -16,7 +16,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-21'
-updated: '2026-12-30'
+updated: '2026-12-31'
 provider: codex
 flex_mode: false
 models:
