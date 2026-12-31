@@ -757,3 +757,230 @@ def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkey
     assert review.review_record_for_feature(ids.feature_follow, root=root)["target_head"] == advertised
     assert ready_to_plan_event_count(ids.feature_follow, root=root) == 1
     assert task_dispatched_count(ids.task_follow, root=root) == 1
+
+
+def test_progressive_plan_during_delivery(lifecycle_war_room, monkeypatch, tmp_path):
+    """Exercise the real review page while the registered Epic team commits."""
+    from dataclasses import replace
+
+    from playwright.sync_api import expect, sync_playwright
+
+    from cascade.board.store import write_doc
+    from cascade.war_room import plan_comparison
+    from cascade.workspace.integration_worktree import integration_worktree_path
+    from tests.war_room.test_plan_comparison import commit
+
+    room = lifecycle_war_room
+    scenario = room.scenario
+    work = scenario.ids.epic
+    owner = integration_worktree_path("epic", work, trunk=scenario.root)
+    design = owner / "scope/DESIGN.md"
+    design.parent.mkdir()
+    other_design = design.parent / "Other/DESIGN.md"
+    other_design.parent.mkdir()
+    other_design.write_text("# Second selection")
+
+    def advance(label):
+        design.write_text("# " + label)
+        doc = read_doc(work, root=owner)
+        write_doc(replace(doc, body=doc.body + "\n# " + label), root=owner)
+        return commit(owner, label)
+
+    # The scripted team has no Structurizr workspace. Supply only the renderer
+    # result at the preview boundary, keyed by the actual planning checkout.
+    old = advance("Original proposal")
+    _, _, base, _ = plan_comparison.comparison_context(owner, work)
+    pairs = {}
+
+    def register(proposal):
+        pairs[proposal] = {"current": "snapshot-base", "proposed": f"snapshot-{len(pairs)}"}
+
+    register(old)
+
+    def preview(root, work_id, *, snapshot_ids=None, resource, view_key=None, **kwargs):
+        _, _, current, tip = plan_comparison.comparison_context(root, work_id)
+        assert current == base
+        pins = pairs[tip]
+        if snapshot_ids is not None:
+            assert snapshot_ids == pins
+        views = [dict(key=key, level="systemContextViews", state="changed",
+                      current_state="present", proposed_state="present")
+                 for key in ("Context", "Services")]
+        if resource == "view":
+            assert snapshot_ids == pins
+            views = [view for view in views if view["key"] == view_key]
+            views[0].update(combined_empty=True, proposed=dict(repository_key=view_key, revision=tip))
+        return dict(owner_work_id=work_id, project_comparison=True, draft=True,
+                    approval_context=None, snapshot_ids=pins, state="ready", views=views,
+                    view_key=view_key or "Context", level="systemContextViews")
+
+    monkeypatch.setattr(plan_comparison, "draft_diagrams", preview)
+    with sync_playwright() as runtime:
+        browser = runtime.chromium.launch()
+        page = browser.new_page()
+        page.set_default_timeout(45000)
+        writes = []
+
+        def record_write(request):
+            if request.method == "POST" and not request.url.endswith("/plan-preview"):
+                writes.append(request.url)
+
+        page.on("request", record_write)
+        # Delay delivery to the application only after both live HTTP bodies
+        # have arrived. Tab changes normally abort deselected requests.
+        page.add_init_script("""
+          const request = window.fetch;
+          window.lateReplies = [];
+          window.previous = [];
+          window.fetch = async (url, options = {}) => {
+            const comparison = /design-comparison/.test(url) ||
+              (/plan-preview/.test(url) && JSON.parse(options.body).resource === "view");
+            if (!comparison || sessionStorage.getItem("heldOnce")) return request(url, options);
+            delete options.signal;
+            const result = await request(url, options);
+            window.previous.push(await result.clone().json());
+            await new Promise(release => {
+              window.lateReplies.push(release);
+              if (window.lateReplies.length === 2) sessionStorage.setItem("heldOnce", "yes");
+            });
+            return result;
+          };
+        """)
+
+        def tab(name):
+            return page.locator(f'[data-review-tab="{name}"]')
+
+        entry = page.locator('[data-design-path="scope/DESIGN.md"]')
+        selected = page.locator(".paired-c4-view-select")
+        held = []
+
+        def hold(route):
+            response = route.fetch()
+            assert response.ok, response.text()
+            held.append((route, response))
+            page.evaluate("count => window.heldCount = count", len(held))
+
+        url = room.base_url + "/plan/" + work + "#plan-comments"
+        page.goto(url)
+        expect(page.locator("#plan-comments")).to_be_in_viewport()
+        expect(page.locator("#plan-comment-status")).to_have_text("")
+        tab("design").click()
+        entry.click()
+        page.wait_for_function("window.lateReplies.length === 1")
+        expect(page.locator(".review-design-changes")).to_contain_text("Loading comparison")
+        page.evaluate("""() => {
+          window.live = [".review-design-changes", "#paired-c4-review"].map(
+            selector => document.querySelector(selector));
+        }""")
+        tab("c4").click()
+        page.wait_for_function("window.lateReplies.length === 2")
+        markdown, diagram = page.evaluate("window.previous")
+        def check_pair(markdown, diagram, proposal):
+            assert markdown["current_revision"] == base
+            assert markdown["proposed_revision"] == proposal
+            assert diagram["snapshot_ids"] == pairs[proposal]
+            print("Design and C4", base, proposal, pairs[proposal])
+
+        check_pair(markdown, diagram, old)
+        selected.select_option(index=1)
+        revision = page.locator(".paired-c4-revision").last
+        expect(revision).to_contain_text("Services")
+        tab("design").click()
+        other = page.locator('[data-design-path="scope/Other/DESIGN.md"]')
+        other.click()
+        changes = page.locator(".review-design-panel .review-change-added")
+        expect(changes).to_have_text("Second selection")
+        tip = advance("Current proposal")
+        register(tip)
+        page.evaluate("""async () => {
+            if (!live.every(panel => panel.isConnected)) throw Error("Detached before release");
+            window.lateReplies.forEach(release => release());
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        }""")
+        expect(changes).to_have_text("Second selection")
+        tab("c4").click()
+        expect(revision).to_contain_text("Services")
+        assert page.evaluate("""() => live.every(panel => panel.isConnected &&
+            document.querySelector(panel.id ? "#" + panel.id : ".review-design-changes") === panel)""")
+        page.route("**/review-state?*", hold, times=1)
+        page.evaluate("history.replaceState(null, '', location.pathname + '#plan-comments')")
+        page.reload()
+        expect(page.locator("#plan-body")).to_contain_text("Current proposal")
+        expect(page.locator("#review-status")).to_contain_text("Checking")
+        expect(page.locator(".epic-plan-readiness-approve:enabled")).to_have_count(0)
+        page.wait_for_function("window.heldCount === 1")
+        review, response = held.pop()
+        assert response.json()["work_id"] == work
+        assert response.json()["document_sha"] == read_doc(work, root=owner).sha
+        review.fulfill(response=response)
+        expect(page.locator("#review-status")).to_have_text("")
+        expect(page.get_by_role("button", name="Approve plan", exact=True)).to_be_disabled()
+        refused = page.request.post(room.base_url + "/api/approve_epic_plan", data={"id": work})
+        assert refused.status == 409, refused.text()
+        assert refused.json(), refused.text()
+        page.locator("#plan-comment-body").fill("Review current scope")
+        with page.expect_response("**/api/comment") as posted:
+            page.locator("#plan-comment-send").click()
+        assert posted.value.ok, posted.value.text()
+        thread = page.locator(".plan-comment-body-text")
+        expect(thread).to_have_text("Review current scope")
+
+        def fail(route):
+            route.fulfill(status=503, json={"error": "Interrupted"})
+
+        def interrupt_design(route):
+            assert tip in route.request.url
+            fail(route)
+
+        page.route("**/design-comparison?*", interrupt_design, times=1)
+        tab("design").click()
+        entry.click()
+        retry = page.get_by_text("Retry comparison")
+        retry.wait_for()
+        page.screenshot(path=tmp_path / "design-retry.png")
+        tab("work").click()
+        expect(thread).to_be_visible()
+        tab("design").click()
+        with page.expect_response("**/design-comparison?*") as retried:
+            retry.press("Enter")
+        assert retried.value.json()["proposed_revision"] == tip
+        expect(page.locator(".review-design-panel .review-change-added")).to_have_text("Current proposal")
+
+        def interrupt_view(route):
+            if route.request.post_data_json["resource"] == "view":
+                assert route.request.post_data_json["snapshot_ids"] == pairs[tip]
+                fail(route)
+            else:
+                route.continue_()
+
+        page.route("**/plan-preview", interrupt_view)
+        tab("c4").click()
+        retry = page.get_by_text("Retry diagram")
+        retry.wait_for()
+        page.screenshot(path=tmp_path / "diagram-retry.png")
+        page.unroute("**/plan-preview", interrupt_view)
+        with page.expect_response("**/plan-preview") as ready:
+            retry.press("Enter")
+        check_pair(retried.value.json(), ready.value.json(), tip)
+        page.locator(".paired-c4-side .paired-c4-empty").wait_for()
+        expect(revision).to_contain_text(tip)
+        tab("design").click()
+        expect(page.locator(".review-design-panel")).to_contain_text(tip)
+        expect(page.locator(".review-design-panel .review-change-added")).to_have_text("Current proposal")
+        tab("work").click()
+        expect(thread).to_have_text("Review current scope")
+        expect(page.locator("#plan-body")).to_contain_text("Current proposal")
+        expect(page.get_by_role("button", name="Approve plan", exact=True)).to_be_disabled()
+        page.screenshot(path=tmp_path / "current-plan.png")
+        page.reload()
+        expect(thread).to_have_text("Review current scope")
+        tab("design").click()
+        with page.expect_response("**/design-comparison?*") as refreshed:
+            entry.click()
+        with page.expect_response(lambda r: r.url.endswith("/plan-preview")
+                                  and r.request.post_data_json["resource"] == "view") as view:
+            tab("c4").click()
+        check_pair(refreshed.value.json(), view.value.json(), tip)
+        expect(revision).to_contain_text(tip)
+        assert writes == [room.base_url + "/api/comment"]
+        browser.close()

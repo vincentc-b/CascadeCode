@@ -334,7 +334,7 @@ custom "cascade-delivery-code" {
     properties {
         "cascade.codeComponent" "element.component.delivery-scenario"
     }
-    include code_delivery_capture code_delivery_test code_delivery_fixture code_delivery_http code_delivery_swe code_delivery_review code_delivery_forge
+    include code_delivery_capture code_delivery_browser code_delivery_test code_delivery_fixture code_delivery_http code_delivery_swe code_delivery_review code_delivery_forge
     autoLayout lr
 }
 

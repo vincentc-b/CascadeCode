@@ -1184,6 +1184,7 @@ def test_registered_design_race_with_comment(tmp_path, late_status):
                 response = route.fetch()
                 assert response.json()["proposed"] == "# Proposed A"
                 held.append((route, response))
+                page.evaluate("window.firstDesignHeld = true")
 
             if late_status == 503:
                 page.route("**/design-comparison?*", lambda route: route.fulfill(status=503), times=1)
@@ -1192,6 +1193,9 @@ def test_registered_design_race_with_comment(tmp_path, late_status):
             page.route("**/design-comparison?*", delay, times=1)
             a.click()
             expect(page.locator(".review-design-changes")).to_contain_text("Loading comparison")
+            # The loading label precedes the server reply. Wait until A is
+            # actually captured before changing selection can abort its fetch.
+            page.wait_for_function("window.firstDesignHeld === true")
             with page.expect_response("**/design-comparison?*") as selection:
                 b.click()
             result = selection.value.json()

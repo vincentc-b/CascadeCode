@@ -2828,6 +2828,15 @@ code_delivery_test = element "test_lifecycle_approval_to_rollup_system_scenario"
     }
 }
 
+code_delivery_browser = element "test_progressive_plan_during_delivery" "Function" "Checks pinned review retries and delayed responses in Chromium against scripted Git commits." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.browser"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/lifecycle/test_approval_to_rollup_scenario.py"
+        "cascade.sourceSymbol" "test_progressive_plan_during_delivery"
+    }
+}
+
 code_delivery_capture = element "capture_delivery" "Function" "Records raw delivery intervals and exclusions for comparison." {
     properties {
         "cascade.semanticId" "element.code.delivery.capture"
@@ -2933,6 +2942,12 @@ code_delivery_fixture_to_code_delivery_test = code_delivery_fixture -> code_deli
 code_delivery_http_to_code_delivery_test = code_delivery_http -> code_delivery_test "Supplies board URL" {
     properties {
         "cascade.semanticId" "relationship.code-delivery-http-to-code-delivery-test"
+    }
+}
+
+code_delivery_http_to_code_delivery_browser = code_delivery_http -> code_delivery_browser "Serves plan and review resources" {
+    properties {
+        "cascade.semanticId" "relationship.code-delivery-http-to-code-delivery-browser"
     }
 }
 
