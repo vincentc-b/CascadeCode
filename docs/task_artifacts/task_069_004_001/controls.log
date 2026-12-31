@@ -1,0 +1,26 @@
+e7a0d96198536979c0f68f2ad2728b922a403421 epic_999 4 0750221d8daa31e447522f2e9e1e585aa0a8a612 8e9fc35d7dbe1952a5176f896a85e4a025a31c97 939
+navigation ms {'plan': 426.80000001192093, 'region': 504.39999997615814, 'comments': 504.5999999642372}
+cold 1597 {'git': 57, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['doc/epic_999', 200, 724, 724], ['comments/epic_999', 200, 361, 361]]
+inventory 412 {'git': 78, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/epic_999/design-inventory', 200, 2108, 8849]]
+selection 413 {'git': 106, 'blobs': 2, 'diffs': 1, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/epic_999/design-comparison', 200, 704, 5247]]
+navigation ms {'plan': 310.9000000357628, 'region': 379.10000002384186, 'comments': 379.30000001192093}
+warm 895 {'git': 57, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['doc/epic_999', 200, 724, 724], ['comments/epic_999', 200, 361, 361]]
+inventory 405 {'git': 81, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/epic_999/design-inventory', 200, 2108, 8849]]
+selection 361 {'git': 103, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/epic_999/design-comparison', 200, 704, 5247]]
+transfer control {'plan': 216.30000001192093, 'region': 319.19999998807907, 'comments': 319.30000001192093}
+1 passed in 11.37s
+e7a0d96198536979c0f68f2ad2728b922a403421 feat_999 128 7eab70ae9c3c4cfe233dc5872315db511b6849cd 54a323eb4b368a1596a14aa595b724459ba2d26d 1063
+navigation ms {'plan': 595.1999999880791, 'region': 690.6999999880791, 'comments': 691}
+cold 1356 {'git': 52, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['doc/feat_999', 200, 801, 801], ['comments/feat_999', 200, 361, 361]]
+inventory 1157 {'git': 81, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/feat_999/design-inventory', 200, 9802, 60623]]
+selection 697 {'git': 106, 'blobs': 2, 'diffs': 1, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/feat_999/design-comparison', 200, 703, 5247]]
+navigation ms {'plan': 522.5, 'region': 598.5, 'comments': 598.6000000238419}
+warm 750 {'git': 31, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['doc/feat_999', 200, 801, 801], ['comments/feat_999', 200, 361, 361]]
+inventory 2242 {'git': 88, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/feat_999/design-inventory', 200, 9802, 60623]]
+selection 607 {'git': 106, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/feat_999/review-state', 200, 1311, 1311], ['architecture/reviews/feat_999', 200, 1144, 1144], ['plan/feat_999/design-comparison', 200, 703, 5247]]
+transfer control {'plan': 353.80000001192093, 'region': 502.19999998807907, 'comments': 502.30000001192093}
+1 passed in 16.39s
+Design and C4 e3a11d67d0285744455373d4e26cb1e550916991 4ce94e7a45158e52ab5cde881de187861635d475 {'current': 'snapshot-base', 'proposed': 'snapshot-0'}
+Design and C4 e3a11d67d0285744455373d4e26cb1e550916991 74f4fbc6198480a1ab20f7af00ab79432b128160 {'current': 'snapshot-base', 'proposed': 'snapshot-1'}
+Design and C4 e3a11d67d0285744455373d4e26cb1e550916991 74f4fbc6198480a1ab20f7af00ab79432b128160 {'current': 'snapshot-base', 'proposed': 'snapshot-1'}
+1 passed, 5 deselected in 18.22s

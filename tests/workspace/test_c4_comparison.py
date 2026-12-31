@@ -114,7 +114,7 @@ def test_comparison_render_binds_union_and_reuses_cache(tmp_path):
     assert renderer.submit(closure).wait(timeout=5).cache_hit
 
 
-def test_scheduler_serves_one_validated_combined_svg(tmp_path):
+def test_scheduler_serves_one_validated_combined_svg(tmp_path, monkeypatch):
     from cascade.workspace.c4_comparison import attach_comparison
     from cascade.workspace.c4_scheduler import (
         C4RenderScheduler,
@@ -140,14 +140,59 @@ def test_scheduler_serves_one_validated_combined_svg(tmp_path):
         operation = payload["comparison_render_operation_id"]
         result = C4ScheduledRenderOperation(scheduler, operation).wait(timeout=185)
         assert result.status == "ready", result
-        attach_comparison(payload, scheduler)
+        import cascade.workspace.c4_comparison as comparison
+        reads = []
+        read_svg = comparison._semantic_svg
+
+        def record_read(root, row):
+            reads.append(row["view_key"])
+            return read_svg(root, row)
+
+        monkeypatch.setattr(comparison, "_semantic_svg", record_read)
+        def unexpected_admission(*args, **kwargs):
+            raise AssertionError("warm selection readmitted the batch")
+
+        monkeypatch.setattr(scheduler, "admit", unexpected_admission)
+        monkeypatch.setattr(comparison, "comparison_source", unexpected_admission)
+        expanded = []
+        original_targets = comparison.comparison_targets
+
+        def record_targets(item, renames):
+            expanded.append(item["key"])
+            return original_targets(item, renames)
+
+        monkeypatch.setattr(comparison, "comparison_targets", record_targets)
+        results = []
+        for selected in (context, source):
+            detail = {**payload, "views": [source, context]}
+            attach_comparison(detail, scheduler, selection=(selected["key"], selected["level"]))
+            assert detail["views"] == [selected]
+            results.append(selected["combined"].copy())
+            assert detail["comparison_render_operation_id"] == operation
+        assert expanded == [context["key"], source["key"]]
+        assert len(reads) == 2
         assert payload["comparison_render_operation_id"] == operation
         assert source["combined"]["svg"].startswith("<")
         assert "element.gone" in source["combined"]["svg"]
         assert "element.new" in source["combined"]["svg"]
         assert source["combined"]["targets"] == source["combined_targets"]
-        assert context["combined"]["svg"] == source["combined"]["svg"]
-        assert context["combined"]["targets"] != source["combined"]["targets"]
+        assert results[0]["svg"] == results[1]["svg"]
+        assert results[0]["targets"] != results[1]["targets"]
+
+        result.artifact.binding_manifest.unlink()
+        selection = (source["key"], source["level"])
+        broken = {**payload, "views": [source, context]}
+        attach_comparison(broken, scheduler, selection=selection)
+        assert broken["state"] == "render_failed"
+        assert "combined" not in source
+        attach_comparison(broken, scheduler, selection=selection, retry=True)
+        assert broken["comparison_render_operation_id"] == operation
+        repaired = C4ScheduledRenderOperation(scheduler, operation).wait(timeout=185)
+        assert repaired.status == "ready", repaired
+        attach_comparison(broken, scheduler, selection=selection)
+        assert "element.gone" in source["combined"]["svg"]
+        assert source["combined"]["targets"] == results[1]["targets"]
+        assert len(reads) == 3
 
 
 def test_missing_endpoint_fails_instead_of_hiding_relationship(tmp_path):

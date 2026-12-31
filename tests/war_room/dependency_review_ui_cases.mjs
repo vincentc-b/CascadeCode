@@ -407,7 +407,10 @@ for (const { approvalFirst, revision, refused } of [true, false].flatMap(approva
   canonical.dependencies[0].evidence.next_action = "Current canonical evidence";
   let reads = 0;
   globalThis.fetch = (url, options) => {
-    assert.equal(url, "/api/doc/epic_001");
+    if (url === "/api/doc/epic_001?view=content") {
+      return Promise.resolve({ ok: true, json: async () => ({ meta: { id: "epic_001" }, sha: "a".repeat(40) }) });
+    }
+    assert.equal(url, "/api/plan/epic_001/review-state?document_sha=" + "a".repeat(40));
     assert.equal(options.cache, "no-store");
     reads++;
     return read.promise;
@@ -450,7 +453,7 @@ for (const { approvalFirst, revision, refused } of [true, false].flatMap(approva
   const status = concurrentHost.querySelector(".dependency-review-feedback");
   assert.match(status.textContent, /Installation approval saved\. Verification remains blocked\./);
   assert.match(status.textContent, refused ? /Retry refused\./ : /Retry still blocked\./);
-  read.resolve({ ok: true, json: async () => ({ meta: { software_dependency_status: canonical } }) });
+  read.resolve({ ok: true, json: async () => ({ work_id: "epic_001", document_sha: "a".repeat(40), meta: { software_dependency_status: canonical } }) });
   await tick();
   assert.deepEqual(applied, [canonical]);
   assert.ok(byText(concurrentHost, "p", "Current canonical evidence"));

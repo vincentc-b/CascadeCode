@@ -1,0 +1,10 @@
+3cd6a4dc35e6f94a15aab5f8f4b43c4073bdf437 epic_999 4 b2851a4a1b066fa420689039e99eec48ee0bd0d1 dc541bc3c78400b941a2d1baaad20b9ce217ab22 939
+navigation ms {'plan': 519.8000000119209, 'comments': 595.7000000476837}
+cold 1656 {'git': 57, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['doc/epic_999', 200, 724, 724], ['comments/epic_999', 200, 35, 35]]
+inventory 616 {'git': 82, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/epic_999/design-inventory', 200, 2116, 8849]]
+selection 544 {'git': 108, 'blobs': 2, 'diffs': 1, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/epic_999/design-comparison', 200, 701, 5247]]
+navigation ms {'plan': 335.69999998807907, 'comments': 441.89999997615814}
+warm 738 {'git': 42, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['doc/epic_999', 200, 724, 724], ['comments/epic_999', 200, 35, 35]]
+inventory 2582 {'git': 90, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/epic_999/design-inventory', 200, 2116, 8849], ['plan/epic_999/review-state', 200, 1520, 5594], ['architecture/reviews/epic_999', 200, 1109, 1109]]
+selection 258 {'git': 105, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/epic_999/design-comparison', 200, 701, 5247]]
+1 passed in 20.49s

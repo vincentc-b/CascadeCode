@@ -1,0 +1,9 @@
+Design and C4 2cc3f3f4479e76657d3111827f17c2e97b4333b0 b60ece7bb59058562b07a5c80d08271cb7936073 {'current': 'snapshot-base', 'proposed': 'snapshot-0'}
+Design and C4 2cc3f3f4479e76657d3111827f17c2e97b4333b0 77454d6cf5e3a18fc658327de92818734c96ea81 {'current': 'snapshot-base', 'proposed': 'snapshot-1'}
+Recovered before obsolete delivery 77454d6cf5e3a18fc658327de92818734c96ea81 {'current': 'snapshot-base', 'proposed': 'snapshot-1'} 2
+Released obsolete Design and C4 last b60ece7bb59058562b07a5c80d08271cb7936073 {'current': 'snapshot-base', 'proposed': 'snapshot-0'}
+Design and C4 2cc3f3f4479e76657d3111827f17c2e97b4333b0 d6456dc0fefb8cd60b868f6a0acba51a38091943 {'current': 'snapshot-base', 'proposed': 'snapshot-2'}
+Design and C4 2cc3f3f4479e76657d3111827f17c2e97b4333b0 d6456dc0fefb8cd60b868f6a0acba51a38091943 {'current': 'snapshot-base', 'proposed': 'snapshot-2'}
+Old pin refusal 503 {'error': 'Preview snapshot belongs to a different project or proposal'}
+feat_090 409 {"error":"feature scope changed before approval renewal","approval_result":"refused","approval_state":"stale","approval_explanation":{"code":"approval_invalid","message":"feature scope changed before approval renewal"},"affected_work_ids":["feat_090"],"execution_state":"unknown"}
+1 passed in 27.38s

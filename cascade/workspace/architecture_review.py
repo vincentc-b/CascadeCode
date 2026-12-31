@@ -1556,9 +1556,22 @@ class ArchitectureReviewStore:
             self._snapshot = (key, self._read())
         return self._snapshot[1]
 
-    def _read(self) -> dict[str, object]:
+    def _read(self, *, evidence_reader=None) -> dict[str, object]:
+        if evidence_reader is not None:
+            content, is_legacy = evidence_reader(self.path, self.legacy_path)
+            return self._decode_state(content, is_legacy)
         legacy = self._legacy_baseline() if not self.path.exists() else None
-        if not self.path.exists() and legacy is None:
+        try:
+            content = legacy[0] if legacy else self.path.read_bytes() if self.path.exists() else None
+        except OSError as exc:
+            raise WorkspaceError(f"Cannot read evidence: {self.path}") from exc
+        state = self._decode_state(content, legacy is not None)
+        if legacy is not None:
+            state["legacy_baseline"] = legacy[1]
+        return state
+
+    def _decode_state(self, content: bytes | None, is_legacy: bool) -> dict[str, object]:
+        if content is None:
             return {
                 "version": _SCHEMA_VERSION,
                 "review_units": {},
@@ -1577,7 +1590,7 @@ class ArchitectureReviewStore:
                 "promotion_reservations": {},
             }
         try:
-            state = json.loads(legacy[0] if legacy else self.path.read_bytes())
+            state = json.loads(content)
         except (OSError, json.JSONDecodeError) as exc:
             raise WorkspaceError(f"invalid architecture review store: {self.path}") from exc
         if (not isinstance(state, dict) or
@@ -1588,8 +1601,6 @@ class ArchitectureReviewStore:
                 state["version"] != _SCHEMA_VERSION or not isinstance(state["review_units"], dict) or
                 not isinstance(state["lineages"], dict)):
             raise WorkspaceError(f"unsupported architecture review store: {self.path}")
-        if legacy is not None:
-            state["legacy_baseline"] = legacy[1]
         state.setdefault("reviews", {})
         state.setdefault("review_order", [])
         state.setdefault("diffs", {})
