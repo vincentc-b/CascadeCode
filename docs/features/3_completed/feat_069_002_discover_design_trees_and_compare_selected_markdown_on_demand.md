@@ -2,7 +2,7 @@
 id: feat_069_002
 title: Discover design trees and compare selected Markdown on demand
 tier: feature
-status: active
+status: completed
 parent: epic_069
 children:
 - task_069_002_001
@@ -18,7 +18,7 @@ owners:
 skills: []
 parent_rev: 799bbbb42b05a3a61706fcf4434e73041721a428
 created: '2026-12-30'
-updated: '2026-12-30'
+updated: '2026-12-31'
 provider: codex
 flex_mode: false
 models:
