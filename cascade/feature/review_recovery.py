@@ -6,10 +6,11 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from cascade.feature.registry import register_feature_tool
-from cascade.team_review_recovery import publish_team_review_resolution, resolve_owned_review_conflict
 
 
 def publish_review_resolution(action_id: str, *, feature_id: str, root: Path, authorized_paths: list[str] | None = None) -> dict[str, object]:
+    from cascade.team_review_recovery import publish_team_review_resolution, resolve_owned_review_conflict
+
     if authorized_paths is not None:
         return resolve_owned_review_conflict(
             action_id, team_kind="feature_team", team_id=feature_id, root=root,
