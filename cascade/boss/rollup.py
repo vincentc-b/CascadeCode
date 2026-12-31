@@ -180,6 +180,20 @@ def _try_complete_feature(
                 review_enabled,
             )
 
+            if (
+                not review_enabled(repo) and feature_meta.parent
+                and not feature_completed_recorded(feature_id, feature_meta.parent, root=repo)
+            ):
+                from cascade.workspace.integration_worktree import get_integration_worktree
+
+                entry = get_integration_worktree(repo, "feature", feature_id)
+                if entry and entry.path.is_dir():
+                    parent = get_integration_worktree(repo, "epic", feature_meta.parent)
+                    if not parent or not parent.path.is_dir():
+                        return False
+                    return _finish_local_delivery(
+                        feature_id, feature_meta.parent, entry.path, repo, obligation
+                    )
             if review_enabled(repo) and feature_review_pending(feature_id, root=repo):
                 ensure_feature_review(feature_id, root=repo)
                 return False
@@ -275,32 +289,28 @@ def _try_complete_feature(
 
     from cascade.boss.merge import merge_feature_branch
 
-    from cascade.board.errors import GitError
-    from cascade.workspace.integration_worktree import (
-        get_integration_worktree,
-        git_root_for_path,
-        locate_trunk,
-    )
-
-    trunk = locate_trunk(repo)
-    feat_entry = get_integration_worktree(trunk, "feature", feature_id)
-    if feat_entry is not None and feat_entry.path.is_dir():
-        owner_root = feat_entry.path
-    else:
-        try:
-            owner_root = git_root_for_path(doc.meta.path)
-        except GitError:
-            owner_root = repo
-    merge_result = merge_feature_branch(feature_id, root=repo)
-    if not merge_result.ok:
+    owner_root = _feature_owner_root(feature_id, doc, repo)
+    if not merge_feature_branch(feature_id, root=repo).ok:
         return False
     move_doc(feature_id, "completed", root=owner_root)
-    # The feat→epic merge leaves the feature spec on the epic worktree. An
-    # active copy there outranks a completed copy on the feature worktree.
+    return _finish_local_delivery(feature_id, epic_id, owner_root, repo, obligation)
+
+
+def _finish_local_delivery(
+    feature_id: str, epic_id: str, owner_root: Path, repo: Path,
+    obligation: CurrentFeatureObligation,
+) -> bool:
+    """Land the terminal plan before notifying the Epic, including after restart."""
+    from cascade.boss.merge import merge_feature_branch
+    from cascade.workspace.integration_worktree import get_integration_worktree, locate_trunk
+
+    trunk = locate_trunk(repo)
     epic_entry = get_integration_worktree(trunk, "epic", epic_id)
     if epic_entry is not None and epic_entry.path.is_dir():
         epic_meta = list_board(epic_entry.path).by_id.get(feature_id)
-        if epic_meta is not None and column_for_status(epic_meta.status) != "completed":
+        if epic_meta is None or epic_meta.parent != epic_id:
+            return False
+        if epic_meta.status != "completed":
             # move_doc always resolves the Feature owner, even with an
             # explicit Epic root. Deliver the terminal commit via the same
             # gated integration path before emitting FeatureCompleted.
@@ -315,7 +325,8 @@ def _try_complete_feature(
         if meta is not None and column_for_status(meta.status) != "completed":
             move_doc(feature_id, "completed", root=trunk)
 
-    _emit_feature_completed(feature_id, epic_id, repo)
+    if not _emit_feature_completed(feature_id, epic_id, repo):
+        return False
     _record_satisfied_repair(feature_id, obligation, repo)
     _retire_feature_worktree(
         feature_id,

@@ -106,14 +106,14 @@ def dispatch_board(tmp_path, monkeypatch):
         clear_hooks()
 
 
-def _activation_payload(root):
+def _activation_payload(root, work_id="epic_001"):
     from cascade.agent.activation_readiness import configuration_identity, inventory_identity
     from cascade.board.types import MODEL_PREFERENCE_ROLES
     from cascade.war_room.server import get_provider_inventory
     from cascade.watchdog.config import read_providers_config
 
     return {
-        "work_id": "epic_001", "document_revision": read_doc_resolved("epic_001", root=root).sha,
+        "work_id": work_id, "document_revision": read_doc_resolved(work_id, root=root).sha,
         "inventory_identity": inventory_identity(get_provider_inventory()),
         "configuration_identity": configuration_identity(read_providers_config(root)),
         "provider": "codex", "flex_mode": False,

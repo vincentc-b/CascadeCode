@@ -7,7 +7,7 @@ import hmac
 import json
 import os
 import signal
-import select
+import selectors
 import shutil
 import subprocess
 import sys
@@ -200,7 +200,9 @@ def test_real_uncooperative_process_group_is_escalated_and_reaped(
     )
     try:
         assert process.stdout is not None
-        assert select.select([process.stdout], [], [], 10)[0]
+        with selectors.DefaultSelector() as selector:
+            selector.register(process.stdout, selectors.EVENT_READ)
+            assert selector.select(timeout=10)
         assert process.stdout.readline() == b"ready\n"
         _drain_worker(process, process.pid)
         assert process.returncode == -signal.SIGKILL

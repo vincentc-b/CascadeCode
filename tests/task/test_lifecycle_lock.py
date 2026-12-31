@@ -6,7 +6,7 @@ import sys
 import pytest
 
 from cascade.task.action_recovery import recovery_actions
-from cascade.task.execution import execution_view
+from cascade.task.execution import MAX_ATTEMPT_HISTORY, execution_view
 from tests.support import make_repo
 
 
@@ -37,7 +37,9 @@ for i in range(10):
         assert child.returncode == 0, (stdout, stderr)
     execution = execution_view("task_001", root=root)
     assert execution["attempt"] == 40
-    assert len(execution["attempt_history"]) == 39
+    assert [entry["attempt"] for entry in execution["attempt_history"]] == list(
+        range(40 - MAX_ATTEMPT_HISTORY, 40)
+    )
     assert len(recovery_actions(root=root)) == 40
 
 

@@ -157,7 +157,7 @@ def http_post_json(
         headers = {k.lower(): v for k, v in exc.headers.items()}
         body = json.loads(exc.read().decode())
         if not expect_error:
-            raise
+            raise AssertionError((exc.code, body)) from exc
         return exc.code, headers, body
 
 
@@ -351,7 +351,8 @@ def start_cascade_up_on_root(
         stderr_path=stderr_path,
         stderr_stream=stderr_stream,
     )
-    wait_for_http(f"{proc.base}/api/board")
+    wait_for_http(f"{proc.base}/api/health")
+    poll_until(lambda: (get_supervisor_health(proc.base)[1] or {}).get("state") == "serving", timeout=30.0)
     return proc
 
 
@@ -380,7 +381,8 @@ def wait_for_worker_relaunch(proc: CascadeUpProcess, previous_worker: int) -> in
 
     poll_until(_relaunched, timeout=45.0)
     assert relaunched is not None
-    wait_for_http(f"{proc.base}/api/board")
+    wait_for_http(f"{proc.base}/api/health")
+    poll_until(lambda: (get_supervisor_health(proc.base)[1] or {}).get("state") == "serving", timeout=30.0)
     return relaunched
 
 

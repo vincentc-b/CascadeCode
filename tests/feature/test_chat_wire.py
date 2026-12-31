@@ -29,7 +29,7 @@ from cascade.feature.checkpoint import checkpoint_path, thread_config
 from cascade.war_room.server import serve
 from cascade.watchdog import activate_epic, dispatch_feature
 from cascade.workspace.kickoff import wait_for_background_kickoffs
-from tests.support import add_doc, make_repo, approve_board_feature
+from tests.support import add_doc, approve_board_feature
 
 
 def _free_port() -> int:
@@ -60,8 +60,8 @@ def _post_expect_error(url: str, payload: dict | None = None) -> tuple[int, dict
 
 
 @pytest.fixture
-def chat_wire_board(tmp_path: Path):
-    root = make_repo(tmp_path, git=False, role_skills=True)
+def chat_wire_board(tmp_path: Path, make_dispatch_repo):
+    root = make_dispatch_repo(tmp_path, git=False, role_skills=True)
     add_doc(root, id="epic_001", title="Root epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     approve_board_feature(root, "feat_001")
@@ -86,7 +86,7 @@ def _graph_isolation(monkeypatch: pytest.MonkeyPatch) -> None:
     from tests.support import install_fake_planning_turns
 
     clear_hooks()
-    install_fake_planning_turns(monkeypatch)
+    install_fake_planning_turns(monkeypatch, expected_model="accepted-model")
     clear_epic_tools()
     clear_feature_tools()
     clear_epic_graph_sessions()

@@ -2237,7 +2237,7 @@ def _classification(
     ):
         # Retaining the source worktree until its review lands is intentional.
         return "expected_wait", "review_pending"
-    if doc.meta.tier == "task":
+    if doc.meta.tier == "task" and doc.meta.status != "completed":
         try:
             from cascade.task_rollup import _parent_lifecycle_mismatch
 

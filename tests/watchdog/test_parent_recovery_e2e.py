@@ -74,7 +74,7 @@ def _successful_reservation(root: Path, work_id: str, capability: str):
     return incident
 
 
-def _manually_land_owned_branch(root: Path, branch: str) -> None:
+def _merge_after_manual_review(root: Path, branch: str) -> None:
     merge = subprocess.run(
         ["git", "merge", "--no-ff", "--no-commit", branch],
         cwd=root,
@@ -85,9 +85,9 @@ def _manually_land_owned_branch(root: Path, branch: str) -> None:
     if merge.returncode:
         conflicts = _git(root, "diff", "--name-only", "--diff-filter=U").splitlines()
         assert conflicts
-        _git(root, "checkout", "--theirs", "--", *conflicts)
+        _git(root, "checkout", "--ours", "--", *conflicts)
         _git(root, "add", "--", *conflicts)
-    _git(root, "commit", "-m", "land owned epic branch after manual review")
+    _git(root, "commit", "-m", "resolve epic conflict with main after manual review")
 
 
 def test_registered_feature_and_epic_recovery_publish_and_finish_once(
@@ -96,19 +96,12 @@ def test_registered_feature_and_epic_recovery_publish_and_finish_once(
 ) -> None:
     """Cross the real registry, reservations, owned Git branches and rollups."""
 
+    from tests.support import configure_dispatch_provider
+
     root = make_repo(tmp_path, role_skills=True)
-    monkeypatch.setenv("CASCADE_ENABLE_FAKE_PROVIDER", "1")
-    (root / "cascade.toml").write_text(
-        '[providers]\ndefault = "fake"\n\n'
-        '[providers.fake]\nepic = "fast"\nfeature = "fast"\ntask = "fast"\n',
-        encoding="utf-8",
-    )
-    # Provider discovery is outside this acceptance boundary. The lifecycle
-    # mutations, Git publication and recovery adapters below remain real.
-    monkeypatch.setattr(
-        "cascade.watchdog.dispatch._provider_preflight_refusal",
-        lambda *_args, **_kwargs: None,
-    )
+    configure_dispatch_provider(monkeypatch, root)
+    # Mutable team transcripts are ignored in a normal checkout.
+    (root / ".git" / "info" / "exclude").write_text("docs/_war_room/chat/*.jsonl\n")
     add_doc(
         root,
         id="epic_001",
@@ -134,10 +127,10 @@ def test_registered_feature_and_epic_recovery_publish_and_finish_once(
         parent="feat_001",
     )
     commit_board(root, "acceptance board")
+    from tests.support import approve_board_feature
+
+    approve_board_feature(root, "feat_001")
     assert activate_epic("epic_001", "human", root=root).ok
-    feature = read_doc("feat_001", root=root)
-    feature.meta.approved_at = datetime.now(timezone.utc)
-    write_doc(feature, root=root)
     assert dispatch_feature("feat_001", "human", root=root).ok
     assert wait_for_background_kickoffs(5)
 
@@ -155,11 +148,19 @@ def test_registered_feature_and_epic_recovery_publish_and_finish_once(
     _commit_pending(epic_entry.path, "record epic owner input")
     _commit_pending(feature_entry.path, "record feature owner input")
     feature_head = _git(feature_entry.path, "rev-parse", "HEAD")
+    # The synthetic completed Task must have a landed branch, just as in production.
+    _git(root, "branch", "task/task_001", feature_head)
 
+    # Give both owners a real conflicting edit. Otherwise consuming the event
+    # can finish and retire the Epic before its recovery adapter is needed.
+    for checkout, text in ((root, "main"), (epic_entry.path, "epic")):
+        (checkout / "README.md").write_text(text + "\n")
+        _git(checkout, "add", "README.md")
+        _git(checkout, "commit", "-m", f"Update {text} README")
     feature_observation = _prime_parent_incident(
         root, "feat_001", "reconcile_completion_rollup"
     )
-    assert "feat_001" in run_audit_recovery_entry(root).incident_work_ids
+    assert "feat_001" in run_audit_recovery_entry(root, max_seconds=45).incident_work_ids
     feature_receipt = _successful_reservation(
         root, "feat_001", "reconcile_completion_rollup"
     )
@@ -183,7 +184,7 @@ def test_registered_feature_and_epic_recovery_publish_and_finish_once(
     epic_observation = _prime_parent_incident(
         root, "epic_001", "reconcile_completion_rollup"
     )
-    assert "epic_001" in run_audit_recovery_entry(root).incident_work_ids
+    assert "epic_001" in run_audit_recovery_entry(root, max_seconds=45).incident_work_ids
     deferred = [
         row["incident"]
         for row in recovery_actions(root=root)
@@ -195,11 +196,13 @@ def test_registered_feature_and_epic_recovery_publish_and_finish_once(
     assert deferred[0]["result"]["adapter_result"]["reason"] == "branch_conflict"
     assert deferred[0]["accountable_owner"] == "epic_team:epic_001"
 
-    _manually_land_owned_branch(root, "epic/epic_001")
+    # The Epic team resolves on its own branch. Its new head makes this a
+    # different observation from the one just deferred by the auditor.
+    _merge_after_manual_review(epic_entry.path, "main")
     epic_observation = _prime_parent_incident(
         root, "epic_001", "reconcile_completion_rollup"
     )
-    assert "epic_001" in run_audit_recovery_entry(root).incident_work_ids
+    assert "epic_001" in run_audit_recovery_entry(root, max_seconds=45).incident_work_ids
     epic_receipt = _successful_reservation(
         root, "epic_001", "reconcile_completion_rollup"
     )

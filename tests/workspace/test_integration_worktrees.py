@@ -444,8 +444,8 @@ def test_mutation_owner_accepts_returned_lifecycle_root(tmp_path: Path) -> None:
 
 
 def _chain(root: Path) -> None:
-    assert activate_epic("epic_001", "human", root=root).ok
     approve_board_feature(root, "feat_001")
+    assert activate_epic("epic_001", "human", root=root).ok
     assert dispatch_feature("feat_001", "human", root=root).ok
 
 

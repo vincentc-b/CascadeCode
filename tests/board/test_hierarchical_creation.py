@@ -11,14 +11,14 @@ import cascade.epic.mint as epic_mint_mod
 import cascade.feature.mint as feature_mint_mod
 from cascade.board.errors import SchemaError
 from cascade.board.paths import slugify
-from cascade.board.store import allocate_id, list_board, read_doc, reset_id_reservations, write_doc
+from cascade.board.store import allocate_id, list_board, move_doc, read_doc, reset_id_reservations, write_doc
 from cascade.board.types import WorkDoc, WorkMeta
 from cascade.board.work_ids import validate_work_id_identity
 from cascade.board import store as board_store
 from cascade.epic import scoped_docs as epic_scoped_docs
 from cascade.epic.mint import mint_feature
 from cascade.feature.mint import mint_task
-from tests.support import EPIC_BODY, add_doc, make_repo
+from tests.support import EPIC_BODY, add_doc, declare_no_dependencies, make_repo
 
 
 @pytest.fixture(autouse=True)
@@ -38,6 +38,7 @@ def test_mint_feature_emits_hierarchical_id_under_epic(tmp_path: Path) -> None:
         tier="feature",
         parent="epic_004",
     )
+    declare_no_dependencies("epic_004", root=root)
     feature_id = mint_feature("Child", epic_id="epic_004", root=root)
     assert feature_id == "feat_004_002"
     doc = read_doc(feature_id, root=root)
@@ -72,7 +73,9 @@ def test_sibling_namespaces_allocate_independently(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     add_doc(root, id="epic_003", title="A", tier="epic", status="active")
     add_doc(root, id="epic_004", title="B", tier="epic", status="active")
+    declare_no_dependencies("epic_003", root=root)
     assert mint_feature("F3", epic_id="epic_003", root=root) == "feat_003_001"
+    declare_no_dependencies("epic_004", root=root)
     assert mint_feature("F4", epic_id="epic_004", root=root) == "feat_004_001"
 
 
@@ -153,9 +156,12 @@ def test_hierarchical_work_creation_end_to_end(tmp_path: Path) -> None:
     epic_id = _persist_new_epic(root, title="Hierarchy E2E")
     assert epic_id == "epic_005"
 
+    move_doc(epic_id, "active", root=root)
+    declare_no_dependencies(epic_id, root=root)
     feature_id = mint_feature("Child feature", epic_id=epic_id, root=root)
     assert feature_id == "feat_005_001"
 
+    move_doc(feature_id, "active", root=root)
     first_task = mint_task("First task", feature_id=feature_id, root=root)
     second_task = mint_task(
         "Second task",
@@ -206,6 +212,7 @@ def test_mint_feature_retries_after_persistence_collision(
 
     monkeypatch.setattr(epic_scoped_docs, "epic_write_doc", flaky_write)
     monkeypatch.setattr(epic_mint_mod, "epic_write_doc", flaky_write)
+    declare_no_dependencies("epic_004", root=root)
     feature_id = mint_feature("Retried", epic_id="epic_004", root=root)
     assert feature_id == "feat_004_001"
     assert attempts["count"] == 2

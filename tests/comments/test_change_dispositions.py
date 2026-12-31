@@ -101,6 +101,7 @@ def _inventory() -> ProviderInventoryResult:
     )
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_corrective_feature_has_accepted_dependency_and_fresh_revision_gate(
     board: Path,
 ) -> None:

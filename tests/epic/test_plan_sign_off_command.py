@@ -28,13 +28,12 @@ from tests.support import (
     approve_epic_plan_when_ready,
     commit_board,
     declare_no_dependencies,
-    make_repo,
 )
 
 
 @pytest.fixture
-def board(tmp_path: Path) -> Path:
-    root = make_repo(tmp_path)
+def board(tmp_path: Path, make_dispatch_repo) -> Path:
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Active", tier="epic", status="active")
     add_doc(
         root,

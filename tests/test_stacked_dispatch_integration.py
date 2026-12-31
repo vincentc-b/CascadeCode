@@ -29,7 +29,7 @@ from tests.support import add_doc as _add_doc, approve_board_feature, make_repo
 
 
 @pytest.fixture(autouse=True)
-def supported_inventory(monkeypatch: pytest.MonkeyPatch) -> None:
+def supported_inventory(compatible_provider_cli, monkeypatch: pytest.MonkeyPatch) -> None:
     clear_hooks()
     now = time.time()
     inventory = ProviderInventoryResult(

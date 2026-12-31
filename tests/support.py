@@ -524,7 +524,7 @@ def write_swe_default_role_skills(root: Path) -> None:
     write_role_skill_fixtures(root)
 
 
-def install_fake_planning_turns(monkeypatch) -> None:
+def install_fake_planning_turns(monkeypatch, *, expected_model=TEST_MODEL_ID) -> None:
     """Patch epic/feature graph nodes to use a deterministic fake adapter."""
 
     from cascade.agent.types import RoleResult
@@ -540,7 +540,7 @@ def install_fake_planning_turns(monkeypatch) -> None:
         reasoning_level: str | None = None,
         flex_mode: bool | None = None,
     ) -> RoleResult:
-        assert model_id == TEST_MODEL_ID
+        assert model_id == expected_model
         return RoleResult(text=f"{role}:{prompt}", status="finished")
 
     async def fake_feature(
@@ -554,7 +554,7 @@ def install_fake_planning_turns(monkeypatch) -> None:
         reasoning_level: str | None = None,
         flex_mode: bool | None = None,
     ) -> RoleResult:
-        assert model_id == TEST_MODEL_ID
+        assert model_id == expected_model
         return RoleResult(text=f"{role}:{prompt}", status="finished")
 
     monkeypatch.setattr("cascade.agent.planning_turn.run_epic_planning_turn", fake_epic)

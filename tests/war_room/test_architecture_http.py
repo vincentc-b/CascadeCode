@@ -318,6 +318,8 @@ def test_ready_snapshot_exposes_validated_semantics_and_annotated_svg(
         ))
 
     monkeypatch.setattr(C4ArtifactRenderer, "submit", submit)
+    # This renderer double supplies an in-memory artifact without a disk cache.
+    monkeypatch.setattr(C4ArtifactRenderer, "verify_persisted", lambda self, artifact, *args, **kwargs: artifact)
     server, thread, base = _start(root)
     try:
         status, raw, _headers = _post(base + "/api/architecture/snapshots", {})

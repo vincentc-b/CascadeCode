@@ -183,6 +183,7 @@ def test_happy_path_commits_on_task_branch(tmp_path: Path) -> None:
     assert branch == f"task/{task_id}"
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_task_provider_launch_blocks_drift_and_recovers_after_fresh_recheck(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

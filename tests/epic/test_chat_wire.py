@@ -42,7 +42,7 @@ def _free_port() -> int:
 
 def _post(url: str, payload: dict | None = None) -> tuple[int, dict]:
     payload = dict(payload or {})
-    payload.setdefault("model_id", "test-model")
+    payload.setdefault("model_id", "accepted-model")
     req = urllib.request.Request(
         url,
         method="POST",
@@ -54,8 +54,8 @@ def _post(url: str, payload: dict | None = None) -> tuple[int, dict]:
 
 
 @pytest.fixture
-def chat_wire_board(tmp_path: Path):
-    root = make_repo(tmp_path, git=False, role_skills=True)
+def chat_wire_board(tmp_path: Path, make_dispatch_repo):
+    root = make_dispatch_repo(tmp_path, git=False, role_skills=True)
     add_doc(root, id="epic_001", title="Root epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     approve_board_feature(root, "feat_001")
@@ -79,7 +79,7 @@ def _epic_graph_isolation(monkeypatch: pytest.MonkeyPatch) -> None:
     from tests.support import install_fake_planning_turns
 
     clear_hooks()
-    install_fake_planning_turns(monkeypatch)
+    install_fake_planning_turns(monkeypatch, expected_model="accepted-model")
     clear_epic_tools()
     clear_epic_graph_sessions()
     epic_boot._boot_root = None

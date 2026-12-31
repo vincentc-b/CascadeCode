@@ -35,7 +35,7 @@ from tests.war_room.test_http_read import _free_port
 
 
 @pytest.fixture(autouse=True)
-def supported_inventory(monkeypatch: pytest.MonkeyPatch) -> None:
+def supported_inventory(compatible_provider_cli, monkeypatch: pytest.MonkeyPatch) -> None:
     now = time.time()
     inventory = ProviderInventoryResult(
         providers=(

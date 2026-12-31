@@ -50,8 +50,8 @@ def test_gated_unapproved_feature_is_not_stalled(tmp_path: Path) -> None:
     assert again.state == "gated"
 
 
-def test_dispatchable_feature_becomes_stalled_after_threshold(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_dispatchable_feature_becomes_stalled_after_threshold(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     approve_board_feature(root, "feat_001")
@@ -75,8 +75,8 @@ def test_dispatchable_feature_becomes_stalled_after_threshold(tmp_path: Path) ->
     assert stalled.blocker == "no_durable_progress"
 
 
-def test_durable_lifecycle_progress_resets_stall(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_durable_lifecycle_progress_resets_stall(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     approve_board_feature(root, "feat_001")
@@ -112,8 +112,8 @@ def test_durable_lifecycle_progress_resets_stall(tmp_path: Path) -> None:
     assert again.state == "progressing"
 
 
-def test_execution_lease_heartbeat_does_not_count_as_progress(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_execution_lease_heartbeat_does_not_count_as_progress(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")
@@ -136,8 +136,8 @@ def test_execution_lease_heartbeat_does_not_count_as_progress(tmp_path: Path) ->
     assert row.state == "stalled"
 
 
-def test_at_cap_task_is_gated_not_stalled(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_at_cap_task_is_gated_not_stalled(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Cap task", tier="task", parent="feat_001")

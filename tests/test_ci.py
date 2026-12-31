@@ -77,3 +77,17 @@ def test_pr_and_merge_scopes_do_not_hide_regressions(tmp_path, monkeypatch, capf
         assert closure.issubset(selected)
         assert ("tests/boss/test_merge_targets.py" in selected) == (source == "boss/epic_complete")
         assert unrelated not in selected and renderer not in selected
+
+
+def test_parallel_regression_jobs_cover_each_test_once(monkeypatch):
+    from types import SimpleNamespace
+
+    tests = [SimpleNamespace(path=f"test_{i // 2}.py", case=i) for i in range(17)]
+    monkeypatch.setenv("CI_PARTS", "3")
+    executed = []
+    for part in range(1, 4):
+        monkeypatch.setenv("CI_PART", str(part))
+        items = tests.copy()
+        ci.pytest_collection_modifyitems(items)
+        executed.extend(item.case for item in items)
+    assert sorted(executed) == list(range(len(tests)))

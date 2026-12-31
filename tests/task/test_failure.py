@@ -253,6 +253,7 @@ def test_fail_task_does_not_dispatch(tmp_path: Path) -> None:
     mocked.assert_not_called()
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_fail_task_commits_blocked_state_in_owning_feature_worktree(tmp_path: Path, monkeypatch) -> None:
     root = make_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")

@@ -248,8 +248,12 @@ def require_unstarted_child(child: WorkDoc, owner: Path, root: Path) -> None:
         for event in read_events(meta.id, 0, root=checkout)[0]
     ]
     try:
-        has_task_execution = (
-            meta.tier == "task" and execution_view(meta.id, root=root) is not None
+        execution = execution_view(meta.id, root=root) if meta.tier == "task" else None
+        # A refused dispatch records eligibility diagnostics even when the
+        # supersession fence prevented the Task from ever running.
+        has_task_execution = execution is not None and (
+            not execution.get("dispatch_observations")
+            or "phase" in execution or "attempt" in execution
         )
     except ExecutionStoreUnavailable as exc:
         raise SchemaError("reconcile the unavailable Task execution ledger") from exc

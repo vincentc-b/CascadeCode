@@ -146,7 +146,14 @@ def feature_pull_request_linked(feature_id: str, *, root: Path) -> bool:
 def refusal_if_feature_completion_without_pr(feature_id: str, *, root: Path) -> str | None:
     from cascade.review import review_enabled
 
+    from cascade.board.context import get_project_context
+
     trunk = locate_trunk(root)
+    # In a split workspace the planning card lives in tracking, while the
+    # product checkout owns the forge connection and its review records.
+    project = get_project_context()
+    if project and trunk == project.tracking.root.resolve():
+        trunk = project.target.root.resolve()
     if not review_enabled(trunk):
         return None
     if feature_pull_request_linked(feature_id, root=trunk):

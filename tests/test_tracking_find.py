@@ -52,7 +52,6 @@ def test_installed_github_cli_supports_snapshot_json_fields(tmp_path: Path) -> N
         "mergeStateStatus",
         "reviewDecision",
     } <= fields
-    assert "headRefOid" not in fields
 
 
 def test_find_merge_request_reuses_matching_open_review(

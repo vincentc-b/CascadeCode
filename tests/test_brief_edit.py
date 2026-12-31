@@ -168,6 +168,7 @@ def test_neutral_edit_revalidates_preferences_without_provider_discovery(
         validate_brief_edit(malformed, original, root=tmp_path)
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_legacy_brief_edit_preserves_concrete_selection_after_read_back(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

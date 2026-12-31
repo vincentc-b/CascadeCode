@@ -117,6 +117,7 @@ def test_admission_marks_stale_document_provenance(tmp_path: Path) -> None:
     assert caught.value.result.affected_roles == ("swe",)
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_candidate_fingerprint_uses_proposed_content_not_write_token(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     doc = _task(root, "offered-model")

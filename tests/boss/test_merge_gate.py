@@ -10,7 +10,7 @@ from cascade.comments.store import comment
 from cascade.task.worktree import clear_task_runs
 from cascade.watchdog import activate_epic, dispatch_feature
 from cascade.workspace.integration_worktree import integration_worktree_path
-from tests.support import add_doc, make_repo, approve_board_feature
+from tests.support import add_doc, approve_board_feature
 
 
 def _initial_commit(root: Path) -> None:
@@ -27,9 +27,9 @@ def _commit_in_worktree(worktree: Path, rel: str, content: str, message: str) ->
     subprocess.run(["git", "commit", "-m", message], cwd=worktree, check=True, capture_output=True)
 
 
-def test_merge_feature_branch_refused_open_blocking_comment(tmp_path: Path) -> None:
+def test_merge_feature_branch_refused_open_blocking_comment(tmp_path: Path, make_dispatch_repo) -> None:
     clear_task_runs()
-    root = make_repo(tmp_path)
+    root = make_dispatch_repo(tmp_path)
     _initial_commit(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")

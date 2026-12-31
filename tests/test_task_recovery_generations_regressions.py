@@ -23,7 +23,7 @@ from tests.support import add_doc, make_repo, run_audit_recovery_entry
 
 
 @pytest.fixture(autouse=True)
-def isolate_hooks_and_inventory(monkeypatch):
+def isolate_hooks_and_inventory(compatible_provider_cli, monkeypatch):
     from cascade.watchdog.hooks import clear_hooks
     from cascade.task.worktree import clear_task_runs
     from cascade.agent.discovery.inventory import (
@@ -58,6 +58,7 @@ def isolate_hooks_and_inventory(monkeypatch):
         "cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory
     )
     monkeypatch.setattr("cascade.approvals.get_provider_inventory", lambda: inventory)
+    monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory", lambda: inventory)
     clear_hooks()
     clear_task_runs()
     yield
@@ -254,7 +255,9 @@ def test_cached_queued_delivery_cannot_suppress_resume_after_feature_movement(
 
     semantic = claim_owner_immediately == "semantic_restart"
     conflict = claim_owner_immediately in {"conflict", "semantic_restart"}
-    root = make_repo(tmp_path)
+    root = make_repo(tmp_path, role_skills=True)
+    from tests.support import commit_board
+    commit_board(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     add_doc(
         root,
@@ -560,6 +563,9 @@ def test_cached_queued_delivery_cannot_suppress_resume_after_feature_movement(
         elif claim_owner_immediately == "audit":
             from cascade.workspace.kickoff import wait_for_background_kickoffs
 
+            # Exercise the auditor’s missing-delivery path. A fresh queued retry
+            # belongs to the regular inbox consumer until the worker finishes.
+            mark_awaiting_merge("task_001", root=root)
             audit = run_audit_recovery_entry(root)
             assert "task_001" in audit.incident_work_ids
             assert wait_for_background_kickoffs()
@@ -602,6 +608,8 @@ def test_cached_queued_delivery_cannot_suppress_resume_after_feature_movement(
                 "task_001", root=root, observed_incident=first.incident_id
             )
             assert recovered.decision == "resume_workspace"
+        from cascade.workspace.kickoff import wait_for_background_kickoffs
+        assert wait_for_background_kickoffs()
         assert starts == [("task_001", "feat_001")], (
             ensure_task_graph("task_001", root=root)
             .get_state(thread_config("task_001"))
@@ -760,7 +768,7 @@ def test_revised_task_preserves_scoped_dirty_work_but_rejects_protected_paths(tm
     assert (run.worktree / "app.py").read_text() == "value = 1\n"
 
 
-def test_scope_blocked_contract_revised_to_source_completes_real_delivery(tmp_path):
+def test_scope_blocked_contract_revised_to_source_completes_real_delivery(tmp_path, monkeypatch):
     from cascade.task import invoke_tool
     from cascade.task.guard import TaskToolDenied
     from cascade.task.wiring import load_task_tools, route_swe_turn_failure
@@ -770,7 +778,10 @@ def test_scope_blocked_contract_revised_to_source_completes_real_delivery(tmp_pa
     from cascade.task_rollup import retry_pending_task_merges
     from cascade.watchdog.events import read_events
 
-    root = dispatched_blocked_board(tmp_path)
+    # Seed the earlier failed attempt without starting a live provider.
+    with monkeypatch.context() as setup:
+        setup.setattr("cascade.workspace.kickoff.kickoff_turn", lambda *_: None)
+        root = dispatched_blocked_board(tmp_path, role_skills=True)
     task = read_doc("task_001", root=root)
     task.body = task.body.replace("- cascade/", "- docs/features/contract.md")
     task.meta.status = "active"
@@ -831,6 +842,10 @@ def test_scope_blocked_contract_revised_to_source_completes_real_delivery(tmp_pa
         assert result["exit_code"] == 0
         return RoleResult(text="Implemented and validated.", status="finished")
 
+    from cascade.task.wiring import install_task_wiring
+    install_task_wiring(root)
+    from cascade.task.worktree import get_task_run
+    get_task_run("task_001").state = "coding"
     set_task_run_role_fn(provider)
     assert retry_task("task_001", feature_id="feat_001", root=root)["ok"]
     from cascade.workspace.kickoff import wait_for_background_kickoffs

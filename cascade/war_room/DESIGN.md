@@ -1105,6 +1105,11 @@ For published reviews, either Design or C4 mounts
 Design requests pinned context only on disclosure. Publication and context
 failures have separate retries and leave file selection available.
 The C4 tab starts the project preview and retains its current/proposed snapshot IDs across retries.
+For split architecture repositories and published work without a registered planning
+branch, the C4 tab requests a combined layout of the published review through
+`POST /api/architecture/plan-preview` with `resource=publication`. The server
+derives its inputs from the authorized review unit and tuple. This presentation
+does not change approval evidence. Board and metadata reads never schedule it.
 Leaving C4 invalidates pending preview responses and suspends preview polling.
 Page exit stops polling and invalidates the mounted generation. A restored page
 reloads content before accepting fresh evidence.

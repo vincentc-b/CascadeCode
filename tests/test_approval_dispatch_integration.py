@@ -36,7 +36,7 @@ from tests.support import add_doc as _add_doc, commit_board, make_repo
 
 
 @pytest.fixture(autouse=True)
-def supported_inventory(monkeypatch: pytest.MonkeyPatch) -> None:
+def supported_inventory(compatible_provider_cli, monkeypatch: pytest.MonkeyPatch) -> None:
     now = time.time()
     inventory = ProviderInventoryResult(
         providers=(

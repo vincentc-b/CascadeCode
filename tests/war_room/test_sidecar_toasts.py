@@ -17,11 +17,9 @@ from cascade.war_room.toasts import events_to_toasts
 from cascade.watchdog import activate_epic, append_event, dispatch_feature, read_events
 from cascade.watchdog.types import Event
 from tests.support import (
-    TEST_MODEL_ID,
     add_doc,
     approve_board_feature,
     install_fake_planning_turns,
-    make_repo,
 )
 
 
@@ -72,7 +70,7 @@ def _sidecar_graph_isolation(monkeypatch: pytest.MonkeyPatch) -> None:
     from cascade.watchdog.hooks import clear_hooks
 
     clear_hooks()
-    install_fake_planning_turns(monkeypatch)
+    install_fake_planning_turns(monkeypatch, expected_model="accepted-model")
     clear_epic_graph_sessions()
     clear_feature_graph_sessions()
     epic_boot._boot_root = None
@@ -86,14 +84,8 @@ def _sidecar_graph_isolation(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def sidecar_board(tmp_path):
-    root = make_repo(tmp_path, git=False, models=True)
-    (root / "cascade.toml").write_text(
-        f'[models]\nepic = "{TEST_MODEL_ID}"\n'
-        f'feature = "{TEST_MODEL_ID}"\n'
-        f'task = "{TEST_MODEL_ID}"\n',
-        encoding="utf-8",
-    )
+def sidecar_board(tmp_path, make_dispatch_repo):
+    root = make_dispatch_repo(tmp_path, git=False)
     add_doc(root, id="epic_001", title="Root epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Task one", tier="task", parent="feat_001")

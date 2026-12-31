@@ -33,7 +33,7 @@ from tests.support import approve_board_feature, commit_board, make_repo
 
 
 @pytest.fixture(autouse=True)
-def configured_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+def configured_provider(compatible_provider_cli, monkeypatch: pytest.MonkeyPatch) -> None:
     now = time.time()
     inventory = ProviderInventoryResult(
         providers=(

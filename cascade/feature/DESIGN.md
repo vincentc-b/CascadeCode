@@ -2,6 +2,8 @@
 
 Purpose: run the persistent tactical team that decomposes Features, responds to review, and coordinates Task integration. Interfaces are Feature graph/boot/wiring, guarded Task creation, publication/review polling, comments, briefing, and branch recovery. Owns `REQ-FEATURE-001` (Feature context survives Task turnover) and `DEC-FEATURE-001` (Task writes and ancestor reads are guarded).
 
+Known gaps: A restored replacement that lacks its review or merge record requires operator reconciliation.
+
 Evidence: source and test references are linked from the implementation, navigation, turn-lifecycle, child-admission, and approval sections below.
 
 The native [`cascade-feature-code`](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
