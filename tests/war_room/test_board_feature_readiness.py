@@ -314,6 +314,7 @@ def test_approved_feature_waits_for_sibling_then_refreshes_without_reapproval(
 ) -> None:
     playwright = pytest.importorskip("playwright.sync_api")
     base, root, _server = war_room_server
+    write_stacked_pr_enabled("epic_001", False, root=root)
     move_doc("feat_002", "active", root=root)
 
     with playwright.sync_playwright() as runtime:
@@ -358,7 +359,7 @@ def test_approved_feature_waits_for_sibling_then_refreshes_without_reapproval(
 
             refreshed = page.locator('.board-row[data-id="feat_004"] .feature-readiness')
             assert refreshed.locator("details").evaluate("element => element.open") is True
-            assert "No sibling feature is actively executing." in refreshed.inner_text()
+            assert "Another feature in this Epic is actively executing." not in refreshed.inner_text()
             assert "The feature is approved." in refreshed.inner_text()
             assert page.locator(
                 '.board-row[data-id="feat_004"] button', has_text="Approve feature"

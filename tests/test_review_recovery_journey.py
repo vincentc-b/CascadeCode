@@ -107,15 +107,17 @@ assert (root / 'source.txt').read_text().strip() == 'source'
 assert (root / 'target.txt').read_text().strip() == 'target'
 if not log.exists():
     marker = log.with_suffix('.orphan')
-    subprocess.Popen([sys.executable, '-c',
+    subprocess.Popen([sys.executable, '-S', '-c',
                       'import pathlib, sys, time; time.sleep(3); pathlib.Path(sys.argv[1]).write_text("orphan")',
                       str(marker)])
 with log.open('a') as handle: handle.write(json.dumps({'verified': True}) + '\\n')
 print('merged source and target verified; waiting for bounded check', flush=True)
-time.sleep(2)
+time.sleep(4)
 ''')
-    command = [sys.executable, str(validator), str(root), str(calls)]
-    _policy(root, command, 1)
+    # The validator only uses the standard library. Keep site initialization
+    # out of the timeout so the test exercises the validator and its child.
+    command = [sys.executable, '-S', str(validator), str(root), str(calls)]
+    _policy(root, command, 2)
     from cascade.task import incident_budget
     from cascade import team_review_recovery
     started = datetime.now(timezone.utc)

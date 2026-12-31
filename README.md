@@ -142,7 +142,13 @@ task = "<available-model-id>"
 With automation enabled, Cascade monitors open Feature PRs and wakes the owning
 team on a confirmed mandatory check failure or merge conflict. When GitHub
 reports a conflict and the live branches merge cleanly, Cascade validates
-the merge and updates the existing PR source. If repair cannot start,
+the merge and updates the existing PR source. If Git confirms conflicts with
+one merge base, the Feature Lead resolves the files Git identifies and runs
+focused checks. The Lead can update documentation and C4 throughout the merge
+and declare additional implementation files with a reason if validation reveals
+another issue. Cascade checks the merge parents, honors explicit implementation
+limits and rejects undeclared code edits before pushing to the same PR.
+Follow the Lead’s progress in the Feature room under Current recovery progress. If repair cannot start,
 the Feature Lead gets one notice per conflicting pair of commits,
 even after Task completion. The Lead checks the live branches and investigates
 any disagreement between GitHub and a local merge. Set `mandatory_review_checks` in
@@ -313,6 +319,20 @@ a model change can require approval of the updated selection. Choose
 approval**. An active team keeps its original approval. The last failed attempt can
 remain visible until the next launch checks the new settings.
 See [how Cascade applies the change](cascade/DESIGN.md#provider-selection-recovery).
+
+### Stacking Feature PRs
+
+With stacking enabled, independent Feature teams can work at the same time.
+Declared dependencies determine when work starts. When a Feature is ready for
+review, Cascade integrates the most recently published Feature at the tip of
+the Epic's stack and opens the new PR against that branch. Publication order
+can differ from Feature numbering. Only published commits enter the stack.
+
+If integration conflicts, the Feature Lead resolves the merge and runs focused
+checks before Cascade opens the PR. Review and merge from the bottom of the
+stack, starting with the PR against the Epic. Cascade tracks the forge's base
+changes as earlier PRs merge. Disable stacking for serial execution and merge
+gates.
 
 ### After merging a review
 

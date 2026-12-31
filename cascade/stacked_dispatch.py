@@ -187,7 +187,7 @@ def epic_blocks_feature_dispatch(
     if blocking_meta.tier != "feature" or blocking_meta.parent != epic_id:
         return False
     if blocking_meta.path.parent.name == "2_active" and blocking_meta.status != "completed":
-        return True
+        return not effective_stacked_pr_enabled(dispatching_feature_id or blocking_meta.id, epic_id, root=root)
     pending = (
         blocking_meta.id in pending_review_ids
         if pending_review_ids is not None
@@ -250,7 +250,9 @@ def feature_dispatch_blockers(
     )
 
     if effective_stacked_pr_enabled(meta.id, epic_id, root=root):
-        return FeatureDispatchBlockers(active_execution_ids=active_ids)
+        # Declared dependencies still gate execution. Independent teams may
+        # work in parallel, even when their reviews will form one chain.
+        return FeatureDispatchBlockers()
 
     candidates = {feature.id: feature for feature in siblings}
     candidates.setdefault(meta.id, meta)

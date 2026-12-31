@@ -801,7 +801,8 @@ def test_stacked_publication_retry_preserves_dispatch(lifecycle_scenario, monkey
         add_doc(epic, id=sibling, title="Next sibling", tier="feature",
                 parent=ids.epic, depends_on=[ids.feature_gate])
         approve_board_feature(root, sibling)
-        assert ready_to_plan_event_count(sibling, root=root) == 0
+        # The independent sibling can start before this PR is published.
+        assert ready_to_plan_event_count(sibling, root=root) == 1
         assert _git(owner, "rev-parse", "HEAD") == original
         assert "Private closeout notes" in (owner / card.relative_to(predecessor)).read_text()
         assert not _git(remote, "branch", "--list", follow)

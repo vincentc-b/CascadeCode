@@ -178,6 +178,13 @@ proof failures. The [Epic review journey](../../tests/lifecycle/test_operator_tr
 covers acceptance and retirement. [Feature publication tests](../../tests/feature/test_publication.py)
 cover folded history and cancellation proof readback.
 
+For an active Feature awaiting independent repair verification, Boss releases
+the lifecycle lock before [publication](../feature/publication_status.py)
+runs validation. The publisher rechecks the exact candidate and remote
+lease before updating the PR. Other teams can dispatch during validation.
+The [repair journey](../../tests/test_late_repair_convergence.py) exercises
+this path through closeout reconciliation.
+
 During Feature completion reconciliation, Boss records the observed disposition
 of the polled review before checking its acceptance evidence. This lets the
 War Room show an Epic-target merge while exact-generation verification is still

@@ -247,7 +247,7 @@ def compute_feature_readiness(
         satisfied.append(
             SatisfiedPrerequisite(
                 code="sibling_execution_clear",
-                message="No sibling feature is actively executing.",
+                message="Sibling activity permits dispatch.",
             )
         )
 

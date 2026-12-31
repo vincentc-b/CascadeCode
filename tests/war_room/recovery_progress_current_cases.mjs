@@ -60,6 +60,7 @@ context.apiGetStub = (path) => {
 const script = `
   const el = { recoveryCurrentSummary: globalThis.panel };
   let focusGraphId = "epic_001";
+  let lastBoardView = null;
   function apiGet(path) { return globalThis.apiGetStub(path); }
   ${section("  function appendRecoveryIncident(", "  function actionButton(")}
     ${section("  let recoveryProgressEpoch = 0;", "  async function loadChat")}

@@ -64,9 +64,10 @@ def build_codex_argv(
         argv.append("--json")
     if turn.permission_mode == "yolo":
         argv.append("--dangerously-bypass-approvals-and-sandbox")
-    # Codex exec defaults to a restricted sandbox. SWE turns edit only their
-    # Task worktree. Project-level yolo mode supersedes that sandbox.
-    if turn.role == "swe" and turn.permission_mode != "yolo":
+    # A Lead resolving an admitted conflict needs the same checkout access
+    # as an SWE. Ordinary planning turns retain the provider default.
+    repairing = turn.role == "feature_lead" and turn.repair_action_id
+    if (turn.role == "swe" or repairing) and turn.permission_mode != "yolo":
         argv.extend(["--config", 'sandbox_mode="workspace-write"'])
     if turn.model_id.strip():
         argv.extend(["--model", turn.model_id])

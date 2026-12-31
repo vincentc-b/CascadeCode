@@ -317,19 +317,40 @@ paths on the existing action. The original observed remote heads, authority,
 request digest, approval and scope references remain immutable. A scoped parent
 or authenticated human may provide `repair_scope.authorized_paths`,
 `independent_task_acceptance` and `material_approval_required` in the request
-evidence. A missing conflict-path scope requires an accountable owner decision;
-explicitly out-of-scope paths or a material approval change wait for approval.
+evidence. For a monitored merge conflict with one proven merge base and no
+explicit file list, the controller uses exactly the paths Git reports in the
+local preview. A narrower supplied scope still applies. Out-of-scope paths or
+a material scope change wait for approval. Without monitor evidence or proof
+of the merge pair, the owner must establish the missing scope or evidence.
 Mandatory red checks, actionable feedback and other work requiring independent
 Task acceptance use the existing Task-shaped lane. A clean reconciliation or
 identical trees with a single proven merge base admits a mechanical reservation.
 It uses the existing live action generation and continuation prerequisite
 without introducing an active Feature document or emitting a model-turn event.
+For a conflict before a PR exists, [prepare_stack](publication_stack.py)
+retains the source and published target and wakes the Lead once for the pair.
+The graph runs the same repair turn and returns to publication after the merge
+is validated. The prepublication action carries no permission to push or edit
+the predecessor. The review target follows publication order even when teams
+started independently.
+
 A bounded semantic reservation uses the stable owner wakeup and active document
 checkpoint. [`bounded_owner_turn_material`](repair.py) authenticates the exact
 event, original scope and current review authority before exposing the admitted
 conflict paths to the owner. For an exact event with authorized conflict paths,
 the [Feature graph](graph.py) completes the owner session after the Feature Lead
-through [`_after_feature_lead`](graph.py). Substantial work retains the ordinary
+through [`_after_feature_lead`](graph.py). A coordination note in the same batch
+keeps the repair actionable. A recovery request for that action reuses its
+original authorization and repeats the authority checks. The Lead resolves
+the conflicts, runs focused checks and commits the two-parent merge. Cascade
+compares it with Git’s automatic merge before updating the original PR source.
+Product documentation and C4, including the workspace contract, are always
+editable during conflict resolution. This permission excludes lifecycle records.
+For an additional implementation issue, the Lead records specific files and a
+reason with [report_repair_progress](review_recovery.py) and continues in the
+same turn. An explicit implementation scope remains binding. The action retains
+the original conflict list and any justified additions separately. The [monitor-to-publication test](../../tests/test_late_repair_convergence.py)
+also exercises rejection of unrelated edits. Substantial work retains the ordinary
 Lead and Architect planning round. The child-reservation gate refuses repair
 Tasks in both reconciliation lanes. The retained lane material includes the required-check
 policy, mandatory request, independent Task acceptance obligation and intended
@@ -1014,7 +1035,8 @@ semantic repair consumes its admitted owner session and retains the same
 action without reserving a Task. The registered tool can
 [start that merge](repair.py) with the persisted path allowance. [`_owner_reconciliation_delivery`](repair.py)
 requires the exact committed pair and uses the isolated merge preview to
-compare all nonconflicting paths. The mechanical lane also matches the admitted
+reject undeclared implementation edits outside the conflicting files. The
+mechanical lane also matches the admitted
 merge tree. The stage receipt records the resolution
 material and the admitted authority. A changed source, dirty checkout or
 changed approval or policy withholds further delivery. When the admitted request

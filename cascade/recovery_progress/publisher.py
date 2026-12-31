@@ -441,6 +441,36 @@ def _derive_entry(
         prerequisite = "review and integrate the product base"
         safe_reason = "product_divergence"
 
+    # Feature conflict repairs share one generation across the Lead turn,
+    # validation and publication. Replaying an earlier receipt must not
+    # resurrect an old blocker or claim the Lead is still running.
+    owner_stage = snapshot.get("owner_stage") if (
+        snapshot.get("kind") in {"feature_repair", "stack_merge"}
+        and snapshot.get("action_id") == action_id
+        and str(snapshot.get("generation")) == generation
+        and snapshot.get("feature_id") == receipt.get("graph_id")
+    ) else None
+    if owner_stage:
+        # The action attempts describe admission, not the result of the merge.
+        latest_attempt = {}
+        outcome = None
+        owner = _safe_text(snapshot["feature_id"])
+        transition = owner_stage
+        postcheck = snapshot.get("verification_postcheck") or {}
+        verified = (owner_stage == "verified" and postcheck.get("verified") is True
+                    and postcheck.get("repair_generation") == snapshot["generation"]
+                    and postcheck.get("repair_action_id") == action_id)
+        if verified:
+            verification_ref = _safe_text(postcheck.get("accepted_merge_sha"))
+        if owner_stage == "blocked":
+            recovery_state = "blocked"
+            prerequisite = "Review the Feature Lead blocker in the Feature room"
+            safe_reason = _safe_text((snapshot.get("repair_blocker") or {}).get("reason"))
+        elif owner_stage in {"resolving", "validating"}:
+            recovery_state = "running"
+        else:
+            outcome = "success"
+
     if verified:
         state = "verified_complete"
     elif (
@@ -521,6 +551,12 @@ def _derive_entry(
         "verified_complete": "no recovery action required",
         "stale_unavailable": "restore matching owner evidence or reassess",
     }[state]
+    if owner_stage and state == "verification_pending":
+        next_step = {
+            "checking_merge": "Verify the merge parents and declared changes",
+            "publishing": "Update the existing PR",
+            "published": "Await review and merge verification",
+        }.get(owner_stage, next_step)
     if product_wait and state == "waiting_blocked":
         next_step = f"Epic team for {owner}: {prerequisite}. Then retry the original update"
     entry = {
@@ -790,7 +826,9 @@ def publish_committed_transition(
         append_committed_recovery_receipt,
     )
 
-    ack = append_committed_recovery_receipt(
+    # A large Feature transcript can consume the whole fast-path budget.
+    # Publish owner status first. The normal drain attaches its milestone.
+    ack = {} if receipt.get("action") == "feature_repair" else append_committed_recovery_receipt(
         repo, receipt, snapshot, deadline=deadline
     )
     connection: sqlite3.Connection | None = None
@@ -1142,10 +1180,14 @@ def _drain_recovery_progress(
                                         "SELECT state FROM entries WHERE entry_id = ?",
                                         (_entry_id(receipt, snapshot),),
                                     ).fetchone()
-                                    if existing is not None and existing["state"] in {
-                                        "executing",
-                                        "investigating",
-                                    }:
+                                    if existing is not None and (
+                                        existing["state"] in {"executing", "investigating"}
+                                        or (snapshot.get("kind") == "feature_repair"
+                                            and snapshot.get("owner_stage")
+                                            and snapshot.get("phase") in {
+                                                "parent_enabled", "review_pending", "integration_pending"
+                                            })
+                                    ):
                                         live_refreshes.append((receipt, snapshot))
                                     elif (
                                         existing is not None

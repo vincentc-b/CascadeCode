@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
@@ -89,6 +89,21 @@ def evaluate_dependencies(
             )
 
     rows = tuple(_evaluate_one(dep_id, board) for dep_id in dependency_ids)
+    # Repair keeps the Feature document active until the PR merges. Once
+    # the repaired commit is published, stacked dependents can use it.
+    if meta.tier == "feature" and meta.parent and any(
+        row.tier == "feature" and row.status == "active" for row in rows
+    ):
+        from cascade.war_room.room_settings import effective_stacked_pr_enabled
+
+        if effective_stacked_pr_enabled(meta.id, meta.parent, root=root):
+            rows = tuple(
+                replace(row, outcome="satisfied", reason=None)
+                if (row.reason == "dependency_incomplete" and row.status == "active"
+                    and row.tier == "feature" and board.by_id[row.work_id].parent == meta.parent
+                    and _repair_published(row.work_id, root=root)) else row
+                for row in rows
+            )
     if any(row.outcome == "dependency_status_unavailable" for row in rows):
         outcome: DependencyOutcome = "dependency_status_unavailable"
     elif any(row.outcome == "dependency_unmet" for row in rows):
@@ -96,6 +111,26 @@ def evaluate_dependencies(
     else:
         outcome = "satisfied"
     return DependencyEvaluation(dependencies=rows, outcome=outcome)
+
+
+def _repair_published(feature_id: str, *, root: Path) -> bool:
+    from cascade.feature.repair import current_feature_repair_record
+    from cascade.review import review_record_for_feature
+
+    repair = current_feature_repair_record(feature_id, root=root)
+    if not repair or repair["phase"] != "integration_pending" or not repair.get("publication_receipt"):
+        return False
+    review = review_record_for_feature(feature_id, root=root) or {}
+    candidate = (repair["publication_receipt"].get("identity") or {}).get("candidate") or {}
+    if not candidate.get("source_sha") or not candidate.get("target_sha"):
+        return False
+    return bool(
+        review.get("url") == repair["review_url"] and not review.get("closed")
+        and review.get("action_id") == repair["action_id"]
+        and review.get("current_generation") == repair["generation"]
+        and review.get("source_head") == candidate["source_sha"]
+        and review.get("target_head") == candidate["target_sha"]
+    )
 
 
 def _evaluate_one(work_id: str, board: BoardIndex) -> DependencyStatus:

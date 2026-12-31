@@ -3989,6 +3989,7 @@ def _repair_projection(repair: Mapping[str, object] | None) -> dict[str, object]
         "action_id": _bounded_text(repair.get("action_id"), limit=160),
         "generation": generation,
         "phase": phase or None,
+        "owner_stage": repair.get("owner_stage"),
         "requested": True,
         "admitted": phase in _REPAIR_ACTIVE_PHASES or phase == "verified",
         "acknowledged": True,
@@ -4698,6 +4699,24 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
     trunk = locate_trunk(root)
     if not review_enabled(trunk):
         return None
+    if feature_id not in _load(trunk):
+        # Only first publication elects the stack tip. Serialize selection
+        # through registration so two finishers cannot choose the same parent.
+        # A competing finisher retries on the next rollup with the new tip.
+        import fcntl
+
+        path = trunk / ".cascade" / "first-publication.lock"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a") as handle:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return None
+            return _publish_feature_review(feature_id, trunk)
+    return _publish_feature_review(feature_id, trunk)
+
+
+def _publish_feature_review(feature_id: str, trunk: Path) -> MergeRequest | None:
     state = _load(trunk)
     existing = state.get(feature_id)
     from cascade.feature.repair import (
@@ -4854,6 +4873,11 @@ def ensure_feature_review(feature_id: str, *, root: Path) -> MergeRequest | None
     source = integration_branch("feature", feature_id)
     from cascade.stacked_dispatch import _dispatch_record, review_target_branch
 
+    if existing is None and not repair:
+        from cascade.feature.publication_stack import prepare_stack
+
+        if not prepare_stack(doc.meta, entry.path, root=trunk):
+            return None
     target = (str(repair["target_ref"]) if scoped else
               review_target_branch(feature_id, doc.meta.parent, root=trunk, refresh=True))
     dispatch = _dispatch_record(trunk, feature_id) if not scoped and existing is None else None

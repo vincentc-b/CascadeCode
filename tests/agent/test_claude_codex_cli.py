@@ -269,12 +269,16 @@ def test_build_codex_argv_sets_approval_policy_via_exec_config() -> None:
     assert argv[argv.index("--config") + 1] == 'approval_policy="never"'
 
 
-def test_build_codex_argv_grants_task_worktree_write_only_to_swe() -> None:
+def test_codex_checkout_writes_for_swe_and_authorized_feature_repair() -> None:
     swe = build_codex_argv(_turn(provider="codex", role="swe"), exec_help=_CODEX_EXEC_HELP)
     planning = build_codex_argv(
         _turn(provider="codex", role="feature_architect"), exec_help=_CODEX_EXEC_HELP
     )
 
+    lead = _turn(provider="codex", role="feature_lead")
+    repair = _turn(provider="codex", role="feature_lead", repair_action_id="repair")
+    assert 'sandbox_mode="workspace-write"' in build_codex_argv(repair, exec_help=_CODEX_EXEC_HELP)
+    assert not any(value.startswith("sandbox_mode=") for value in build_codex_argv(lead, exec_help=_CODEX_EXEC_HELP))
     assert 'sandbox_mode="workspace-write"' in swe
     assert not any(value.startswith("sandbox_mode=") for value in planning)
 

@@ -159,8 +159,22 @@ def preview_owned_merge(turn: ReviewRebaseTurn, *, resolved_head: str | None = N
     return tuple(material["conflict_paths"]) if material is not None else None
 
 
+def is_repair_documentation(path: str) -> bool:
+    """Product documentation can follow a semantic merge, including cleanly merged C4 files."""
+    from cascade.feature.publication import _LIFECYCLE_PREFIXES
+
+    if path.startswith((*_LIFECYCLE_PREFIXES, "docs/_", "docs/briefs/", ".")):
+        return False
+    file = Path(path)
+    if file.suffix.lower() in {".md", ".mdx", ".rst", ".adoc"}:
+        return True
+    return (path.startswith(("architecture/", "docs/", "c4/"))
+            and file.suffix.lower() in {".dsl", ".json", ".svg", ".puml", ".mmd", ".txt"})
+
+
 def inspect_owned_merge(
     turn: ReviewRebaseTurn, *, resolved_head: str | None = None, fetch_remote: bool = True,
+    related_paths: frozenset[str] = frozenset(),
 ) -> dict[str, object] | None:
     """Capture exact merge bases, tree proof and conflicts in a disposable clone."""
     import tempfile
@@ -214,7 +228,9 @@ def inspect_owned_merge(
                 ["git", "diff", "--cached", "--no-renames", "--name-only", "-z", resolved_head],
                 cwd=clone, capture_output=True,
             )
-            if delta.returncode or not set(delta.stdout.decode("utf-8").split("\0")) - {""} <= set(conflicts):
+            changed = set(delta.stdout.decode("utf-8").split("\0")) - {""}
+            extra = changed - set(conflicts) - related_paths
+            if delta.returncode or any(not conflicts or not is_repair_documentation(path) for path in extra):
                 return None
         merged_tree = _git(clone, "write-tree") if not conflicts else None
         if not conflicts and not merged_tree:

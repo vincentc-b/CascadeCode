@@ -2011,7 +2011,14 @@ def board_view_from_index(
                 meta, children.get(meta.id, ()), reviewing=reviewing, team_live=team_live,
                 review_state=review_state, close_state=item.get("team_close_state"),
             )
-            blocker = ((review or {}).get("repair") or {}).get("blocker") or next((
+            stack_repair = None
+            if not review and meta.status == "active":
+                from cascade.feature.publication_stack import pending_stack_repair
+
+                stack_repair = pending_stack_repair(meta.id, root=root, actions=delivery_actions if visible_tasks else None)
+                if stack_repair:
+                    item["stack_repair_stage"] = stack_repair.get("owner_stage") or "resolving"
+            blocker = (stack_repair or {}).get("repair_blocker") or ((review or {}).get("repair") or {}).get("blocker") or next((
                 run["repair_blocker"] for task in children.get(meta.id, ())
                 if task.status == "active" and (run := executions.get(task.id)) and run.get("repair_blocker")
             ), None)

@@ -175,7 +175,7 @@ def test_epic_approval_dispatches_current_children(
     assert feature_approved("feat_001", root=root)
     assert feature_approved("feat_002", root=root)
     assert read_doc("feat_001", root=root).meta.path.parent.name == "2_active"
-    assert read_doc("feat_002", root=root).meta.path.parent.name == "1_backlog"
+    assert read_doc("feat_002", root=root).meta.path.parent.name == "2_active"
 
 
 def test_git_worktree_copies_cannot_hide_epic_child_approvals(

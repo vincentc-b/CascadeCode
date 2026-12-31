@@ -362,3 +362,23 @@ def test_idle_review_retries_once_across_restart(tmp_path, monkeypatch, tool_rec
     else:
         assert review["decision"] == "pending" and review["needs_attention"]
         assert not changes
+
+
+def test_repair_stays_actionable_with_a_followup_note_or_resume(tmp_path):
+    from datetime import datetime, timezone
+    from cascade.feature.graph import feature_turn_events
+    from cascade.watchdog.events import append_event
+    from cascade.watchdog.types import Event
+
+    root = make_repo(tmp_path)
+    feature = "feat_001"
+    now = datetime.now(timezone.utc)
+    grant = Event("FeatureRepairAuthorized", now, {"action_id": "repair"}, feature)
+    note = Event("TeamMessage", now, {"body": "Preserve both changes"}, feature)
+    resume = Event("BranchActionRecoveryRequested", now,
+                   {"action_kind": "feature_repair", "action_id": "repair"}, feature)
+    append_event(feature, grant, root=root)
+    for trigger in (grant, resume):
+        messages = feature_turn_events(feature, [trigger, note], root=root)
+        assert note in messages
+        assert messages[-1] == grant

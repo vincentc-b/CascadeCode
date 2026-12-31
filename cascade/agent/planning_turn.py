@@ -143,6 +143,7 @@ async def run_feature_planning_turn(
     root: Path,
     review_id: str | None = None,
     integration_feature_id: str | None = None,
+    repair_action_id: str | None = None,
     reasoning_level: str | None = None,
     flex_mode: bool | None = None,
     recovery: ProviderRecoveryLaunch | None = None,
@@ -171,12 +172,14 @@ async def run_feature_planning_turn(
         incident_turn=incident_turn,
         review_id=review_id,
         integration_feature_id=integration_feature_id,
+        repair_action_id=repair_action_id,
         sandbox=PlanningSandbox(
             scratch_dir=scratch,
             repo_root=repo,
             tier="feature",
             scope_id=feature_id,
             role=role,
+            repair_action_id=repair_action_id,
             workspace_dir=workspace,
         ),
         permission_mode=provider_permission_mode(repo, provider),
@@ -217,6 +220,7 @@ async def _run_sandbox_turn(
     sandbox: PlanningSandbox,
     review_id: str | None = None,
     integration_feature_id: str | None = None,
+    repair_action_id: str | None = None,
     reasoning_level: str | None = None,
     flex_mode: bool | None = None,
     recovery: ProviderRecoveryLaunch | None = None,
@@ -238,6 +242,7 @@ async def _run_sandbox_turn(
             custom_tools=build_planning_custom_tools(sandbox, collector),
             review_id=review_id,
             integration_feature_id=integration_feature_id,
+            repair_action_id=repair_action_id,
             reasoning_level=reasoning_level,
             flex_mode=flex_mode,
             recovery=recovery,
@@ -254,6 +259,7 @@ async def _run_sandbox_turn(
             tools=build_planning_mcp_servers(sandbox),
             review_id=review_id,
             integration_feature_id=integration_feature_id,
+            repair_action_id=repair_action_id,
             reasoning_level=reasoning_level,
             flex_mode=flex_mode,
             recovery=recovery,
@@ -261,7 +267,13 @@ async def _run_sandbox_turn(
             permission_mode=permission_mode,
         )
     try:
-        result = await run_role(turn)
+        if repair_action_id and role == "feature_lead":
+            from cascade.feature.review_recovery import owner_repair_turn
+
+            with owner_repair_turn(sandbox.scope_id, repair_action_id, root=sandbox.repo_root):
+                result = await run_role(turn)
+        else:
+            result = await run_role(turn)
         if provider in ("cursor", "fake"):
             tool_effects = list(collector.effects)
         else:

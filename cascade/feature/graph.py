@@ -224,10 +224,30 @@ def feature_turn_events(feature_id: str, events: list[Event], *, root: Path) -> 
     merged = next((e for e in reversed(events) if e.type == "TaskMerged"), None)
     if merged and not _all_child_tasks_completed(feature_id, merged_board(root), repo=root):
         merged = None
-    return [
+    staged = [
         event for event in events
         if event is merged or event.type not in {"TasksMinted", "TaskActivated", "TaskMerged"}
     ]
+    # A coordination note in the same batch is context for the repair.
+    # Keep the original authorization as the Lead's actionable input.
+    for i in range(len(staged) - 1, -1, -1):
+        event = staged[i]
+        if event.type == "TeamMessage":
+            continue
+        if event.type in {"FeatureRepairAuthorized", "FeatureStackConflict"}:
+            staged.append(staged.pop(i))
+        elif (event.type == "BranchActionRecoveryRequested"
+              and event.payload.get("action_kind") == "feature_repair"):
+            # Replay the retained authority without creating another grant.
+            # The Lead still authenticates it against the current repair.
+            history, _ = read_events(feature_id, 0, root=root)
+            original = next((e for e in reversed(history) if e.type == "FeatureRepairAuthorized"
+                             and e.payload.get("action_id") == event.payload.get("action_id")), None)
+            if original:
+                staged.pop(i)
+                staged.append(original)
+        break
+    return staged
 
 
 def _first_feature_role(state: FeatureGraphState) -> str:
@@ -255,7 +275,7 @@ def _after_feature_lead(state: FeatureGraphState) -> str:
     if latest is None or latest["kind"] != "event":
         return "feature_architect"
     event, _, raw = latest["text"].partition(" ")
-    if event in {"TaskMerged", "FeatureReviewConflict"}:
+    if event in {"TaskMerged", "FeatureReviewConflict", "FeatureStackConflict"}:
         return "end"
     if event != "FeatureRepairAuthorized":
         return "feature_architect"

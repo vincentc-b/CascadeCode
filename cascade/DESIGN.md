@@ -1339,12 +1339,16 @@ evidence across colocated and split roots.
 local exact-pair merge through [resolve_owned_review_conflict](team_review_recovery.py).
 Canonical ownership, active lifecycle and approval, original review URL and refs,
 clean checkout and observed remote heads precede a private merge preview.
-Only explicitly authorized conflict paths may require semantic edits. The
+Owners can update product documentation and C4 during conflict resolution,
+including files that Git merged cleanly. For a monitored
+Feature PR conflict, the controller defaults to Git’s conflicting paths for the
+pinned pair when there is one merge base and no explicit scope. The
 lifecycle lock serializes the start; the immutable action checkpoint pins the
 head pair and conflict paths. Restart preserves dirty and unresolved edits.
 Readiness requires clean ancestry of both observed heads and, for checkpointed
-merges, a fresh preview comparison limiting semantic changes to the pinned paths.
-This is not publication or independent verification.
+merges, a fresh preview comparison. The Feature Lead can record related
+implementation paths and the reason during the repair. Explicit implementation
+limits and lifecycle ownership still apply. Publication and verification are separate.
 
 [registered_review_checkouts](review.py) resolves the source and actual target
 using the canonical checkout registry and persisted predecessor selection.
@@ -1600,6 +1604,25 @@ Verification: [branch synchronization](../tests/workspace/test_branch_synchroniz
 
 ## Unpublished stacked review selection
 
+**REQ-STACK-ORDER-001**. [First publication](feature/publication_stack.py)
+follows the open PR chain starting at the owning Epic. The next ready Feature
+integrates the last published source revision and targets its branch. Neither
+the Feature index nor an unpushed working branch determines publication order.
+First publication uses a nonblocking workspace file lock from
+selection through PR registration. Concurrent finishers retry on rollup,
+leaving other teams free to work. Execution continues to follow the
+declared dependencies. Existing reviews keep their recorded route until the
+forge retargets them. Existing forks retain the prior multi-head dispatch
+behavior until they drain.
+
+**DEC-STACK-ORDER-001**. Ordering starts at publication so the controller
+does not maintain a chain of empty draft reviews. Clean integration uses the
+pinned published commit. A conflict wakes the Lead with `FeatureStackConflict`
+and reuses the [owner repair turn](feature/review_recovery.py). On retry the
+controller checks the merge parents and paths and reselects the tip before
+opening a PR. The [publication tests](../tests/feature/test_publication.py)
+exercise private predecessor changes, repeated attempts and conflict resolution.
+
 **REQ-STACK-REVIEW-001** keeps the selected predecessor for active reviews
 and delegates their target changes to native retarget reconciliation. For an
 unpublished dependent with a predecessor targeting the Epic, the
@@ -1611,6 +1634,13 @@ one canonical completed predecessor document owned by this Epic. Read
 matching planning files at that same commit and exclude only [recognized
 prose evidence](board/parse.py) from the count. A misplaced card bearing
 frontmatter still prevents a target change.
+
+Stacked dispatch permits independent siblings to run in parallel. For a
+reopened predecessor the document stays active through merge. A same-Epic
+dependent can start once the registered review and its repair publication
+receipt agree on the action, generation and both commits. A local merge or
+earlier publication cannot release that dependency. Serial mode still waits
+for sibling completion and integration.
 
 **REQ-STACK-COVER-001** requires [plan_feature_dispatch](stacked_dispatch.py)
 to let an approved dependent start with open prerequisite PRs when stacking

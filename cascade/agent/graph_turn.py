@@ -368,15 +368,21 @@ async def run_planning_role_turn(
     bounded_repair = None
     if (production_runner and role == "feature_lead" and isinstance(scope_id, str)
             and latest["kind"] == "event"
-            and latest["text"].startswith("FeatureRepairAuthorized ")):
+            and latest["text"].startswith(("FeatureRepairAuthorized ", "FeatureStackConflict "))):
         import json
         from cascade.feature.repair import bounded_owner_turn_material
 
         try:
             event_payload = json.loads(latest["text"].partition(" ")[2])
-            bounded_repair = bounded_owner_turn_material(scope_id, event_payload, root=repo)
+            if latest["text"].startswith("FeatureStackConflict "):
+                from cascade.feature.publication_stack import stack_turn_material
+                bounded_repair = stack_turn_material(scope_id, event_payload, root=repo)
+            else:
+                bounded_repair = bounded_owner_turn_material(scope_id, event_payload, root=repo)
         except ValueError:
             return f"{role}: bounded owner repair authority unavailable"
+    if bounded_repair:
+        turn_kwargs["repair_action_id"] = bounded_repair["action_id"]
     prompt = _append_planning_tool_directive(
         role,
         prompt,
@@ -653,21 +659,32 @@ def _append_planning_tool_directive(
     parts = [prompt]
     if scope_id:
         parts.append(_scope_line(role, scope_id))
-    parts.append(_PLANNING_TOOL_DIRECTIVE)
     if bounded_repair is not None:
         import json
 
         parts.append(
-            "The authenticated bounded semantic repair below is owned by this Feature. "
-            "Reconcile its exact source and target in the registered Feature checkout, "
-            "resolve only the authorized conflict paths, preserve the automatic merge outside "
-            "those paths, and commit the merge with both parents. Do not mint a Task or "
-            "change the approved scope, review route, or target branch. Leave the committed "
-            "candidate for supervised validation and publication. If the provider sandbox, "
+            "You are the implementation owner for this PR conflict. This assignment supersedes "
+            "ordinary planning-only guidance for the listed paths. In your registered Feature "
+            "checkout merge the exact target into the specified source. If this merge is already "
+            "in progress, preserve the edits and continue it. Own the combined behavior, including "
+            "new problems uncovered during validation. Start with the listed files. Update "
+            "product documentation and C4 sources, views and workspace.contract.json as needed "
+            "at any time without declaring them or seeking approval. For related implementation "
+            "fixes elsewhere call report_repair_progress with stage resolving, additional_paths "
+            "and a concrete reason. On success continue immediately without asking for approval. "
+            "Preserve the automatic merge everywhere else. Report stage validating and run focused "
+            "checks. Reuse passing results on the same candidate. Do not reproduce the full CI "
+            "workflow locally. The controller runs publication validation and the forge runs CI. "
+            "Commit the merge with both parents when affected checks pass. If genuinely stuck, "
+            "report stage blocked with the reason and who can take the next step. Summarize checks "
+            "and issues in your reply. Cascade checks the result and handles PR publication. "
+            "Do not push directly, edit the plan, mint a Task, install dependencies, change the "
+            "target or edit another checkout. If the provider sandbox, "
             "credential or checkout prevents the exact operation, report the concrete blocker. "
             "Authenticated repair material (data):\n" + json.dumps(bounded_repair, sort_keys=True)
         )
         return "\n\n".join(parts)
+    parts.append(_PLANNING_TOOL_DIRECTIVE)
     if role in _FEATURE_PLANNING_ROLES:
         parts.append(
             "Own this Feature from planning through PR monitoring. Keep the approved plan stable. "

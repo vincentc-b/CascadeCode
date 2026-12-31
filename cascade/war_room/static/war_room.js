@@ -2932,6 +2932,15 @@
     return ["implementing", "repair_blocked", "reviewing", "preparing_pr", "monitoring_pr", "closing", "closed"].includes(item?.team_phase);
   }
 
+  function featureRepairLabel(item) {
+    const ownerStage = item.stack_repair_stage || item.review?.repair?.owner_stage;
+    return item.repair_blocker?.label || ({
+      resolving: item.team_turn_live ? "Lead · Resolving PR conflicts" : "PR conflict repair pending",
+      validating: item.team_turn_live ? "Lead · Validating merge" : "Merge validation pending",
+      checking_merge: "Checking merge", publishing: "Updating PR",
+    })[ownerStage];
+  }
+
   function appendCardStages(row, item, tier, column, cancelling) {
     const epic = tier === "epics";
     const labels = {
@@ -2960,6 +2969,8 @@
         missing: "PR open · waiting for checks", transient_outage: "PR open · checks unavailable",
       })[health] || "Monitoring PR";
     }
+    const repairLabel = featureRepairLabel(item);
+    if (repairLabel && !cancelling && !item.repair_blocker && column === "2_active") labels[phase] = repairLabel;
     if (item.repair_blocker) labels.repair_blocked = item.repair_blocker.label;
     const name = labels[phase] || "Phase unknown";
     const activity = document.createElement("div");
@@ -3096,6 +3107,7 @@
           repair.admitted ? "admitted" : repair.refused ? "refused" :
           repair.waiting ? "waiting" : "not requested")),
     ];
+    if (repair.blocker?.detail) lines.push(repair.blocker.detail);
     lines.forEach(function (text) {
       const line = document.createElement("p");
       line.textContent = text;
@@ -4214,6 +4226,13 @@
     const heading = document.createElement("h3");
     heading.textContent = "Current recovery progress";
     el.recoveryCurrentSummary.appendChild(heading);
+    const feature = Object.values(lastBoardView?.features || {}).flat().find(item => item.id === focusGraphId);
+    if (feature && featureRepairLabel(feature)) {
+      appendRecoveryIncidentLine(el.recoveryCurrentSummary, "Feature repair", featureRepairLabel(feature));
+      if (feature.repair_blocker?.detail) {
+        appendRecoveryIncidentLine(el.recoveryCurrentSummary, "Next step", feature.repair_blocker.detail);
+      }
+    }
     appendRecoveryProgressEnvelope(el.recoveryCurrentSummary, progress);
     if (progress.error) {
       appendRecoveryIncidentLine(
