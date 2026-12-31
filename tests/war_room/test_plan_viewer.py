@@ -1156,18 +1156,24 @@ def test_registered_design_race_with_comment(tmp_path, late_status):
             b = page.locator('[data-design-path="B/DESIGN.md"]')
             held = []
 
+            fail_first = late_status == 503
+
             def delay(route):
+                nonlocal fail_first
+                if fail_first:
+                    fail_first = False
+                    route.fulfill(status=503)
+                    return
                 response = route.fetch()
                 assert "+# Proposed A" in response.json()["patch"].splitlines()
                 held.append((route, response))
                 page.evaluate("window.firstDesignHeld = true")
 
-            if late_status == 503:
-                page.route("**/design-comparison?*", lambda route: route.fulfill(status=503), times=1)
-                a.click()
-                a = page.get_by_text("Retry comparison")
-            page.route("**/design-comparison?*", delay, times=1)
+            # Keep interception active across the initial failure and retry.
+            page.route("**/design-comparison?*", delay, times=2 if fail_first else 1)
             a.click()
+            if late_status == 503:
+                page.get_by_text("Retry comparison").click()
             expect(page.locator(".review-design-changes")).to_contain_text("Loading comparison")
             # The loading label precedes the server reply. Wait until A is
             # actually captured before changing selection can abort its fetch.

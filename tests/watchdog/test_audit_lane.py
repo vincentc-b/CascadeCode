@@ -703,7 +703,11 @@ def test_fifo_timeout_reaps_observer_before_workspace_claim_is_released(
     fifo = sidecars / "executions.json"
     os.mkfifo(fifo)
 
+    competing_claim = _WorkspaceClaim(root)
+
     def bounded(cursor, cancel):
+        # Probe once the pass owns the claim so the probe cannot win it first.
+        assert not competing_claim.acquire()
         return run_bounded_audit_pass(root, cursor, cancel, max_seconds=0.05)
 
     first = HealthAuditLane(
@@ -725,13 +729,6 @@ def test_fifo_timeout_reaps_observer_before_workspace_claim_is_released(
 
     thread = threading.Thread(target=run_first)
     thread.start()
-    competing_claim = _WorkspaceClaim(root)
-    deadline = time.monotonic() + 1.0
-    while competing_claim.acquire():
-        competing_claim.release()
-        if time.monotonic() >= deadline:
-            raise AssertionError("audit pass did not acquire the workspace claim")
-        time.sleep(0.005)
     assert finished.wait(2)
     thread.join(1)
     assert not thread.is_alive()
