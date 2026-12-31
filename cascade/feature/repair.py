@@ -966,20 +966,7 @@ def current_feature_repair_record(
 ) -> dict[str, Any] | None:
     """Return a copy of the greatest live repair action for review binding."""
 
-    try:
-        actions = _actions(_read_payload(lifecycle_root(root)))
-    except ActionRecoveryUnavailable:
-        return None
-    candidates = [
-        action
-        for action in actions.values()
-        if action.get("kind") == "feature_repair"
-        and action.get("feature_id") == feature_id
-        and action.get("phase") in _ACTIVE_PHASES
-    ]
-    if not candidates:
-        return None
-    return _copy(max(candidates, key=lambda row: int(row.get("generation") or 0)))
+    return current_feature_repair_records([feature_id], root=root).get(feature_id)
 
 
 def current_feature_repair_records(
@@ -995,6 +982,12 @@ def current_feature_repair_records(
         if strict:
             raise
         return {}
+    return _select_current_repairs(actions, wanted)
+
+
+def _select_current_repairs(
+    actions: dict[str, dict[str, Any]], wanted: set[str],
+) -> dict[str, dict[str, Any]]:
     current: dict[str, dict[str, Any]] = {}
     for action in actions.values():
         feature_id = action.get("feature_id")
@@ -1742,7 +1735,7 @@ def reconcile_feature_repair_delivery(feature_id: str, *, root: Path) -> dict[st
     with task_lifecycle_lock(root=repo):
         payload = _read_payload(repo)
         actions = _actions(payload)
-        action = current_feature_repair_record(feature_id, root=repo)
+        action = _select_current_repairs(actions, {feature_id}).get(feature_id)
         if action is None or action.get("phase") in {"prepared", "authority_recorded"}:
             return action
         if action.get("phase") in {"integration_pending", "retirement_pending"} and action.get("publication_receipt"):

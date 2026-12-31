@@ -28,8 +28,24 @@ def feature_tests(root: Path, base: str) -> list[str]:
     changed = tuple(os.fsdecode(diff).rstrip("\0").split("\0"))
     selected = set(affected_tests(root, changed))
     selected.add("tests/lifecycle/test_approval_to_rollup_scenario.py")
-    # The monitor and receipt journeys span modules with unrelated filenames.
-    if set(changed).intersection({
+    # Cross-module consumers have different names from the behavior they exercise.
+    paths = set(changed)
+    if paths.intersection({
+        "cascade/automation.py", "cascade/boss/view.py", "cascade/feature/readiness.py",
+        "cascade/stacked_dispatch.py", "cascade/watchdog/dispatch.py",
+        "cascade/dependency_evaluation.py",
+    }):
+        selected.update({
+            "tests/watchdog/test_dispatch.py", "tests/test_approval_dispatch_integration.py",
+            "tests/test_stacked_dispatch_integration.py",
+        })
+    if paths.intersection({
+        "cascade/review.py", "cascade/review_health.py", "cascade/feature/repair.py",
+        "cascade/feature/review_recovery.py", "cascade/war_room/serialize.py",
+        "cascade/war_room/static/open_reviews_pane.js",
+    }):
+        selected.add("tests/war_room/test_open_reviews_api.py")
+    if paths.intersection({
         "cascade/automation.py", "cascade/completion_reconcile.py", "cascade/boss/epic_complete.py",
         "cascade/review.py", "cascade/review_health.py",
     }):

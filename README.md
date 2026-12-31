@@ -52,8 +52,8 @@ The [Recovery contract](.github/workflows/recovery-contract.yml) uses
 | Stage | Checks |
 | --- | --- |
 | Task | `swe_run_tests` selects changed and matching tests by default. Supply focused pytest arguments for indirect effects. A repository's explicit `validation.command` remains its default. |
-| Feature PR | Compare the proposed merge with its target. Run affected tests, integration journeys for changed components and the two-Feature delivery scenario. Controller changes also run the [Epic closure journeys](tests/lifecycle/README.md#automatic-epic-closure). |
-| Epic PR or any PR into `main` | Run the complete pytest suite, including browser and diagram journeys. Epic PRs also verify the proposed board history. |
+| Feature PR | Compare the proposed merge with its target. Run affected tests, integration journeys for changed components and the two-Feature delivery scenario. Dispatch and review changes include their cross-module consumers. Controller changes also run the [Epic closure journeys](tests/lifecycle/README.md#automatic-epic-closure). |
+| Epic PR or any PR into `main` | Run the complete pytest suite, including browser and diagram journeys. This includes a stacked PR retargeted to `main`. Epic PRs also verify the proposed board history. |
 | Push to `main` | Check board parsing and completion rollup at the landed revision. Cascade verifies the merge and synchronizes the checkout separately. |
 
 GitHub's [main ruleset](https://github.com/vincentc-b/CascadeCode/rules/30802914)

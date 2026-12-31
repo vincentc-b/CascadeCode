@@ -117,12 +117,13 @@ def graph_turn_owner_is_live(work_id: str) -> bool:
     """Return process-local proof that a graph turn currently owns ``work_id``.
 
     A durable LangGraph ``next`` node survives a process crash, so it is not by
-    itself proof of a live (possibly slow) owner.  The serialized graph lock and
-    background queue are the process authority used by kickoff; observing them
-    here lets the health auditor protect a real owner without starting a graph,
-    opening a checkpoint, or taking ownership itself.
+    itself proof of a live (possibly slow) owner. The lifecycle gate also
+    sees the calling thread's own turn, which can reacquire its graph RLock.
     """
+    from cascade.epic.lifecycle_gate import lifecycle_gate
 
+    if not lifecycle_gate().turns_quiesced(work_id):
+        return True
     with _registry_lock:
         pending = _graph_queues.get(work_id)
         if pending is not None and pending.unfinished_tasks:

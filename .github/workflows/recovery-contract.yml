@@ -2,6 +2,7 @@ name: Recovery contract
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   push:
     # Epic integration runs on its PR, including each new push to that PR.
     branches: [main]
@@ -11,6 +12,8 @@ permissions:
 
 jobs:
   suite:
+    # Retargeting a stacked PR changes the tested merge and may change its scope.
+    if: github.event.action != 'edited' || github.event.changes.base != null
     name: Tests (${{ matrix.part }})
     strategy:
       fail-fast: false
@@ -112,8 +115,9 @@ jobs:
         run: rm -f .recovery-contract/pytest.raw.log
 
   recovery-contract:
-    name: Recovery contract
-    if: always()
+    # A title or body edit must not replace a pending or failed required check.
+    name: ${{ needs.suite.result == 'skipped' && 'PR metadata only' || 'Recovery contract' }}
+    if: always() && needs.suite.result != 'skipped'
     needs: suite
     runs-on: ubuntu-latest
     steps:

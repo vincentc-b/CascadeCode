@@ -27,6 +27,11 @@ def test_pr_and_merge_scopes_do_not_hide_regressions(tmp_path, monkeypatch, capf
     for name in (scenario, unit, integration, "tests/board/test_parse.py",
                  "tests/test_completion_rollup_integration.py"):
         write(name)
+    dispatch = "tests/watchdog/test_dispatch.py"
+    reviews = "tests/war_room/test_open_reviews_api.py"
+    for name in (dispatch, reviews, "tests/test_approval_dispatch_integration.py",
+                 "tests/test_stacked_dispatch_integration.py"):
+        write(name)
     renderer = "tests/war_room/test_architecture_planning_browser_journey.py"
     write(renderer)
     write("tests/war_room/test_ui_render.py")
@@ -52,6 +57,20 @@ def test_pr_and_merge_scopes_do_not_hide_regressions(tmp_path, monkeypatch, capf
     assert unrelated in capfd.readouterr().out
     assert ci.main(ci.review_scope("push", "", "")) == 0
     assert "2 passed" in capfd.readouterr().out
+
+    # The same stacked branch changes test scope when retargeted to main.
+    assert ci.review_scope("pull_request", "feat/child", "main") == "full"
+    for source, expected, excluded in (
+        ("stacked_dispatch", dispatch, reviews),
+        ("feature/repair", reviews, dispatch),
+    ):
+        write(f"cascade/{source}.py")
+        git("add", "cascade")
+        git("commit", "-m", source)
+        selected = ci.feature_tests(repo, "HEAD^1")
+        assert expected in selected
+        assert excluded not in selected and unrelated not in selected
+        assert ci.main(ci.review_scope("pull_request", "feat/child", "feat/parent")) == 0
 
     for name, run_renderer in (("controls.js", False), ("architecture.js", True)):
         asset = Path("cascade/war_room/static") / name

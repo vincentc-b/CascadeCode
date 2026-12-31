@@ -54,6 +54,11 @@ def compute_boss_view(*, root: Path | None = None) -> BossView:
             if readiness is not None and feature_boss_dispatchable(readiness):
                 dispatchable_features.append(work_id)
         elif meta.tier == "task":
+            # Retained children of closed Features are orphan diagnostics.
+            # A repair moves its Feature back to active before dispatch.
+            parent = board.by_id.get(meta.parent)
+            if parent is not None and parent.path.parent.name == "3_completed":
+                continue
             if meta.status == "blocked" and meta.path.parent.name == "2_active":
                 failed_tasks.append(work_id)
             elif (

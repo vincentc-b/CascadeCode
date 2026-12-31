@@ -342,8 +342,10 @@ Review publication uses changed Python test files, direct tests for changed modu
 and the review publication safeguard tests.
 An explicit repository-owned `validation.command` takes precedence. The
 [Task default](task/DESIGN.md#validation-activity) selects affected tests.
-The [CI runner](../tests/ci.py) adds integration journeys on Feature PRs and
-runs the complete suite on Epic PRs and PRs into main. `validation.review_timeout_seconds` defaults to 300
+The [CI runner](../tests/ci.py) adds Feature integration journeys and selects
+dispatch and open review consumers when their upstream behavior changes.
+[PR CI](../.github/workflows/recovery-contract.yml) recalculates scope after
+a base edit. Epic PRs and PRs targeting main run the complete suite. `validation.review_timeout_seconds` defaults to 300
 seconds and accepts 1–3600 seconds. Before spawn the adapter scans candidate board
 files and removes candidate bytecode. The child receives the candidate as its sole
 `PYTHONPATH`, a fresh private bytecode prefix, disabled user-site imports, and hashes

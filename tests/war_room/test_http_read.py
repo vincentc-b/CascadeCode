@@ -928,3 +928,33 @@ def test_busy_board_retries_after_server_delay_without_operator_input(war_room_s
             playwright.expect(page.locator("#btn-retry-board")).to_be_hidden()
         finally:
             browser.close()
+
+
+def test_board_remains_readable_during_recovery_replay(war_room_server, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from cascade.recovery_progress import publisher
+    from cascade.task.action_recovery import create_or_load_action
+
+    base, root, _ = war_room_server
+    create_or_load_action(
+        "task_001:delivery", "queued_delivery", root=root,
+        attempt_bound=1, metadata={"task_id": "task_001"},
+    )
+    entered = threading.Event()
+    release = threading.Event()
+    original = publisher._snapshot_receipts
+
+    def paused(snapshot):
+        entered.set()
+        assert release.wait(10)
+        return original(snapshot)
+
+    monkeypatch.setattr(publisher, "_snapshot_receipts", paused)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        replay = pool.submit(publisher.drain_recovery_progress, root)
+        try:
+            assert entered.wait(5)
+            assert _get(base + "/api/board?view=focused")[0] == HTTPStatus.OK
+        finally:
+            release.set()
+        replay.result(timeout=5)

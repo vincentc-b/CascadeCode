@@ -279,6 +279,18 @@ def test_queue_routes_technical_reviews_and_one_final_integration(tmp_path, monk
     assert calls == ["feature_architect", "feature_lead"]
     assert ready()
 
+    # Even with a settled checkpoint, an admitted Lead can still add work.
+    from cascade.workspace.kickoff import kickoff_turn
+    from cascade.workspace.types import KickoffReason
+
+    def final_turn(reason, repo):
+        assert not ready()
+        return True
+
+    monkeypatch.setattr("cascade.workspace.kickoff._kickoff_turn", final_turn)
+    kickoff_turn(KickoffReason("queue_event", feature, "watchdog", root))
+    assert ready()
+
 
 def test_repair_handoff_waits_for_child_before_architect_turn(tmp_path, monkeypatch):
     import json
