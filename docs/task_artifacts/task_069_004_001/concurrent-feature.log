@@ -1,0 +1,14 @@
+0b7ab031281adbd5819427309bfe950d40264b95 feat_999 128 398f83a8f8867503430a507e66cec42b9330a445 1a1970ac1c071b512fa499f567ce8e9df9415162 1063
+plan 10590
+anchor 242.171875
+comments 15359
+cold 15362 {'git': 56, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['doc/feat_999', 200, 801, 801], ['comments/feat_999', 200, 35, 35], ['plan/feat_999/review-state', 200, 1311, 1311]]
+inventory 1496 {'git': 93, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['plan/feat_999/design-inventory', 200, 9819, 60623], ['comments/feat_999', 200, 35, 35]]
+selection 1291 {'git': 113, 'blobs': 2, 'diffs': 1, 'submits': 0, 'admissions': 0, 'docker': 0} [['architecture/reviews/feat_999', 200, 1144, 1144], ['plan/feat_999/design-comparison', 200, 703, 5247]]
+plan 487
+anchor 241.71875
+comments 1073
+warm 1304 {'git': 19, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} [['comments/feat_999', 200, 35, 35]]
+inventory 370 {'git': 19, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} []
+selection 402 {'git': 19, 'blobs': 0, 'diffs': 0, 'submits': 0, 'admissions': 0, 'docker': 0} []
+1 passed in 52.95s

@@ -1202,6 +1202,38 @@ changes intact. A completed board card alone cannot prove delivery. The
 | REQ-LIFECYCLE-006 — Finish internal planning | The [paired role journey](tests/watchdog/test_epic_planning_recovery.py) blocks the Manager on architecture publication. A new Architect receipt releases exactly one Manager inquiry, including on restart. Reusing an existing receipt leaves the idle threshold intact. Human approval and child dispatch remain separate. |
 | REQ-LIFECYCLE-007 — Retry interrupted stacked publication | After Task delivery rewrites a dependent Feature's history, an unavailable predecessor review must leave the Feature active. Retry must open one review against the advertised predecessor without repeating dispatch or pushing predecessor changes. |
 | REQ-LIFECYCLE-008 — Preserve inherited approval during planning | A dependent Feature must proceed without a second approval when its team adds a recognized diagram inventory. Its Task must dispatch exactly once across publication retries. |
+| REQ-LIFECYCLE-009 — Keep the current plan usable during review | [Browser scenario](tests/lifecycle/test_approval_to_rollup_scenario.py) `test_progressive_plan_during_delivery` checks the committed plan, comments, approval refusal and independent comparison retries on the loopback server. |
+
+The browser uses the same disposable scenario and HTTP fixture as the delivery
+test. Chromium loads production assets. A scripted preview supplies Git-bound
+diagram data at the HTTP handler’s comparison boundary because the sandbox
+contains no architecture model. The [delivery Code view](architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+links the HTTP fixture to the browser test. The browser owns transient requests.
+The [Workspace scheduler](cascade/workspace/DESIGN.md) owns durable render recovery.
+
+```mermaid
+sequenceDiagram
+    participant Team
+    participant Browser
+    participant Server as War Room
+    Browser->>Server: Read committed plan, comments and comparison pins
+    Server-->>Browser: Return selected Markdown and diagram
+    Browser->>Browser: Hold both replies before panel updates
+    Browser->>Server: Select another view and file on the original page
+    Server-->>Browser: Return the second selections
+    Team->>Team: Commit the revised design and register its C4 snapshot pair
+    Browser->>Server: Refresh Design and reselect the revised file
+    Browser->>Server: Compare latest C4 revisions
+    Browser->>Browser: Verify current Markdown, Design commits and C4 snapshot IDs
+    Browser->>Browser: Release obsolete replies last into the same mounted panels
+    Browser->>Browser: Verify current Markdown and C4 revision survive
+    Team->>Team: Commit plan and design together, then register the new pair
+    Browser->>Server: Reload at the comments anchor and verify current readiness
+    Server-->>Browser: Refuse approval without current evidence
+    Browser->>Server: Post one comment and retry each interrupted selection
+    Server-->>Browser: Return current comparisons
+    Browser->>Browser: Check current scope, pins and single thread
+```
 
 **Design choices**
 

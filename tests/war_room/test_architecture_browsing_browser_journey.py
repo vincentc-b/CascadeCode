@@ -1270,6 +1270,13 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 current_container = container
             if code_view not in view.input_value():
                 target(component).click()
+            if code_view == "cascade-comparison-render-code":
+                # The Workspace component opens its general Code view first.
+                assert "cascade-workspace-code" in view.input_value()
+                view.select_option(index=next(
+                    i for i, label in enumerate(view.locator("option").all_text_contents())
+                    if code_view in label
+                ))
             assert code_view in view.input_value()
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
@@ -1486,8 +1493,14 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             )
             war_room_nodes = ()
         elif family == "progressive-plan":
-            nodes = ()
+            nodes = (
+                ("workspace", "comparison-render", "code-review-batch", "comparison_batch"),
+            )
+            delivery_nodes = (
+                ("delivery-scenario", "delivery", "delivery.browser", "test_progressive_plan_during_delivery"),
+            )
             war_room_nodes = (
+                ("architecture-browser", "architecture-browser", "code-preview-projection", "_snapshot_projection"),
                 ("dashboard", "dashboard", "dashboard.plan-bootstrap", "bootstrapPlanViewer"),
                 ("war-room-http", "war-room-http", "code-http-plan-resource",
                  "_handle_plan_resource"),
