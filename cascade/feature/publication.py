@@ -182,7 +182,8 @@ def prepare_feature_publication(feature_id: str, *, root: Path) -> PublicationHi
         if not target_tip:
             raise GitError("stacked publication target missing, verify predecessor integration")
         common = _git(entry.path, "merge-base", "--all", target_tip, old_tip).stdout.split()
-        if len(common) != 1 or not _is_ancestor(entry.path, activation, common[0]):
+        selected = (_dispatch_record(trunk, feature_id) or {}).get("publication_base")
+        if len(common) != 1 or (common[0] != selected and not _is_ancestor(entry.path, activation, common[0])):
             raise GitError("stacked target has no unique covering publication base")
         publication_base = common[0]
 

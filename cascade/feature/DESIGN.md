@@ -325,6 +325,13 @@ Task acceptance use the existing Task-shaped lane. A clean reconciliation or
 identical trees with a single proven merge base admits a mechanical reservation.
 It uses the existing live action generation and continuation prerequisite
 without introducing an active Feature document or emitting a model-turn event.
+For a conflict before a PR exists, [prepare_stack](publication_stack.py)
+retains the source and published target and wakes the Lead once for the pair.
+The graph runs the same repair turn and returns to publication after the merge
+is validated. The prepublication action carries no permission to push or edit
+the predecessor. The review target follows publication order even when teams
+started independently.
+
 A bounded semantic reservation uses the stable owner wakeup and active document
 checkpoint. [`bounded_owner_turn_material`](repair.py) authenticates the exact
 event, original scope and current review authority before exposing the admitted

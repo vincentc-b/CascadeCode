@@ -258,18 +258,18 @@ claim that delivery is verified.
 
 Serial Feature admission uses
 [`feature_dispatch_blockers`](../stacked_dispatch.py) with the same delivery
-predicate. With stacked dispatch enabled (the default), a dependent Feature may
-instead use the supported predecessor branch as its base; this is an execution
-contract exception, not fabricated Epic-target integration. Current verified
-intended-target evidence releases an eligible consumer through the normal
-approval, capacity, provider and lifecycle gates, which admit only one active
-execution.
+predicate. With stacking enabled (the default), independent teams can run
+concurrently. Declared dependencies determine the dispatch base. A published
+repair releases a same-Epic dependent when the receipt and current PR match
+on generation, action and heads. The order in which Features become ready for
+[publication](../feature/publication_stack.py) determines the PR chain.
+Intended-target integration remains a separate closeout requirement.
 
 Individual approval is not an admission shortcut. A legally incomplete
 predecessor may coexist with a current approval receipt while the Feature stays
 in backlog. Every later Watchdog or Boss reconciliation still requires that
-receipt, completed lifecycle dependencies, applicable intended-target delivery,
-sibling serialization, provider/software readiness, review gates, and a valid
+receipt, satisfied dependencies, applicable intended-target delivery,
+serial-mode sibling checks, provider/software readiness, review gates, and a valid
 dispatch base. Restart reuses those canonical facts and cannot infer approval
 from a document timestamp whose matching receipt is absent or stale.
 

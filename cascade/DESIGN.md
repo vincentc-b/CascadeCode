@@ -1604,6 +1604,25 @@ Verification: [branch synchronization](../tests/workspace/test_branch_synchroniz
 
 ## Unpublished stacked review selection
 
+**REQ-STACK-ORDER-001**. [First publication](feature/publication_stack.py)
+follows the open PR chain starting at the owning Epic. The next ready Feature
+integrates the last published source revision and targets its branch. Neither
+the Feature index nor an unpushed working branch determines publication order.
+First publication uses a nonblocking workspace file lock from
+selection through PR registration. Concurrent finishers retry on rollup,
+leaving other teams free to work. Execution continues to follow the
+declared dependencies. Existing reviews keep their recorded route until the
+forge retargets them. Existing forks retain the prior multi-head dispatch
+behavior until they drain.
+
+**DEC-STACK-ORDER-001**. Ordering starts at publication so the controller
+does not maintain a chain of empty draft reviews. Clean integration uses the
+pinned published commit. A conflict wakes the Lead with `FeatureStackConflict`
+and reuses the [owner repair turn](feature/review_recovery.py). On retry the
+controller checks the merge parents and paths and reselects the tip before
+opening a PR. The [publication tests](../tests/feature/test_publication.py)
+exercise private predecessor changes, repeated attempts and conflict resolution.
+
 **REQ-STACK-REVIEW-001** keeps the selected predecessor for active reviews
 and delegates their target changes to native retarget reconciliation. For an
 unpublished dependent with a predecessor targeting the Epic, the

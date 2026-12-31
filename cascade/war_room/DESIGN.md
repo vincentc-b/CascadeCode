@@ -732,7 +732,10 @@ the repair stage in Current recovery progress. If the incident page is delayed,
 the room still displays the board’s current repair and next step. Board activity requires a live
 turn. A reported blocker, a return without a merge or a rejected candidate
 appears as a repair blocker with detail in the Feature room. A later attempt
-keeps the original PR and clears obsolete blocker text.
+keeps the original PR and clears obsolete blocker text. A conflict while
+joining the stack uses the same Lead progress and blocker labels before
+a PR exists. The repair completes when the controller verifies the local
+merge. PR publication and integration remain separate steps.
 
 `REQ-WARROOM-PROGRESS-001`: A safe current recovery entry distinguishes
 requested/queued, acknowledged, investigating, executing, waiting/blocked with

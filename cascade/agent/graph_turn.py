@@ -368,13 +368,17 @@ async def run_planning_role_turn(
     bounded_repair = None
     if (production_runner and role == "feature_lead" and isinstance(scope_id, str)
             and latest["kind"] == "event"
-            and latest["text"].startswith("FeatureRepairAuthorized ")):
+            and latest["text"].startswith(("FeatureRepairAuthorized ", "FeatureStackConflict "))):
         import json
         from cascade.feature.repair import bounded_owner_turn_material
 
         try:
             event_payload = json.loads(latest["text"].partition(" ")[2])
-            bounded_repair = bounded_owner_turn_material(scope_id, event_payload, root=repo)
+            if latest["text"].startswith("FeatureStackConflict "):
+                from cascade.feature.publication_stack import stack_turn_material
+                bounded_repair = stack_turn_material(scope_id, event_payload, root=repo)
+            else:
+                bounded_repair = bounded_owner_turn_material(scope_id, event_payload, root=repo)
         except ValueError:
             return f"{role}: bounded owner repair authority unavailable"
     if bounded_repair:
@@ -673,7 +677,7 @@ def _append_planning_tool_directive(
             "workflow locally. The controller runs publication validation and the forge runs CI. "
             "Commit the merge with both parents when affected checks pass. If genuinely stuck, "
             "report stage blocked with the reason and who can take the next step. Summarize checks "
-            "and issues in your reply. Cascade validates and pushes the result to the existing PR. "
+            "and issues in your reply. Cascade checks the result and handles PR publication. "
             "Do not push directly, edit the plan, mint a Task, install dependencies, change the "
             "target or edit another checkout. If the provider sandbox, "
             "credential or checkout prevents the exact operation, report the concrete blocker. "

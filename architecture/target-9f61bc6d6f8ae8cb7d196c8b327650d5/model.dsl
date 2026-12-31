@@ -12730,6 +12730,15 @@ code_boss_evidence_to_code_workspace_same_delivery_commit = code_boss_evidence -
     }
 }
 
+code_teams_first_ready = element "prepare_stack" "Function" "Append a ready Feature to the published Epic stack. Hand conflicts to the Lead before opening its PR." {
+    properties {
+        "cascade.semanticId" "element.code.teams.first-ready"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/feature/publication_stack.py"
+        "cascade.sourceSymbol" "prepare_stack"
+    }
+}
+
 code_teams_dispatch = element "plan_feature_dispatch" "Function" "Prefers a covering branch. Otherwise pins the Epic and published commits of parallel reviews for the dependent Feature." {
     properties {
         "cascade.semanticId" "element.code.teams.dispatch"
@@ -12808,6 +12817,12 @@ code_workspace_branch_update_to_code_workspace_stack = code_workspace_branch_upd
 code_workspace_stack_to_code_workspace_lifecycle_merge = code_workspace_stack -> code_workspace_lifecycle_merge "Rechecks authority on the proven tree" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-stack-to-code-workspace-lifecycle-merge"
+    }
+}
+
+code_teams_first_ready_target = code_teams_first_ready -> code_teams_review_target "Selects the published tip independently of dispatch order" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-first-ready-target"
     }
 }
 

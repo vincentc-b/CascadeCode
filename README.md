@@ -320,6 +320,20 @@ approval**. An active team keeps its original approval. The last failed attempt 
 remain visible until the next launch checks the new settings.
 See [how Cascade applies the change](cascade/DESIGN.md#provider-selection-recovery).
 
+### Stacking Feature PRs
+
+With stacking enabled, independent Feature teams can work at the same time.
+Declared dependencies determine when work starts. When a Feature is ready for
+review, Cascade integrates the most recently published Feature at the tip of
+the Epic's stack and opens the new PR against that branch. Publication order
+can differ from Feature numbering. Only published commits enter the stack.
+
+If integration conflicts, the Feature Lead resolves the merge and runs focused
+checks before Cascade opens the PR. Review and merge from the bottom of the
+stack, starting with the PR against the Epic. Cascade tracks the forge's base
+changes as earlier PRs merge. Disable stacking for serial execution and merge
+gates.
+
 ### After merging a review
 
 After a Feature merges, Cascade checks that the accepted change reached its

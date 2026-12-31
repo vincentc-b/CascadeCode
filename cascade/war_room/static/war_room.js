@@ -2933,7 +2933,7 @@
   }
 
   function featureRepairLabel(item) {
-    const ownerStage = item.review?.repair?.owner_stage;
+    const ownerStage = item.stack_repair_stage || item.review?.repair?.owner_stage;
     return item.repair_blocker?.label || ({
       resolving: item.team_turn_live ? "Lead · Resolving PR conflicts" : "PR conflict repair pending",
       validating: item.team_turn_live ? "Lead · Validating merge" : "Merge validation pending",

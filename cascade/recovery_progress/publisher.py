@@ -445,7 +445,7 @@ def _derive_entry(
     # validation and publication. Replaying an earlier receipt must not
     # resurrect an old blocker or claim the Lead is still running.
     owner_stage = snapshot.get("owner_stage") if (
-        snapshot.get("kind") == "feature_repair"
+        snapshot.get("kind") in {"feature_repair", "stack_merge"}
         and snapshot.get("action_id") == action_id
         and str(snapshot.get("generation")) == generation
         and snapshot.get("feature_id") == receipt.get("graph_id")

@@ -121,7 +121,9 @@ def _repair_published(feature_id: str, *, root: Path) -> bool:
     if not repair or repair["phase"] != "integration_pending" or not repair.get("publication_receipt"):
         return False
     review = review_record_for_feature(feature_id, root=root) or {}
-    candidate = repair["publication_receipt"]["identity"]["candidate"]
+    candidate = (repair["publication_receipt"].get("identity") or {}).get("candidate") or {}
+    if not candidate.get("source_sha") or not candidate.get("target_sha"):
+        return False
     return bool(
         review.get("url") == repair["review_url"] and not review.get("closed")
         and review.get("action_id") == repair["action_id"]

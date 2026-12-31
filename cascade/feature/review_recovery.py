@@ -41,7 +41,7 @@ def record_owner_stage(action, stage):
         source_kind="task_action", source_key=identity, action="feature_repair",
         action_id=identity, generation=str(action["generation"]), graph_id=owner,
         affected_work_ids=[owner], sequence=sequence, transition_kind=stage,
-        attempt_number=len(action["attempts"]), claim_id=action["owner_turn_id"],
+        attempt_number=len(action["attempts"]), claim_id=action.get("owner_turn_id", identity),
         occurred_at=action["updated_at"],
         source_reference=f"executions.json#actions/{identity}/transition_receipts/{sequence}",
     )
@@ -76,9 +76,13 @@ def report_repair_progress(feature_id, action_id, *, root, stage, additional_pat
             scope = (action.get("request_evidence") or {}).get("repair_scope") or {}
             if scope.get("authorized_paths") is not None and not paths <= set(scope["authorized_paths"]):
                 raise PermissionError("These paths exceed the explicit repair scope")
-            doc, _ = _current_feature(feature_id, root)
-            if not scoped_repair_publication_authorized(doc.meta, action, root=root):
-                raise PermissionError("Review authority changed")
+            if action["kind"] == "stack_merge":
+                from cascade.feature.publication_stack import stack_turn_material
+                stack_turn_material(feature_id, action, root=root)
+            else:
+                doc, _ = _current_feature(feature_id, root)
+                if not scoped_repair_publication_authorized(doc.meta, action, root=root):
+                    raise PermissionError("Review authority changed")
             action.setdefault("related_repairs", []).append({"paths": sorted(paths), "reason": reason.strip()})
         if stage == "blocked":
             action["repair_blocker"] = {
@@ -97,15 +101,23 @@ def owner_repair_paths(action):
     )
 
 
-def _update_owner_repair(feature_id, action_id, root, update):
+def _owner_action(feature_id, action_id, root):
     from cascade.feature.repair import current_feature_repair_record
+    from cascade.feature.publication_stack import pending_stack_repair
+
+    if action_id.startswith("stack_merge:"):
+        return pending_stack_repair(feature_id, root=root)
+    return current_feature_repair_record(feature_id, root=root)
+
+
+def _update_owner_repair(feature_id, action_id, root, update):
     from cascade.task.action_recovery import _read_payload, _write_payload, _notify_transition
     from cascade.task.lifecycle_lock import lifecycle_root, task_lifecycle_lock
 
     repo = lifecycle_root(root)
     with task_lifecycle_lock(root=repo):
         payload = _read_payload(repo)
-        action = current_feature_repair_record(feature_id, root=repo)
+        action = _owner_action(feature_id, action_id, repo)
         if (not action or action["action_id"] != action_id or action["phase"] != "parent_enabled"
                 or (action.get("classification") or {}).get("reason") != "authorized_conflict_paths"):
             raise PermissionError("The original Feature repair is no longer current")
@@ -135,9 +147,8 @@ def owner_repair_turn(feature_id, action_id, *, root):
         }
         return "blocked"
 
-    from cascade.feature.repair import current_feature_repair_record
     from uuid import uuid4
-    action = current_feature_repair_record(feature_id, root=root)
+    action = _owner_action(feature_id, action_id, root)
     if not action or action["action_id"] != action_id:
         raise PermissionError("Feature repair has been superseded")
     turn_id = uuid4().hex

@@ -50,9 +50,11 @@ def _git(root: Path, *args: str) -> str:
 
 
 def _completed_feature(
-    tmp_path: Path, *, remote_state: str = "missing"
+    tmp_path: Path, *, remote_state: str = "missing", role_skills: bool = False
 ) -> tuple[Path, IntegrationWorktree]:
-    root = make_repo(tmp_path)
+    root = make_repo(tmp_path, role_skills=role_skills)
+    if role_skills:
+        _git(root, "add", "skills")
     (root / "README.md").write_text("board\n", encoding="utf-8")
     _git(root, "add", "README.md")
     _git(root, "commit", "-m", "init")
@@ -860,3 +862,110 @@ def test_inherited_product_change_needs_reconciliation(tmp_path):
         _exclude_predecessor_notes(root, "feat_001", history, published, tip)
     assert "Reconcile the branches" in _reason(failure.value)
     assert _git(root, "rev-parse", "HEAD") == tip
+
+
+@pytest.mark.parametrize("conflict", [False, True])
+def test_ready_feature_appends_to_published_stack_without_inheriting_private_work(tmp_path, monkeypatch, conflict):
+    from cascade import review
+    from cascade.feature.publication_stack import stack_turn_material
+    from cascade.agent import adapter
+    from cascade.agent.providers import ProviderStatus
+    from cascade.agent.types import RoleResult
+    from cascade.feature.graph import clear_feature_graph_sessions
+    from cascade.workspace.kickoff import kickoff_graph_queue_event, wait_for_background_kickoffs
+    from cascade.watchdog.events import read_events
+    from cascade.stacked_dispatch import read_feature_dispatch_selection
+
+    monkeypatch.setattr("cascade.boss.rollup.on_task_merged", lambda *a, **kw: None)
+    root, entry = _completed_feature(tmp_path, remote_state="mixed_checkpoint", role_skills=conflict)
+    _git(root, "update-ref", "-d", "refs/remotes/origin/feat/feat_001")
+    remote = tmp_path / "origin.git"
+    _git(root, "init", "--bare", str(remote))
+    _git(root, "remote", "add", "origin", str(remote))
+    tip = tmp_path / "ready-first"
+    # The higher index finishes first. Its open review already stacks on another Feature.
+    _git(root, "worktree", "add", "-b", "feat/feat_003", str(tip), entry.base_sha)
+    _git(tip, "branch", "feat/feat_002")
+    filename = "product.py" if conflict else "sibling.py"
+    (tip / filename).write_text("OTHER = 3\n")
+    _git(tip, "add", filename)
+    _git(tip, "commit", "-m", "Complete the first ready sibling")
+    published = _git(tip, "rev-parse", "HEAD")
+    _git(tip, "push", "origin", "feat/feat_002", "feat/feat_003")
+    (tip / "private.txt").write_text("unpublished")
+    _git(tip, "add", "private.txt")
+    _git(tip, "commit", "-m", "Private notes")
+    for index, target in ((2, "epic/epic_001"), (3, "feat/feat_002")):
+        key = f"feat_00{index}"
+        review._store_review_generation(root, key, {
+            "url": f"https://example.test/pull/{index}", "number": str(index), "forge": "github",
+            "source_branch": f"feat/{key}", "target_branch": target, "closed": False,
+            "source_head": _git(remote, "rev-parse", f"feat/{key}"),
+            "target_head": entry.base_sha,
+        }, generation=0, action_id=None)
+
+    monkeypatch.setattr(review, "review_enabled", lambda _: True)
+    monkeypatch.setattr(review, "find_merge_request", lambda *a, **kw: None)
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda _, mr: {
+        "url": mr.url, "state": "open", "source_branch": mr.source_branch,
+        "target_branch": mr.target_branch, "source_revision": _git(remote, "rev-parse", mr.source_branch),
+        "target_revision": entry.base_sha,
+    })
+    created = []
+
+    def create(_checkout, **kwargs):
+        created.append(kwargs["target_branch"])
+        return MergeRequest("https://example.test/pull/4", "4", "github",
+                            kwargs["source_branch"], kwargs["target_branch"], False)
+
+    monkeypatch.setattr(review, "create_merge_request", create)
+    expected_tip = "feat_003"
+    if conflict:
+        for _ in range(2):
+            assert ensure_feature_review("feat_001", root=root) is None
+        assert not created
+        event, = [e for e in read_events("feat_001", 0, root=root)[0] if e.type == "FeatureStackConflict"]
+        material = stack_turn_material("feat_001", event.payload, root=root)
+        assert material["authorized_paths"] == ["product.py"]
+        turns = []
+
+        async def resolve(turn, **kwargs):
+            turns.append(turn.role)
+            assert turn.cwd == entry.path.resolve() and turn.repair_action_id == material["action_id"]
+            assert published in turn.prompt and "product.py" in turn.prompt
+            result = subprocess.run(["git", "merge", "--no-ff", published], cwd=entry.path, capture_output=True)
+            assert result.returncode != 0
+            (entry.path / "product.py").write_text("VALUE = 2\nOTHER = 3\n")
+            _git(entry.path, "add", "product.py")
+            _git(entry.path, "commit", "-m", "Keep both Feature changes")
+            return RoleResult(text="Resolved", status="finished")
+
+        monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory", lambda: _inventory("offered"))
+        monkeypatch.setattr(adapter, "probe_provider", lambda provider: ProviderStatus(provider, True, True, "env"))
+        monkeypatch.setattr(adapter, "resolve_credential", lambda _: SimpleNamespace(token="scripted"))
+        monkeypatch.setattr(adapter, "_dispatch_role", resolve)
+        clear_feature_graph_sessions()
+        assert kickoff_graph_queue_event("feat_001", root=root)
+        assert wait_for_background_kickoffs(60)
+        assert turns == ["feature_lead"]
+        # Another team published during the repair. Rejoin at its tip.
+        expected_tip = "feat_004"
+        newer = tmp_path / "published-during-repair"
+        _git(root, "worktree", "add", "-b", "feat/feat_004", str(newer), published)
+        (newer / "parallel.txt").write_text("parallel work")
+        _git(newer, "add", "parallel.txt")
+        _git(newer, "commit", "-m", "Another ready sibling")
+        _git(newer, "push", "origin", "feat/feat_004")
+        review._store_review_generation(root, expected_tip, {
+            "url": "https://example.test/pull/5", "number": "5", "forge": "github",
+            "source_branch": "feat/feat_004", "target_branch": "feat/feat_003",
+            "source_head": _git(newer, "rev-parse", "HEAD"), "target_head": published,
+        }, generation=0, action_id=None)
+    for _ in range(2):
+        assert ensure_feature_review("feat_001", root=root).target_branch == f"feat/{expected_tip}"
+    assert created == [f"feat/{expected_tip}"]
+    assert read_feature_dispatch_selection("feat_001", root=root).predecessor_id == expected_tip
+    assert _git(remote, "rev-parse", "feat/feat_001^") == _git(remote, "rev-parse", f"feat/{expected_tip}")
+    assert "OTHER = 3" in _git(remote, "show", "feat/feat_001:" + filename)
+    assert _git(remote, "rev-parse", "feat/feat_003") == published
+    assert not (entry.path / "private.txt").exists()

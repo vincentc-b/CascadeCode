@@ -242,8 +242,8 @@ def poll_reviews(root: Path) -> None:
 def advance_work(root: Path) -> dict[str, list[str]]:
     """Start eligible feature plans and tasks in dependency order.
 
-    One feature per epic is planned at a time so the Epic Team can incorporate
-    each result holistically. Tasks use the configured parallelism cap.
+    Stacked Features can start independently. Serial mode waits for sibling
+    integration. Tasks use the configured parallelism cap.
     """
 
     repo = Path(root).resolve()

@@ -665,3 +665,18 @@ def test_parallel_reviews_dispatch_with_all_published_inputs(tmp_path, conflict,
     for pred in deps:
         assert reviews[pred]["source_branch"] in reviews_created[0]["body"]
         assert reviews[pred]["source_head"][:12] in reviews_created[0]["body"]
+
+
+def test_parallel_siblings_start_while_declared_predecessor_still_blocks(tmp_path):
+    root = make_repo(tmp_path, git=False)
+    _activate_and_open_epic(root)
+    write_stacked_pr_enabled("epic_001", True, root=root)
+    for i in range(1, 4):
+        key = f"feat_00{i}"
+        add_doc(root, id=key, title=key, tier="feature", parent="epic_001",
+                depends_on=["feat_001"] if i == 3 else [])
+        approve_board_feature(root, key)
+    assert dispatch_feature("feat_001", "human", root=root).ok
+    assert dispatch_feature("feat_002", "human", root=root).ok
+    assert not dispatch_feature("feat_003", "human", root=root).ok
+    assert read_feature_dispatch_selection("feat_002", root=root).base_branch == "epic/epic_001"

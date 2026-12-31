@@ -234,7 +234,7 @@ def feature_turn_events(feature_id: str, events: list[Event], *, root: Path) -> 
         event = staged[i]
         if event.type == "TeamMessage":
             continue
-        if event.type == "FeatureRepairAuthorized":
+        if event.type in {"FeatureRepairAuthorized", "FeatureStackConflict"}:
             staged.append(staged.pop(i))
         elif (event.type == "BranchActionRecoveryRequested"
               and event.payload.get("action_kind") == "feature_repair"):
@@ -275,7 +275,7 @@ def _after_feature_lead(state: FeatureGraphState) -> str:
     if latest is None or latest["kind"] != "event":
         return "feature_architect"
     event, _, raw = latest["text"].partition(" ")
-    if event in {"TaskMerged", "FeatureReviewConflict"}:
+    if event in {"TaskMerged", "FeatureReviewConflict", "FeatureStackConflict"}:
         return "end"
     if event != "FeatureRepairAuthorized":
         return "feature_architect"
