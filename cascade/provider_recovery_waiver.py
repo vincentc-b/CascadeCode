@@ -6,6 +6,7 @@ import json
 import os
 import tempfile
 from dataclasses import replace
+from functools import lru_cache
 from pathlib import Path
 from typing import Mapping
 
@@ -49,14 +50,37 @@ def read_flex_waiver(waiver_id: str, *, root: Path) -> FlexWaiver | None:
     return _decode_waiver(row)
 
 
+@lru_cache(maxsize=2)
+def _waiver_snapshot(path: Path, version: tuple[int, ...]) -> dict[str, object]:
+    """Keep only the waiver data from this immutable ledger version."""
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or not payload.get("flex_waivers"):
+        return {}
+    return {key: payload.get(key) for key in (
+        "flex_waivers", "flex_waiver_stamps", "flex_waiver_lineage", "continuation_receipts"
+    )}
+
+
 def apply_persisted_flex_waivers(
     batch: EffectiveSelectionBatch, *, root: Path
 ) -> EffectiveSelectionBatch:
     """Apply exactly one matching direct or normally stamped waiver per role."""
 
+    if not any(isinstance(role, EffectiveSelection) and role.reviewed_flex_mode for role in batch.roles):
+        return batch
+
     repo = resolve_root(root)
     with recovery_ledger_lock(repo):
-        ledger = _read(repo)
+        path = _path(repo)
+        try:
+            info = path.stat()
+            ledger = _waiver_snapshot(path, (
+                info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns,
+            ))
+        except (OSError, json.JSONDecodeError):
+            return batch
+    if not ledger:
+        return batch
     waiver_rows = ledger.get("flex_waivers")
     if not isinstance(waiver_rows, dict):
         waiver_rows = {}

@@ -2062,7 +2062,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             with merged_board_snapshot(self.server.root, board):
                 if resource == "design-inventory":
                     return design_inventory(self.server.root, work_id, sha, token)
-                return design_comparison(self.server.root, work_id, sha, token, entry)
+                return design_comparison(self.server.root, work_id, sha, token, entry, unified="format" in query)
         except (ValueError, OSError, OverflowError, BoardError, WorkspaceError):
             return {"state": "unavailable", "comparison_id": token, "entry_id": entry,
                     "message": "Design comparison unavailable. Refresh the inventory."}
@@ -2083,6 +2083,8 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             expected = {"document_sha"}
             if resource == "design-comparison":
                 expected.update(("comparison_id", "entry_id"))
+                if query.get("format") == ["unified"]:
+                    expected.add("format")
             elif resource == "design-inventory" and "comparison_id" in query:
                 expected.add("comparison_id")
             if set(query) != expected or any(len(values) != 1 for values in query.values()):

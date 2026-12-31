@@ -641,33 +641,32 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
             select_file(panel.get_by_text("Retry comparison"))
             expect(second).to_be_focused()
             assert files[1].request.url == files[2].request.url
-            files[2].fulfill(json={**response, "state": "ready", "current": "# Old",
-                                   "proposed": "# New", "added_lines": [1], "removed_lines": [1]})
-            expect(panel.locator(".review-change-added")).to_have_text("New")
+            assert "format=unified" in files[2].request.url
+            files[2].fulfill(json={**response, "state": "ready",
+                                   "patch": "@@ -1 +1 @@\n-# Old\n+# New\n"})
+            diff = panel.locator(".review-document-diff")
+            expect(diff.locator("code")).to_have_text(["@@ -1 +1 @@", "-# Old", "+# New"])
             files[0].fulfill(json={**response, "entry_id": entries[0]["entry_id"],
-                                   "state": "ready", "proposed": "Late"})
-            panel.get_by_text("Show proposed only").click()
-            expect(panel.locator(".review-rendered-before")).to_be_hidden()
+                                   "state": "ready", "patch": "@@ -0,0 +1 @@\n+Late"})
             expect(panel).to_contain_text("Newer revision")
-            added = panel.locator(".review-change-added")
-            expect(added).to_have_css("border-left-width", "3px")
-            panel.locator(".review-rendered-after").get_by_text("Next change").click()
-            expect(added).to_be_focused()
+            panel.get_by_text("Next change").click()
+            expect(diff.locator(".review-diff-hunk")).to_be_focused()
+            expect(diff).to_contain_text("New")
             second.click()
             assert len(files) == 3
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.screenshot(path=tmp_path / f"{theme}-design.png")
             select_file(first)
             files[-1].fulfill(json={**response, "entry_id": entries[0]["entry_id"],
-                                    "state": "ready", "proposed": "# Another"})
-            expect(panel.locator(".review-rendered-after")).to_contain_text("Another")
+                                    "state": "ready", "patch": "@@ -0,0 +1 @@\n+# Another"})
+            expect(diff).to_contain_text("Another")
             select_file(second)
             assert files[-1].request.url == files[2].request.url
             files[-1].fulfill(json={**response, "state": "unavailable", "message": "Access refused"})
             expect(panel).to_contain_text("Access refused")
             select_file(first)
             files[-1].fulfill(json={**response, "entry_id": entries[0]["entry_id"],
-                                    "state": "ready", "proposed": "# Authorized again"})
+                                    "state": "ready", "patch": "@@ -0,0 +1 @@\n+# Authorized again"})
             expect(panel).to_contain_text("Authorized again")
             assert len(files) == 6
             select_file(second)
@@ -713,7 +712,7 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
             designs[-1].fulfill(json={**inventory, **fresh_pair})
             expect(panel).to_contain_text("Select a design")
             select_file(panel.locator(".review-design-tree button").last)
-            files[-1].fulfill(json={**response, **fresh_pair, "state": "ready", "proposed": "# Still usable"})
+            files[-1].fulfill(json={**response, **fresh_pair, "state": "ready", "patch": "@@ -0,0 +1 @@\n+# Still usable"})
             expect(panel).to_contain_text("Still usable")
             diagrams[-1].fulfill(status=503)
             expect(panel.locator(".paired-c4-context-error")).to_contain_text("503")
@@ -721,7 +720,7 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
 
             select_file(panel.locator(".review-design-tree button").first)
             files[-1].fulfill(json={**fresh_pair, "entry_id": entries[0]["entry_id"],
-                                    "state": "ready", "proposed": "# After context failure"})
+                                    "state": "ready", "patch": "@@ -0,0 +1 @@\n+# After context failure"})
             expect(panel).to_contain_text("After context failure")
             trigger(diagrams, panel.get_by_text("Retry context").click)
             assert "view=overview" in diagrams[-1].request.url
@@ -751,7 +750,7 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
             select_file(panel.locator(".review-design-tree button").last)
             assert "comparison_id=updated" in files[-1].request.url
             files[-1].fulfill(json={**updated, "entry_id": "core", "state": "ready",
-                                    "proposed": "# Updated design"})
+                                    "patch": "@@ -0,0 +1 @@\n+# Updated design"})
             expect(panel).to_contain_text("Updated design")
             page.locator('[data-review-tab="work"]').click()
             expect(page.locator("#plan-comparison .review-rendered-columns")).to_have_count(0)
@@ -1159,7 +1158,7 @@ def test_registered_design_race_with_comment(tmp_path, late_status):
 
             def delay(route):
                 response = route.fetch()
-                assert response.json()["proposed"] == "# Proposed A"
+                assert "+# Proposed A" in response.json()["patch"].splitlines()
                 held.append((route, response))
                 page.evaluate("window.firstDesignHeld = true")
 
@@ -1177,14 +1176,11 @@ def test_registered_design_race_with_comment(tmp_path, late_status):
                 b.click()
             result = selection.value.json()
             assert result["comparison_id"] == pair["comparison_id"]
-            assert result["added_lines"] == result["removed_lines"] == [1]
 
             def pinned():
                 expect(b).to_have_attribute("aria-pressed", "true")
-                for side in ("removed", "added"):
-                    expect(page.locator(".review-change-" + side)).to_have_attribute("data-src-line", "1")
-                expect(page.locator(".review-change-removed")).to_have_text("Original B")
-                expect(page.locator(".review-change-added")).to_have_text("Proposed B")
+                expect(page.locator(".review-diff-removed td")).to_have_text(["1", "", "-# Original B"])
+                expect(page.locator(".review-diff-added td")).to_have_text(["", "1", "+# Proposed B"])
                 expect(page.locator(".review-design-panel")).to_contain_text(tip)
                 expect(page.get_by_text("Retry comparison")).to_have_count(0)
 
@@ -1209,7 +1205,7 @@ def test_registered_design_race_with_comment(tmp_path, late_status):
                 page.get_by_text("Refresh designs").click()
             assert fresh.value.json()["proposed_revision"] == advanced
             b.click()
-            expect(page.locator(".review-change-added")).to_have_text("Advanced B")
+            expect(page.locator(".review-diff-added code")).to_have_text("+# Advanced B")
             browser.close()
         finally:
             server.shutdown()

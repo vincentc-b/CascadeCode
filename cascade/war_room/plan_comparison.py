@@ -347,18 +347,25 @@ def design_inventory(root, work_id, document_sha, comparison_id=None):
     return _authorized_inventory(root, work_id, document_sha, comparison_id)[1]
 
 
-def _line_changes(before, after):
+def _git_diff(before: str, after: str, context: int) -> bytes:
     if before.count("\n") + after.count("\n") > 100000:
         raise OverflowError("Too many source lines")
     if before == after:
-        return [], []
+        return b""
     with tempfile.TemporaryDirectory() as directory:
         left, right = Path(directory) / "current", Path(directory) / "proposed"
         left.write_bytes(before.encode())
         right.write_bytes(after.encode())
         patch = _bounded_git(directory, "diff", "--no-index", "--no-ext-diff", "--no-textconv",
-                             "--text", "--no-color", "--unified=0", "--inter-hunk-context=0", "--diff-algorithm=myers",
+                             "--text", "--no-color", f"--unified={context}", "--inter-hunk-context=0", "--diff-algorithm=myers",
                              str(left), str(right), codes=(0, 1), limit=4 * MAX_TEXT_BYTES)
+    # Omit the temporary directory names and object headers.
+    start = patch.find(b"\n@@ ")
+    return patch[start + 1:] if start >= 0 else b""
+
+
+def _line_changes(before, after):
+    patch = _git_diff(before, after, 0)
     removed, added = [], []
     for match in re.finditer(rb"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", patch, re.M):
         for lines, start, count in ((removed, *match.groups()[:2]), (added, *match.groups()[2:])):
@@ -367,7 +374,7 @@ def _line_changes(before, after):
 
 
 @lru_cache(maxsize=8)
-def _selected_text(repo, comparison_id, sides, envelope_size):
+def _selected_text(repo, comparison_id, sides, envelope_size, unified=False):
     remaining = MAX_TEXT_BYTES
     texts = []
     for path, _mode, oid in sides:
@@ -376,15 +383,18 @@ def _selected_text(repo, comparison_id, sides, envelope_size):
         if b"\0" in data:
             raise UnicodeError("Binary document")
         texts.append(data.decode())
-    removed, added = _line_changes(*texts)
-    result = dict(current=texts[0], proposed=texts[1], removed_lines=removed,
-                  added_lines=added, changed=texts[0] != texts[1])
+    if unified:
+        result = {"patch": _git_diff(*texts, context=3).decode(), "changed": texts[0] != texts[1]}
+    else:
+        removed, added = _line_changes(*texts)
+        result = dict(current=texts[0], proposed=texts[1], removed_lines=removed,
+                      added_lines=added, changed=texts[0] != texts[1])
     if len(json.dumps(result)) > MAX_TEXT_BYTES - envelope_size:
         raise OverflowError("Serialized comparison exceeds limit")
     return result
 
 
-def design_comparison(root, work_id, document_sha, comparison_id, entry_id):
+def design_comparison(root, work_id, document_sha, comparison_id, entry_id, *, unified=False):
     repo, inventory = _authorized_inventory(root, work_id, document_sha, comparison_id)
     if inventory["state"] != "ready":
         return inventory
@@ -392,7 +402,11 @@ def design_comparison(root, work_id, document_sha, comparison_id, entry_id):
     if entry is None:
         return dict(inventory, state="unavailable", entry_id=entry_id, message="Unknown design entry")
     result = dict(inventory, **entry, current_side=entry["current"], proposed_side=entry["proposed"])
-    result.update(current="", proposed="", removed_lines=[], added_lines=[])
+    if unified:
+        result.pop("current")
+        result.pop("proposed")
+    else:
+        result.update(current="", proposed="", removed_lines=[], added_lines=[])
     if not entry["selectable"]:
         return dict(result, state="unsupported")
     sides = tuple((entry[name]["path"], entry[name]["mode"], entry[name]["object_id"])
@@ -400,7 +414,7 @@ def design_comparison(root, work_id, document_sha, comparison_id, entry_id):
     try:
         # Reserve the longer boolean spelling so a tip advance still hits the same pair.
         envelope_size = len(json.dumps(dict(result, newer_revision_available=False)))
-        result.update(_selected_text(repo, comparison_id, sides, envelope_size))
+        result.update(_selected_text(repo, comparison_id, sides, envelope_size, unified))
     except UnicodeError:
         return dict(result, state="unsupported", message="Expected UTF-8 Markdown")
     except OverflowError as exc:
@@ -486,9 +500,10 @@ def plan_comparison(root: Path, work_id: str) -> dict:
             total += len(before.encode()) + len(after.encode())
             if total > MAX_TEXT_BYTES:
                 raise ValueError("Design comparison exceeds 2 MiB")
-            designs.append({**compare_document(path, before, after), "state": state})
+            designs.append({**compare_document(path, before, after), "state": state,
+                            "patch": _git_diff(before, after, 3).decode()})
         return {**brief, "designs": designs, "design_tree": design_tree}
-    except (ValueError, OSError, BoardError) as exc:
+    except (ValueError, OSError, OverflowError, BoardError) as exc:
         return {"state": "unavailable", "message": str(exc), "designs": []}
 
 

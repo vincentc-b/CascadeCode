@@ -3011,10 +3011,11 @@
     var lines = String(text).split("\n");
     var oldLine = 0, newLine = 0;
     var marks = {};
+    var inHunk = false;
     // Pair replacement lines within a hunk. Highlight the changed characters,
     // retaining their common prefix and suffix for small edits.
     for (var i = 0; i < lines.length; i += 1) {
-      if (lines[i][0] !== "-" || lines[i].slice(0, 3) === "---") continue;
+      if (lines[i][0] !== "-" || (lines[i].startsWith("--- ") && i === 0)) continue;
       var removed = [], added = [], end = i;
       while (end < lines.length && lines[end][0] === "-") removed.push(end++);
       while (end < lines.length && lines[end][0] === "+") added.push(end++);
@@ -3032,11 +3033,12 @@
     lines.forEach(function (line, index) {
       if (index === lines.length - 1 && !line) return;
       var hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
-      var header = hunk || /^(---|\+\+\+|\\)/.test(line);
+      if (hunk) inHunk = true;
+      var header = hunk || !inHunk || line[0] === "\\";
       if (hunk) { oldLine = Number(hunk[1]); newLine = Number(hunk[2]); }
       var kind = header ? "header" : line[0] === "+" ? "added" : line[0] === "-" ? "removed" : "context";
       var row = doc.createElement("tr");
-      row.className = "review-diff-" + kind;
+      row.className = "review-diff-" + kind + (hunk ? " review-diff-hunk" : "");
       [header || kind === "added" ? "" : oldLine++,
         header || kind === "removed" ? "" : newLine++].forEach(function (number) {
         var cell = doc.createElement("td"); cell.className = "review-diff-line-number";
@@ -3054,18 +3056,18 @@
         });
       } else code.textContent = line;
       content.appendChild(code);
-      var before = doc.createElement("td"), after = doc.createElement("td");
-      before.className = "review-diff-before";
-      after.className = "review-diff-after";
-      if (header) { content.colSpan = 2; row.appendChild(content); }
-      else {
-        if (kind !== "added") before.appendChild(code.cloneNode(true));
-        if (kind !== "removed") after.appendChild(code);
-        row.appendChild(before); row.appendChild(after);
-      }
+      row.appendChild(content);
       table.appendChild(row);
     });
     return table;
+  }
+
+  function renderDesignDiff(doc, patch) {
+    var panel = doc.createElement("div");
+    var table = renderUnifiedDiff(doc, patch);
+    panel.appendChild(table);
+    appendChangeNavigation(doc, panel, table, "review-diff-hunk");
+    return panel;
   }
 
   function highlightComparison(body, text, changedLines, className) {
@@ -3396,7 +3398,7 @@
           var item = comparison.designs.find(function (entry) { return entry.path === path; });
           if (!item) return;
           detail.appendChild(node("h3", "", item.path));
-          detail.appendChild(renderDocumentComparison(doc, item));
+          detail.appendChild(renderDesignDiff(doc, item.patch));
         }
         function appendBranch(branch, parent) {
           var li = node("li", "");
@@ -4977,11 +4979,10 @@
           var status = document.createElement("p");
           status.setAttribute("role", "status");
           status.textContent = "Loading comparison…";
-          detail.classList.remove("plan-comparison-single");
           detail.replaceChildren(heading, status);
           var token = ++generation;
           var request = readPlanResource(workId, sha, "design-comparison", {
-            comparison_id: value.comparison_id, entry_id: entry.entry_id,
+            comparison_id: value.comparison_id, entry_id: entry.entry_id, format: "unified",
           });
           request.then(function (result) {
             if (!current() || token !== generation) return;
@@ -4990,15 +4991,8 @@
             }
             announce(result);
             if (result.state !== "ready") throw new Error(result.message || "Comparison unavailable.");
-            var columns = renderDocumentComparison(document, result);
-            var toggle = document.createElement("button");
-            toggle.textContent = "Show proposed only";
-            toggle.onclick = function () {
-              var single = detail.classList.toggle("plan-comparison-single");
-              toggle.textContent = single ? "Show both revisions" : "Show proposed only";
-            };
-            status.textContent = "Comparison loaded.";
-            detail.append(toggle, columns);
+            status.textContent = result.patch ? "Comparison loaded." : "No text changes.";
+            if (result.patch) detail.appendChild(renderDesignDiff(document, result.patch));
             displayed = button;
           }).catch(function (error) {
             if (!current() || token !== generation) return;

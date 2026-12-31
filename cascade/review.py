@@ -4335,7 +4335,15 @@ def feature_review_views(
     board = board_snapshot or merged_board_readonly(trunk)
     repairs = latest_feature_repair_records([key for key in ids if key.startswith("feat_")], root=trunk)
     epic_actions = []
-    if any(isinstance(state.get(work_id), dict) and state[work_id].get("kind") == "epic_close" for work_id in ids):
+    # A terminal Epic has no live review repair. Its receipt already supplies
+    # the merged state, so historical cards need no Task lifecycle lock.
+    live_epics = {
+        work_id for work_id in ids
+        if isinstance(state.get(work_id), dict)
+        and state[work_id].get("kind") == "epic_close"
+        and state[work_id].get("stage") != "completed"
+    }
+    if live_epics:
         from cascade.task.action_recovery import recovery_actions, ActionRecoveryUnavailable
         try:
             epic_actions = recovery_actions(root=trunk)
@@ -4353,7 +4361,9 @@ def feature_review_views(
     for feature_id in ids:
         record = state.get(feature_id)
         if isinstance(record, dict) and record.get("kind") == "epic_close":
-            views[feature_id] = _epic_recovery_projection(feature_id, record, epic_actions)
+            views[feature_id] = _epic_recovery_projection(
+                feature_id, record, epic_actions if feature_id in live_epics else []
+            )
             continue
         if isinstance(record, dict):
             repair = repairs.get(feature_id)

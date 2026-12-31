@@ -212,7 +212,7 @@ def test_measure_plan(tmp_path, monkeypatch):
                 assert inventory["blobs"] == initial["blobs"] and inventory["diffs"] == initial["diffs"]
                 start = perf_counter()
                 entry.click()
-                expect(page.locator(".review-design-panel .review-change-added")).to_have_text("Proposed", timeout=30000)
+                expect(page.locator(".review-design-panel .review-diff-added code")).to_have_text("+# Proposed", timeout=30000)
                 selection = record("selection")
                 if progressive:
                     assert selection["blobs"] - inventory["blobs"] == (2 if trial == "cold" else 0)

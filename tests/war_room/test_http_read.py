@@ -359,6 +359,9 @@ def test_initial_work_reads_skip_design_and_render(tmp_path):
             assert result["current"] == "# Baseline"
             assert result["proposed"] == "# Proposed"
             assert result["added_lines"] == result["removed_lines"] == [1]
+            unified, _ = measure(selected + "&format=unified")
+            assert "-# Baseline" in unified["patch"] and "+# Proposed" in unified["patch"]
+            assert "current" not in unified and "proposed" not in unified
             assert _get_expect_error(selected + "&path=private")[0] == 400
             comparison = _get(api + "/doc/epic_001")[1]["comparison"]
             assert comparison["designs"][0]["path"] == "DESIGN.md"
