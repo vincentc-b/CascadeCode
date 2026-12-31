@@ -66,6 +66,7 @@ def _get_html_expect_error(url: str) -> tuple[int, str]:
 def war_room_server(tmp_path):
     root = make_repo(tmp_path, git=False)
     add_doc(root, id="epic_001", title="Root epic", tier="epic")
+    add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     port = _free_port()
     server = serve(root=root, host="127.0.0.1", port=port)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -585,8 +586,7 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
             expect(approve).to_be_enabled()
             with page.expect_response(base + "/api/doc/epic_001"):
                 late_design.fulfill(status=503)
-            with page.expect_response("**/architecture/reviews/epic_001*"):
-                late_c4.fulfill(json={"owner_work_id": "epic_001", "views": [], "resources": []})
+            late_c4.fulfill(status=503)
             page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
             check_work()
             expect(approve).to_be_enabled()
@@ -601,7 +601,7 @@ def test_progressive_plan_resources(war_room_server, width, height, theme, tmp_p
             diagrams[0].fulfill(status=503)
             architecture_retry = page.locator("#architecture-retry")
             expect(architecture_retry).to_be_visible()
-            with page.expect_request("**/architecture/reviews/epic_001*"):
+            with page.expect_request("**/architecture/plan-preview"):
                 architecture_retry.press("Enter")
             expect(page.locator("#architecture-status")).to_contain_text("Loading architecture")
             page.locator('[data-review-tab="work"]').click()
@@ -710,3 +710,264 @@ def test_active_plan_anchor_across_commit(tmp_path, width, height, theme):
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+@pytest.mark.parametrize("width,height", [(390, 844), (1440, 900)])
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_selected_c4_resources(war_room_server, width, height, theme, tmp_path):
+    playwright = pytest.importorskip("playwright.sync_api")
+    pins = {"current": "base", "proposed": "change"}
+    level = "systemContextViews"
+    views = [{"key": key, "level": level, "state": "changed",
+              "current_state": "present", "proposed_state": "present"}
+             for key in ["A", "B" * 80]]
+    inventory = dict(owner_work_id="feat_001", project_comparison=True, draft=True,
+                     approval_context=None, snapshot_ids=pins, state="ready",
+                     newer_revision_available=True, views=views)
+    requests = []
+
+    def route_api(route):
+        if route.request.url.endswith("?view=content"):
+            route.fulfill(json={"meta": {"id": "feat_001", "tier": "feature", "title": "Scope"},
+                                "sha": "a" * 40, "body": "# Work"})
+        elif route.request.url.endswith("/plan-preview"):
+            requests.append(route.request.post_data_json)
+            if requests[-1]["resource"] == "inventory":
+                if len(requests) == 1:
+                    route.fulfill(json=dict(inventory, state="render_unavailable", views=[]))
+                else:
+                    route.fulfill(json=inventory)
+            else:
+                pending.append(route)
+                page.evaluate("count => window.heldViews = count", len(requests))
+        else:
+            route.fulfill(status=503)
+
+    pending = []
+    with playwright.sync_playwright() as runtime:
+        try:
+            browser = runtime.chromium.launch()
+        except playwright.Error as exc:
+            pytest.skip(str(exc))
+        page = browser.new_page(viewport={"width": width, "height": height}, color_scheme=theme)
+        page.set_default_timeout(4000)
+        page.route("**/api/**", route_api)
+        # Deliver obsolete replies even when the browser tries to abort them.
+        page.add_init_script("""
+          const original = window.fetch;
+          window.fetch = (url, init) => {
+            if (String(url).endsWith("/plan-preview")) delete init.signal;
+            return original(url, init);
+          };
+        """)
+        page.goto(war_room_server + "/plan/feat_001")
+        page.locator("#plan-body").wait_for()
+        assert not requests
+        page.locator('[data-review-tab="c4"]').click()
+        inventory_retry = page.get_by_role("button", name="Retry inventory")
+        inventory_retry.focus()
+        inventory_retry.press("Enter")
+        select = page.locator(".paired-c4-view-select")
+        select.wait_for()
+        assert requests[1] == dict(requests[0], snapshot_ids=pins, retry=True)
+        page.wait_for_function("window.heldViews === 3")
+        assert requests[0] == {"work_id": "feat_001", "resource": "inventory"}
+        assert [r.get("view_key") for r in requests[2:]] == ["A"]
+        assert select.evaluate("el => el.getBoundingClientRect().right <= innerWidth")
+        page.screenshot(path=tmp_path / "loading.png", full_page=True)
+        select.focus()
+        with page.expect_request("**/plan-preview"):
+            select.press("ArrowDown")
+        page.wait_for_function("window.heldViews === 4")
+        playwright.expect(select).to_be_focused()
+        pending.pop().fulfill(status=503, json={"error": "Interrupted"})
+        retry = page.get_by_role("button", name="Retry diagram")
+        retry.wait_for()
+        page.screenshot(path=tmp_path / "retry.png", full_page=True)
+        retry.focus()
+        with page.expect_request("**/plan-preview"):
+            retry.press("Enter")
+        page.wait_for_function("window.heldViews === 5")
+        assert requests[-1] == dict(requests[-2], retry=True)
+        assert requests[-1]["snapshot_ids"] == pins
+        assert requests[-1]["level"] == level
+        assert requests[-1]["view_key"] == views[1]["key"]
+
+        def finish(route):
+            request = route.request.post_data_json
+            route.fulfill(json=dict(inventory, snapshot_ids=request["snapshot_ids"],
+                                    view_key=request["view_key"], level=level,
+                                    views=[dict(key=request["view_key"], level=level,
+                                                combined_empty=True)]))
+
+        finish(pending.pop())
+        page.locator(".paired-c4-side .paired-c4-empty").wait_for()
+        finish(pending.pop())
+        playwright.expect(select).to_have_value(views[1]["key"] + "\0" + level)
+        with page.expect_request("**/plan-preview"):
+            select.select_option(index=0)
+        page.wait_for_function("window.heldViews === 6")
+        inventory["snapshot_ids"] = {"current": "next", "proposed": "new"}
+        with page.expect_request(lambda r: r.url.endswith("/plan-preview") and
+                                 r.post_data_json.get("snapshot_ids") == inventory["snapshot_ids"]):
+            page.locator(".paired-c4-refresh-latest").click()
+        page.wait_for_function("window.heldViews === 8")
+        finish(pending.pop(0))
+        status = page.locator('.paired-c4-status[role="status"]')
+        playwright.expect(status).to_contain_text("Loading diagram A")
+        finish(pending.pop())
+        page.locator(".paired-c4-side .paired-c4-empty").wait_for()
+        page.screenshot(path=tmp_path / "ready.png", full_page=True)
+        next_read = len(requests) + 1
+        select.select_option(index=1)
+        page.wait_for_function("count => window.heldViews === count", arg=next_read)
+        finish(pending.pop())
+        page.locator(".paired-c4-side .paired-c4-empty").wait_for()
+        count = len(requests)
+        select.select_option(index=0)
+        page.locator(".paired-c4-side .paired-c4-empty").wait_for()
+        assert len(requests) == count
+        page.locator('[data-review-tab="work"]').click()
+        playwright.expect(page.locator("#plan-body")).to_be_visible()
+        browser.close()
+
+
+@pytest.mark.parametrize("removed", [False, True])
+def test_direct_code_review(war_room_server, tmp_path, removed):
+    from cascade.war_room.architecture_routes import _inventory_views
+    from cascade.war_room.plan_comparison import _inventory_parents
+
+    playwright = pytest.importorskip("playwright.sync_api")
+    pins = {"current": "base", "proposed": "head"}
+    parent = {"key": "components", "level": "componentViews"}
+    workspace = {"model": {"id": "1", "properties": {"cascade.semanticId": "system"}},
+                 "views": {"containerViews": [{"key": key, "softwareSystemId": "1"}
+                                              for key in ("containers", "focused")],
+                           "componentViews": [{"key": "components", "containerId": "2"}],
+                           "customViews": [{"key": "implementation", "properties": {
+                               "cascade.codeComponent": "component.worker"}}]}}
+    workspace["model"]["containers"] = [{"id": "2", "properties": {"cascade.semanticId": "core"}}]
+    levels = dict(context="systemContextViews", containers="containerViews", focused="containerViews",
+                  components="componentViews", implementation="codeViews")
+    ids = dict(context=["system", "sibling"], containers=["core", "extra"], focused=["core"],
+               components=["component.worker"], implementation=["worker"])
+    rows = {key: {"targets": [{"semantic_id": name} for name in names]} for key, names in ids.items()}
+    projected = _inventory_views(workspace, rows, levels)
+    index = {(v["key"], v["level"]): v for v in projected}
+    proposed = dict(index)
+    if removed:
+        del proposed[("implementation", "codeViews")]
+    sides = {"current": index, "proposed": proposed}
+    views = [dict(key=key, level=level, state="unchanged", parents=_inventory_parents(sides, key, level),
+                  current_members=item["members"], proposed_members=item["members"])
+             for (key, level), item in index.items()]
+    code = views[-1]
+    if removed:
+        del code["proposed_members"]
+        code.update(state="removed", current_state="present", proposed_state="absent")
+    else:
+        del code["current_members"]
+        code.update(state="added", current_state="absent", proposed_state="present")
+    inventory = dict(owner_work_id="feat_001", project_comparison=True, draft=True,
+                     approval_context=None, snapshot_ids=pins, state="ready", views=views)
+    reads = []
+    split = False
+    publications = []
+
+    def handle(route):
+        if route.request.url.endswith("?view=content"):
+            route.fulfill(json={"meta": {"id": "feat_001", "tier": "feature", "title": "Scope"},
+                                "sha": "a" * 40, "body": "# Work"})
+        elif split and route.request.url.endswith("/plan-preview"):
+            route.fulfill(status=503, json={"error": "Draft diagrams require a published review for split architecture repositories"})
+        elif split and "/api/architecture/reviews/" in route.request.url:
+            publications.append(f"Published evidence {len(publications) + 1}")
+            route.fulfill(json={"owner_work_id": "feat_001", "state": "ready", "views": [],
+                                "resources": [], "summary": publications[-1]})
+        elif "/api/architecture/resources/" in route.request.url:
+            route.fulfill(content_type="text/plain", body=route.request.url.split("/")[-2])
+        elif route.request.url.endswith("/plan-preview"):
+            request = route.request.post_data_json
+            reads.append(request)
+            if request["resource"] == "inventory":
+                route.fulfill(json=inventory)
+                return
+            key = request["view_key"]
+            view = dict(key=key, level=request["level"], combined_empty=True)
+            if key == "context":
+                choices = [dict(view_key=name, level="containerViews", scope_id="system")
+                           for name in ("containers", "focused")]
+                targets = [dict(kind="element", semantic_id=name, label=name, state="unchanged",
+                                selection_id=name, source_side="proposed",
+                                drill_choices=choices if name == "system" else []) for name in ids[key]]
+                view.update(proposed=dict(targets=targets), combined_empty=False,
+                            combined=dict(svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"/>',
+                                          targets=targets))
+            if key == code["key"]:
+                target = dict(kind="element", semantic_id="worker", source_path="worker.py",
+                              source_symbol="run", label="Worker", state="removed" if removed else "changed")
+                before = dict(target, source_url="/api/architecture/resources/base/old")
+                after = dict(target, source_url="/api/architecture/resources/head/new")
+                if removed:
+                    after = None
+                view.update(current=dict(targets=[before]), proposed=dict(targets=[after]) if after else None,
+                            combined=dict(svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"/>',
+                                          targets=[dict(after or before, before=before, after=after,
+                                                        selection_id="worker", source_side="current" if removed else "proposed")]),
+                            combined_empty=False)
+            route.fulfill(json=dict(inventory, view_key=key, level=request["level"], views=[view]))
+        else:
+            route.fulfill(status=503)
+
+    with playwright.sync_playwright() as runtime:
+        try:
+            browser = runtime.chromium.launch()
+        except playwright.Error as exc:
+            pytest.skip(str(exc))
+        page = browser.new_page()
+        page.set_default_timeout(4000)
+        page.context.route("**/api/**", handle)
+        page.goto(war_room_server + "/plan/feat_001")
+        page.locator('[data-review-tab="c4"]').click()
+        page.locator(".semantic-c4-targets summary").click()
+        buttons = page.locator(".semantic-c4-target-button")
+        playwright.expect(buttons.first).to_contain_text("contains changes")
+        playwright.expect(buttons.last).not_to_contain_text("contains changes")
+        playwright.expect(page.locator(".paired-c4-view-select option").filter(has_text="changes below")).to_have_count(4)
+        buttons.first.press("Enter")
+        with page.expect_request("**/plan-preview") as drill:
+            page.locator(".c4-explore-selection").press("Enter")
+        assert drill.value.post_data_json["view_key"] == "containers"
+        assert [r.get("view_key") for r in reads] == [None, "context", "containers"]
+        page.goto(war_room_server + "/plan/feat_001")
+        page.locator('[data-review-tab="c4"]').click()
+        page.locator(".paired-c4-view-select").select_option(index=4)
+        page.locator(".semantic-c4-targets summary").wait_for()
+        reads.clear()
+        page.reload()
+        page.locator(".semantic-c4-targets summary").click()
+        assert [r.get("view_key") for r in reads] == [None, "implementation"]
+        assert all(r["snapshot_ids"] == pins for r in reads)
+        page.locator(".semantic-c4-target-button").press("Enter")
+        revisions = ["base"] if removed else ["base", "head"]
+        playwright.expect(page.locator(".c4-change-detail a")).to_have_count(len(revisions))
+        for index, revision in enumerate(revisions):
+            with page.expect_popup() as popup:
+                page.locator(".c4-change-detail a").nth(index).click()
+            playwright.expect(popup.value.locator("body")).to_have_text(revision)
+            popup.value.close()
+        page.screenshot(path=tmp_path / "code.png", full_page=True)
+        with page.expect_request("**/plan-preview") as up:
+            page.locator(".paired-c4-up").click()
+        assert up.value.post_data_json["view_key"] == parent["key"]
+        split = True
+        page.clock.install()
+        page.goto(war_room_server + "/plan/feat_001")
+        page.locator('[data-review-tab="c4"]').click()
+        page.get_by_text("Showing the published review.", exact=False).wait_for()
+        page.get_by_text("Published evidence 1").first.wait_for()
+        page.clock.fast_forward(16000)
+        page.get_by_text("Published evidence 2").first.wait_for()
+        page.get_by_role("heading", name="Published architecture review").wait_for()
+        page.get_by_text("Draft comparison is unavailable", exact=False).wait_for()
+        browser.close()

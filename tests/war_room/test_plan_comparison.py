@@ -375,7 +375,9 @@ def test_preview_inventory_and_pinned_selection(tmp_path, monkeypatch):
             assert empty_op == failed_op
             assert C4ScheduledRenderOperation(scheduler, empty_op).wait(timeout=185).status == "empty"
         removed = request(resource="inventory", snapshot_ids=removed_pair)
-        assert removed["views"] == [{**code, "state": "removed", "proposed_state": "absent"}]
+        expected = dict(code, state="removed", proposed_state="absent")
+        del expected["proposed_members"]
+        assert removed["views"] == [expected]
         detail = request(**{**selection, "snapshot_ids": removed_pair})
         assert detail["views"][0]["current"]["targets"]
         assert detail["views"][0]["proposed"] is None
@@ -387,3 +389,23 @@ def test_preview_inventory_and_pinned_selection(tmp_path, monkeypatch):
         empty = request(resource="inventory")
         assert empty["state"] == "empty", empty
         assert empty["views"] == []
+
+
+def test_inventory_keeps_nearest_tied_parents_across_revisions():
+    from cascade.war_room.architecture_routes import _inventory_views
+    from cascade.war_room.plan_comparison import _inventory_parents
+
+    workspace = {"views": {"customViews": [
+        {"key": "code", "properties": {"cascade.codeComponent": "worker"}}
+    ]}}
+    levels = {"context": "systemContextViews", "one": "componentViews",
+              "two": "componentViews", "code": "codeViews"}
+    rows = {key: {"targets": [{"semantic_id": "worker"}]} for key in levels}
+    views = _inventory_views(workspace, rows, levels)
+    current = {(view["key"], view["level"]): view for view in views}
+    member = ("code", "codeViews")
+    assert _inventory_parents({"current": current, "proposed": {}}, *member) == [
+        {"key": "one", "level": "componentViews"}, {"key": "two", "level": "componentViews"}]
+    proposed = {member: {"parents": [("two", "componentViews"), ("three", "componentViews")]}}
+    parents = _inventory_parents({"current": current, "proposed": proposed}, *member)
+    assert [parent["key"] for parent in parents] == ["one", "three", "two"]

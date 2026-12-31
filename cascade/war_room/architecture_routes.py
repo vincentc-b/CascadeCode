@@ -194,6 +194,59 @@ def _authorized_snapshot(
     return snapshot
 
 
+def _view_scopes(workspace):
+    export_semantics = {}
+    def index_elements(value):
+        if isinstance(value, list):
+            for item in value:
+                index_elements(item)
+        elif isinstance(value, dict):
+            semantic = value.get("properties", {}).get("cascade.semanticId")
+            if semantic and "id" in value:
+                export_semantics[str(value["id"])] = semantic
+            for key, item in value.items():
+                if key != "properties":
+                    index_elements(item)
+    index_elements(workspace.get("model", {}))
+    view_scopes = {}
+    for group in workspace.get("views", {}).values():
+        if isinstance(group, list):
+            for item in group:
+                if isinstance(item, dict):
+                    scope = item.get("containerId", item.get("softwareSystemId"))
+                    if scope is not None:
+                        view_scopes[item.get("key")] = export_semantics.get(str(scope))
+                    code_scope = item.get("properties", {}).get("cascade.codeComponent")
+                    if code_scope is not None:
+                        view_scopes[item.get("key")] = code_scope
+    return view_scopes
+
+
+def _inventory_views(workspace, rows, levels):
+    scopes = _view_scopes(workspace)
+    hierarchy = ("systemContextViews", "containerViews", "componentViews", "codeViews")
+    memberships = {}
+    for key, row in rows.items():
+        if levels[key] in hierarchy:
+            for target in row["targets"]:
+                memberships.setdefault(target["semantic_id"], set()).add((key, levels[key]))
+
+    # Side-local ordinals preserve exact set inclusion without exposing target details.
+    ordinals = {}
+    views = []
+    for key, level in levels.items():
+        members = sorted({ordinals.setdefault(target["semantic_id"], len(ordinals))
+                          for target in rows[key]["targets"]})
+        candidates = memberships.get(scopes.get(key), set())
+        parents = [(name, depth) for name, depth in candidates
+                   if level in hierarchy and hierarchy.index(depth) < hierarchy.index(level)]
+        if parents:
+            nearest = max(hierarchy.index(depth) for _, depth in parents)
+            parents = [pair for pair in parents if hierarchy.index(pair[1]) == nearest]
+        views.append({"key": key, "level": level, "parents": sorted(parents), "members": members})
+    return views
+
+
 def _snapshot_projection(
     store: ArchitectureSnapshotStore,
     snapshot: ArchitectureBrowsingSnapshot,
@@ -277,7 +330,7 @@ def _snapshot_projection(
     if inventory_only:
         if len(rows) > 100 or sum(len(row["targets"]) for row in rows.values()) > 5000:
             raise ValueError("Architecture inventory exceeds 100 views or 5000 memberships")
-        return {"views": [{"key": key, "level": levels[key]} for key in render.view_keys]}
+        return {"views": _inventory_views(workspace, rows, levels)}
     targets = _semantic_targets(workspace)
     if documentation_only:
         # Membership and kind are the only fields the context resolver uses.
@@ -291,30 +344,7 @@ def _snapshot_projection(
             "views": [{"key": view_key, "target_ids": target_ids}],
             "targets": [{"semantic_id": key, "kind": targets[key].kind} for key in target_ids],
         }
-    export_semantics = {}
-    def index_elements(value):
-        if isinstance(value, list):
-            for item in value:
-                index_elements(item)
-        elif isinstance(value, dict):
-            semantic = value.get("properties", {}).get("cascade.semanticId")
-            if semantic and "id" in value:
-                export_semantics[str(value["id"])] = semantic
-            for key, item in value.items():
-                if key != "properties":
-                    index_elements(item)
-    index_elements(workspace.get("model", {}))
-    view_scopes = {}
-    for group in workspace.get("views", {}).values():
-        if isinstance(group, list):
-            for item in group:
-                if isinstance(item, dict):
-                    scope = item.get("containerId", item.get("softwareSystemId"))
-                    if scope is not None:
-                        view_scopes[item.get("key")] = export_semantics.get(str(scope))
-                    code_scope = item.get("properties", {}).get("cascade.codeComponent")
-                    if code_scope is not None:
-                        view_scopes[item.get("key")] = code_scope
+    view_scopes = _view_scopes(workspace)
     memberships: dict[str, list[dict[str, str]]] = {}
     views: list[dict[str, object]] = []
     for key in render.view_keys:

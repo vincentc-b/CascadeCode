@@ -266,6 +266,12 @@ def comparison_metadata(artifact, target_ids=None) -> dict[str, dict]:
     return result
 
 
+def _inventory_parents(keyed, key, level):
+    parents = {parent for index in keyed.values()
+               for parent in index.get((key, level), {}).get("parents", ())}
+    return [{"key": name, "level": depth} for name, depth in sorted(parents)]
+
+
 def draft_diagrams(root: Path, work_id: str, *, scheduler=None, snapshot_ids=None,
                    resource="legacy", view_key=None, level=None, retry=False) -> dict:
     """Explicit preview creation uses the bounded, cached browsing renderer."""
@@ -438,9 +444,14 @@ def draft_diagrams(root: Path, work_id: str, *, scheduler=None, snapshot_ids=Non
                 elif (key, level) not in keyed.get("proposed", {}):
                     state = "removed"
             view = {"key": key, "level": level, "state": state}
+            if resource == "inventory":
+                view["parents"] = _inventory_parents(keyed, key, level)
             for side, rev in (("current", base), ("proposed", revision)):
                 item = keyed.get(side, {}).get((key, level))
-                if resource != "inventory":
+                if resource == "inventory":
+                    if item:
+                        view[side + "_members"] = item["members"]
+                else:
                     view[side] = None
                 view[side + "_state"] = "present" if item else "absent"
                 if item and resource != "inventory":

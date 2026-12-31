@@ -665,7 +665,7 @@
     });
   }
 
-  function postJson(path, payload, timeoutMs) {
+  function postJson(path, payload, timeoutMs, signal) {
     var request = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -673,6 +673,9 @@
     };
     if (timeoutMs != null && typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
       request.signal = AbortSignal.timeout(timeoutMs);
+    }
+    if (signal) {
+      request.signal = request.signal && AbortSignal.any ? AbortSignal.any([signal, request.signal]) : signal;
     }
     return fetch(path, request).then(function (resp) {
       return resp.text().then(function (raw) {
@@ -2056,6 +2059,8 @@
       var view = views.find(function (candidate) {
         return candidate.key === choice.view_key && candidate.level === choice.level;
       });
+      var members = view && view[sideName + "_members"];
+      if (members) return { choice: choice, targets: new Set(members) };
       var side = view && view[sideName];
       return { choice: choice, targets: side && new Set((side.targets || []).map(function (target) {
         return target.kind + "\u0000" + target.semantic_id;
@@ -2080,6 +2085,9 @@
     var candidates = (views || []).filter(function (view) {
       var depth = levels.indexOf(view.level);
       if (view.level === "systemLandscapeViews" || depth < 0 || depth >= rank) return false;
+      if ((current.parents || []).some(function (parent) {
+        return parent.key === view.key && parent.level === view.level;
+      })) return true;
       var rows = targets ? targets.filter(function (target) {
         return (view.target_ids || []).indexOf(target.semantic_id) !== -1;
       }) : [].concat(view.current && view.current.targets || [], view.proposed && view.proposed.targets || []);
@@ -2143,10 +2151,23 @@
       view.contains_changes = false;
       if (view.state && view.state !== "unchanged") changed.add(view.key + "\u0000" + view.level);
     });
+    var byIdentity = new Map(views.map(function (view) {
+      return [view.key + "\u0000" + view.level, view];
+    }));
     // Follow verified model links upwards. Never infer containment from labels.
     views.slice().sort(function (a, b) { return c4Levels.indexOf(b.level) - c4Levels.indexOf(a.level); }).forEach(function (view) {
       var rank = c4Levels.indexOf(view.level);
       if (rank < 0) return;
+      if (changed.has(view.key + "\u0000" + view.level)) {
+        (view.parents || []).forEach(function (ref) {
+          var id = ref.key + "\u0000" + ref.level;
+          var parent = byIdentity.get(id);
+          if (parent && c4Levels.indexOf(parent.level) < rank) {
+            parent.contains_changes = true;
+            changed.add(id);
+          }
+        });
+      }
       ["current", "proposed"].forEach(function (side) {
         (view[side] && view[side].targets || []).forEach(function (target) {
           if (target.kind !== "element") return;
@@ -3118,12 +3139,96 @@
     return columns;
   }
 
+  // One controller per review. Only verified, finished members survive selection changes.
+  function createC4Selection(payload, navigation, options, render) {
+    var cache = new Map();
+    var active;
+    var timer;
+    var pair;
+    var failure;
+
+    function cancel() {
+      clearTimeout(timer);
+      if (active) active.controller.abort();
+      active = null;
+      failure = null;
+    }
+
+    function select(retry) {
+      var view = navigation.currentView();
+      var pins = payload.snapshot_ids;
+      if (!view || !pins || !payload.project_comparison) {
+        cancel();
+        return;
+      }
+      var identity = JSON.stringify([payload.owner_work_id, pins.current, pins.proposed]);
+      if (identity !== pair) {
+        cancel();
+        cache.clear();
+        pair = identity;
+      }
+      var key = JSON.stringify([view.key, view.level]);
+      if (active && active.key === key && !retry) return;
+      cancel();
+      if (cache.has(key)) return;
+      var request = { key: key, controller: new AbortController() };
+      active = request;
+      function load() {
+        if (active !== request || !options.current()) return;
+        options.loadDraft({ view: view, pins: pins, retry: retry, signal: request.controller.signal })
+          .then(function (result) {
+            if (active !== request || !options.current()) return;
+            if (result.newer_revision_available) payload.newer_revision_available = true;
+            if (result.state === "pending") {
+              timer = setTimeout(load, 2000);
+              return;
+            }
+            var detail = result.views && result.views[0];
+            if (result.state !== "ready" || !detail || result.views.length !== 1 ||
+                detail.key !== view.key || detail.level !== view.level ||
+                (!detail.combined && !detail.combined_empty)) {
+              throw new Error(result.comparison_render_message || result.summary || "Diagram unavailable.");
+            }
+            cache.set(key, Object.assign({}, view, detail));
+            hydrate();
+            render();
+          }).catch(function (error) {
+            if (active !== request || !options.current()) return;
+            failure = error.message || "Diagram unavailable.";
+            render();
+          });
+        retry = false;
+      }
+      load();
+    }
+
+    function hydrate() {
+      var pins = payload.snapshot_ids;
+      if (pins && pair === JSON.stringify([payload.owner_work_id, pins.current, pins.proposed])) {
+        payload.views = payload.views.map(function (entry) {
+          return cache.get(JSON.stringify([entry.key, entry.level])) || entry;
+        });
+      }
+      navigation.updatePayload(payload);
+    }
+
+    return { select: select, cancel: cancel, hydrate: hydrate, error: function () { return failure; } };
+  }
+
   function initPairedC4Review(payload, options) {
     options = options || {};
     var doc = options.document || document;
     var host = options.host || doc.getElementById("paired-c4-review");
     if (!host || !payload) return null;
     var navigation = createPairedNavigation(payload);
+    var linkedView = options.linkedView;
+    function restoreView() {
+      if (!linkedView || payload.state !== "ready") return;
+      navigation.showView(linkedView.key, linkedView.level);
+      linkedView = null;
+    }
+    restoreView();
+    var selection = options.current && createC4Selection(payload, navigation, options, render);
     var threadModel = createSemanticThreadModel(payload, navigation, options);
     var selectedDesignPath = null;
     var pendingAnchor = null;
@@ -3150,6 +3255,7 @@
     var tabGeneration = 0;
     var draftRequested = !!payload.project_comparison;
     var latestDraftRequested = false;
+    var loadingLatest = false;
     var draftError = null;
     var draftConflict = false;
     host.hidden = false;
@@ -3981,12 +4087,29 @@
       var card = node("section", "paired-c4-side paired-c4-side-combined");
       card.setAttribute("data-side", sideName);
       card.appendChild(node("h3", "paired-c4-side-heading", "Architecture changes"));
+      if (selection && payload.project_comparison) {
+        card.appendChild(node("p", "paired-c4-revision", view.key));
+      }
       ["current", "proposed"].forEach(function (name) {
         if (view[name]) card.appendChild(node("p", "paired-c4-revision",
           name + ": " + view[name].repository_key + " @ " + view[name].revision));
       });
       if (view.combined_empty) {
         card.appendChild(node("p", "paired-c4-empty", "No elements in this view in either revision."));
+        parent.appendChild(card);
+        return;
+      }
+      if (!side && selection && payload.project_comparison) {
+        status.textContent = selection.error() || "Loading diagram " + view.key + "…";
+        if (selection.error()) {
+          var retry = node("button", "paired-c4-retry", "Retry diagram");
+          retry.type = "button";
+          retry.addEventListener("click", function () {
+            selection.select(true);
+            render();
+          });
+          card.appendChild(retry);
+        }
         parent.appendChild(card);
         return;
       }
@@ -4084,7 +4207,8 @@
       clear(host);
       var heading = node("div", "paired-c4-heading");
       var title = node("div", "");
-      title.appendChild(node("h2", "", "Project architecture comparison"));
+      title.appendChild(node("h2", "", payload.splitPublication ?
+        "Published architecture review" : "Project architecture comparison"));
       var noDiagramChange = payload.architecture_impact === "no_diagram_change" ||
         payload.state === "no_diagram_change";
       var awaitingProject = typeof options.loadDraft === "function" && !payload.project_comparison;
@@ -4094,6 +4218,8 @@
           "Architecture review needs republication." : payload.summary || "No semantic summary supplied."));
       heading.appendChild(title);
       host.appendChild(heading);
+      if (payload.splitPublication) host.appendChild(node("p", "paired-c4-summary",
+        "Showing the published review. Draft comparison is unavailable for split architecture repositories."));
       if (draftError) host.appendChild(node("p", "paired-c4-error", draftError));
       var status = node("p", "paired-c4-status");
       status.setAttribute("role", "status");
@@ -4128,6 +4254,7 @@
           latest.disabled = latestDraftRequested;
           latest.addEventListener("click", function () {
             latest.disabled = true;
+            if (selection) selection.cancel();
             latestDraftRequested = true;
             draftRequested = true;
             draftConflict = false;
@@ -4137,12 +4264,22 @@
         }
         host.appendChild(outdated);
       }
-      if (payload.comparison_render_message) {
+      if (draftConflict) {
+        status.textContent = "Reconcile the proposal with the current project, then retry the comparison.";
+      } else if (payload.comparison_render_message) {
         status.textContent = payload.comparison_render_message;
       } else if (payload.state === "pending") {
         status.textContent = payload.summary || "Preparing pinned architecture diagrams…";
       }
 
+      if (selection && draftRequested && (draftError || ["render_failed", "render_unavailable"].includes(payload.state))) {
+        var retryInventory = node("button", "paired-c4-retry", "Retry inventory");
+        retryInventory.addEventListener("click", function () {
+          retryInventory.disabled = true;
+          refresh();
+        });
+        host.appendChild(retryInventory);
+      }
       if (payload.state === "error") {
         host.appendChild(node("p", "paired-c4-error", payload.error || "Paired diagram review is unavailable."));
         appendDiffs(host);
@@ -4307,16 +4444,16 @@
 
       var resolutions = navigation.resolutions();
       if (resolutions) {
-        var selection = navigation.state.selection;
+        var inspected = navigation.state.selection;
         var displayed = view.combined && view.combined.targets.find(function (target) {
-          return target.kind === selection.kind && target.selection_id === selection.semantic_id &&
-            target.source_side === selection.source_side;
+          return target.kind === inspected.kind && target.selection_id === inspected.semantic_id &&
+            target.source_side === inspected.source_side;
         });
         if (displayed) resolutions = {
           current: { state: displayed.before ? "present" : "absent" },
           proposed: { state: displayed.after ? "present" : "absent" },
         };
-        status.textContent = selection.kind + " " + selection.semantic_id +
+        status.textContent = inspected.kind + " " + inspected.semantic_id +
           " — current: " + resolutions.current.state +
           ", proposed: " + resolutions.proposed.state;
         status.classList.toggle(
@@ -4357,6 +4494,15 @@
                 column.appendChild(node("p", "", field.replace(/_/g, " ") + ": " +
                   (typeof target[field] === "object" ? JSON.stringify(target[field]) : target[field])));
               });
+            }
+            if (target && target.source_path) {
+              if (/^\/api\/architecture\/resources\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/.test(target.source_url)) {
+                var source = node("a", "", "Open pinned source");
+                source.href = target.source_url;
+                source.target = "_blank";
+                source.rel = "noopener";
+                column.appendChild(source);
+              } else column.appendChild(node("p", "", "Pinned source unavailable."));
             }
             columns.appendChild(column);
           });
@@ -4406,11 +4552,9 @@
         reviewTab = entry[0];
         tabGeneration++;
         if (options.onTab) options.onTab(reviewTab);
-        if (options.initialTab) {
-          scheduleRefresh();
-          if (reviewTab === "c4" && draftRequested) refresh();
-        }
-        if (reviewTab === "c4" && !draftRequested && typeof options.loadDraft === "function") {
+        if (options.initialTab) scheduleRefresh();
+        if (reviewTab === "c4" && typeof options.loadDraft === "function" &&
+            (!draftRequested || !selection || !navigation.views.length)) {
           draftRequested = true;
           refresh();
         }
@@ -4420,7 +4564,18 @@
     });
     function render() {
       if (stopped) return;
-      if (reviewTab === "c4") renderContents();
+      if (reviewTab === "c4") {
+        var focused = host.contains && host.contains(doc.activeElement) && doc.activeElement.className;
+        if (selection && !latestDraftRequested && !loadingLatest) selection.select(false);
+        if (options.saveView && navigation.currentView() && payload.snapshot_ids && !loadingLatest) {
+          options.saveView(navigation.currentView(), payload.snapshot_ids);
+        }
+        renderContents();
+        if (focused && /^(paired-c4-view-select|paired-c4-retry|paired-c4-refresh-latest)$/.test(focused)) {
+          var control = host.querySelector("." + focused) || host.querySelector(".paired-c4-view-select");
+          if (control && control.focus) control.focus({ preventScroll: true });
+        }
+      } else if (selection) selection.cancel();
       clear(designPanel);
       if (reviewTab === "design") {
         if (!options.initialTab || options.comparison) {
@@ -4445,7 +4600,8 @@
     function scheduleRefresh() {
       if (refreshTimer !== null) clearTimeout(refreshTimer);
       refreshTimer = null;
-      if (draftConflict) return;
+      if (draftConflict || (selection && draftRequested && payload.state !== "pending" &&
+          (payload.state !== "ready" || payload.newer_revision_available))) return;
       if (stopped || (options.initialTab && reviewTab !== "c4")) return;
       if (typeof options.refreshPayload !== "function" && typeof options.loadDraft !== "function") return;
       refreshTimer = setTimeout(refresh, Math.max(5000, options.refreshIntervalMs || 15000));
@@ -4463,9 +4619,12 @@
       refreshInFlight = true;
       var token = tabGeneration;
       var latest = loader === options.loadDraft && latestDraftRequested;
+      loadingLatest = latest;
       if (latest) latestDraftRequested = false;
       return Promise.resolve().then(function () {
-        return latest ? loader({ latest: true }) : loader();
+        if (latest) return loader({ latest: true });
+        if (loader === options.loadDraft && ["render_failed", "render_unavailable"].includes(payload.state)) return loader({ retry: true });
+        return loader();
       }).then(function (nextPayload) {
         // A publication request may have started before the user opened C4.
         // Never let that response replace the project comparison.
@@ -4478,13 +4637,33 @@
         throw error;
       }).then(function (nextPayload) {
         if (!nextPayload || stopped || token !== tabGeneration) return null;
+        if (payload.splitPublication || nextPayload.splitPublication) {
+          // The split fallback belongs to this viewer, not the publication API.
+          nextPayload = Object.assign({}, nextPayload, { splitPublication: true });
+          options.loadDraft = null;
+          draftRequested = false;
+        }
         draftError = null;
         draftConflict = false;
+        // A pinned ready inventory is immutable except for the newer-revision notice.
+        if (selection && draftRequested && !latest && payload.state === "ready" &&
+            nextPayload.state === "ready" && payload.snapshot_ids && nextPayload.snapshot_ids &&
+            payload.snapshot_ids.current === nextPayload.snapshot_ids.current &&
+            payload.snapshot_ids.proposed === nextPayload.snapshot_ids.proposed) {
+          if (nextPayload.newer_revision_available) {
+            payload.newer_revision_available = true;
+            render();
+          }
+          return nextPayload;
+        }
         var tupleChanged = reviewTupleKey(payload) !== reviewTupleKey(nextPayload);
         // Preserve the object identity captured by the semantic-thread model.
         Object.keys(payload).forEach(function (key) { delete payload[key]; });
         Object.keys(nextPayload).forEach(function (key) { payload[key] = nextPayload[key]; });
-        navigation.updatePayload(payload);
+        loadingLatest = false;
+        if (selection) selection.hydrate();
+        else navigation.updatePayload(payload);
+        restoreView();
         if (tupleChanged && pendingAnchor) {
           pendingThreadNeedsReview = true;
           pendingThreadReviewMessage = "";
@@ -4502,9 +4681,11 @@
           draftError = threadModel.state.error;
           draftConflict = Boolean(error && error.status === 409);
         }
+        loadingLatest = false;
         render();
         return null;
       }).finally(function () {
+        loadingLatest = false;
         refreshInFlight = false;
         if (!stopped && (latestDraftRequested || (token !== tabGeneration && reviewTab === "c4"))) refresh();
         else scheduleRefresh();
@@ -4512,6 +4693,7 @@
     }
     function stopRefresh() {
       stopped = true;
+      if (selection) selection.cancel();
       preserveDiagramViewports();
       if (refreshTimer !== null) clearTimeout(refreshTimer);
       refreshTimer = null;
@@ -4649,16 +4831,49 @@
     var work = document.getElementById("plan-comparison");
     var selected = "work";
     var generation = 0;
-    var snapshots = null;
+    var url = new URL(window.location.href);
+    var link = url.searchParams;
+    var linkedView = link.get("c4") && link.get("c4Level") && link.get("c4Current") && link.get("c4Proposed")
+      ? { key: link.get("c4"), level: link.get("c4Level") } : null;
+    var snapshots = linkedView && { current: link.get("c4Current"), proposed: link.get("c4Proposed") };
+
+    function saveView(view, pins) {
+      var next = new URL(window.location.href);
+      next.searchParams.set("c4", view.key);
+      next.searchParams.set("c4Level", view.level);
+      next.searchParams.set("c4Current", pins.current);
+      next.searchParams.set("c4Proposed", pins.proposed);
+      if (next.href !== window.location.href) window.history.replaceState(window.history.state, "", next);
+    }
+    var inventoryController;
     var viewer;
     var settings;
+
+    function published() {
+      return loadArchitectureReview("/api/architecture/reviews/" + encodeURIComponent(workId))
+        .then(function (publishedReview) {
+          if (publishedReview.owner_work_id !== workId) throw new Error("Architecture owner changed");
+          return publishedReview;
+        });
+    }
 
     function loadDraft(options) {
       if (!current() || selected !== "c4") return Promise.reject(new Error("Preview closed"));
       var token = generation;
-      var request = { work_id: workId };
-      if (snapshots && !(options && options.latest)) request.snapshot_ids = snapshots;
-      return postJson("/api/architecture/plan-preview", request, 65000).then(function (value) {
+      var view = options && options.view;
+      if (!view) {
+        if (inventoryController) inventoryController.abort();
+        inventoryController = new AbortController();
+      }
+      var request = { work_id: workId, resource: view ? "view" : "inventory" };
+      if (view) {
+        request.view_key = view.key;
+        request.level = view.level;
+        request.snapshot_ids = options.pins;
+      } else if (snapshots && !(options && options.latest)) request.snapshot_ids = snapshots;
+      if (options && options.retry && request.snapshot_ids) request.retry = true;
+      var signal = view ? options.signal : inventoryController.signal;
+      return postJson("/api/architecture/plan-preview", request, 65000, signal).then(function (value) {
         if (!current() || token !== generation || value.owner_work_id !== workId) {
           throw new Error("Stale preview");
         }
@@ -4667,13 +4882,31 @@
             value.snapshot_ids.proposed !== request.snapshot_ids.proposed)) {
           throw new Error("Preview pair changed. Reload the plan.");
         }
-        if (value.snapshot_ids) snapshots = value.snapshot_ids;
+        if (value.state === "ready" && (!value.snapshot_ids || !value.snapshot_ids.current ||
+            !value.snapshot_ids.proposed)) throw new Error("Missing comparison snapshots.");
+        if (view && (value.view_key !== view.key || value.level !== view.level)) {
+          throw new Error("Unexpected diagram selection.");
+        }
+        if (!view && value.snapshot_ids) snapshots = value.snapshot_ids;
         return value;
+      }).catch(function (error) {
+        if (view || !current() || token !== generation || tier === "task" ||
+            !/split architecture repositories/.test(error.message)) throw error;
+        return published().then(function (review) {
+          return Object.assign({}, review, { splitPublication: true });
+        });
       });
     }
 
-    function activate(tab) {
+    function activate(tab, retryingInventory) {
       selected = tab;
+      if (tab !== "c4" && new URL(window.location.href).searchParams.has("c4")) {
+        var next = new URL(window.location.href);
+        ["c4", "c4Level", "c4Current", "c4Proposed"].forEach(function (name) { next.searchParams.delete(name); });
+        window.history.replaceState(window.history.state, "", next);
+        linkedView = null;
+      }
+      if (inventoryController) inventoryController.abort();
       var token = ++generation;
       work.hidden = tab !== "work";
       retry.hidden = true;
@@ -4689,13 +4922,6 @@
       var envelope = {
         owner_work_id: workId, state: "pending", views: [], resources: [], approval_context: null,
       };
-      function published() {
-        return loadArchitectureReview("/api/architecture/reviews/" + encodeURIComponent(workId))
-          .then(function (publishedReview) {
-            if (publishedReview.owner_work_id !== workId) throw new Error("Architecture owner changed");
-            return publishedReview;
-          });
-      }
       var read = tab === "design" ? readDesign().then(function (doc) {
         if (!current() || token !== generation) throw new Error("Stale design");
         if (!doc.comparison) throw new Error("Design comparison unavailable.");
@@ -4707,7 +4933,7 @@
           if (comparison.state !== "draft") throw error;
           return { comparison: comparison, payload: envelope };
         });
-      }) : (tier === "task" ? loadDraft() : published()).then(function (payload) {
+      }) : loadDraft({ retry: tab === "c4" && retryingInventory }).then(function (payload) {
         return { payload: payload };
       });
       read.then(function (result) {
@@ -4721,7 +4947,9 @@
         settings = {
           onTab: activate,
           initialTab: tab, replaceTabs: tabs, comparison: result.comparison,
-          loadDraft: loadDraft, refreshPayload: tier === "task" ? null : published,
+          current: current, loadDraft: result.payload.splitPublication ? null : loadDraft,
+          linkedView: linkedView, saveView: saveView,
+          refreshPayload: tier === "task" ? null : published,
         };
         viewer = initPairedC4Review(result.payload, settings);
         tabs = document.querySelector(".review-tabs");
@@ -4731,7 +4959,7 @@
         retry.hidden = false;
       });
     }
-    retry.onclick = function () { activate(selected); };
+    retry.onclick = function () { activate(selected, true); };
     [["work", "Epic / feature / task"], ["design", "DESIGN.md changes"], ["c4", "C4 diagrams"]]
       .forEach(function (entry) {
         var button = document.createElement("button");
@@ -4741,8 +4969,10 @@
         button.onclick = function () { if (selected !== entry[0]) activate(entry[0]); };
         tabs.appendChild(button);
       });
+    if (linkedView && window.location.hash !== "#plan-comments") activate("c4");
     window.addEventListener("pagehide", function () {
       generation++;
+      if (inventoryController) inventoryController.abort();
       if (viewer) viewer.stopRefresh();
     }, { once: true });
   }

@@ -896,6 +896,15 @@ code_teams_rel_53 = code_teams_task -> code_teams_swe "Executes SWE invocation" 
     }
 }
 
+code_review_selection = element "Selected diagram" "Function" "Caches verified members by work and snapshot pair and cancels superseded layout requests and polling." {
+    properties {
+        "cascade.semanticId" "element.code.review-selection"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "createC4Selection"
+    }
+}
+
 code_review_pair = element "Comparison coordinator" "Function" "Owns design directory selection, single-view C4 navigation, selection details and saved viewports." {
     properties {
         "cascade.semanticId" "element.code.code-review-pair"
@@ -923,6 +932,12 @@ code_review_svg = element "Semantic SVG viewer" "Function" "Owns viewBox, zoom, 
     }
 }
 
+review_pair_selection = code_review_pair -> code_review_selection "Loads the active inventory member" {
+    properties {
+        "cascade.semanticId" "relationship.review-pair-selection"
+    }
+}
+
 review_pair_navigation = code_review_pair -> code_review_navigation "Resolves selected semantic identities" {
     properties {
         "cascade.semanticId" "relationship.review-pair-navigation"
@@ -941,7 +956,7 @@ review_svg_pair = code_review_svg -> code_review_pair "Emits semantic selection 
     }
 }
 
-code_review_preview = element "Project comparison projection" "Function" "Pins the integrated snapshot pair, returns compact semantic inventory, and validates selected-view membership before detail reads." {
+code_review_preview = element "Project comparison projection" "Function" "Pins the integrated snapshot pair, returns verified parents and side-local membership ordinals in compact inventory, and validates selected-view membership before detail reads." {
     properties {
         "cascade.semanticId" "element.code.code-review-preview"
         "cascade.parent" "element.component.diagram-review"
@@ -11016,7 +11031,7 @@ code_dashboard_plan_brief = element "mountBriefComparison" "Function" "Reveals t
     }
 }
 
-code_dashboard_plan_tabs = element "mountReviewTabs" "Function" "Loads full Design or architecture only on selection and discards superseded tab responses." {
+code_dashboard_plan_tabs = element "mountReviewTabs" "Function" "Defers Design and C4 reads to their tabs and checks work, generation and snapshot pins before accepting preview resources." {
     properties {
         "cascade.semanticId" "element.code.dashboard.plan-tabs"
         "cascade.parent" "element.component.dashboard"
@@ -12730,7 +12745,7 @@ rel_code_preview_dispatch = code_http_handler -> code_preview_dispatch "Validate
     }
 }
 
-code_preview_projection = element "_snapshot_projection" "Function" "Projects verified view levels or complete drill memberships at a pinned revision" {
+code_preview_projection = element "_snapshot_projection" "Function" "Projects scoped inventory parents or selected drill memberships at a pinned revision" {
     properties {
         "cascade.semanticId" "element.code.code-preview-projection"
         "cascade.parent" "element.component.architecture-browser"
@@ -12739,7 +12754,7 @@ code_preview_projection = element "_snapshot_projection" "Function" "Projects ve
     }
 }
 
-rel_code_preview_projection = code_browse_projection -> code_preview_projection "Projects verified view levels or complete drill memberships at a pinned revision" {
+rel_code_preview_projection = code_browse_projection -> code_preview_projection "Projects scoped inventory parents or selected drill memberships at a pinned revision" {
     properties {
         "cascade.semanticId" "relationship.code-preview-projection"
     }

@@ -810,6 +810,12 @@ const serviceChoices = [
   {view_key: 'focused', level: 'componentViews'},
   {view_key: 'overview', level: 'componentViews'},
 ];
+const coldViews = [
+  {key: 'focused', level: 'componentViews', proposed_members: [1], current_members: [3]},
+  {key: 'overview', level: 'componentViews', proposed_members: [1, 2], current_members: [1, 2]},
+];
+assert.equal(preferredDrillChoice(serviceChoices, coldViews, 'proposed').view_key, 'overview');
+assert.equal(preferredDrillChoice(serviceChoices, coldViews, 'current'), null);
 const serviceViews = [
   {key: 'focused', level: 'componentViews', ...hierarchyPair([target('element', 'team')])},
   {key: 'overview', level: 'componentViews', ...hierarchyPair([

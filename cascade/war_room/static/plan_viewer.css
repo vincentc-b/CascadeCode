@@ -276,6 +276,17 @@ body {
   margin: 0.75rem 0;
 }
 
+.paired-c4-status,
+.paired-c4-revision {
+  overflow-wrap: anywhere;
+}
+
+.paired-c4-view-label,
+.paired-c4-view-select {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .paired-c4-controls button,
 .paired-c4-controls select {
   font: inherit;

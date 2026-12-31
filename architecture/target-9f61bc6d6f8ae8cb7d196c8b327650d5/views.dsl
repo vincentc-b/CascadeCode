@@ -133,7 +133,7 @@ custom "cascade-diagram-review-code" {
     properties {
         "cascade.codeComponent" "element.component.diagram-review"
     }
-    include code_review_plan_sides code_review_brief code_review_pair code_review_navigation code_review_svg code_review_preview code_review_documents code_review_document_body code_review_document_changes
+    include code_review_plan_sides code_review_brief code_review_pair code_review_selection code_review_navigation code_review_svg code_review_preview code_review_documents code_review_document_body code_review_document_changes
     include code_review_git_pair
     include code_review_selected_text
     autoLayout lr

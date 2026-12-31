@@ -1653,9 +1653,25 @@ usable while a selected layout is pending, failed or interrupted.
 
 [WarRoomRequestHandler._handle_plan_preview](server.py) validates this resource
 boundary; [draft_diagrams](plan_comparison.py) owns projection identity and
-semantic discovery. [initPairedC4Review](static/plan_viewer.js) keys inventory,
-selected responses and retries by work, snapshot pair, view key and level, with
-a generation guard for refresh and disposal. A slow old selection cannot replace
+semantic discovery. [mountReviewTabs](static/plan_viewer.js) pins the inventory to the work and
+snapshot pair. Direct C4 entry reads inventory independently of published
+review pages. An explicit split-repository refusal permits a labelled published
+review for features and epics. The plan URL records the key, level and both
+snapshot IDs for reload. The server reauthorizes the pair before navigation
+resolves the key against inventory. [_snapshot_projection](architecture_routes.py) matches each view scope to the nearest shallower
+views containing that semantic ID on each side. Inventory merges these references
+by key and level, retaining ties and current-only parents. Level up matches them against
+inventory and can also use verified drill choices from loaded views.
+Change cues propagate up verified parent links before selection. For each side,
+inventory assigns equal semantic IDs equal local ordinals across views within
+the membership limit. Explore compares these sets on the selected side to
+identify a unique covering view before fetching details. Ties retain the chooser. Before and
+After use each target’s own pinned resource URL when available.
+[createC4Selection](static/plan_viewer.js) loads the selected key
+and level, polls pending layouts and retains verified details for that pair.
+Changing selection or leaving C4 cancels the active read and timer. A retry
+uses the same pins. Comparing latest revisions replaces the inventory and
+invalidates details when the pair changes. A slow old selection cannot replace
 a new canvas. Navigation metadata is bounded and contains no unselected target
 details. Work content, comments and readiness keep their independent lifetimes.
 
