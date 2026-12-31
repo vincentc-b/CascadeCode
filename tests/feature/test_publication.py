@@ -789,9 +789,11 @@ def test_unexpected_remote_push_preserves_both_branches_and_reports_once(tmp_pat
     original = _git(owner, "rev-parse", "HEAD")
     remote = tmp_path / "remote.git"
     _git(root, "init", "--bare", str(remote))
+    # Populate from the bare repository so no client-side push can update
+    # the owner's remote-tracking ref, including on newer versions of Git.
+    _git(remote, "fetch", str(owner), f"{entry.base_sha}:refs/heads/{branch}")
     _git(root, "remote", "add", "origin", str(remote))
-    # Another writer creates the remote branch without updating our tracking ref.
-    _git(owner, "push", str(remote), f"{entry.base_sha}:refs/heads/{branch}")
+    assert not _git(owner, "for-each-ref", f"refs/remotes/origin/{branch}")
     monkeypatch.setattr(review, "review_enabled", lambda _: True)
     monkeypatch.setattr(review, "create_merge_request", lambda *a, **k: pytest.fail("unexpected PR"))
     for attempt in (1, 2):

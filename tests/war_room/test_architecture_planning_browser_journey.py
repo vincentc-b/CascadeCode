@@ -418,6 +418,7 @@ def _publish(
         time.sleep(0.05)
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chromium(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

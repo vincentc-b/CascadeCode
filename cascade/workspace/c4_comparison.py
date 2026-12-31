@@ -325,7 +325,7 @@ def attach_comparison(
     views = payload["views"]
     if not views:
         return
-    if selection and batch_lookup is None and hasattr(scheduler, "ledger_path"):
+    if "snapshot_ids" in payload and batch_lookup is None and hasattr(scheduler, "ledger_path"):
         batch_lookup = comparison_batch(scheduler, payload["owner_work_id"], payload["snapshot_ids"])
     cache_key, batch = batch_lookup or (None, None)
     selected = None

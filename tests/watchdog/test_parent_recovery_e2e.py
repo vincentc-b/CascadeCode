@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from cascade.board.store import read_doc, write_doc
 from cascade.task.action_recovery import recovery_actions
 from cascade.watchdog import activate_epic, dispatch_feature
 from cascade.watchdog.audit import project_audit_observation
+from cascade.watchdog.config import read_health_audit_config
 from cascade.watchdog.events import read_events
 from cascade.workspace.integration_worktree import load_registry
 from cascade.workspace.kickoff import (
@@ -41,7 +43,8 @@ def _commit_pending(root: Path, message: str) -> None:
 def _prime_parent_incident(root: Path, work_id: str, action: str):
     """Start the no-progress interval; the public audit entry proves it later."""
 
-    first = project_audit_observation(work_id, root=root, monotonic=lambda: 0.0)
+    observed_at = time.monotonic() - read_health_audit_config(root).interval_seconds
+    first = project_audit_observation(work_id, root=root, monotonic=lambda: observed_at)
     assert first.classification == "expected_wait"
     assert first.reason.startswith("observing:")
     assert first.evidence.parent_action is not None

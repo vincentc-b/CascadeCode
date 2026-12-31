@@ -188,6 +188,7 @@ def test_completed_owner_and_path_escape_cannot_author(board, tmp_path):
         )
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_real_declared_dependency_requires_human_approval_and_trusted_execution(
     board, monkeypatch
 ):
