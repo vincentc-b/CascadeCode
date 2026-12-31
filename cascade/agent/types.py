@@ -233,6 +233,8 @@ class RoleTurn:
     # Observation only. A review decision still requires the scoped tool.
     review_id: str | None = None
     integration_feature_id: str | None = None
+    # Authenticated by the Feature repair controller before the Lead turn.
+    repair_action_id: str | None = None
 
 
 @dataclass(frozen=True)

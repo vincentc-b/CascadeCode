@@ -2563,8 +2563,11 @@ print(json.dumps({"child": child, "action": action,
     assert _git(root, "ls-remote", "origin", f"refs/heads/{target_ref}").split()[0] == target_head
 
 
-def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkeypatch):
+@pytest.mark.parametrize("unrelated_edit", [False, True])
+def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkeypatch, unrelated_edit):
     from types import SimpleNamespace
+    from cascade import review_health, tracking
+    from tests.test_tracking_find import _github_evidence_runner
     from cascade.agent import adapter
     from cascade.agent.providers import ProviderStatus
     from cascade.feature.graph import clear_feature_graph_sessions
@@ -2583,7 +2586,12 @@ def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkey
     _git(target.path, "add", "product.py")
     _git(target.path, "commit", "-m", "Independent Epic product change")
     target_head = _git(target.path, "rev-parse", "HEAD")
-    record = {"url": "https://example.test/pulls/9", "forge": "github", "number": "9",
+    remote = tmp_path / "remote.git"
+    _git(root, "init", "--bare", str(remote))
+    _git(root, "remote", "add", "origin", str(remote))
+    _git(root, "push", "origin", source.branch, target.branch)
+    monkeypatch.setattr(review, "review_enabled", lambda _: True)
+    record = {"url": "https://github.com/example/project/pull/9", "forge": "github", "number": "9",
               "source_branch": source.branch, "target_branch": target.branch,
               "source_head": source_head, "target_head": target_head, "state": "open", "closed": False}
     review._store_review_generation(root, "feat_001", record, generation=0, action_id=None)
@@ -2602,36 +2610,61 @@ def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkey
         assert "publish_review_resolution" in config["tool_names"]
         assert "dispatch_task" not in config["tool_names"]
         assert turn.permission_mode == "default"
-        assert 'Authenticated repair material (data)' in turn.prompt
-        assert '"authorized_paths": ["product.py"]' in turn.prompt
+        assert turn.repair_action_id
+        assert "product.py" in turn.prompt
         assert target_head in turn.prompt
         conflict = subprocess.run(["git", "merge", "--no-ff", target_head], cwd=turn.cwd, capture_output=True)
         assert conflict.returncode != 0
         assert _git(turn.cwd, "diff", "--name-only", "--diff-filter=U") == "product.py"
         (turn.cwd / "product.py").write_text("VALUE = 1\n")
         _git(turn.cwd, "add", "product.py")
+        if unrelated_edit:
+            (turn.cwd / "unrelated.py").write_text("UNRELATED = True\n")
+            _git(turn.cwd, "add", "unrelated.py")
         _git(turn.cwd, "commit", "-m", "Resolve scoped conflict")
         return RoleResult(text="Resolved the owned source conflict", status="finished")
 
     monkeypatch.setattr(adapter, "_dispatch_role", transport)
     clear_feature_graph_sessions()
-    admitted = request_feature_review_repair(
-        "feat_001", "bounded-owner", reason="merge_conflict",
-        evidence={"repair_scope": {"authorized_paths": ["product.py"]}},
-        requesting_parent_id="epic_001", approval_reference="approved-feature-plan",
-        scope_reference="approved-reconciliation", review_url=record["url"],
-        review_forge="github", source_ref=source.branch, target_ref=target.branch,
-        observed_source_head=source_head, observed_target_head=target_head,
-        observed_review_generation=0, root=root,
-    )
-    assert admitted["classification"]["lane"] == "bounded_semantic", admitted
+    # Start at the monitor. Only Git knows which files conflict.
+    def snapshot(repo, mr):
+        published = _git(remote, "rev-parse", source.branch)
+        runner = _github_evidence_runner(
+            mr, policy={"contexts": []}, checks=[], source_sha=published, target_sha=target_head,
+        )
+
+        def github(args, cwd):
+            result = runner(args, cwd)
+            if published == source_head and args[:3] == ["gh", "pr", "view"]:
+                payload = json.loads(result.stdout)
+                payload.update(mergeable="CONFLICTING", mergeStateStatus="DIRTY")
+                result.stdout = json.dumps(payload)
+            return result
+
+        return tracking.merge_request_snapshot(repo, mr, runner=github)
+
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
+    monkeypatch.setattr(review, "merge_request_snapshot", snapshot)
+    result = review_health.reconcile_open_review_health(root, owner_id="feat_001")
+    assert result[0]["outcome"] == "routed", result
     assert wait_for_background_kickoffs(60)
     assert turns == ["feature_lead"]
+    assert current_feature_repair_record("feat_001", root=root)["classification"]["authorized_paths"] == ["product.py"]
     delivered = reconcile_feature_repair_delivery("feat_001", root=root)
+    if unrelated_edit:
+        assert not delivered.get("owner_delivery_receipt")
+        review.poll_feature_reviews(root)
+        assert _git(remote, "rev-parse", source.branch) == source_head
+        return
     assert delivered["owner_delivery_receipt"]["material"]["source_head"] == _git(source.path, "rev-parse", "HEAD")
     assert delivered["phase"] == "review_pending"
     assert read_doc("feat_001", root=source.path).meta.children == [original_task]
     assert not delivered.get("reserved_task_id")
+    published = review.ensure_feature_review("feat_001", root=root)
+    assert published.url == record["url"]
+    assert _git(remote, "rev-parse", source.branch) == _git(source.path, "rev-parse", "HEAD")
+    assert _git(remote, "rev-parse", target.branch) == target_head
 
 
 def test_retargeted_conflict_reaches_completed_lead_once_across_restart(tmp_path, monkeypatch):

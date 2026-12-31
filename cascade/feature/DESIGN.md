@@ -315,8 +315,11 @@ paths on the existing action. The original observed remote heads, authority,
 request digest, approval and scope references remain immutable. A scoped parent
 or authenticated human may provide `repair_scope.authorized_paths`,
 `independent_task_acceptance` and `material_approval_required` in the request
-evidence. A missing conflict-path scope requires an accountable owner decision;
-explicitly out-of-scope paths or a material approval change wait for approval.
+evidence. For a monitored merge conflict with one proven merge base and no
+explicit file list, the controller uses exactly the paths Git reports in the
+local preview. A narrower supplied scope still applies. Out-of-scope paths or
+a material scope change wait for approval. Without monitor evidence or proof
+of the merge pair, the owner must establish the missing scope or evidence.
 Mandatory red checks, actionable feedback and other work requiring independent
 Task acceptance use the existing Task-shaped lane. A clean reconciliation or
 identical trees with a single proven merge base admits a mechanical reservation.
@@ -327,7 +330,13 @@ checkpoint. [`bounded_owner_turn_material`](repair.py) authenticates the exact
 event, original scope and current review authority before exposing the admitted
 conflict paths to the owner. For an exact event with authorized conflict paths,
 the [Feature graph](graph.py) completes the owner session after the Feature Lead
-through [`_after_feature_lead`](graph.py). Substantial work retains the ordinary
+through [`_after_feature_lead`](graph.py). A coordination note in the same batch
+keeps the repair actionable. A recovery request for that action reuses its
+original authorization and repeats the authority checks. The Lead resolves
+the conflicts, runs focused checks and commits the two-parent merge. Cascade
+compares it with Git’s automatic merge outside the admitted paths before
+updating the original PR source. The [monitor-to-publication test](../../tests/test_late_repair_convergence.py)
+also exercises rejection of unrelated edits. Substantial work retains the ordinary
 Lead and Architect planning round. The child-reservation gate refuses repair
 Tasks in both reconciliation lanes. The retained lane material includes the required-check
 policy, mandatory request, independent Task acceptance obligation and intended

@@ -11899,7 +11899,7 @@ code_feature_gate_to_review_pins = code_feature_mandatory_gates -> code_teams_cl
     }
 }
 
-code_feature_repair_classification = element "classify_open_review_repair" "Function" "Classify exact merge material, authenticated scope and acceptance obligations into the guarded repair lane." {
+code_feature_repair_classification = element "classify_open_review_repair" "Function" "Assign monitored conflicts to the Feature Lead within Git-reported paths, respecting explicit scope and independent acceptance requirements." {
     properties {
         "cascade.semanticId" "element.code.feature.repair-classification"
         "cascade.parent" "element.component.feature-team"
@@ -11923,7 +11923,7 @@ code_feature_gate_to_classification = code_feature_mandatory_gates -> code_featu
     }
 }
 
-code_feature_classification_to_merge_material = code_feature_repair_classification -> code_teams_merge_material "Inspects the actual pinned merge pair" {
+code_feature_classification_to_merge_material = code_feature_repair_classification -> code_teams_merge_material "Derives conflict paths from Git for the pinned pair with one merge base" {
     properties {
         "cascade.semanticId" "relationship.code-feature-classification-to-merge-material"
     }

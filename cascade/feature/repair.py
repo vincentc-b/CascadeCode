@@ -2583,6 +2583,13 @@ def classify_open_review_repair(
     check_required = bool(evidence.get("check_request") or observation.get("health_state") == "failed"
                           or health_state in {"failed", "actionable_human_feedback"})
     conflicts = set(material["conflict_paths"])
+    # The monitor knows the PR is conflicting. Only the local Git preview
+    # supplies paths. A supplied scope still takes precedence, including a
+    # narrower scope that requires the owner to seek approval.
+    if (paths is None and action.get("reason") == "merge_conflict"
+            and observation.get("health_state") == "conflict_or_moving_target"
+            and len(material["merge_bases"]) == 1 and conflicts):
+        authorized = _normalized_authorized_paths(material["conflict_paths"])
     obligations = {
         "required_check_policy": _json_identity(record.get("required_check_policy")),
         "mandatory_check_request": evidence.get("check_request"),

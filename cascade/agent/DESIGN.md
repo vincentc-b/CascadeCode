@@ -189,14 +189,13 @@ arbitrary provider shell access. A C4 component is not a security sandbox.
 `REQ-AGENT-DELEGATION-001`: Planning role prompts distinguish checkout access
 from implementation ownership. An Epic or Feature team may author its assigned
 planning artifacts, inspect committed child changes and run review checks. It
-must not implement or patch scope delegated to a child team, including while
-recovering a merge. Corrections go through the existing child recovery or
-fixer-Task path; competing local work is preserved rather than overwritten. For
-an authenticated bounded semantic Feature repair, the Feature-owned conflict
-material authorizes the owner to reconcile the exact pair and commit only the
-admitted resolution. The planning directive conveys the pins and conflict paths,
-leaves project sandbox policy intact, and routes unavailable capability to its
-accountable owner.
+routes corrections to delegated work through child recovery or a fixer Task
+and preserves competing local edits. The Feature Lead owns reconciliation of
+an authenticated PR conflict. For that turn the repair directive supplies the
+exact commits and permitted paths, asks the Lead to validate the result and
+commit the merge, and leaves publication to Cascade. In default permission
+mode Codex receives workspace write access for this turn. Ordinary planning
+permissions are unchanged. The controller checks the merge before publication.
 For a `FeatureReviewConflict` notice, the [planning directive](graph_turn.py)
 asks the Lead to verify the live PR, reproduce the merge in isolation and
 handle the result through the existing review workflow. The notice supplies
