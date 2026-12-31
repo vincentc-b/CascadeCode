@@ -2593,6 +2593,8 @@ def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkey
     source_head = _git(source.path, "rev-parse", "HEAD")
     (target.path / "product.py").write_text("VALUE = 3\n")
     _git(target.path, "add", "product.py")
+    dependent = add_doc(target.path, id="feat_002", title="Follow up", tier="feature",
+                        parent="epic_001", depends_on=["feat_001"])
     _git(target.path, "commit", "-m", "Independent Epic product change")
     target_head = _git(target.path, "rev-parse", "HEAD")
     remote = tmp_path / "remote.git"
@@ -2696,11 +2698,19 @@ def test_bounded_feature_repair_uses_one_retained_owner_session(tmp_path, monkey
         return
     assert delivered["owner_delivery_receipt"]["material"]["source_head"] == _git(source.path, "rev-parse", "HEAD")
     assert delivered["phase"] == "review_pending"
+    from cascade.war_room.room_settings import write_stacked_pr_enabled
+    from cascade.dependency_evaluation import evaluate_dependencies
+
+    write_stacked_pr_enabled("epic_001", True, root=root)
+    assert not evaluate_dependencies(dependent.meta, root=root).satisfied
     assert read_doc("feat_001", root=source.path).meta.children == [original_task]
     assert not delivered.get("reserved_task_id")
     published = review.ensure_feature_review("feat_001", root=root)
     assert published.url == record["url"]
     assert progress_stage()["state"] == "verification_pending"
+    assert evaluate_dependencies(dependent.meta, root=root).satisfied
+    write_stacked_pr_enabled("epic_001", False, root=root)
+    assert not evaluate_dependencies(dependent.meta, root=root).satisfied
     assert _git(remote, "rev-parse", source.branch) == _git(source.path, "rev-parse", "HEAD")
     assert _git(remote, "rev-parse", target.branch) == target_head
 

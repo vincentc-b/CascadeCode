@@ -826,7 +826,9 @@ def publish_committed_transition(
         append_committed_recovery_receipt,
     )
 
-    ack = append_committed_recovery_receipt(
+    # A large Feature transcript can consume the whole fast-path budget.
+    # Publish owner status first. The normal drain attaches its milestone.
+    ack = {} if receipt.get("action") == "feature_repair" else append_committed_recovery_receipt(
         repo, receipt, snapshot, deadline=deadline
     )
     connection: sqlite3.Connection | None = None

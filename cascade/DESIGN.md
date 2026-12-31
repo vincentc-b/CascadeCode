@@ -1616,6 +1616,13 @@ matching planning files at that same commit and exclude only [recognized
 prose evidence](board/parse.py) from the count. A misplaced card bearing
 frontmatter still prevents a target change.
 
+Stacked dispatch permits independent siblings to run in parallel. For a
+reopened predecessor the document stays active through merge. A same-Epic
+dependent can start once the registered review and its repair publication
+receipt agree on the action, generation and both commits. A local merge or
+earlier publication cannot release that dependency. Serial mode still waits
+for sibling completion and integration.
+
 **REQ-STACK-COVER-001** requires [plan_feature_dispatch](stacked_dispatch.py)
 to let an approved dependent start with open prerequisite PRs when stacking
 is enabled. Prefer a single declared branch that covers the open predecessors

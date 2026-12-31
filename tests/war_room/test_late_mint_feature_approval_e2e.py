@@ -441,6 +441,7 @@ def test_late_mint_approval_blocked_when_dependency_sibling_in_review(
     _enable_automation(root)
     _initial_commit(root)
     _approve_initial_epic_plan(root)
+    write_stacked_pr_enabled("epic_001", False, root=root)
     checkout = epic_checkout_root("epic_001", trunk=root)
     add_doc(
         checkout,

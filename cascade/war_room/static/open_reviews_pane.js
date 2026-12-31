@@ -153,7 +153,7 @@
     if (pending) next = restoration.reason || "verify_original_mandatory_checks";
     if (check.outcome === "unavailable" && check.next_prerequisite) next = check.next_prerequisite;
     if (review.next_prerequisite === "refresh_review_observation") next = review.next_prerequisite;
-    const stage = repair.blocker?.label || (repair.phase === "verified" && !repair.verified ?
+    const stage = repair.blocker?.label || repair.owner_stage || (repair.phase === "verified" && !repair.verified ?
       "verification_unavailable" : repair.phase || review.delivery_status);
     const operations = {
       publish_repair_review: "Publish the repair to the original review",
@@ -206,7 +206,7 @@
       " · Action: " + (repair.action_id || "none") +
       " · Generation: " + String(repair.generation || 0) +
       " · Admission: " + (repair.admitted ? "admitted" : "not admitted") +
-      " · Execution: " + (repair.blocker?.label || (repair.executing ? "executing" : repair.phase || "not observed")) +
+      " · Execution: " + (repair.blocker?.label || repair.owner_stage || (repair.executing ? "executing" : repair.phase || "not observed")) +
       " · Verification: " + (repair.verified ? "verified" : "not verified");
   }
 

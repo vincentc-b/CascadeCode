@@ -80,13 +80,15 @@ def test_reports_all_active_siblings_and_separates_pending_review(
     )
 
     assert readiness is not None
-    assert "sibling_blocked" in readiness.blockers
     reasons = _reason_view(readiness)
-    assert ("sibling_active_execution", ("feat_001", "feat_002")) in reasons
     if stacked:
+        assert "sibling_blocked" not in readiness.blockers
+        assert readiness.explanation.summary == "ready_awaiting_dispatch"
         assert "feature_awaiting_merge" not in readiness.blockers
         assert ("feature_awaiting_merge", ("feat_004",)) not in reasons
     else:
+        assert "sibling_blocked" in readiness.blockers
+        assert ("sibling_active_execution", ("feat_001", "feat_002")) in reasons
         assert "feature_awaiting_merge" in readiness.blockers
         assert ("feature_awaiting_merge", ("feat_004",)) in reasons
 
@@ -179,6 +181,7 @@ def test_approved_sibling_wait_fixture_does_not_imply_reapproval(
 ) -> None:
     root = make_repo(tmp_path, git=False)
     _active_epic(root)
+    write_stacked_pr_enabled("epic_001", False, root=root)
     add_doc(
         root,
         id="feat_009",
