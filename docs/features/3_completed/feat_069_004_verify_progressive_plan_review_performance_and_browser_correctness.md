@@ -2,7 +2,7 @@
 id: feat_069_004
 title: Verify progressive plan review performance and browser correctness
 tier: feature
-status: active
+status: completed
 parent: epic_069
 children:
 - task_069_004_001
