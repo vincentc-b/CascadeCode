@@ -133,7 +133,7 @@ custom "cascade-diagram-review-code" {
     properties {
         "cascade.codeComponent" "element.component.diagram-review"
     }
-    include code_review_plan_sides code_review_brief code_review_pair code_review_navigation code_review_svg code_review_preview code_review_documents code_review_document_body code_review_design code_review_document_changes
+    include code_review_plan_sides code_review_brief code_review_pair code_review_c4_selection code_review_navigation code_review_svg code_review_preview code_review_documents code_review_document_body code_review_document_changes code_review_design
     include code_review_git_pair
     include code_review_selected_text code_review_lines code_review_cache code_review_selection code_review_authority code_review_inventory
     autoLayout lr
@@ -144,7 +144,8 @@ custom "cascade-comparison-render-code" {
     properties {
         "cascade.codeComponent" "element.component.workspace"
     }
-    include code_review_union code_review_layout code_review_scheduler code_review_renderer
+    include code_review_union code_review_batch code_review_repair code_review_layout code_review_scheduler code_review_renderer
+    include code_workspace_store code_preview_fingerprint code_selected_svg
     include code_comparison_semantic_inventory
     autoLayout lr
 }
@@ -252,7 +253,7 @@ custom "cascade-war-room-http-code" {
     properties {
         "cascade.codeComponent" "element.component.war-room-http"
     }
-    include code_http_plan_resource code_http_design code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection code_http_attempt_evidence
+    include code_preview_dispatch code_http_plan_resource code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection code_http_attempt_evidence code_http_design
     include code_http_dependency_ping
     include code_http_json_response
     include code_http_dependency_approval
@@ -267,7 +268,7 @@ custom "cascade-architecture-browser-code" {
     properties {
         "cascade.codeComponent" "element.component.architecture-browser"
     }
-    include code_browse_controller code_browse_snapshot code_browse_projection code_browse_resource
+    include code_preview_projection code_browse_controller code_browse_snapshot code_browse_projection code_browse_resource
     include code_browse_snapshot_load code_browse_target_detail code_browse_document_open
     autoLayout lr
 }
@@ -353,7 +354,7 @@ custom "cascade-workspace-code" {
     }
     include code_workspace_stack
     include code_workspace_same_delivery_commit
-    include code_workspace_trunk_inspection code_workspace_inspect_trunk code_workspace_verified_trunk code_workspace_closeout_history code_workspace_operator_sync code_workspace_operator_sync_result code_workspace_fast_forward code_workspace_ownership code_workspace_store code_workspace_closure code_workspace_publish code_review_union code_review_layout code_review_scheduler code_review_renderer
+    include code_workspace_trunk_inspection code_workspace_inspect_trunk code_workspace_verified_trunk code_workspace_closeout_history code_workspace_operator_sync code_workspace_operator_sync_result code_workspace_fast_forward code_workspace_ownership code_workspace_store code_preview_fingerprint code_selected_svg code_workspace_closure code_workspace_publish code_review_union code_review_layout code_review_scheduler code_review_renderer
     include code_workspace_stack_objects code_workspace_epic_advance code_workspace_resolve code_workspace_doc_owner code_workspace_mutation_owner code_workspace_history_repair code_workspace_board code_workspace_select code_workspace_registry code_workspace_create code_workspace_checkout_history code_workspace_remote_base code_workspace_resume_epic code_workspace_persist code_workspace_descendant_proof code_workspace_retire code_workspace_owner_lifecycle code_workspace_branch_update code_workspace_live_epic code_workspace_swe_session code_workspace_preflight code_workspace_lifecycle_merge
     include code_workspace_authoring_owner
     include code_workspace_checkout_refusal

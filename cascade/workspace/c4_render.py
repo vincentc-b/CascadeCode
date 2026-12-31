@@ -216,6 +216,22 @@ class C4ArtifactRenderer:
             raise ValueError("C4 source closure input directory does not exist")
         return C4RenderOperation(self, closure, settings or C4RenderSettings())
 
+    def prepare_retry(self, closure: C4SourceClosure, settings: C4RenderSettings) -> None:
+        """Only explicit scheduler retries can replace invalid published bytes."""
+        cache_key = _cache_key(closure.digest, settings)
+        destination = self.cache_directory / cache_key
+        if destination.is_dir():
+            cached = _load_artifact(destination, closure, cache_key, cache_hit=True)
+            if cached.status in {"ready", "empty"}:
+                return
+            # An admitted repair must publish a complete replacement. Move
+            # the invalid directory aside atomically before rebuilding it.
+            with tempfile.TemporaryDirectory(dir=self.cache_directory) as quarantine:
+                try:
+                    destination.rename(Path(quarantine) / "invalid")
+                except FileNotFoundError:
+                    pass
+
     def verify_persisted(
         self,
         artifact: C4RenderArtifact,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
@@ -289,6 +290,17 @@ def _load_model(artifact: C4SemanticModelArtifact | None) -> _Model:
         raise _DiffInputError("ready artifact has no verified semantic workspace digest")
     if hashlib.sha256(workspace_bytes).hexdigest() != expected_hash:
         raise _DiffInputError("semantic workspace bytes changed after render validation")
+    expected_views = frozenset(view.key for view in artifact.contract.views)
+    if expected_views != frozenset(artifact.render.view_keys):
+        raise _DiffInputError("contract/render view inventories disagree")
+    return _semantic_index(workspace_bytes, artifact.contract.semantic_ids, expected_views)
+
+
+@lru_cache(maxsize=4)
+def _semantic_index(
+    workspace_bytes: bytes, expected: frozenset[str], expected_views: frozenset[str]
+) -> _Model:
+    """Reuse only verified bytes and membership; pins and rename rules stay per diff."""
     payload = json.loads(workspace_bytes)
     if not isinstance(payload, dict) or not isinstance(payload.get("model"), dict):
         raise _DiffInputError("workspace JSON has no model object")
@@ -326,7 +338,6 @@ def _load_model(artifact: C4SemanticModelArtifact | None) -> _Model:
                 visit(child, next_parent)
 
     visit(payload["model"])
-    expected = artifact.contract.semantic_ids
     if set(raw) != set(expected):
         missing = sorted(set(expected) - set(raw))
         extra = sorted(set(raw) - set(expected))
@@ -391,8 +402,7 @@ def _load_model(artifact: C4SemanticModelArtifact | None) -> _Model:
                     key,
                 ),
             )
-    expected_views = {view.key for view in artifact.contract.views}
-    if set(views) != expected_views or set(views) != set(artifact.render.view_keys):
+    if set(views) != expected_views:
         raise _DiffInputError("contract/render view inventories disagree")
     return _Model(identities, views)
 

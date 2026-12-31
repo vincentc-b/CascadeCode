@@ -39,6 +39,7 @@ from cascade.workspace.types import ProjectContext, RepositoryContext
 SnapshotState = Literal[
     "pending",
     "ready",
+    "empty",
     "documentation_ref_required",
     "missing_commit",
     "missing_mapping",
@@ -183,12 +184,7 @@ class ArchitectureSnapshotStore:
         try:
             owner_directory = _mapping_owner(mapping, code_directory, self.project.target_repository_key)
             base["design_owner_directory"] = owner_directory
-            references = _model_references(
-                self.project,
-                selection,
-                code_directory=code_directory,
-                owner_directory=owner_directory,
-            )
+            references = _model_references(self.project, base)
             total = sum(
                 _blob_size(
                     self.project.architecture_repository,
@@ -225,16 +221,23 @@ class ArchitectureSnapshotStore:
                         "settings": chosen_settings.cache_payload(),
                     },
                 })
+                if (selection.association_evidence_id or "").startswith("project-preview:"):
+                    base["preview_fingerprint"] = preview_fingerprint(base, closure, chosen_settings)
                 snapshot_id = _snapshot_id(base)
                 existing = self._row(snapshot_id)
                 if existing is not None:
                     return self.get(snapshot_id)
-                operation = self.scheduler.admit(
-                    closure,
-                    chosen_settings,
-                    owner="architecture_browsing",
-                    snapshot_id=snapshot_id,
-                )
+                operation_id = self._preview_operation(base)
+                if operation_id:
+                    base["render"]["identity"] = operation_id.removeprefix("c4-render-")
+                    snapshot_id = _snapshot_id(base)
+                if operation_id is None:
+                    operation_id = self.scheduler.admit(
+                        closure,
+                        chosen_settings,
+                        owner="architecture_browsing",
+                        snapshot_id=snapshot_id,
+                    ).operation_id
         except _PinnedBlobError as exc:
             state = "oversized_artifact" if exc.code == "oversized_artifact" else "missing_model"
             return self._persist_failure(base, state, exc.code, str(exc))
@@ -246,12 +249,80 @@ class ArchitectureSnapshotStore:
         self._save({
             "snapshot_id": snapshot_id,
             "descriptor": base,
-            "render_operation_id": operation.operation_id,
+            "render_operation_id": operation_id,
             "state": "pending",
             "reason_code": None,
             "message": "bounded architecture render is pending",
             "created_at": time.time(),
         })
+        return self.get(snapshot_id)
+
+    def _preview_operation(self, descriptor: dict) -> str | None:
+        fingerprint = descriptor.get("preview_fingerprint")
+        if not fingerprint:
+            return None
+        with task_lifecycle_read_lock(root=self.project.target.root):
+            rows = self._read()["snapshots"].values()
+        for row in rows:
+            other = row["descriptor"]
+            if other.get("preview_fingerprint") != fingerprint:
+                continue
+            operation = row["render_operation_id"]
+            if operation != "c4-render-" + other["render"]["identity"]:
+                continue
+            if row["snapshot_id"] in (
+                _snapshot_id(other), _snapshot_id({**other, "failure": "queue_full"})
+            ):
+                return operation
+        return None
+
+    def matches_admission(self, snapshot: ArchitectureBrowsingSnapshot) -> bool:
+        """Bind a resumed rejection to its own render or a verified equal preview."""
+        descriptor = snapshot.descriptor
+        return (
+            bool(snapshot.render_operation_id)
+            and bool(descriptor.get("preview_fingerprint"))
+            and snapshot.snapshot_id == _snapshot_id({**descriptor, "failure": "queue_full"})
+            and snapshot.render_operation_id in (
+                "c4-render-" + descriptor["render"]["identity"], self._preview_operation(descriptor)
+            )
+        )
+
+    def retry_admission(self, snapshot_id: str) -> ArchitectureBrowsingSnapshot:
+        """Rebuild a queue-rejected preview from its durable, authorized inputs."""
+        snapshot = self.get(snapshot_id)
+        if snapshot.render_operation_id or snapshot.reason_code != "queue_full":
+            return snapshot
+        descriptor = snapshot.descriptor
+        if _snapshot_id({**descriptor, "failure": "queue_full"}) != snapshot_id:
+            raise WorkspaceError("invalid rejected snapshot identity")
+        settings = C4RenderSettings(**descriptor["render"]["settings"])
+        references = _model_references(self.project, descriptor)
+        with tempfile.TemporaryDirectory(prefix="cascade-preview-retry-") as directory:
+            closure = materialize_c4_source_closure(
+                self.project, references[0], references[1:], Path(directory) / "source"
+            )
+            if (render_identity(closure.digest, settings) != descriptor["render"]["identity"]
+                    or preview_fingerprint(descriptor, closure, settings) != descriptor["preview_fingerprint"]):
+                raise WorkspaceError("pinned preview inputs changed")
+            operation_id = self._preview_operation(descriptor)
+            if operation_id is None:
+                try:
+                    operation_id = self.scheduler.admit(
+                        closure, settings, owner="architecture_browsing", snapshot_id=snapshot_id,
+                    ).operation_id
+                except C4RenderAdmissionError as exc:
+                    if exc.code == "queue_full":
+                        return snapshot
+                    raise
+
+        with task_lifecycle_lock(root=self.project.target.root):
+            ledger = self._read()
+            row = ledger["snapshots"][snapshot_id]
+            if row["render_operation_id"] is None and row["descriptor"] == descriptor:
+                row.update(render_operation_id=operation_id, state="pending",
+                           reason_code=None, message="bounded architecture render is pending")
+                self._write(ledger)
         return self.get(snapshot_id)
 
     def get(self, snapshot_id: str) -> ArchitectureBrowsingSnapshot:
@@ -286,7 +357,7 @@ class ArchitectureSnapshotStore:
                 snapshot_id, "pending", descriptor, operation_id,
                 message="bounded architecture render is pending",
             )
-        if render.status == "ready" and render.artifact is not None:
+        if render.status in {"ready", "empty"} and render.artifact is not None:
             artifact_problem = _render_artifact_problem(render.artifact)
             if artifact_problem is not None:
                 code, name = artifact_problem
@@ -303,7 +374,7 @@ class ArchitectureSnapshotStore:
                     ),
                 )
             return ArchitectureBrowsingSnapshot(
-                snapshot_id, "ready", descriptor, operation_id,
+                snapshot_id, render.status, descriptor, operation_id,
                 view_keys=render.artifact.view_keys,
             )
         failure = render.failure
@@ -461,13 +532,9 @@ class _PinnedBlobError(ValueError):
 
 def _model_references(
     project: ProjectContext,
-    selection: ArchitectureContextSelection,
-    *,
-    code_directory: str,
-    owner_directory: str,
+    descriptor: dict,
 ) -> tuple[ArchitectureArtifactRef, ...]:
-    revision = selection.documentation_revision
-    assert revision is not None
+    revision = descriptor["revisions"]["documentation"]
     root = Path("architecture") / project.target_repository_key
     contract_path = root / "workspace.contract.json"
     try:
@@ -496,17 +563,14 @@ def _model_references(
         raise C4SourceError("invalid pinned C4 workspace contract") from exc
 
     destination = project.architecture_repository
-    repository_key = (
-        project.target_repository_key
-        if selection.architecture_destination == "target"
-        else selection.documentation_repository_key
-    )
     common = dict(
         target_repository_key=project.target_repository_key,
-        code_directory=Path(code_directory),
-        design_owner_directory=Path(owner_directory),
-        destination_repository_key=repository_key,
-        destination_repository_role=selection.architecture_destination,
+        code_directory=Path(descriptor["code_directory"]),
+        design_owner_directory=Path(descriptor["design_owner_directory"]),
+        destination_repository_key=(project.target_repository_key
+                                    if descriptor["architecture_destination"] == "target"
+                                    else descriptor["repositories"]["documentation"]),
+        destination_repository_role=descriptor["architecture_destination"],
         revision=revision,
     )
     references = [
@@ -659,6 +723,20 @@ def _nonblank(value: object) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("model owner must be non-blank")
     return value
+
+
+def preview_fingerprint(descriptor: dict, closure, settings: C4RenderSettings) -> str:
+    """Identify render inputs independently of the authorized source revision."""
+    inputs = {
+        "repositories": descriptor["repositories"],
+        "mapping": {k: v for k, v in descriptor["mapping"].items() if k != "revision"},
+        "owner": descriptor["design_owner_directory"],
+        "directory": descriptor["code_directory"],
+        "entry": closure.source.as_posix(),
+        "files": descriptor["source_closure"]["files"],
+    }
+    digest = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+    return render_identity(digest, settings)
 
 
 def _snapshot_id(descriptor: dict[str, object]) -> str:

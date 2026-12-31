@@ -896,6 +896,15 @@ code_teams_rel_53 = code_teams_task -> code_teams_swe "Executes SWE invocation" 
     }
 }
 
+code_review_c4_selection = element "Selected diagram" "Function" "Caches verified members by work and snapshot pair and cancels superseded layout requests and polling." {
+    properties {
+        "cascade.semanticId" "element.code.review-selection"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "createC4Selection"
+    }
+}
+
 code_review_pair = element "Comparison coordinator" "Function" "Owns design directory selection, single-view C4 navigation, selection details and saved viewports." {
     properties {
         "cascade.semanticId" "element.code.code-review-pair"
@@ -923,6 +932,12 @@ code_review_svg = element "Semantic SVG viewer" "Function" "Owns viewBox, zoom, 
     }
 }
 
+review_pair_selection = code_review_pair -> code_review_c4_selection "Loads the active inventory member" {
+    properties {
+        "cascade.semanticId" "relationship.review-pair-selection"
+    }
+}
+
 review_pair_navigation = code_review_pair -> code_review_navigation "Resolves selected semantic identities" {
     properties {
         "cascade.semanticId" "relationship.review-pair-navigation"
@@ -941,7 +956,7 @@ review_svg_pair = code_review_svg -> code_review_pair "Emits semantic selection 
     }
 }
 
-code_review_preview = element "Project comparison projection" "Function" "Pins the project and projected integration snapshots for view discovery and selected-view reads." {
+code_review_preview = element "Project comparison projection" "Function" "Pins the integrated snapshot pair, returns verified parents and side-local membership ordinals in compact inventory, and validates selected-view membership before detail reads." {
     properties {
         "cascade.semanticId" "element.code.code-review-preview"
         "cascade.parent" "element.component.diagram-review"
@@ -950,12 +965,30 @@ code_review_preview = element "Project comparison projection" "Function" "Pins t
     }
 }
 
-code_review_union = element "Combined semantic graph" "Function" "Binds the selected union graph and its verified layout to the snapshot pair and view key, including removals and rewired edges." {
+code_review_union = element "Combined semantic graph" "Function" "Reuses a bounded layout batch while returning only the selected verified union graph, bound to both snapshot IDs and view key." {
     properties {
         "cascade.semanticId" "element.code.code-review-union"
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/c4_comparison.py"
         "cascade.sourceSymbol" "attach_comparison"
+    }
+}
+
+code_review_batch = element "Pinned layout bindings" "Function" "Looks up bounded per-view bindings by project ledger, work, snapshot pair and renderer settings after membership validation." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-batch"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/c4_comparison.py"
+        "cascade.sourceSymbol" "comparison_batch"
+    }
+}
+
+code_review_repair = element "Explicit cache repair" "Method" "Quarantines invalid derived output for an admitted retry before confined rendering from pinned source." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-repair"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/c4_render.py"
+        "cascade.sourceSymbol" "C4ArtifactRenderer.prepare_retry"
     }
 }
 
@@ -995,6 +1028,18 @@ review_pair_preview = code_review_pair -> code_review_preview "Requests the sema
 review_preview_union = code_review_preview -> code_review_union "Supplies authorized pinned semantic projections" {
     properties {
         "cascade.semanticId" "relationship.review-preview-union"
+    }
+}
+
+review_union_batch = code_review_union -> code_review_batch "Resolves selected bindings" {
+    properties {
+        "cascade.semanticId" "relationship.review-union-batch"
+    }
+}
+
+review_scheduler_repair = code_review_scheduler -> code_review_repair "Prepares admitted retry" {
+    properties {
+        "cascade.semanticId" "relationship.review-scheduler-repair"
     }
 }
 
@@ -10989,7 +11034,7 @@ code_dashboard_plan_brief = element "mountBriefComparison" "Function" "Reveals t
     }
 }
 
-code_dashboard_plan_tabs = element "mountReviewTabs" "Function" "Loads published context alongside Design and discards superseded architecture reads." {
+code_dashboard_plan_tabs = element "mountReviewTabs" "Function" "Defers Design and C4 reads to their tabs and checks work, generation and snapshot pins before accepting preview resources." {
     properties {
         "cascade.semanticId" "element.code.dashboard.plan-tabs"
         "cascade.parent" "element.component.dashboard"
@@ -12480,7 +12525,7 @@ code_review_selected_text = element "Selected Markdown line comparison" "Functio
     }
 }
 
-code_comparison_semantic_inventory = element "Semantic view classification" "Function" "Classifies views from verified semantic membership, identity, containment and relationship changes." {
+code_comparison_semantic_inventory = element "Semantic view classification" "Function" "Classifies complete verified semantic indexes, including shared target changes across all containing views; equal pinned inputs permit verified reuse." {
     properties {
         "cascade.semanticId" "element.code.comparison-semantic-inventory"
         "cascade.parent" "element.component.workspace"
@@ -12664,6 +12709,66 @@ plan_read_to_router = code_dashboard_plan_read -> code_dashboard_router "Request
 plan_tabs_to_router = code_dashboard_plan_tabs -> code_dashboard_router "Loads published metadata on Design or C4 selection and task preview on C4 selection" {
     properties {
         "cascade.semanticId" "relationship.plan-tabs-to-router"
+    }
+}
+
+code_preview_fingerprint = element "Pinned preview input fingerprint" "Function" "Matches committed mapping, entry, closure and renderer inputs across authorized revision pins" {
+    properties {
+        "cascade.semanticId" "element.code.preview-fingerprint"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_snapshots.py"
+        "cascade.sourceSymbol" "preview_fingerprint"
+    }
+}
+
+review_preview_fingerprint = code_workspace_store -> code_preview_fingerprint "Matches committed mapping, entry, closure and renderer inputs across authorized revision pins" {
+    properties {
+        "cascade.semanticId" "relationship.preview-fingerprint"
+    }
+}
+
+code_selected_svg = element "Selected overlay binding" "Function" "Binds only the selected validated SVG to semantic targets" {
+    properties {
+        "cascade.semanticId" "element.code.selected-svg"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/c4_comparison.py"
+        "cascade.sourceSymbol" "comparison_svg"
+    }
+}
+
+review_selected_svg = code_review_union -> code_selected_svg "Binds only the selected validated SVG to semantic targets" {
+    properties {
+        "cascade.semanticId" "relationship.selected-svg"
+    }
+}
+
+code_preview_dispatch = element "WarRoomRequestHandler._handle_plan_preview" "Method" "Validates the preview resource, pinned pair and view selector" {
+    properties {
+        "cascade.semanticId" "element.code.code-preview-dispatch"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._handle_plan_preview"
+    }
+}
+
+rel_code_preview_dispatch = code_http_handler -> code_preview_dispatch "Validates the preview resource, pinned pair and view selector" {
+    properties {
+        "cascade.semanticId" "relationship.code-preview-dispatch"
+    }
+}
+
+code_preview_projection = element "_snapshot_projection" "Function" "Projects scoped inventory parents or selected drill memberships at a pinned revision" {
+    properties {
+        "cascade.semanticId" "element.code.code-preview-projection"
+        "cascade.parent" "element.component.architecture-browser"
+        "cascade.sourcePath" "cascade/war_room/architecture_routes.py"
+        "cascade.sourceSymbol" "_snapshot_projection"
+    }
+}
+
+rel_code_preview_projection = code_browse_projection -> code_preview_projection "Projects scoped inventory parents or selected drill memberships at a pinned revision" {
+    properties {
+        "cascade.semanticId" "relationship.code-preview-projection"
     }
 }
 

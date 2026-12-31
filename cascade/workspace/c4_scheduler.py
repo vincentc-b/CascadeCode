@@ -238,7 +238,7 @@ class C4RenderScheduler:
         return self._verified_scheduled(row)
 
     def get_semantic_artifact(
-        self, operation_id: str, *, artifact_ref: str
+        self, operation_id: str, *, artifact_ref: str, allow_empty: bool = False
     ) -> C4SemanticModelArtifact:
         """Load one durable ready render with its validated source contract.
 
@@ -253,7 +253,8 @@ class C4RenderScheduler:
         if row is None:
             raise KeyError(operation_id)
         scheduled = self._verified_scheduled(row)
-        if scheduled.status != "ready" or scheduled.artifact is None:
+        accepted = {"ready", "empty"} if allow_empty else {"ready"}
+        if scheduled.status not in accepted or scheduled.artifact is None:
             failure = scheduled.failure
             raise C4RenderAdmissionError(
                 failure.code if failure else "artifact_unavailable",
@@ -397,12 +398,20 @@ class C4RenderScheduler:
             return result
 
     def retry(self, operation_id: str) -> C4ScheduledRenderOperation:
+        # A verified read can fail while the published ledger row still says
+        # ready. Bind that finding to this exact row across the lock upgrade.
+        with task_lifecycle_read_lock(root=self.project_root):
+            original = self._read()["operations"].get(operation_id)
+        repair = (
+            original and original["status"] in {"ready", "empty"}
+            and self._verified_scheduled(original).status == "failed"
+        )
         with task_lifecycle_lock(root=self.project_root):
             ledger = self._read()
             row = ledger["operations"].get(operation_id)
             if row is None:
                 raise KeyError(operation_id)
-            if row["status"] not in {"failed", "cancelled"}:
+            if row["status"] not in {"failed", "cancelled"} and not (repair and row == original):
                 raise C4RenderAdmissionError("retry_not_allowed", "only failed renders may be retried")
             if not self._source_path(row).is_dir():
                 raise C4RenderAdmissionError("source_unavailable", "the exact render source is unavailable")
@@ -484,6 +493,8 @@ class C4RenderScheduler:
                         "renderer version changed before this pinned render completed; "
                         "refresh the architecture snapshot to admit the current renderer"
                     )
+                if row["explicit_retries"] and isinstance(self.renderer, C4ArtifactRenderer):
+                    self.renderer.prepare_retry(closure, settings)
                 result = self.renderer.submit(closure, settings).wait(
                     timeout=settings.timeout_seconds + 5
                 )
