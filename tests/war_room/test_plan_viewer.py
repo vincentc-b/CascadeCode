@@ -1158,7 +1158,7 @@ def test_registered_design_race_with_comment(tmp_path, late_status):
 
             def delay(route):
                 response = route.fetch()
-                assert response.json()["proposed"] == "# Proposed A"
+                assert "+# Proposed A" in response.json()["patch"].splitlines()
                 held.append((route, response))
                 page.evaluate("window.firstDesignHeld = true")
 
@@ -1176,14 +1176,11 @@ def test_registered_design_race_with_comment(tmp_path, late_status):
                 b.click()
             result = selection.value.json()
             assert result["comparison_id"] == pair["comparison_id"]
-            assert result["added_lines"] == result["removed_lines"] == [1]
 
             def pinned():
                 expect(b).to_have_attribute("aria-pressed", "true")
-                for side in ("removed", "added"):
-                    expect(page.locator(".review-change-" + side)).to_have_attribute("data-src-line", "1")
-                expect(page.locator(".review-change-removed")).to_have_text("Original B")
-                expect(page.locator(".review-change-added")).to_have_text("Proposed B")
+                expect(page.locator(".review-diff-removed td")).to_have_text(["1", "", "-# Original B"])
+                expect(page.locator(".review-diff-added td")).to_have_text(["", "1", "+# Proposed B"])
                 expect(page.locator(".review-design-panel")).to_contain_text(tip)
                 expect(page.get_by_text("Retry comparison")).to_have_count(0)
 
@@ -1208,7 +1205,7 @@ def test_registered_design_race_with_comment(tmp_path, late_status):
                 page.get_by_text("Refresh designs").click()
             assert fresh.value.json()["proposed_revision"] == advanced
             b.click()
-            expect(page.locator(".review-change-added")).to_have_text("Advanced B")
+            expect(page.locator(".review-diff-added code")).to_have_text("+# Advanced B")
             browser.close()
         finally:
             server.shutdown()
