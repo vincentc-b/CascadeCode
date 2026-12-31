@@ -30,9 +30,9 @@ def load_epic_tools() -> None:
     import cascade.planning_dependency_tools as dependency_tools_mod
     from cascade.planning_architecture_tools import publish_epic_architecture_review
 
-    from cascade.epic.registry import register_epic_tool, supersede_feature
+    from cascade.epic.registry import register_default_epic_tool, supersede_feature
 
-    register_epic_tool("supersede_feature", supersede_feature)
+    register_default_epic_tool("supersede_feature", supersede_feature)
     from cascade.team_supervision import (
         dispose_unexecuted_feature_review_repair,
         message_team,
@@ -42,44 +42,44 @@ def load_epic_tools() -> None:
         read_epic_architecture_amendments,
         read_epic_historical_evidence,
     )
-    register_epic_tool("message_team", message_team)
-    register_epic_tool("supervise_child", supervise_child)
-    register_epic_tool(
+    register_default_epic_tool("message_team", message_team)
+    register_default_epic_tool("supervise_child", supervise_child)
+    register_default_epic_tool(
         "dispose_unexecuted_feature_review_repair",
         dispose_unexecuted_feature_review_repair,
     )
-    register_epic_tool("read_historical_evidence", read_epic_historical_evidence)
-    register_epic_tool("read_architecture_amendments", read_epic_architecture_amendments)
-    register_epic_tool("publish_architecture_review", publish_epic_architecture_review)
+    register_default_epic_tool("read_historical_evidence", read_epic_historical_evidence)
+    register_default_epic_tool("read_architecture_amendments", read_epic_architecture_amendments)
+    register_default_epic_tool("publish_architecture_review", publish_epic_architecture_review)
     from cascade.watchdog.audit_investigation import report_audit_investigation
-    register_epic_tool("report_audit_investigation", report_audit_investigation)
+    register_default_epic_tool("report_audit_investigation", report_audit_investigation)
 
     # Refill cleared registries without replacing live exception types and handlers.
-    register_epic_tool("read_dependency_manifest", manifest_mod.read_dependency_manifest)
-    register_epic_tool("write_dependency_manifest", manifest_mod.write_dependency_manifest)
-    register_epic_tool("run_dependency_check", dependency_checks_mod.run_dependency_check)
-    register_epic_tool("mint_feature", mint_mod.mint_feature)
-    register_epic_tool("list_children", mint_mod.list_children)
-    register_epic_tool("record_decision", decisions_mod.record_decision)
-    register_epic_tool("record_impact_decision", impact_decisions_mod.record_impact_decision)
-    register_epic_tool("apply_impact_disposition", change_dispositions_mod.apply_impact_disposition)
-    register_epic_tool("sign_off_corrective_plan", change_dispositions_mod.sign_off_corrective_plan)
-    register_epic_tool("read_doc", docs_tool_mod.read_doc)
-    register_epic_tool("write_doc", docs_tool_mod.write_doc)
-    register_epic_tool("reply_comment", stubs_mod.reply_comment)
-    register_epic_tool("read_comment", stubs_mod.read_comment)
-    register_epic_tool("resolve_amendment", amendments_mod.resolve_amendment)
-    register_epic_tool("reconcile_stacked_review_gap", recovery_mod.reconcile_stacked_review_gap)
-    register_epic_tool("resume_owner", recovery_mod.resume_owner)
-    register_epic_tool("restore_feature_dispatch", recovery_mod.restore_feature_dispatch)
-    register_epic_tool("recover_feature", recovery_mod.recover_feature)
-    register_epic_tool("publish_integration_review", recovery_mod.publish_integration_review)
-    register_epic_tool("reconcile_completion_rollup", recovery_mod.reconcile_completion_rollup)
-    register_epic_tool(
+    register_default_epic_tool("read_dependency_manifest", manifest_mod.read_dependency_manifest)
+    register_default_epic_tool("write_dependency_manifest", manifest_mod.write_dependency_manifest)
+    register_default_epic_tool("run_dependency_check", dependency_checks_mod.run_dependency_check)
+    register_default_epic_tool("mint_feature", mint_mod.mint_feature)
+    register_default_epic_tool("list_children", mint_mod.list_children)
+    register_default_epic_tool("record_decision", decisions_mod.record_decision)
+    register_default_epic_tool("record_impact_decision", impact_decisions_mod.record_impact_decision)
+    register_default_epic_tool("apply_impact_disposition", change_dispositions_mod.apply_impact_disposition)
+    register_default_epic_tool("sign_off_corrective_plan", change_dispositions_mod.sign_off_corrective_plan)
+    register_default_epic_tool("read_doc", docs_tool_mod.read_doc)
+    register_default_epic_tool("write_doc", docs_tool_mod.write_doc)
+    register_default_epic_tool("reply_comment", stubs_mod.reply_comment)
+    register_default_epic_tool("read_comment", stubs_mod.read_comment)
+    register_default_epic_tool("resolve_amendment", amendments_mod.resolve_amendment)
+    register_default_epic_tool("reconcile_stacked_review_gap", recovery_mod.reconcile_stacked_review_gap)
+    register_default_epic_tool("resume_owner", recovery_mod.resume_owner)
+    register_default_epic_tool("restore_feature_dispatch", recovery_mod.restore_feature_dispatch)
+    register_default_epic_tool("recover_feature", recovery_mod.recover_feature)
+    register_default_epic_tool("publish_integration_review", recovery_mod.publish_integration_review)
+    register_default_epic_tool("reconcile_completion_rollup", recovery_mod.reconcile_completion_rollup)
+    register_default_epic_tool(
         "refresh_dependency_status", dependency_tools_mod.refresh_epic_dependencies
     )
-    register_epic_tool("retry_integration_branch_update", branch_recovery_mod.retry_integration_branch_update)
-    register_epic_tool("publish_review_resolution", review_recovery_mod.publish_review_resolution)
+    register_default_epic_tool("retry_integration_branch_update", branch_recovery_mod.retry_integration_branch_update)
+    register_default_epic_tool("publish_review_resolution", review_recovery_mod.publish_review_resolution)
 
 
 def accept_human_chat(
