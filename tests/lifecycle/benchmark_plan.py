@@ -234,7 +234,24 @@ def test_measure_plan(tmp_path, monkeypatch):
                 record("diagram inventory")
                 start = perf_counter()
                 page.locator(".paired-c4-side svg, .paired-c4-side .paired-c4-empty").first.wait_for(timeout=300000)
+                picker = page.locator(".paired-c4-view-select")
+                first = picker.input_value().split("\0")[0]
+                print(trial, "default", first, flush=True)
                 final = record("diagram")
+                if trial == "warm":
+                    with page.expect_response(lambda response: response.url.endswith("/plan-preview")
+                                              and response.request.post_data_json["resource"] == "view") as detail:
+                        picker.press("ArrowDown")
+                    second = picker.input_value().split("\0")[0]
+                    assert second != first
+                    payload = detail.value.json()
+                    assert payload["view_key"] == second
+                    expect(page.locator(".paired-c4-revision").first).to_have_text(second)
+                    page.locator(".paired-c4-side svg").first.wait_for()
+                    after = record("diagram distinct")
+                    print(first, second, payload["snapshot_ids"], after - final, flush=True)
+                    for key in ("admissions", "docker", "submits"):
+                        assert after[key] == final[key]
                 assert final["submits"] <= (2 if trial == "cold" else 0)
                 assert final["diffs"] == selection["diffs"]
                 assert final["blobs"] == selection["blobs"]

@@ -1,0 +1,44 @@
+--- a/tests/lifecycle/benchmark_plan.py
++++ b/tests/lifecycle/benchmark_plan.py
+@@ -116,7 +116,23 @@
+     with serve(root=root, port=0) as server, sync_playwright() as pw:
+         thread = threading.Thread(target=server.serve_forever, daemon=True)
+         thread.start()
+-        url = f"http://127.0.0.1:{server.server_port}"
++        remote_port=server.server_port
++        url = f"http://127.0.0.1:{remote_port}"
++        import socketserver,socket,select
++        class Relay(socketserver.BaseRequestHandler):
++            def handle(self):
++                with socket.create_connection(('127.0.0.1',remote_port)) as remote:
++                    peers=[self.request,remote]
++                    while True:
++                        for src in select.select(peers,[],[])[0]:
++                            data=src.recv(65536)
++                            if not data:return
++                            peers[1-peers.index(src)].sendall(data)
++        relay=socketserver.ThreadingTCPServer(('127.0.0.1',0),Relay)
++        relay.daemon_threads=True
++        threading.Thread(target=relay.serve_forever,daemon=True).start()
++        url=f"http://127.0.0.1:{relay.server_address[1]}"
++        print('relay',url,'to',remote_port)
+         browser = pw.chromium.launch()
+         seed = browser.new_page()
+         posted = seed.request.post(url + "/api/comment", data={
+@@ -154,7 +170,7 @@
+ 
+         try:
+             for trial in ("cold", "warm"):
+-                page = browser.new_page()
++                page = browser.new_page(viewport={"width":390,"height":844},color_scheme="dark")
+                 page.set_default_timeout(120000)
+                 page.on("response", retain)
+                 responses.clear()
+@@ -201,6 +217,7 @@
+                 if progressive:
+                     assert not any("/design-" in r.url or r.url.endswith("/plan-preview")
+                                    for r in responses)
++                page.screenshot(path="/tmp/"+work+trial+".png")
+                 initial = record(trial)
+                 if progressive:
+                     assert not any(initial[k] for k in ("blobs", "diffs", "submits"))

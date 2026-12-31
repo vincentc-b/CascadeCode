@@ -796,22 +796,29 @@ def test_progressive_plan_during_delivery(lifecycle_war_room, monkeypatch, tmp_p
         pairs[proposal] = {"current": "snapshot-base", "proposed": f"snapshot-{len(pairs)}"}
 
     register(old)
+    errors = []
 
     def preview(root, work_id, *, snapshot_ids=None, resource, view_key=None, **kwargs):
         _, _, current, tip = plan_comparison.comparison_context(root, work_id)
-        assert current == base
+        if current != base or tip not in pairs:
+            errors.append((current, tip))
+            raise ValueError("Unexpected comparison")
         pins = pairs[tip]
-        if snapshot_ids is not None:
-            assert snapshot_ids == pins
+        if snapshot_ids is not None and snapshot_ids != pins:
+            if snapshot_ids != pairs[old] or tip == old:
+                errors.append((snapshot_ids, pins))
+            raise ValueError("Preview snapshot belongs to a different project or proposal")
         views = [dict(key=key, level="systemContextViews", state="changed",
                       current_state="present", proposed_state="present")
                  for key in ("Context", "Services")]
         if resource == "view":
-            assert snapshot_ids == pins
+            if snapshot_ids != pins or view_key not in {"Context", "Services"}:
+                errors.append((snapshot_ids, view_key))
+                raise ValueError("Unexpected selection")
             views = [view for view in views if view["key"] == view_key]
             views[0].update(combined_empty=True, proposed=dict(repository_key=view_key, revision=tip))
         return dict(owner_work_id=work_id, project_comparison=True, draft=True,
-                    approval_context=None, snapshot_ids=pins, state="ready", views=views,
+                    approval_context=None, newer_revision_available=tip == old, snapshot_ids=pins, state="ready", views=views,
                     view_key=view_key or "Context", level="systemContextViews")
 
     monkeypatch.setattr(plan_comparison, "draft_diagrams", preview)
@@ -869,7 +876,7 @@ def test_progressive_plan_during_delivery(lifecycle_war_room, monkeypatch, tmp_p
         page.wait_for_function("window.lateReplies.length === 1")
         expect(page.locator(".review-design-changes")).to_contain_text("Loading comparison")
         page.evaluate("""() => {
-          window.live = [".review-design-changes", "#paired-c4-review"].map(
+          window.live = [".review-design-panel", "#paired-c4-review"].map(
             selector => document.querySelector(selector));
         }""")
         tab("c4").click()
@@ -890,18 +897,38 @@ def test_progressive_plan_during_delivery(lifecycle_war_room, monkeypatch, tmp_p
         other.click()
         changes = page.locator(".review-design-panel .review-change-added")
         expect(changes).to_have_text("Second selection")
-        tip = advance("Current proposal")
+        design.write_text("# Current proposal")
+        tip = commit(owner, "Current proposal")
         register(tip)
+        page.get_by_text("Refresh designs").click()
+        with page.expect_response("**/design-comparison?*") as current_design:
+            entry.click()
+        expect(changes).to_have_text("Current proposal")
+        recovered = current_design.value.json()
+        tab("c4").click()
+        with page.expect_response(lambda r: r.url.endswith("/plan-preview")
+                                  and r.request.post_data_json["resource"] == "view"
+                                  and r.request.post_data_json["snapshot_ids"] == pairs[tip]) as current_view:
+            page.get_by_text("Compare latest revisions").click()
+        check_pair(recovered, current_view.value.json(), tip)
+        assert current_view.value.request.post_data_json["snapshot_ids"] == pairs[tip]
+        assert recovered["comparison_id"] in current_design.value.request.url
+        expect(revision).to_contain_text(tip)
+        print("Recovered before obsolete delivery", tip, pairs[tip], page.evaluate("lateReplies.length"))
         page.evaluate("""async () => {
             if (!live.every(panel => panel.isConnected)) throw Error("Detached before release");
             window.lateReplies.forEach(release => release());
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         }""")
-        expect(changes).to_have_text("Second selection")
-        tab("c4").click()
-        expect(revision).to_contain_text("Services")
+        expect(revision).to_contain_text(tip)
+        tab("design").click()
+        expect(changes).to_have_text("Current proposal")
+        assert writes == []
+        print("Released obsolete Design and C4 last", old, pairs[old])
         assert page.evaluate("""() => live.every(panel => panel.isConnected &&
-            document.querySelector(panel.id ? "#" + panel.id : ".review-design-changes") === panel)""")
+            document.querySelector(panel.id ? "#" + panel.id : ".review-design-panel") === panel)""")
+        tip = advance("Current proposal\n")
+        register(tip)
         page.route("**/review-state?*", hold, times=1)
         page.evaluate("history.replaceState(null, '', location.pathname + '#plan-comments')")
         page.reload()
@@ -982,5 +1009,26 @@ def test_progressive_plan_during_delivery(lifecycle_war_room, monkeypatch, tmp_p
             tab("c4").click()
         check_pair(refreshed.value.json(), view.value.json(), tip)
         expect(revision).to_contain_text(tip)
+        assert writes == [room.base_url + "/api/comment"]
+        obsolete = page.request.post(room.base_url + "/api/architecture/plan-preview", data={
+            "work_id": work, "resource": "view", "snapshot_ids": pairs[old],
+            "view_key": "Context", "level": "systemContextViews",
+        })
+        assert obsolete.status == 503 and "different project or proposal" in obsolete.text()
+        print("Old pin refusal", obsolete.status, obsolete.json())
+        assert not errors
+        feature = scenario.ids.feature_gate
+        gate = integration_worktree_path("feature", feature, trunk=scenario.root)
+        scope = read_doc(feature, root=gate)
+        write_doc(replace(scope, body=scope.body + "\n## Scope\nChanged scope"), root=gate)
+        page.goto(room.base_url + "/plan/" + feature + "#plan-comments")
+        expect(page.locator("#plan-comments")).to_be_in_viewport()
+        expect(page.locator("#review-status")).to_have_text("")
+        refused = page.request.post(room.base_url + "/api/approve_feature",
+                                    data={"id": feature, "expected_scope_revision": "obsolete"})
+        print(feature, refused.status, refused.text()[:300])
+        assert refused.status == 409
+        assert refused.json()["approval_result"] == "refused"
+        assert refused.json()["approval_state"] == "stale"
         assert writes == [room.base_url + "/api/comment"]
         browser.close()
