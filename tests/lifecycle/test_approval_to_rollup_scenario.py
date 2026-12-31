@@ -1217,15 +1217,15 @@ def test_progressive_plan_during_delivery(lifecycle_war_room, monkeypatch, tmp_p
         tab("design").click()
         other = page.locator('[data-design-path="scope/Other/DESIGN.md"]')
         other.click()
-        changes = page.locator(".review-design-panel .review-change-added")
-        expect(changes).to_have_text("Second selection")
+        changes = page.locator(".review-design-panel .review-diff-added code")
+        expect(changes).to_have_text("+# Second selection")
         design.write_text("# Current proposal")
         tip = commit(owner, "Current proposal")
         register(tip)
         page.get_by_text("Refresh designs").click()
         with page.expect_response("**/design-comparison?*") as current_design:
             entry.click()
-        expect(changes).to_have_text("Current proposal")
+        expect(changes).to_have_text("+# Current proposal")
         recovered = current_design.value.json()
         tab("c4").click()
         with page.expect_response(lambda r: r.url.endswith("/plan-preview")
@@ -1244,7 +1244,7 @@ def test_progressive_plan_during_delivery(lifecycle_war_room, monkeypatch, tmp_p
         }""")
         expect(revision).to_contain_text(tip)
         tab("design").click()
-        expect(changes).to_have_text("Current proposal")
+        expect(changes).to_have_text("+# Current proposal")
         assert writes == []
         print("Released obsolete Design and C4 last", old, pairs[old])
         assert page.evaluate("""() => live.every(panel => panel.isConnected &&
@@ -1293,7 +1293,7 @@ def test_progressive_plan_during_delivery(lifecycle_war_room, monkeypatch, tmp_p
         with page.expect_response("**/design-comparison?*") as retried:
             retry.press("Enter")
         assert retried.value.json()["proposed_revision"] == tip
-        expect(page.locator(".review-design-panel .review-change-added")).to_have_text("Current proposal")
+        expect(page.locator(".review-design-panel .review-diff-added code")).to_have_text("+# Current proposal")
 
         def interrupt_view(route):
             if route.request.post_data_json["resource"] == "view":
@@ -1315,7 +1315,7 @@ def test_progressive_plan_during_delivery(lifecycle_war_room, monkeypatch, tmp_p
         expect(revision).to_contain_text(tip)
         tab("design").click()
         expect(page.locator(".review-design-panel")).to_contain_text(tip)
-        expect(page.locator(".review-design-panel .review-change-added")).to_have_text("Current proposal")
+        expect(page.locator(".review-design-panel .review-diff-added code")).to_have_text("+# Current proposal")
         tab("work").click()
         expect(thread).to_have_text("Review current scope")
         expect(page.locator("#plan-body")).to_contain_text("Current proposal")
