@@ -22,6 +22,11 @@ monitoring.
 reviewing Tasks by execution phase while their documents stay in the active
 folder. The review row omits worker heartbeats and merge controls. A change
 request or replan moves it back to the queue on the next board event.
+If the Task returns the same validated commit and base after a replan,
+the Feature card flags **Review needs attention** even when collapsed.
+The Task row shows **Unchanged after replan** and directs the operator to the
+Feature team. The Task stays in Feature review until the team acts or the
+delivery changes.
 
 The Task, Feature and [Open reviews pane](static/open_reviews_pane.js) show
 a refused repair launch as blocked. The [PR view](../review.py) reads the

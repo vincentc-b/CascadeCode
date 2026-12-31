@@ -1530,3 +1530,30 @@ def test_feature_review_replaces_repair_child_without_losing_action(tmp_path, mo
     assert after["action_id"] == before["action_id"]
     assert after["reserved_task_id"] == result["replacement_id"] != child
     assert after["child_persisted"] and not after.get("final_validation")
+
+
+def test_scan_between_repair_verification_and_close_preserves_active_owner(tmp_path):
+    from cascade.board.store import move_doc
+    from cascade.watchdog.loop import _tick_scan_active
+
+    root = make_repo(tmp_path)
+    _completed_feature(root)
+    action = _open_review_request(root)
+    record = review.review_record_for_feature("feat_001", root=root)
+    event = read_events("feat_001", 0, root=root)[0][0]
+    assert repair.mark_feature_repair_verified("feat_001", action["generation"], root=root, postcheck={
+        "verified": True, "repair_action_id": action["action_id"],
+        "repair_generation": action["generation"],
+        "source_head": record["source_head"], "checked_source_head": record["source_head"],
+        "accepted_merge_sha": "a" * 40, "target_head": "b" * 40,
+        "required_check_policy": {}, "required_check_results": {},
+    })
+    _tick_scan_active(root)
+    feature = read_doc("feat_001", root=root)
+    assert feature.meta.status == "active"
+    assert not repair_event_authorizes(feature.meta, event, root=root)
+    move_doc("feat_001", "completed", root=root)
+    # An unauthorized reactivation cannot reuse the old repair marker.
+    move_doc("feat_001", "active", root=root)
+    _tick_scan_active(root)
+    assert read_doc("feat_001", root=root).meta.status == "backlog"

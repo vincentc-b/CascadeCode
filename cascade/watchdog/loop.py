@@ -427,7 +427,7 @@ def _event_authorizes(meta: WorkMeta, event: Event, *, root: Path) -> bool:
         if event.type == "FeatureRepairAuthorized":
             from cascade.feature.repair import repair_event_authorizes
 
-            return repair_event_authorizes(meta, event, root=root)
+            return repair_event_authorizes(meta, event, root=root, for_active_scan=True)
         if event.type != "FeatureReadyToPlan":
             return False
         return payload.get("id") == meta.id or payload.get("feature_id") == meta.id
