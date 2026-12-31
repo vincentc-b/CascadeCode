@@ -605,6 +605,26 @@ def draft_diagrams(root: Path, work_id: str, *, scheduler=None, snapshot_ids=Non
     from cascade.workspace.architecture_snapshots import ArchitectureSnapshotStore
     from cascade.workspace.c4_diff import compute_c4_semantic_diff
 
+    if resource == "publication":
+        # Render only the authorized publication. Never use browser-supplied
+        # SVGs, target identities or branch revisions as publication evidence.
+        from cascade.war_room.architecture_routes import review_projection
+        from cascade.workspace.c4_comparison import attach_comparison
+
+        review = review_projection(root, work_id, limit=100)
+        if review["pagination"]["next_cursor"] is not None:
+            raise ValueError("Published comparison exceeds the view limit")
+        if review["state"] == "ready" and review["views"]:
+            identities = (review.get("diffs") or {}).get("model", {}).get("identities", [])
+            attach_comparison(review, scheduler, renames={
+                item["previous_semantic_id"]: item["semantic_id"]
+                for item in identities if item.get("previous_semantic_id")
+            })
+            for view in review["views"]:
+                for field in ("combined_bindings", "combined_label_markers", "combined_render_key",
+                              "combined_targets"):
+                    view.pop(field, None)
+        return review
     if resource not in ("inventory", "view", "legacy"):
         raise ValueError("Invalid preview resource")
     if snapshot_ids is not None and (

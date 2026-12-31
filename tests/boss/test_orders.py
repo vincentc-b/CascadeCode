@@ -19,7 +19,7 @@ from cascade.boss.graph import (
 )
 from cascade.watchdog import activate_epic, append_event, dispatch_feature, dispatch_task
 from cascade.watchdog.types import Event
-from tests.support import add_doc, commit_board, make_repo, approve_board_feature
+from tests.support import add_doc, commit_board, approve_board_feature
 
 
 def test_kickoff_imports_before_watchdog_in_fresh_process() -> None:
@@ -46,8 +46,8 @@ def _enqueue(root: Path, event: Event) -> None:
 
 
 @pytest.fixture
-def board(tmp_path: Path) -> Path:
-    root = make_repo(tmp_path)
+def board(tmp_path: Path, make_dispatch_repo) -> Path:
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature A", tier="feature", parent="epic_001")
     add_doc(root, id="feat_002", title="Feature B", tier="feature", parent="epic_001")
@@ -159,8 +159,8 @@ def test_dispatch_feature_request(board: Path) -> None:
     assert doc.meta.status == "active"
 
 
-def test_drain_stops_when_parallelism_cap_hit(tmp_path: Path) -> None:
-    root = make_repo(tmp_path, parallelism=1)
+def test_drain_stops_when_parallelism_cap_hit(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path, parallelism=1)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature A", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Task A1", tier="task", parent="feat_001")
@@ -208,7 +208,7 @@ def test_consumed_boss_queue_does_not_redispatch_after_restart(board: Path) -> N
 def test_legacy_dispatch_for_completed_task_is_acknowledged_without_boot(
     board: Path,
 ) -> None:
-    move_doc("task_001", "completed", root=board)
+    move_doc("task_001", "completed", root=board, _physical_root=True)
     _enqueue(
         board,
         _boss_event("BossDispatchRequested", kind="task", id="task_001", by="human"),

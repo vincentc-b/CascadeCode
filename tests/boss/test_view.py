@@ -20,8 +20,8 @@ def test_empty_board(tmp_path: Path) -> None:
     )
 
 
-def test_backlog_feature_and_task_with_met_and_unmet_deps(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_backlog_feature_and_task_with_met_and_unmet_deps(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Ready feature", tier="feature", parent="epic_001")
     add_doc(root, id="feat_003", title="Dep feature", tier="feature", parent="epic_001")
@@ -53,8 +53,8 @@ def test_backlog_feature_and_task_with_met_and_unmet_deps(tmp_path: Path) -> Non
     assert after.dispatchable_tasks == ["task_001", "task_002"]
 
 
-def test_ready_to_plan_feature_in_backlog_is_dispatchable(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_ready_to_plan_feature_in_backlog_is_dispatchable(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(
         root,
@@ -103,8 +103,8 @@ def test_pending_feature_review_blocks_sibling_dispatchability(tmp_path: Path) -
     assert compute_boss_view(root=root).dispatchable_features == []
 
 
-def test_cap_full_excludes_dispatchable_tasks_and_reports_slots_free(tmp_path: Path) -> None:
-    root = make_repo(tmp_path, parallelism=2)
+def test_cap_full_excludes_dispatchable_tasks_and_reports_slots_free(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path, parallelism=2)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Task A", tier="task", parent="feat_001")
@@ -133,8 +133,8 @@ def test_cap_full_excludes_dispatchable_tasks_and_reports_slots_free(tmp_path: P
     assert freed.failed_tasks == ["task_001"]
 
 
-def test_blocked_task_in_active_is_failed_not_dispatchable(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_blocked_task_in_active_is_failed_not_dispatchable(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     add_doc(root, id="epic_001", title="Epic", tier="epic")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Failed task", tier="task", parent="feat_001")

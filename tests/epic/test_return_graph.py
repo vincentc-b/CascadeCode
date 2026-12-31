@@ -84,7 +84,7 @@ def test_approved_children_and_tasks_are_preserved_not_disqualified(tmp_path):
     doc = read_doc("feat_044_001", root=root)
     doc.meta.approved_at = datetime.now(timezone.utc)
     write_doc(doc, root=root)
-    move_doc("feat_044_001", "active", root=root)
+    move_doc("feat_044_001", "active", root=root, _physical_root=True)
     add_doc(
         root,
         id="task_044_001_001",

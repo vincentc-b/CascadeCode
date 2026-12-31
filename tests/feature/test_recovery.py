@@ -33,7 +33,7 @@ from tests.support import add_doc, make_repo, approve_board_feature
 
 
 @pytest.fixture(autouse=True)
-def _supported_provider_inventory(monkeypatch: pytest.MonkeyPatch) -> None:
+def _supported_provider_inventory(compatible_provider_cli, monkeypatch: pytest.MonkeyPatch) -> None:
     inventory = ProviderInventoryResult(
         providers=(
             ProviderInventoryItem(
@@ -60,8 +60,11 @@ def _select_roles(root: Path, work_id: str, *roles: str) -> None:
     write_doc(doc, root=root)
 
 
-def _board(tmp_path: Path) -> Path:
-    root = make_repo(tmp_path)
+def _board(tmp_path: Path, *, role_skills: bool = False) -> Path:
+    root = make_repo(tmp_path, role_skills=role_skills)
+    if role_skills:
+        from tests.support import commit_board
+        commit_board(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     add_doc(root, id="task_001", title="Task", tier="task", parent="feat_001")

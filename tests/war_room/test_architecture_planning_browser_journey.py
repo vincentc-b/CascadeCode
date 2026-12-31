@@ -621,9 +621,12 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                 _stop(server, thread)
             restarted, restarted_thread, restarted_base = _start(root)
             try:
-                assert json.loads(
-                    _get(restarted_base + f"/api/doc/{feature_id}")
-                ) == json.loads(doc_before)
+                before = json.loads(doc_before)
+                after = json.loads(_get(restarted_base + f"/api/doc/{feature_id}"))
+                for response in (before, after):
+                    # Readiness is evaluated afresh on each GET.
+                    response["feature_readiness"]["explanation"].pop("evaluated_at")
+                assert after == before
                 projection_raw = _get(
                     restarted_base + f"/api/architecture/reviews/{feature_id}"
                 )
@@ -662,15 +665,18 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                         assert body
 
                 page = browser.new_page(viewport={"width": 1440, "height": 1000})
+                # This journey exercises the published review, not a draft
+                # comparison against an active integration branch.
+                def open_publication():
+                    page.locator("#plan-body:not([hidden])").wait_for()
+                    page.locator('[data-review-tab="c4"]').click()
+                    page.locator(".paired-c4-side-combined .paired-c4-svg").wait_for(timeout=90_000)
+
                 page.goto(
                     restarted_base + f"/plan/{feature_id}",
                     wait_until="domcontentloaded",
                 )
-                page.locator("#plan-body:not([hidden])").wait_for()
-                page.locator(".paired-c4-side-current .paired-c4-svg").wait_for(
-                    timeout=20_000
-                )
-                page.locator(".paired-c4-side-proposed .paired-c4-svg").wait_for()
+                open_publication()
                 evidence_dir = Path(
                     os.environ.get(
                         "CASCADE_ACCEPTANCE_ARTIFACT_DIR",
@@ -686,7 +692,7 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                 assert any(proposed_revision in value for value in revisions)
                 assert (
                     page.locator('[aria-label="element element.system.portal"]').count()
-                    == 2
+                    == 1
                 )
                 view_select = page.locator(".paired-c4-view-select")
                 context_index = next(
@@ -705,12 +711,13 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                 assert (
                     proposed_revision
                     in page.locator(
-                        ".paired-c4-side-proposed .paired-c4-revision"
+                        ".paired-c4-side-combined .paired-c4-revision", has_text="proposed"
                     ).inner_text()
                 )
 
                 # Context stays lazy until requested, then exposes both cited
                 # documents for each cited view from the exact reviewed tuple.
+                page.locator('[data-review-tab="design"]').click()
                 assert page.locator(".paired-c4-context-document").count() == 0
                 page.locator(".paired-c4-context-toggle").click()
                 page.locator(
@@ -764,6 +771,7 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                 ).wait_for()
                 page.locator(".paired-c4-context-side", has_text="proposed").click()
 
+                page.locator('[data-review-tab="c4"]').click()
                 # The same requirement and decision are linked to both review
                 # views: a browser-level many-to-many example.
                 page.locator(".paired-c4-view-select").select_option(
@@ -777,24 +785,30 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                         if label.startswith("portal-components ")
                     )
                 )
+                page.locator('[data-review-tab="design"]').click()
                 page.locator(
                     '.paired-c4-context-document[data-document-id="DEC-REAL-RENDERER"]'
                 ).wait_for()
                 assert page.locator(".paired-c4-context-document").count() == 2
+                page.locator('[data-review-tab="c4"]').click()
                 page.locator(".paired-c4-view-select").select_option(
                     index=context_index
                 )
 
-                proposed_target = page.locator(
-                    '.paired-c4-side-proposed [aria-label="element element.system.portal"]'
-                )
-                proposed_target.click()
+                def inspect_portal():
+                    # Activating an expandable SVG target drills into its child.
+                    # The semantic list selects it for inspection or comment.
+                    page.locator(".semantic-c4-targets summary").click()
+                    page.locator(".semantic-c4-target-button", has_text="Review portal").click()
+
+                inspect_portal()
                 page.locator(".paired-c4-target-selected").first.wait_for()
-                assert page.locator(".paired-c4-target-selected").count() == 2
+                assert page.locator(".paired-c4-target-selected").count() == 1
                 assert (
                     "element element.system.portal"
                     in page.locator(".paired-c4-status").inner_text()
                 )
+                page.locator('[data-review-tab="design"]').click()
                 page.locator(
                     ".paired-c4-context-unmapped",
                     has_text="Unmapped target",
@@ -804,26 +818,17 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                     in page.locator(".paired-c4-context").inner_text()
                 )
 
+                page.locator('[data-review-tab="c4"]').click()
                 current_target = page.locator(
-                    '.paired-c4-side-current [aria-label="element element.system.portal"]'
+                    '.paired-c4-side-combined [aria-label="element element.system.portal"]'
                 )
-                current_target.focus()
-                current_target.press("Enter")
                 assert current_target.get_attribute("aria-pressed") == "true"
-
-                # A system target has verified descendants in the component view,
-                # so native double-click offers deterministic drill destinations.
-                # Dispatch the native double-click without Playwright's leading
-                # click pair: the first click intentionally rebuilds both SVGs.
-                current_target.dispatch_event("dblclick")
-                page.locator(
-                    ".paired-c4-drill-choice", has_text="portal-components"
-                ).click()
+                current_target.press("Enter")
                 assert (
                     "portal-components"
                     in page.locator(".paired-c4-view-select").input_value()
                 )
-                page.locator(".paired-c4-back").click()
+                page.locator(".paired-c4-up").click()
                 assert (
                     "portal-context"
                     in page.locator(".paired-c4-view-select").input_value()
@@ -842,13 +847,13 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                 )
                 assert (
                     page.locator(
-                        ".paired-c4-side-proposed "
+                        ".paired-c4-side-combined "
                         '[aria-label="element element.container.audit"]'
                     ).get_attribute("data-cascade-diff-state")
                     == "added"
                 )
                 page.locator(
-                    ".paired-c4-side-proposed "
+                    ".paired-c4-side-combined "
                     '[aria-label="element element.container.audit"]'
                 ).click()
                 assert (
@@ -857,7 +862,7 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                 )
 
                 removed_component = page.locator(
-                    ".paired-c4-side-current "
+                    ".paired-c4-side-combined "
                     '[aria-label="element element.component.legacy"]'
                 )
                 assert (
@@ -871,7 +876,7 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                 )
                 assert (
                     page.locator(
-                        ".paired-c4-side-current "
+                        ".paired-c4-side-combined "
                         '[aria-label="relationship relationship.reviewer-uses-legacy"]'
                     ).get_attribute("data-cascade-diff-state")
                     == "removed"
@@ -880,17 +885,14 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                     index=context_index
                 )
 
-                proposed_svg = page.locator(".paired-c4-side-proposed .paired-c4-svg")
-                current_box = page.locator(".paired-c4-side-current").bounding_box()
-                proposed_box = page.locator(".paired-c4-side-proposed").bounding_box()
-                assert current_box is not None and proposed_box is not None
-                assert proposed_box["x"] >= current_box["x"] + current_box["width"] - 2
+                proposed_svg = page.locator(".paired-c4-side-combined .paired-c4-svg")
+                assert page.locator(".paired-c4-side-combined").is_visible()
                 assert page.evaluate(
                     "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
                 )
 
                 native_hit_target = page.locator(
-                    '.paired-c4-side-proposed '
+                    '.paired-c4-side-combined '
                     '[data-cascade-semantic-id="element.system.portal"]'
                 )
                 assert native_hit_target.evaluate(
@@ -900,38 +902,35 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                 assert native_hit_target.get_attribute("tabindex") == "0"
                 fitted_view_box = proposed_svg.get_attribute("viewBox")
                 page.locator(
-                    ".paired-c4-side-proposed .semantic-c4-toolbar button",
+                    ".paired-c4-side-combined .semantic-c4-toolbar button",
                     has_text="Zoom in",
                 ).click()
                 assert proposed_svg.get_attribute("viewBox") != fitted_view_box
                 page.locator(
-                    ".paired-c4-side-proposed .semantic-c4-toolbar button",
+                    ".paired-c4-side-combined .semantic-c4-toolbar button",
                     has_text="Fit",
                 ).click()
                 assert proposed_svg.get_attribute("viewBox") == fitted_view_box
 
                 relationship = page.locator(
-                    ".paired-c4-side-proposed "
+                    ".paired-c4-side-combined "
                     '[aria-label="relationship relationship.reviewer-uses-portal"]'
                 )
                 relationship.click()
                 assert (
                     page.locator(
-                        ".paired-c4-side-proposed .semantic-c4-relationship-details"
+                        ".paired-c4-side-combined .semantic-c4-relationship-details"
                     ).count()
                     >= 1
                 )
 
                 page.set_viewport_size({"width": 700, "height": 1000})
-                current_box = page.locator(".paired-c4-side-current").bounding_box()
-                proposed_box = page.locator(".paired-c4-side-proposed").bounding_box()
-                assert current_box is not None and proposed_box is not None
-                assert proposed_box["y"] > current_box["y"] + current_box["height"] - 2
+                assert page.locator(".paired-c4-side-combined").is_visible()
                 assert page.evaluate(
                     "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
                 )
                 assert page.locator(
-                    '.paired-c4-side-proposed .semantic-c4-toolbar button',
+                    '.paired-c4-side-combined .semantic-c4-toolbar button',
                     has_text="Fit",
                 ).is_visible()
                 assert native_hit_target.is_visible()
@@ -971,7 +970,7 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                     index=component_index
                 )
                 page.locator(
-                    ".paired-c4-side-current "
+                    ".paired-c4-side-combined "
                     '[aria-label="element element.component.legacy"]'
                 ).click()
                 post_thread(
@@ -982,18 +981,14 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                 page.locator(".paired-c4-view-select").select_option(
                     index=context_index
                 )
-                proposed_target = page.locator(
-                    ".paired-c4-side-proposed "
-                    '[aria-label="element element.system.portal"]'
-                )
-                proposed_target.click()
+                inspect_portal()
                 post_thread(
                     "Comment on selected element",
                     "Blocking portal decision.",
                     blocking=True,
                 )
                 page.locator(
-                    ".paired-c4-side-proposed "
+                    ".paired-c4-side-combined "
                     '[aria-label="relationship relationship.reviewer-uses-portal"]'
                 ).click()
                 post_thread(
@@ -1034,7 +1029,7 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                 )
                 assert incoming["status"] == 202
                 page.reload(wait_until="domcontentloaded")
-                page.locator("#plan-body:not([hidden])").wait_for()
+                open_publication()
                 page.locator(
                     ".paired-c4-thread-reply-body",
                     has_text="Incoming reply from another reviewer.",
@@ -1094,7 +1089,7 @@ def test_fresh_planning_publication_survives_restart_and_opens_real_pair_in_chro
                 assert projection["review_unit_id"] == final_result["review_unit_id"]
                 approval_context = projection["approval_context"]
                 page.reload(wait_until="domcontentloaded")
-                page.locator("#plan-body:not([hidden])").wait_for()
+                open_publication()
                 page.locator(
                     ".paired-c4-thread-reply-body",
                     has_text="Incoming reply from another reviewer.",

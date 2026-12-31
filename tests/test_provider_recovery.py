@@ -338,6 +338,7 @@ def teardown_function() -> None:
     clear_task_graph_sessions()
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_feature_swe_change_updates_children_and_unblocks_approval(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -14,6 +14,9 @@ parent repair once its children finish. The Epic receives the retained branch
 for inspection. After restart, a missing `FeatureCompleted` event triggers a check of the
 observed target. A local completion commit still awaiting publication needs a
 push. An already synchronized Epic can resume the handoff immediately.
+For local delivery, reconciliation also revisits a registered completed Feature
+whose Epic has not received the event. Resume integration of the terminal card
+and verify its parent and status in the Epic before notifying it or retiring the checkout.
 
 ## Delivery and closeout
 
@@ -134,7 +137,7 @@ The one non-operator retirement route is an automatic Task replacement after
 the Feature's review limit. The shared
 [`review_limit_replacement_satisfies_closeout`](../review_limit_replacement.py)
 proof requires the cancelled Task's exact `task-review:<replacement>` identity and
-generated reason, terminal cleanup, a terminal review request, the subsequent
+generated reason, terminal cleanup, a terminal review request (failed attempts can lack a validated commit), the subsequent
 single replacement mint, that replacement's review receipt, and its exact
 two-parent `TaskMerged` commit. The pinned Feature-owner history must retain
 either that merge or exactly one first-parent normalized publication commit for

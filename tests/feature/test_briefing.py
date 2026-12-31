@@ -53,8 +53,8 @@ def _isolation() -> None:
 
 
 @pytest.fixture
-def briefing_board(tmp_path: Path):
-    root = make_repo(tmp_path, git=True)
+def briefing_board(tmp_path: Path, make_dispatch_repo):
+    root = make_dispatch_repo(tmp_path, git=True)
     add_doc(root, id="epic_001", title="Root epic", tier="epic", status="ready_to_plan")
     add_doc(root, id="feat_001", title="Feature", tier="feature", parent="epic_001")
     pin_parent("feat_001", "epic_001", root=root)
@@ -125,8 +125,8 @@ def test_attach_returns_briefing_and_emits_human_attached(briefing_board) -> Non
     )
 
 
-def test_attach_accepts_hierarchical_feature_id(tmp_path: Path) -> None:
-    root = make_repo(tmp_path, git=True)
+def test_attach_accepts_hierarchical_feature_id(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path, git=True)
     feature_id = "feat_007_001"
     add_doc(root, id="epic_007", title="Root epic", tier="epic", status="ready_to_plan")
     add_doc(root, id=feature_id, title="Feature", tier="feature", parent="epic_007")

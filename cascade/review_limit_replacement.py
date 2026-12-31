@@ -116,7 +116,11 @@ def review_limit_replacement_satisfies_closeout(
                 and isinstance(payload.get("limit"), int)
                 and payload["limit"] >= 0
                 and payload["round"] == payload["limit"]
-                and (payload.get("evidence") or {}).get("task_id") == child.id
+                and (
+                    (payload.get("evidence") or {}).get("task_id") == child.id
+                    # Failed attempts have no validated commit to review.
+                    or (payload.get("failure") and not payload.get("evidence"))
+                )
             ):
                 terminal_review = index
             elif (

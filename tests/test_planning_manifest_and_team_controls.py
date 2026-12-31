@@ -107,6 +107,7 @@ def test_scope_preflight_only_blocks_explicit_denied_deliverables():
     assert contract_scope_blocker("Read docs/features/plan.md for background") is None
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_manifest_authoring_unblocks_signoffs_approval_and_feature_dispatch(
     board, monkeypatch
 ):

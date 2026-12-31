@@ -621,10 +621,6 @@ def cancellation_satisfies_closeout(
     child: WorkMeta, parent: WorkMeta, *, root: Path, evidence_root: Path | None = None,
 ) -> bool:
     """Prove one representation against committed cleanup and the saved decision."""
-    if review_replacement(child, parent):
-        # Every replacement is also a required child, checked independently
-        # by both rollup and publication (including chains of replacements).
-        return True
     try:
         owner, canonical_parent, canonical_child, admission = _canonical_evidence(
             parent.id, child.id, root, readonly=True,

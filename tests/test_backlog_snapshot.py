@@ -66,8 +66,10 @@ def _push_remote_brief(upstream: Path, epic_id: str, title: str) -> None:
 
 
 def _enable_automation(root: Path, remote: str = "origin") -> None:
-    (root / "cascade.toml").write_text(
-        f'[automation]\nenabled = true\npoll_seconds = 1\nremote = "{remote}"\n',
+    config = root / "cascade.toml"
+    existing = config.read_text() if config.exists() else ""
+    config.write_text(
+        existing + f'[automation]\nenabled = true\npoll_seconds = 1\nremote = "{remote}"\n',
         encoding="utf-8",
     )
 

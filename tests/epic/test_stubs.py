@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib
 from pathlib import Path
 
 import pytest
@@ -16,10 +15,9 @@ from tests.support import add_doc, make_repo
 
 
 @pytest.fixture(autouse=True)
-def _reload_stub_tools() -> None:
+def _load_stub_tools() -> None:
     clear_epic_tools()
-    importlib.reload(epic_stubs)
-    importlib.reload(epic_amendments_mod)
+    load_epic_tools()
     yield
     clear_epic_tools()
 
@@ -38,7 +36,7 @@ def test_epic_reply_uses_store_human_resolves_via_store(tmp_path: Path) -> None:
     assert rows[1].state == "resolved"
 
 
-def test_stubs_register_on_import() -> None:
+def test_wiring_registers_stubs() -> None:
     tools = epic_tools()
     assert tools["reply_comment"] is epic_stubs.reply_comment
     assert "resolve_comment" not in tools

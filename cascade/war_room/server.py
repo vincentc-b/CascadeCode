@@ -2463,6 +2463,8 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                        for k in ("view_key", "level")) or not body.get("snapshot_ids"):
                 self._json_error(HTTPStatus.BAD_REQUEST, "Selection requires both snapshots, key and level")
                 return
+        elif resource == "publication":
+            allowed.remove("snapshot_ids")
         elif resource != "inventory" and "resource" in body:
             self._json_error(HTTPStatus.BAD_REQUEST, "Invalid preview resource")
             return

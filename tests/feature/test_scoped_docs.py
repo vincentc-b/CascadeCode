@@ -167,6 +167,7 @@ def test_write_own_feature_only(board):
     assert "dec_test" in updated.body
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_write_rejects_late_invalid_role_override_without_saving(board, monkeypatch):
     root = board["root"]
     before = read_doc("feat_001", root=root)

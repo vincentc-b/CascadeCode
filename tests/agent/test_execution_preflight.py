@@ -113,6 +113,7 @@ def _feature(root: Path) -> tuple[ProviderSelection, ...]:
     )
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_execution_preflight_upserts_safe_deterministic_blocker_and_clears_it(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -235,6 +236,7 @@ def test_execution_recheck_preserves_failed_action_context(
     assert current["failed_preflight"] == original["failed_preflight"]
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_blocker_retains_complete_scope_provenance_and_requires_fresh_clear(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -354,6 +356,7 @@ def test_post_activation_selection_drift_is_persisted_not_replaced(
         ),
     ),
 )
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_planning_launch_tiers_block_drift_and_clear_only_on_fresh_scope_success(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -483,6 +486,7 @@ def test_planning_launch_checks_the_actual_one_turn_model_override(
     assert observed[0][0].model_id == "override-model"
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_preview_and_execution_share_effective_selection_and_fingerprint(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -608,6 +612,7 @@ def test_execution_preflight_uses_live_epic_not_retained_backlog(tmp_path, monke
     assert all("2_active" in check.result.document_path for check in result.checks)
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_completed_feature_retains_planning_roles_without_future_task_default(tmp_path, monkeypatch):
     from cascade.board.store import move_doc
 

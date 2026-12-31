@@ -216,6 +216,10 @@ artifacts in the product repository.
 document holds the cleanup checkpoint and the parent document holds the feedback.
 Workspace owns registered Git teardown and the shared operator decision ledger.
 The recorded request and checkpoint jointly identify a scoped teardown retry.
+A refused dispatch can leave eligibility observations without starting an attempt.
+Those observations alone do not prevent replacement of an unstarted child.
+Historical lookups match the complete filename ID so hierarchical successors
+cannot be confused with a legacy Task sharing their prefix.
 A live Task execution lease preserves its checkout and branch. Refuse a changed
 checkout, child generation, reason or parent lineage. An
 interruption after terminal cleanup re-enters at feedback and leaves the

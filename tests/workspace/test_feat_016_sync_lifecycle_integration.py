@@ -21,7 +21,7 @@ from cascade.workspace.integration_worktree import (
     integration_branch,
     integration_worktree_path,
 )
-from tests.support import add_doc, approve_board_feature, commit_board, make_repo
+from tests.support import add_doc, approve_board_feature, commit_board
 
 
 @pytest.fixture(autouse=True)
@@ -33,7 +33,7 @@ def _isolation() -> None:
 
 def _initial_commit(root: Path) -> None:
     (root / "README.md").write_text("board\n", encoding="utf-8")
-    subprocess.run(["git", "add", "README.md"], cwd=root, check=True, capture_output=True)
+    subprocess.run(["git", "add", "README.md", "cascade.toml"], cwd=root, check=True, capture_output=True)
     subprocess.run(["git", "commit", "-m", "init"], cwd=root, check=True, capture_output=True)
 
 
@@ -64,8 +64,8 @@ def _commit_in_worktree(worktree: Path, rel: str, content: str, message: str) ->
     subprocess.run(["git", "commit", "-m", message], cwd=worktree, check=True, capture_output=True)
 
 
-def test_epic_clean_update_and_no_op_without_pointer_split(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_epic_clean_update_and_no_op_without_pointer_split(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     _initial_commit(root)
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     commit_board(root)
@@ -77,8 +77,7 @@ def test_epic_clean_update_and_no_op_without_pointer_split(tmp_path: Path) -> No
         base_ref="HEAD",
         trunk=root,
     )
-    commit_board(root, message="integration registry")
-    _commit_in_worktree(root, "trunk-only.txt", "trunk advance\n", "on main")
+    add_doc(root, id="epic_002", title="Unrelated brief", tier="epic")
 
     epic_inspection = inspect_branch_synchronization("epic_001", root=root)
     assert epic_inspection.ok and epic_inspection.state is not None
@@ -88,8 +87,8 @@ def test_epic_clean_update_and_no_op_without_pointer_split(tmp_path: Path) -> No
     assert update_integration_branch("epic_001", root=root).no_op is True
 
 
-def test_task_clean_update_and_no_op_retry(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_task_clean_update_and_no_op_retry(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     _initial_commit(root)
     _stacked_board(root)
 
@@ -103,8 +102,8 @@ def test_task_clean_update_and_no_op_retry(tmp_path: Path) -> None:
     assert update_integration_branch("task_001", root=root).no_op is True
 
 
-def test_tracked_unstaged_reports_local_changes_without_mutation(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_tracked_unstaged_reports_local_changes_without_mutation(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     _initial_commit(root)
     _stacked_board(root)
 
@@ -122,8 +121,8 @@ def test_tracked_unstaged_reports_local_changes_without_mutation(tmp_path: Path)
     assert path.read_text(encoding="utf-8") == before
 
 
-def test_dirty_index_leaves_staged_content_untouched(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_dirty_index_leaves_staged_content_untouched(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     _initial_commit(root)
     _stacked_board(root)
 
@@ -152,9 +151,9 @@ def test_dirty_index_leaves_staged_content_untouched(tmp_path: Path) -> None:
 
 
 def test_inflight_turn_refuses_sync_and_task_merge(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, make_dispatch_repo, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = make_repo(tmp_path)
+    root = make_dispatch_repo(tmp_path)
     _initial_commit(root)
     _stacked_board(root)
 
@@ -167,6 +166,8 @@ def test_inflight_turn_refuses_sync_and_task_merge(
         lambda *_a, **_k: True,
     )
 
+    epic_wt = integration_worktree_path("epic", "epic_001", trunk=root)
+    _commit_in_worktree(epic_wt, "later.txt", "upstream\n", "advance Epic")
     assert update_integration_branch("feat_001", root=root).reason == "busy"
     merge = merge_task_branch("task_001", root=root)
     assert not merge.ok and merge.reason == "busy"
@@ -174,9 +175,9 @@ def test_inflight_turn_refuses_sync_and_task_merge(
 
 
 def test_lifecycle_merge_failures_preserve_state_and_return_typed_reasons(
-    tmp_path: Path,
+    tmp_path: Path, make_dispatch_repo,
 ) -> None:
-    root = make_repo(tmp_path)
+    root = make_dispatch_repo(tmp_path)
     _initial_commit(root)
     _stacked_board(root)
 
@@ -204,6 +205,7 @@ def test_lifecycle_merge_failures_preserve_state_and_return_typed_reasons(
     feature = read_doc("feat_001", root=root)
     assert feature.meta.status == "active"
 
+    scratch.unlink()
     rel = "collision.txt"
     _commit_on_branch(epic_wt, "epic/epic_001", rel, "epic side\n", "epic edit")
     _commit_in_worktree(root, rel, "trunk side\n", "trunk edit")
@@ -213,8 +215,8 @@ def test_lifecycle_merge_failures_preserve_state_and_return_typed_reasons(
     assert not (root / ".git" / "MERGE_HEAD").exists()
 
 
-def test_promote_resolves_activation_pointer_add_add_only(tmp_path: Path) -> None:
-    root = make_repo(tmp_path)
+def test_promote_resolves_activation_pointer_add_add_only(tmp_path: Path, make_dispatch_repo) -> None:
+    root = make_dispatch_repo(tmp_path)
     _initial_commit(root)
     add_doc(
         root,

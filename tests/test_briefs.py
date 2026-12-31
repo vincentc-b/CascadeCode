@@ -46,7 +46,7 @@ def _request() -> dict[str, object]:
 
 
 @pytest.fixture(autouse=True)
-def _brief_inventory(monkeypatch) -> None:
+def _brief_inventory(compatible_provider_cli, monkeypatch) -> None:
     clear_provider_inventory_cache()
     models = (
         DiscoveredModel(id="gpt-manager", display_name="Manager", supports_flex_mode=True),

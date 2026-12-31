@@ -79,6 +79,17 @@ def prepare_runner(scope: str, targets: list[str]) -> None:
         subprocess.run(["docker", "pull", STRUCTURIZR_IMAGE], check=True)
 
 
+def pytest_collection_modifyitems(items):
+    """Hosted full runs distribute complete test modules across parallel jobs."""
+    part = int(os.environ["CI_PART"])
+    count = int(os.environ["CI_PARTS"])
+    if not 1 <= part <= count:
+        raise ValueError("invalid CI partition")
+    modules = sorted({item.path for item in items})
+    selected = set(modules[part - 1::count])
+    items[:] = [item for item in items if item.path in selected]
+
+
 def main(scope: str, base: str = "HEAD^1") -> int:
     hosted = scope == "github"
     if hosted:
@@ -98,8 +109,9 @@ def main(scope: str, base: str = "HEAD^1") -> int:
     print(f"Running {scope} checks", *targets, sep="\n", flush=True)
     if hosted:
         prepare_runner(scope, targets)
+    plugin = ["-p", "tests.ci"] if hosted and scope == "full" and "CI_PARTS" in os.environ else []
     return subprocess.call([
-        sys.executable, "-m", "pytest", "-q", "-ra", "--tb=short", "--durations=25", "--", *targets,
+        sys.executable, "-m", "pytest", *plugin, "-q", "-ra", "--tb=short", "--durations=25", "--", *targets,
     ])
 
 

@@ -325,7 +325,7 @@ def attach_comparison(
     views = payload["views"]
     if not views:
         return
-    if batch_lookup is None and hasattr(scheduler, "ledger_path"):
+    if selection and batch_lookup is None and hasattr(scheduler, "ledger_path"):
         batch_lookup = comparison_batch(scheduler, payload["owner_work_id"], payload["snapshot_ids"])
     cache_key, batch = batch_lookup or (None, None)
     selected = None
@@ -349,7 +349,9 @@ def attach_comparison(
         return
     if not views:
         return
-    evidence = json.dumps(payload["snapshot_ids"], sort_keys=True)
+    evidence = json.dumps(payload["snapshot_ids"] if "snapshot_ids" in payload else {
+        "review": payload["review_unit_id"], "tuple": payload["reviewed_tuple_digest"],
+    }, sort_keys=True)
     repository_key = next(
         view[side]["repository_key"]
         for view in views

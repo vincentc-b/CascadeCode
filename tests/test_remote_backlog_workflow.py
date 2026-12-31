@@ -109,17 +109,23 @@ def war_room(tmp_path: Path):
 
 
 def test_remote_backlog_workflow_watchdog_board_and_activation(
-    tmp_path: Path, war_room, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, make_dispatch_repo, war_room, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     upstream, remote = _seed_remote(tmp_path)
 
-    root = make_repo(tmp_path / "operator")
+    root = make_dispatch_repo(tmp_path / "operator")
+    from cascade.agent.discovery.inventory import get_provider_inventory
+    monkeypatch.setattr("cascade.war_room.server.get_provider_inventory", get_provider_inventory)
     subprocess.run(["git", "remote", "add", "origin", str(remote)], cwd=root, check=True)
+    subprocess.run(["git", "pull", "origin", "main"], cwd=root, check=True)
     add_doc(root, id="epic_001", title="Local active", tier="epic", status="ready_to_plan")
     commit_board(root, "local epic")
     (root / "cascade_local.txt").write_text("cascade-only\n", encoding="utf-8")
     subprocess.run(["git", "add", "cascade_local.txt"], cwd=root, check=True)
     subprocess.run(["git", "commit", "-m", "cascade only"], cwd=root, check=True, capture_output=True)
+    # Activate on a current product base, then let upstream advance independently.
+    subprocess.run(["git", "push", "origin", "main"], cwd=root, check=True)
+    subprocess.run(["git", "pull", "--ff-only", "origin", "main"], cwd=upstream, check=True)
     _enable_automation(root)
     reset_automation_memory()
     clear_hooks()
@@ -149,7 +155,13 @@ def test_remote_backlog_workflow_watchdog_board_and_activation(
     assert "epic_090" in _backlog_epic_ids(board)
     assert _import_toast_count(root, "epic_090") == 1
 
-    status, activated = _post(f"{base}/api/activate_epic", {"id": "epic_090"})
+    from tests.war_room.test_dispatch_routes import _activation_payload
+    from cascade.workspace.backlog_snapshot import bind_snapshot_revision
+    from cascade.workspace.doc_root import read_doc_resolved
+    payload = _activation_payload(root, "epic_090")
+    remote_doc = read_doc_resolved("epic_090", root=root)
+    payload["document_revision"] = bind_snapshot_revision(remote_doc, trunk=root).sha
+    status, activated = _post(f"{base}/api/activate_epic", payload)
     assert status == HTTPStatus.OK
     assert activated["ok"] is True
 

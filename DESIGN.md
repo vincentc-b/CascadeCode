@@ -1383,7 +1383,9 @@ uses the same GitHub Actions job name for each stage. The GitHub branch
 ruleset requires that check on `main` without adding an approval or requiring
 a branch update on every base change. Cascade monitors the named check
 through the project's mandatory review policy. A push to an Epic branch
-alone starts no additional run.
+alone starts no additional run. Full hosted regressions distribute collected
+test modules across six independent jobs. All jobs must pass for the required
+check to succeed. Feature and merged-main checks use a single test job.
 
 **REQ-DELIVERY-TEST-SCOPE-001**. Validate affected behavior on each Task.
 Feature PRs add relevant integration scenarios. Run the full regression and

@@ -15,7 +15,7 @@ from cascade.comments.store import comment as post_comment
 from cascade.comments.store import read_comments
 from cascade.war_room.server import serve
 from cascade.watchdog import activate_epic, read_events
-from tests.support import add_doc, make_repo
+from tests.support import add_doc
 
 
 def _free_port() -> int:
@@ -61,8 +61,8 @@ def _initial_commit(root: Path) -> None:
 
 
 @pytest.fixture
-def comment_board(tmp_path):
-    root = make_repo(tmp_path, git=True, models=True, role_skills=True)
+def comment_board(tmp_path, make_dispatch_repo):
+    root = make_dispatch_repo(tmp_path, role_skills=True)
     add_doc(root, id="epic_001", title="Root epic", tier="epic", status="ready_to_plan")
     _initial_commit(root)
     port = _free_port()

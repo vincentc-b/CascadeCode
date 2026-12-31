@@ -1023,9 +1023,9 @@ def test_direct_code_review(war_room_server, tmp_path, removed):
         if route.request.url.endswith("?view=content"):
             route.fulfill(json={"meta": {"id": "feat_001", "tier": "feature", "title": "Scope"},
                                 "sha": "a" * 40, "body": "# Work"})
-        elif split and route.request.url.endswith("/plan-preview"):
+        elif split and route.request.url.endswith("/plan-preview") and route.request.post_data_json["resource"] == "inventory":
             route.fulfill(status=503, json={"error": "Draft diagrams require a published review for split architecture repositories"})
-        elif split and "/api/architecture/reviews/" in route.request.url:
+        elif split and ("/api/architecture/reviews/" in route.request.url or route.request.url.endswith("/plan-preview")):
             publications.append(f"Published evidence {len(publications) + 1}")
             route.fulfill(json={"owner_work_id": "feat_001", "state": "ready", "views": [],
                                 "resources": [], "summary": publications[-1]})

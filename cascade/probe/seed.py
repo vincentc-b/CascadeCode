@@ -196,6 +196,11 @@ def write_probe_doc(
 def seed_lifecycle_chain(root: Path) -> dict[str, str]:
     """Epic → feature → task backlog chain ready for dispatch."""
 
+    with (root / "cascade.toml").open("w", encoding="utf-8") as config:
+        config.write(
+            '\n[providers]\ndefault = "codex"\n[providers.codex]\n'
+            'epic = "probe"\nfeature = "probe"\ntask = "probe"\n'
+        )
     write_probe_doc(root, work_id="epic_901", title="Probe epic", tier="epic")
     write_probe_doc(
         root,

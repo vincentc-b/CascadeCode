@@ -60,11 +60,24 @@ def reconcile_completion(
     if review_ids is not None:
         from cascade.review import _load
         registered = _load(trunk)
+    from cascade.review import review_enabled
+    from cascade.workspace.integration_worktree import load_registry
+
+    # An interrupted local close can leave the terminal card on its Feature
+    # branch while the Epic still has the active copy.
+    local_features = set() if review_enabled(trunk) else {
+        entry.work_id for entry in load_registry(trunk) if entry.kind == "feature"
+    }
     owner = board.by_id.get(owner_id) if owner_id else None
     for meta in sorted(board.by_id.values(), key=lambda row: row.id):
         if owner_id and meta.id != owner_id:
             continue
-        if meta.tier != "feature" or meta.path.parent.name != "2_active":
+        if meta.tier != "feature":
+            continue
+        if meta.path.parent.name != "2_active" and not (
+            meta.status == "completed" and meta.id in local_features and meta.parent
+            and not feature_completed_recorded(meta.id, meta.parent, root=repo)
+        ):
             continue
         if review_ids is not None and meta.id not in review_ids and meta.id in registered:
             continue

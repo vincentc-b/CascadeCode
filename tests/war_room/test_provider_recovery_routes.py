@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -306,6 +307,7 @@ def test_refusal_or_concurrent_turn_does_not_clear_blocker(
     assert blockers[work_id]["active"] is True
 
 
+@pytest.mark.usefixtures("compatible_provider_cli")
 def test_post_start_provider_loss_survives_restart_and_retry_recovers_only_target(
     tmp_path, monkeypatch
 ) -> None:
