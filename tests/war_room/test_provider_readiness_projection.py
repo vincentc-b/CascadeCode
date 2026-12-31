@@ -347,3 +347,47 @@ def test_preference_backlog_does_not_claim_legacy_default_provider_readiness(tmp
     assert row["provider_readiness"]["outcome"] == "selection_required"
     assert row["provider_readiness"]["checks"] == []
     assert not row["provider_readiness"]["supported"]
+
+
+def test_focused_refresh_skips_provider_history_without_flex(tmp_path, monkeypatch):
+    """A small HTTP response can still require an entire recovery ledger read."""
+    from pathlib import Path
+
+    root = make_repo(tmp_path, git=False)
+    _configured_task(root, "task_001")
+    task = read_doc("task_001", root=root)
+    task.meta.flex_mode = False
+    write_doc(task, root=root)
+    _support_compatibility(monkeypatch)
+    monkeypatch.setattr("cascade.war_room.serialize.get_provider_inventory",
+                        lambda: _inventory(model="model-a"))
+    ledger = root / ".cascade" / "provider_recoveries.json"
+    ledger.write_text('{"version": 2}', encoding="utf-8")
+    opened = []
+    original = Path.open
+
+    def track(path, *args, **kwargs):
+        if path == ledger:
+            opened.append(path)
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", track)
+    view = board_view_from_index(list_board(root), root=root, focused=True,
+                                 epic_id="epic_001", feature_id="feat_001")
+    row = view["tasks"]["1_backlog"][0]
+    assert row["provider_readiness"]["outcome"] == "supported"
+    assert not opened
+
+    # When Flex is requested, repeated projections can reuse the same waiver
+    # evidence. A changed ledger must be observed on the next refresh.
+    task.meta.flex_mode = True
+    write_doc(task, root=root)
+    for _ in range(2):
+        board_view_from_index(list_board(root), root=root, focused=True,
+                              epic_id="epic_001", feature_id="feat_001")
+    assert opened == [ledger]
+    ledger.write_text('{"version":2,"flex_waivers":{}}', encoding="utf-8")
+    opened.clear()
+    board_view_from_index(list_board(root), root=root, focused=True,
+                          epic_id="epic_001", feature_id="feat_001")
+    assert opened == [ledger]

@@ -1139,12 +1139,12 @@ code_review_documents = element "Committed document comparison" "Function" "Buil
     }
 }
 
-code_review_document_body = element "Rendered document comparison" "Function" "Renders current and proposed Markdown with changed-block highlights." {
+code_review_document_body = element "Unified design diff" "Function" "Displays one Git patch with old and new line numbers and highlighted changes." {
     properties {
         "cascade.semanticId" "element.code.code-review-document-body"
         "cascade.parent" "element.component.diagram-review"
         "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
-        "cascade.sourceSymbol" "renderDocumentComparison"
+        "cascade.sourceSymbol" "renderDesignDiff"
     }
 }
 
@@ -1157,7 +1157,7 @@ code_review_design = element "renderInventory" "Function" "Requests each reselec
     }
 }
 
-code_review_document_changes = element "Document change navigation" "Function" "Moves focus between highlighted blocks with previous/next controls and position indicators." {
+code_review_document_changes = element "Document change navigation" "Function" "Moves focus between design hunks or plan blocks and reports the current position." {
     properties {
         "cascade.semanticId" "element.code.code-review-document-changes"
         "cascade.parent" "element.component.diagram-review"
@@ -1172,7 +1172,7 @@ review_pair_document_body = code_review_pair -> code_review_document_body "Rende
     }
 }
 
-review_document_changes = code_review_document_body -> code_review_document_changes "Installs navigation after Markdown highlighting" {
+review_document_changes = code_review_document_body -> code_review_document_changes "Installs navigation between patch hunks" {
     properties {
         "cascade.semanticId" "relationship.review-document-changes"
     }
@@ -2474,7 +2474,7 @@ code_dashboard_card = element "buildRow" "Function" "Renders stage bubbles, team
     }
 }
 
-code_dashboard_board_columns = element "board_view_from_index" "Function" "Scopes row enrichment to visible Epics, selected or active-Epic Features and selected Feature Tasks. Distinguishes blocked repairs from pending reviews, matches Architect and Lead turns, derives team phases and child progress, batches execution and review evidence, retains global recovery notifications and uses the complete board for readiness. Keeps Merged and Active presentation and delivery attention separate from canonical lifecycle." {
+code_dashboard_board_columns = element "board_view_from_index" "Function" "Scopes row enrichment to visible Epics, selected or active-Epic Features and selected Feature Tasks. Distinguishes blocked repairs from pending reviews, matches Architect and Lead turns, derives team phases and child progress, batches execution and review evidence, retains global recovery notifications and uses the complete board for readiness. Closed Epic receipts skip live repair lookups. Only reviewed Flex selections require provider waiver evidence." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-columns"
         "cascade.parent" "element.component.dashboard"
@@ -13522,7 +13522,7 @@ code_review_selection = element "design_comparison" "Function" "Checks entry mem
     }
 }
 
-code_review_cache = element "_selected_text" "Function" "Caches bounded UTF-8 sides by pair and object descriptors using functools.lru_cache." {
+code_review_cache = element "_selected_text" "Function" "Caches a bounded patch or source bodies by format, revision pair and object descriptors." {
     properties {
         "cascade.semanticId" "element.code.code-review-cache"
         "cascade.parent" "element.component.diagram-review"
@@ -13531,12 +13531,12 @@ code_review_cache = element "_selected_text" "Function" "Caches bounded UTF-8 si
     }
 }
 
-code_review_lines = element "_line_changes" "Function" "Extracts one-based hunks using bounded Git diff on temporary files." {
+code_review_lines = element "_git_diff" "Function" "Uses bounded Git diff to compute unified design hunks or compatibility line ranges." {
     properties {
         "cascade.semanticId" "element.code.code-review-lines"
         "cascade.parent" "element.component.diagram-review"
         "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
-        "cascade.sourceSymbol" "_line_changes"
+        "cascade.sourceSymbol" "_git_diff"
     }
 }
 

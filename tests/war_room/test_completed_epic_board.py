@@ -242,3 +242,18 @@ def test_board_http_renders_when_history_unavailable(tmp_path: Path) -> None:
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+def test_closed_epic_refresh_needs_no_live_repair_ledger(tmp_path, monkeypatch):
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="Delivered", tier="epic", status="completed")
+    receipt = {"kind": "epic_close", "stage": "completed", "forge_state": "merged",
+               "url": "https://example.org/pull/1"}
+    monkeypatch.setattr("cascade.review._load", lambda *_: {"epic_001": receipt})
+    reads = []
+    monkeypatch.setattr("cascade.task.action_recovery.recovery_actions",
+                        lambda **kwargs: reads.append(kwargs) or [])
+    payload = board_view_from_index(merged_board(root), root=root, focused=True)
+    row = payload["epics"]["3_completed"][0]
+    assert row["implementation_review"]["forge_state"] == "merged"
+    assert not reads

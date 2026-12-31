@@ -1,9 +1,9 @@
-"""Module selection and changed-block navigation in rendered design comparisons."""
+"""Module selection and unified diff navigation in design comparisons."""
 from pathlib import Path
 
 import pytest
 
-from cascade.war_room.plan_comparison import compare_document
+from cascade.war_room.plan_comparison import _git_diff
 
 
 def test_design_tree_and_change_navigation():
@@ -13,9 +13,9 @@ def test_design_tree_and_change_navigation():
     before = '# Module\n\nOld first.\n\n' + context + '\n\nOld last.\n'
     after = before.replace('Old first.', 'New first.').replace('Old last.', 'New last.')
     designs = [
-        {**compare_document('pkg/core/DESIGN.md', before, after), 'state': 'changed'},
-        {**compare_document('pkg/new/DESIGN.md', '', '# New module\n'), 'state': 'added'},
-        {**compare_document('old/DESIGN.md', '# Retired\n', ''), 'state': 'removed'},
+        {'path': 'pkg/core/DESIGN.md', 'patch': _git_diff(before, after, 3).decode(), 'state': 'changed'},
+        {'path': 'pkg/new/DESIGN.md', 'patch': _git_diff('', '# New module\n', 3).decode(), 'state': 'added'},
+        {'path': 'old/DESIGN.md', 'patch': _git_diff('# Retired\n', '', 3).decode(), 'state': 'removed'},
     ]
     comparison = {
         'state': 'draft', 'message': 'Committed branch preview',
@@ -38,24 +38,25 @@ def test_design_tree_and_change_navigation():
             assert page.locator('.review-design-tree button').count() == 3
             assert page.locator('span[data-design-state="unchanged"]', has_text='stable').count() == 1
             assert page.locator('.review-design-changes h3').inner_text() == 'pkg/core/DESIGN.md'
-            proposed = page.locator('.review-rendered-after')
-            proposed.get_by_role('button', name='Next change', exact=True).click()
-            assert proposed.locator('.review-change-active').inner_text() == 'New first.'
-            proposed.get_by_role('button', name='Next change', exact=True).click()
-            assert proposed.locator('.review-change-active').inner_text() == 'New last.'
-            assert proposed.locator('[aria-live="polite"]').inner_text() == 'Change 2 of 2'
-            assert page.evaluate('window.scrollY') > 0
-            proposed.get_by_role('button', name='Next change', exact=True).click()
-            assert proposed.locator('.review-change-active').inner_text() == 'New first.'
-            proposed.get_by_role('button', name='Previous change', exact=True).click()
-            assert proposed.locator('.review-change-active').inner_text() == 'New last.'
+            table = page.locator('.review-document-diff')
+            assert table.count() == 1
+            assert table.locator('code').all_text_contents()[1:6] == [
+                ' # Module', ' ', '-Old first.', '+New first.', ' ',
+            ]
+            assert 'Unchanged paragraph 30' not in table.inner_text()
+            next_change = page.get_by_role('button', name='Next change', exact=True)
+            next_change.click()
+            assert table.locator('.review-change-active code').inner_text().startswith('@@ -1,')
+            next_change.click()
+            assert page.locator('.review-change-navigation span').inner_text() == 'Change 2 of 2'
+            next_change.click()
+            assert page.locator('.review-change-navigation span').inner_text() == 'Change 1 of 2'
+            page.get_by_role('button', name='Previous change', exact=True).click()
+            assert page.locator('.review-change-navigation span').inner_text() == 'Change 2 of 2'
             page.locator('[data-design-path="old/DESIGN.md"]').click()
-            assert page.locator('.review-design-changes h3').inner_text() == 'old/DESIGN.md'
-            assert page.locator('.review-rendered-after').inner_text().endswith('Removed in proposed revision.')
-            page.locator('.review-rendered-before').get_by_role('button', name='Next change', exact=True).click()
-            assert page.locator('.review-change-active').inner_text() == 'Retired'
+            assert table.locator('.review-diff-removed code').inner_text() == '-# Retired'
             page.locator('[data-design-path="pkg/new/DESIGN.md"]').click()
-            assert page.locator('.review-rendered-before').inner_text().endswith('Not present in current revision.')
+            assert table.locator('.review-diff-added code').inner_text() == '+# New module'
             page.set_viewport_size({'width': 390, 'height': 844})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         finally:

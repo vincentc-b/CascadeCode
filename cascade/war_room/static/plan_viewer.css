@@ -1080,11 +1080,10 @@ body {
 .review-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .review-tabs button { padding: .65rem 1rem; cursor: pointer; }
 .review-tabs button[aria-pressed="true"] { font-weight: bold; outline: 2px solid currentColor; }
-.review-document-diff { width: 100%; table-layout: fixed; }
-.review-diff-before, .review-diff-after { width: 46%; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
-.review-diff-before { border-right: 1px solid #888; }
-.review-diff-removed .review-diff-before { background: #ffdddd; color: #401010; }
-.review-diff-added .review-diff-after { background: #ddffdd; color: #104010; }
+.review-document-diff { table-layout: fixed; }
+.review-document-diff .review-diff-line-number { width: 5ch; padding: 0 .25em; }
+.review-document-diff code { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+.review-diff-hunk { scroll-margin-top: 5rem; }
 .review-design-panel[hidden], .paired-c4-review[hidden] { display: none; }
 /* Each review tab owns the available workspace width. */
 .plan-content-layout { display: block; }

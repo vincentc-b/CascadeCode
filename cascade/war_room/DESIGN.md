@@ -1276,6 +1276,9 @@ affects presentation, while dependency and lifecycle evaluation retain the
 complete merged board as input. The focused
 response includes global recovery incident notifications and feature attention
 even when the corresponding cards are outside the selected lens.
+Refresh cost includes local reads as well as HTTP bytes. A board without a
+reviewed Flex selection must not read the provider recovery ledger for waivers.
+Completed Epic receipts must remain visible without looking up live repair actions.
 
 `REQ-WARROOM-REFRESH-003` — A busy board must retain the last complete
 rows, announce the delay and retry automatically while visible. A card move
@@ -1299,6 +1302,14 @@ Features' delivery evidence. [`loadBoardView`](static/war_room.js) shares an
 in-flight read for the same scope and queues a fresh read after a scope change
 or lifecycle action. A response for a superseded scope is discarded.
 [Live updates](#local-progress-and-long-running-closeout) drive board reads.
+[Waiver resolution](../provider_recovery_waiver.py) skips non-Flex batches.
+Flex reads retain only waiver evidence from the last two ledger versions,
+keyed by file identity and modification metadata under the ledger lock.
+The next read observes an atomic replacement. Writes always use the full current
+ledger. [Review projection](../review.py) joins live Epic actions only for
+nonterminal reviews. [Provider readiness tests](../../tests/war_room/test_provider_readiness_projection.py)
+and [board history tests](../../tests/war_room/test_completed_epic_board.py)
+check those reads independently of machine speed.
 The fallback backs off to at most sixty seconds on failure. For a busy board (HTTP 503 with an
 integer `Retry-After` of one to sixty seconds), the browser keeps the last
 rows, announces the wait and schedules that delay on the existing timer.
@@ -1730,15 +1741,15 @@ evidence.
   Ownership cycles, checkout/branch mismatches, unavailable revisions and an
   uncommitted proposed plan produce an unavailable result. The plan comparison
   excludes frontmatter; design comparison includes every changed DESIGN.md,
-  including additions and removals, with full unchanged context on both sides.
+  including additions and removals, with nearby unchanged lines for context.
 - `REQ-WARROOM-COMPARE-002`: The Work tab (labeled Epic / feature / task)
   initially shows the plan alone. When an
   original brief exists, the operator can reveal its comparison and revision
-  labels. The Design tab (labeled DESIGN.md changes) presents documents with rendered block
-  highlighting. The path tree labels each status and includes unchanged owners.
-  Selecting a regular document opens both sides with previous/next changed-block
-  controls and a position indicator. Reviewers can hide the current side.
-  Narrow screens stack the tree and comparison sides.
+  labels. The DESIGN.md changes tab lists each path and status, including
+  unchanged owners. Selecting a changed file shows one unified Git diff with
+  old and new line numbers, removals, additions and three lines of context.
+  Previous and next controls move between hunks and show the current position.
+  Narrow screens stack the tree above the diff and wrap long lines.
   Comparisons include integrated task/feature commits regardless of author,
   but exclude uncommitted edits and work not yet integrated into the owner branch.
   C4 uses the full review width, while contextual documentation belongs in the Design tab.
@@ -1794,7 +1805,7 @@ sequenceDiagram
     API-->>UI: Pair identity and path statuses
     UI->>API: Select a member of this inventory
     API->>Git: Read present sides of this one document within limits
-    API-->>UI: Bounded line changes or file-specific failure
+    API-->>UI: Bounded unified Git patch or file-specific failure
     UI->>UI: Check work, document SHA, pair, entry and generation
     alt File unavailable
         UI->>API: Retry same pair and entry
@@ -1816,20 +1827,24 @@ separate repository. Explicit Design refresh resets both generations and
 restores the live plan article with its comments. The first successful read
 then pins the shared pair again.
 Published C4 reviews mount lazy requirements and decisions in a sibling region
-so context updates preserve the tree, selection and highlighted proposed blocks.
+so context updates preserve the tree, selection and displayed diff.
 A newer tip prompts explicit refresh. Retry sends the issued pair, while
 reopening the page starts discovery with the displayed document SHA.
 The selected-file read must recheck authorization and membership before cache
 reuse. Key reusable results by repository, mapping, immutable pair and selected
 side paths. Git document reads have a ten-second timeout and a 2 MiB output limit. Keep the 2 MiB design text budget local to the selected file and bound line-diff work and serialized output. Projection Git operations have 30-second timeouts.
 [compare_document](plan_comparison.py) compares brief and legacy document bodies.
-For selected designs, [_line_changes](plan_comparison.py) extracts one-based patch
-ranges from a time- and output-limited Git zero-context diff of temporary files.
+The Design tab requests `format=unified` on the selected comparison.
+[_git_diff](plan_comparison.py) compares the pinned blobs using bounded Git
+diff and returns only the hunks, without temporary paths or duplicate source
+bodies. Existing clients that omit the format receive both sources and one-based
+line changes. The cache key includes the response format.
 The combined input limit is 2 MiB and the line budget is 100,000 LF characters.
 [_selected_text](plan_comparison.py) retains eight successful comparisons in a
 process-local LRU. Each request rebuilds membership before looking there.
-[renderDocumentComparison and appendChangeNavigation](static/plan_viewer.js)
-own highlighting and per-side focus. A failed or oversized file leaves the tree
+[renderDesignDiff and appendChangeNavigation](static/plan_viewer.js) render
+the patch as text and move focus between hunks. Plan comparisons keep their
+existing rendered Markdown layout. A failed or oversized file leaves the tree
 usable. On restart reconstruct a missing inventory from the same pins. If the
 pins cannot be resolved, offer explicit refresh. A newer HEAD alone cannot
 replace an open comparison.
@@ -1974,7 +1989,7 @@ The semantic change summary and complete changed-view navigation remain availabl
 Verification: [comparison tests](../../tests/war_room/test_plan_comparison.py)
 cover ownership, multi-commit document context, design inventory, project integration,
 conflicts and pinned polling; [design browser scenarios](../../tests/war_room/test_design_tree_browser.py)
-cover module selection, unchanged context, additions/removals, change navigation
+cover module selection, unified context, additions/removals, change navigation
 and narrow screens; [comparison review scenarios](../../tests/war_room/paired_c4_review_cases.mjs)
 cover navigation, descendant markers and zoom/pan restoration, including explicit
 Fit and revision changes. [Chromium scenarios](../../tests/war_room/test_project_c4_colors.py)
