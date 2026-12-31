@@ -1636,6 +1636,29 @@ page. Over-limit comparisons refuse explicitly. When the project or proposal
 advances, the operator can compare the latest revisions without changing the
 review publication or silently moving the previously pinned snapshot pair.
 
+POST `/api/architecture/plan-preview` accepts `work_id` and a `resource` of
+`inventory` or `view`. Omitting the selector requests the complete compatibility
+payload. The pair is `snapshot_ids` with `current` and `proposed` identifiers.
+Selection uses `view_key` and `level`. Both resources accept `retry: true`
+with a pinned pair to retry failed snapshot operations. A full queue returns
+`render_unavailable` with the pair. Explicit retry requests bounded admission
+on those pins, preserving both IDs even across restart. Selection also retries a failed combined layout under
+its existing scheduler identity. Poll with the same pair after admission. Inventory
+returns the authorized pair, project revisions, bounded view keys/levels,
+side presence and semantic states; it contains no target arrays or SVG bytes.
+A selected-view read requires that pair and an inventory member's key and level.
+It rechecks ownership and membership before resolving cached target details or
+one combined overlay. Invalid selection is a local error. The inventory remains
+usable while a selected layout is pending, failed or interrupted.
+
+[WarRoomRequestHandler._handle_plan_preview](server.py) validates this resource
+boundary; [draft_diagrams](plan_comparison.py) owns projection identity and
+semantic discovery. [initPairedC4Review](static/plan_viewer.js) keys inventory,
+selected responses and retries by work, snapshot pair, view key and level, with
+a generation guard for refresh and disposal. A slow old selection cannot replace
+a new canvas. Navigation metadata is bounded and contains no unselected target
+details. Work content, comments and readiness keep their independent lifetimes.
+
 `DEC-WARROOM-COMPARE-003`: Semantic target classification is shared across both
 sides, with previous IDs inheriting reviewed rename state. Descendant-change
 markers are derived for navigation without mutating the review payload. Viewer

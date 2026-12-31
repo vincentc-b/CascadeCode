@@ -17,6 +17,10 @@ from cascade.workspace.integration_worktree import IntegrationWorktree, load_reg
 MAX_TEXT_BYTES = 2 * 1024 * 1024
 
 
+class PreviewSelectionError(ValueError):
+    """The requested view is outside the authorized pinned inventory."""
+
+
 class ProjectProjectionConflict(ValueError):
     """Committed changes conflict with the current project revision."""
 
@@ -229,7 +233,7 @@ def project_target_changes(diff) -> dict[str, str]:
     return changes
 
 
-def comparison_metadata(artifact) -> dict[str, dict]:
+def comparison_metadata(artifact, target_ids=None) -> dict[str, dict]:
     """Expose pinned semantic attributes for before/after inspection."""
     from cascade.workspace.c4_review import _read_semantic_workspace, _semantic_targets
     workspace = _read_semantic_workspace(artifact)
@@ -241,7 +245,7 @@ def comparison_metadata(artifact) -> dict[str, dict]:
                 visit(item, kind)
         elif isinstance(value, dict):
             semantic_id = value.get('properties', {}).get('cascade.semanticId')
-            if semantic_id in identities:
+            if semantic_id in identities and (target_ids is None or semantic_id in target_ids):
                 result[semantic_id] = {
                     'type': identities[semantic_id].source_kind or {
                         'people': 'Person', 'softwareSystems': 'Software system',
@@ -262,13 +266,25 @@ def comparison_metadata(artifact) -> dict[str, dict]:
     return result
 
 
-def draft_diagrams(root: Path, work_id: str, *, scheduler=None, snapshot_ids=None) -> dict:
+def draft_diagrams(root: Path, work_id: str, *, scheduler=None, snapshot_ids=None,
+                   resource="legacy", view_key=None, level=None, retry=False) -> dict:
     """Explicit preview creation uses the bounded, cached browsing renderer."""
     from cascade.war_room.architecture_routes import project_for, _snapshot_projection, _authorized_snapshot
     from cascade.workspace.architecture_browsing import architecture_context_catalog
     from cascade.workspace.architecture_snapshots import ArchitectureSnapshotStore
     from cascade.workspace.c4_diff import compute_c4_semantic_diff
 
+    if resource not in ("inventory", "view", "legacy"):
+        raise ValueError("Invalid preview resource")
+    if snapshot_ids is not None and (
+        not isinstance(snapshot_ids, dict) or set(snapshot_ids) != {"current", "proposed"}
+        or not all(isinstance(item, str) and item.strip() for item in snapshot_ids.values())
+    ):
+        raise ValueError("Invalid preview snapshot pair")
+    if resource == "view" and not (
+        snapshot_ids and all(isinstance(value, str) and value.strip() for value in (view_key, level))
+    ):
+        raise ValueError("Missing pinned view selection")
     _doc, owner, _branch_base, proposal_revision = comparison_context(root, work_id)
     project = project_for(root)
     current_revision = _git(project.target.root, "rev-parse", "HEAD").strip()
@@ -294,9 +310,11 @@ def draft_diagrams(root: Path, work_id: str, *, scheduler=None, snapshot_ids=Non
                          for side in ("current", "proposed")}
             evidence = snapshots["proposed"].descriptor["association"].get("evidence_id", "")
             parts = evidence.split(":")
-            if len(parts) != 3 or parts[0] != "project-preview":
+            if len(parts) == 3 and resource == "legacy":
+                parts.insert(1, work_id)
+            if len(parts) != 4 or parts[0] != "project-preview" or parts[1] != work_id:
                 raise ValueError("Refresh to compare against the current project")
-            pinned_current, pinned_proposal = parts[1:]
+            pinned_current, pinned_proposal = parts[2:]
             for side, selection in (("current", current_selection), ("proposed", selected)):
                 pinned = snapshots[side].descriptor
                 if pinned["context"]["context_id"] != selection.context.context_id:
@@ -310,7 +328,7 @@ def draft_diagrams(root: Path, work_id: str, *, scheduler=None, snapshot_ids=Non
         else:
             pinned_current, pinned_proposal = current_revision, proposal_revision
             projected = project_projection_revision(project.target.root, pinned_current, pinned_proposal)
-            evidence = f"project-preview:{pinned_current}:{pinned_proposal}"
+            evidence = f"project-preview:{work_id}:{pinned_current}:{pinned_proposal}"
             for side, rev, source in (("current", pinned_current, current_selection),
                                       ("proposed", projected, selected)):
                 selection = replace(source, context=replace(source.context, revision=rev, dirty=False),
@@ -327,40 +345,111 @@ def draft_diagrams(root: Path, work_id: str, *, scheduler=None, snapshot_ids=Non
             pinned_current != current_revision or pinned_proposal != proposal_revision
         )
         payload["snapshot_ids"] = {side: snap.snapshot_id for side, snap in snapshots.items()}
+        if retry and snapshot_ids:
+            retried = set()
+            for side, snapshot in snapshots.items():
+                operation = snapshot.render_operation_id
+                if snapshot.reason_code == "queue_full" and not operation:
+                    snapshots[side] = store.retry_admission(snapshot.snapshot_id)
+                elif snapshot.state == "render_failed" and operation:
+                    if operation not in retried:
+                        store.scheduler.retry(operation)
+                        retried.add(operation)
+                    snapshots[side] = store.get(snapshot.snapshot_id)
+        if resource == "view":
+            payload.update(view_key=view_key, level=level)
+            if all(s.state in {"ready", "empty", "missing_model"} for s in snapshots.values()) and not any(
+                view_key in s.view_keys for s in snapshots.values()
+            ):
+                raise PreviewSelectionError("Unknown comparison view or level")
         for side, snapshot in snapshots.items():
-            if snapshot.state not in {"ready", "missing_model"}:
+            if snapshot.state not in {"ready", "empty", "missing_model"}:
                 payload["state"] = snapshot.state
                 payload["summary"] = f"{side.title()} diagram: {snapshot.message or snapshot.state}"
                 return payload
+            if snapshot.state == "empty":
+                artifacts[side] = store.scheduler.get_semantic_artifact(
+                    snapshot.render_operation_id, artifact_ref=snapshot.snapshot_id, allow_empty=True)
             if snapshot.state == "ready":
+                if (resource != "legacy" and side == "proposed"
+                        and snapshot.render_operation_id == snapshots["current"].render_operation_id):
+                    projections[side] = projections["current"]
+                    artifacts[side] = replace(artifacts["current"], artifact_ref=snapshot.snapshot_id)
+                    continue
                 projections[side] = _snapshot_projection(
-                    store, snapshot, cursor=0, limit=100, complete_for_comparison=True
+                    store, snapshot, cursor=0, limit=100, complete_for_comparison=True,
+                    inventory_only=resource != "legacy", preview=resource != "legacy",
                 )
                 artifacts[side] = store.scheduler.get_semantic_artifact(
                     snapshot.render_operation_id, artifact_ref=snapshot.snapshot_id)
         base = snapshots["current"].descriptor["revisions"]["code"]
         revision = snapshots["proposed"].descriptor["revisions"]["code"]
-        diff = compute_c4_semantic_diff(artifacts.get("current"), artifacts.get("proposed"),
-                                       source_diff_reference=f"draft:{base}:{revision}")
-        if diff.error:
-            payload.update(state="invalid_artifact", summary=diff.error)
-            return payload
-        changes = project_target_changes(diff)
-        metadata = {side: comparison_metadata(artifact) for side, artifact in artifacts.items()}
-        view_changes = {item.key: item.state for item in diff.views}
         keyed = {side: {(v["key"], v["level"]): v for v in p["views"]}
                  for side, p in projections.items()}
-        for key, level in sorted(set(keyed.get("current", {})) | set(keyed.get("proposed", {}))):
-            view = {"key": key, "level": level, "state": view_changes.get(key, "unchanged")}
+        members = set(keyed.get("current", {})) | set(keyed.get("proposed", {}))
+        if len(members) > 100:
+            raise ValueError("Architecture comparison exceeds the 100-view limit")
+        if resource == "view" and (view_key, level) not in members:
+            raise PreviewSelectionError("Unknown comparison view or level")
+        selection = (view_key, level) if resource == "view" else None
+        batch_lookup = None
+        if selection:
+            from cascade.workspace.c4_comparison import comparison_batch
+            batch_lookup = comparison_batch(store.scheduler, work_id, payload["snapshot_ids"])
+            _, batch = batch_lookup
+            if batch is not None:
+                members = {selection}
+            for side, snapshot in snapshots.items():
+                if snapshot.state == "ready":
+                    projections[side] = _snapshot_projection(
+                        store, snapshot, cursor=0, limit=100, complete_for_comparison=True,
+                        selected_member=selection if batch is not None else None, preview=True,
+                    )
+                    keyed[side] = {(v["key"], v["level"]): v for v in projections[side]["views"]}
+        equal = len(artifacts) == 2 and (
+            snapshots["current"].render_operation_id == snapshots["proposed"].render_operation_id
+        )
+        diff = None
+        if not equal or resource == "legacy":
+            diff = compute_c4_semantic_diff(
+                artifacts.get("current"), artifacts.get("proposed"),
+                source_diff_reference=f"draft:{base}:{revision}",
+            )
+        if diff and diff.error:
+            payload.update(state="invalid_artifact", summary=diff.error)
+            return payload
+        changes = project_target_changes(diff) if diff and resource != "inventory" else {}
+        metadata = {}
+        if resource != "inventory":
+            for side, artifact in artifacts.items():
+                if artifact.render.status == "empty":
+                    continue
+                if side == "proposed" and equal:
+                    metadata[side] = metadata["current"]
+                else:
+                    target_ids = {t["semantic_id"] for t in projections[side]["targets"]}
+                    metadata[side] = comparison_metadata(artifact, target_ids)
+        view_changes = {item.key: item.state for item in diff.views} if diff else {}
+        for key, level in sorted(members):
+            state = view_changes.get(key, "unchanged")
+            if resource != "legacy":
+                if (key, level) not in keyed.get("current", {}):
+                    state = "added"
+                elif (key, level) not in keyed.get("proposed", {}):
+                    state = "removed"
+            view = {"key": key, "level": level, "state": state}
             for side, rev in (("current", base), ("proposed", revision)):
                 item = keyed.get(side, {}).get((key, level))
-                view[side] = None
+                if resource != "inventory":
+                    view[side] = None
                 view[side + "_state"] = "present" if item else "absent"
-                if item:
-                    targets = [{**t, **metadata[side].get(t["semantic_id"], {}), "state": changes.get(t["semantic_id"], "unchanged")}
+                if item and resource != "inventory":
+                    targets = [{**t, **metadata[side].get(t["semantic_id"], {}), "state": changes.get(t["semantic_id"], state if state in {"added", "removed"} else "unchanged")}
                                for t in projections[side]["targets"] if t["semantic_id"] in item["target_ids"]]
                     view[side] = {"repository_key": selected.context.repository_key,
-                                  "revision": rev, "svg": item["artifact_url"], "targets": targets}
+                                  "revision": rev, "targets": targets}
+                    if resource == "legacy":
+                        view[side]["svg"] = item["artifact_url"]
             payload["views"].append(view)
         levels = {name: i for i, name in enumerate((
             "systemLandscapeViews", "systemContextViews", "containerViews", "componentViews", "codeViews"
@@ -368,13 +457,26 @@ def draft_diagrams(root: Path, work_id: str, *, scheduler=None, snapshot_ids=Non
         payload["views"].sort(key=lambda v: (levels.get(v["level"], 99), v["key"]))
         changed = sorted(
             (v for v in payload["views"] if v["state"] != "unchanged"),
-            key=lambda v: (not bool(v["current"] and v["proposed"]), levels.get(v["level"], 99), v["key"]),
+            key=lambda v: ("absent" in (v["current_state"], v["proposed_state"]), levels.get(v["level"], 99), v["key"]),
         )
         payload["changed_views"] = [[v["key"], v["level"]] for v in changed]
-        payload["state"] = "ready" if payload["views"] else "missing_model"
-        payload["summary"] += " " + diff.summary
+        payload["state"] = "ready" if artifacts else "missing_model"
+        payload["summary"] += " " + (diff.summary if diff else "Architecture inputs are identical.")
+        if resource == "inventory":
+            if artifacts and not payload["views"]:
+                payload["state"] = "empty"
+            return payload
         from cascade.workspace.c4_comparison import attach_comparison
-        attach_comparison(payload, store.scheduler, renames={
-            item.previous_semantic_id: item.semantic_id for item in diff.identities if item.previous_semantic_id
-        })
+        attach_comparison(
+            payload, store.scheduler, selection=selection, retry=retry,
+            batch_lookup=batch_lookup, renames={
+                item.previous_semantic_id: item.semantic_id
+                for item in diff.identities if item.previous_semantic_id
+            } if diff else {},
+        )
+        if selection:
+            detail = payload["views"][0]
+            for field in ("combined_bindings", "combined_label_markers", "combined_render_key",
+                          "combined_targets"):
+                detail.pop(field, None)
         return payload

@@ -174,7 +174,8 @@ def _authorized_snapshot(
         if snapshot.render_operation_id is not None
         else {**snapshot.descriptor, "failure": snapshot.reason_code}
     )
-    if expected != snapshot.snapshot_id:
+    # A queue rejection predates the operation. Its opaque ID survives admission.
+    if expected != snapshot.snapshot_id and not store.matches_admission(snapshot):
         raise ArchitectureHTTPError(409, "architecture snapshot descriptor changed")
     context = snapshot.descriptor.get("context")
     if not isinstance(context, dict) or not isinstance(context.get("context_id"), str):
@@ -203,6 +204,9 @@ def _snapshot_projection(
     level: str | None = None,
     semantic_target: str | None = None,
     complete_for_comparison: bool = False,
+    inventory_only: bool = False,
+    selected_member: tuple[str, str] | None = None,
+    preview: bool = False,
     documentation_only: bool = False,
 ) -> dict[str, object]:
     descriptor = snapshot.descriptor
@@ -223,14 +227,14 @@ def _snapshot_projection(
         },
         "views": [],
         "targets": [],
-        "resources": _snapshot_resources(snapshot),
+        "resources": [] if preview else _snapshot_resources(snapshot),
         "initial_view": None,
         "selected": {
             "view_key": view_key,
             "level": level,
             "semantic_target": semantic_target,
         },
-        "associated_review": _associated_review(store.project, snapshot),
+        "associated_review": None if preview else _associated_review(store.project, snapshot),
         "documentation_context_url": (
             f"/api/architecture/snapshots/{snapshot.snapshot_id}/context"
         ),
@@ -257,15 +261,23 @@ def _snapshot_projection(
         artifact_root.relative_to(render.artifact_directory.resolve())
     except ValueError as exc:
         raise C4BindingError("snapshot hit-target manifest escapes the render") from exc
-    validate_hit_target_manifest(
-        workspace=workspace,
-        manifest=manifest,
-        artifact_root=artifact_root,
-        expected_view_keys=render.view_keys,
-        expected_semantic_ids=artifact.contract.semantic_ids,
-    )
+    # Preview artifacts come from get_semantic_artifact, whose scheduler
+    # verifies the complete manifest and filesystem evidence on durable reads.
+    # A second full SVG walk here would read every diagram on each selection.
+    if not preview:
+        validate_hit_target_manifest(
+            workspace=workspace,
+            manifest=manifest,
+            artifact_root=artifact_root,
+            expected_view_keys=render.view_keys,
+            expected_semantic_ids=artifact.contract.semantic_ids,
+        )
     levels = _view_levels(workspace, render.view_keys)
     rows = {row["view_key"]: row for row in manifest["views"]}
+    if inventory_only:
+        if len(rows) > 100 or sum(len(row["targets"]) for row in rows.values()) > 5000:
+            raise ValueError("Architecture inventory exceeds 100 views or 5000 memberships")
+        return {"views": [{"key": key, "level": levels[key]} for key in render.view_keys]}
     targets = _semantic_targets(workspace)
     if documentation_only:
         # Membership and kind are the only fields the context resolver uses.
@@ -307,23 +319,24 @@ def _snapshot_projection(
     views: list[dict[str, object]] = []
     for key in render.view_keys:
         row = rows[key]
-        descriptor_row = {
-            "kind": "snapshot_svg",
-            "scope": snapshot.snapshot_id,
-            "render_identity": descriptor["render"]["identity"],
-            "view_key": key,
-            "level": levels[key],
-        }
         target_ids = sorted({str(item["semantic_id"]) for item in row["targets"]})
-        views.append({
-            "key": key,
-            "level": levels[key],
-            "artifact_url": (
-                f"/api/architecture/artifacts/{snapshot.snapshot_id}/"
-                f"{_opaque_id(descriptor_row)}"
-            ),
-            "target_ids": target_ids,
-        })
+        if selected_member is None or (key, levels[key]) == selected_member:
+            descriptor_row = {
+                "kind": "snapshot_svg",
+                "scope": snapshot.snapshot_id,
+                "render_identity": descriptor["render"]["identity"],
+                "view_key": key,
+                "level": levels[key],
+            }
+            views.append({
+                "key": key,
+                "level": levels[key],
+                "artifact_url": (
+                    f"/api/architecture/artifacts/{snapshot.snapshot_id}/"
+                    f"{_opaque_id(descriptor_row)}"
+                ),
+                "target_ids": target_ids,
+            })
         for target_id in target_ids:
             memberships.setdefault(target_id, []).append({
                 "view_key": key,
@@ -397,7 +410,7 @@ def _snapshot_projection(
     page = views[cursor:cursor + limit]
     payload.update({
         "views": page,
-        "targets": public_targets_for(page, include_unrepresented=cursor == 0),
+        "targets": public_targets_for(page, include_unrepresented=cursor == 0 and selected_member is None),
         "initial_view": (
             {"view_key": initial["key"], "level": initial["level"]}
             if initial else None
