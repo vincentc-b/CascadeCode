@@ -2,7 +2,7 @@
 id: feat_069_003
 title: Load semantic C4 view inventory and selected comparison on demand
 tier: feature
-status: completed
+status: active
 parent: epic_069
 children:
 - task_069_003_001
@@ -186,3 +186,5 @@ Decisions are recorded through record_decision.
 ## Closeout
 
 Completed child work: `task_069_003_001` (Separate semantic C4 inventory from selected comparison resources), `task_069_003_002` (Load selected C4 views on demand with revision-safe navigation), `task_069_003_003` (Independently verify lazy C4 comparison and native Code navigation).
+
+<!-- cascade-feature-repair: action_id=feature_repair:feat_069_003:1c5eebe1857ad001d5fa58e1 generation=1 -->
