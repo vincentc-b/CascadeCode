@@ -16,6 +16,11 @@ def register_epic_tool(name: str, fn: Callable[..., object]) -> None:
     _tools[name] = fn
 
 
+def register_default_epic_tool(name: str, fn: Callable[..., object]) -> None:
+    """Restore missing defaults without replacing already registered handlers."""
+    _tools.setdefault(name, fn)
+
+
 def epic_tools() -> dict[str, Callable[..., object]]:
     return dict(_tools)
 

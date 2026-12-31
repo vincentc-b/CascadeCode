@@ -1345,11 +1345,14 @@ def test_progressive_plan_during_delivery(lifecycle_war_room, monkeypatch, tmp_p
         page.goto(room.base_url + "/plan/" + feature + "#plan-comments")
         expect(page.locator("#plan-comments")).to_be_in_viewport()
         expect(page.locator("#review-status")).to_have_text("")
-        refused = page.request.post(room.base_url + "/api/approve_feature",
-                                    data={"id": feature, "expected_scope_revision": "obsolete"})
-        print(feature, refused.status, refused.text()[:300])
-        assert refused.status == 409
-        assert refused.json()["approval_result"] == "refused"
-        assert refused.json()["approval_state"] == "stale"
+        # Once work is admitted, plan edits are reviewed on the PR.
+        approval = page.request.post(
+            room.base_url + "/api/approve_feature",
+            data={"id": feature, "expected_scope_revision": "obsolete"},
+        )
+        assert approval.status == 200
+        assert approval.json()["newly_approved"] is False
+        assert approval.json()["approval_state"] == "approved"
+        assert approval.json()["execution_state"] == "admitted"
         assert writes == [room.base_url + "/api/comment"]
         browser.close()

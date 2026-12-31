@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import subprocess
+import time
 from pathlib import Path
 
 from cascade.feature.audit_recovery import (
@@ -9,6 +10,7 @@ from cascade.feature.audit_recovery import (
 )
 from cascade.task.action_recovery import create_or_load_action
 from cascade.watchdog.audit import project_audit_observation
+from cascade.watchdog.config import read_health_audit_config
 from cascade.workspace.integration_worktree import (
     IntegrationWorktree,
     save_registry,
@@ -59,8 +61,10 @@ def test_owner_adapter_requires_resumable_graph_and_protects_dirty_worktree(
     tmp_path: Path,
 ) -> None:
     root, checkout = _feature_repo(tmp_path)
+    # A fresh CI runner can have less uptime than the audit interval.
+    observed_at = time.monotonic() - read_health_audit_config(root).interval_seconds
     initial = project_audit_observation(
-        "feat_001", root=root, monotonic=lambda: 0.0
+        "feat_001", root=root, monotonic=lambda: observed_at
     )
 
     no_input = resume_planning_owner(
