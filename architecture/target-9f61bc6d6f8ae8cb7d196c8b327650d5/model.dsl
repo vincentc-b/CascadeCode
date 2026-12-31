@@ -14,9 +14,10 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
             "cascade.semanticId" "element.container.war-room"
         }
 
-        diagram_review = component "Diagram comparison" "Coordinates module design comparisons, combined architecture diffs, semantic inspection and pinned review refresh." "Python / JavaScript" {
+        diagram_review = component "Diagram comparison" "Owns pinned document and view inventories, selected comparisons, semantic navigation and explicit preview refresh." "Python / JavaScript" {
             properties {
                 "cascade.semanticId" "element.component.diagram-review"
+                "cascade.designPath" "cascade/war_room/DESIGN.md"
             }
         }
 
@@ -958,6 +959,15 @@ code_teams_rel_53 = code_teams_task -> code_teams_swe "Executes SWE invocation" 
     }
 }
 
+code_review_c4_selection = element "Selected diagram" "Function" "Caches verified members by work and snapshot pair and cancels superseded layout requests and polling." {
+    properties {
+        "cascade.semanticId" "element.code.review-selection"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "createC4Selection"
+    }
+}
+
 code_review_pair = element "Comparison coordinator" "Function" "Owns design directory selection, single-view C4 navigation, selection details and saved viewports." {
     properties {
         "cascade.semanticId" "element.code.code-review-pair"
@@ -985,6 +995,12 @@ code_review_svg = element "Semantic SVG viewer" "Function" "Owns viewBox, zoom, 
     }
 }
 
+review_pair_selection = code_review_pair -> code_review_c4_selection "Loads the active inventory member" {
+    properties {
+        "cascade.semanticId" "relationship.review-pair-selection"
+    }
+}
+
 review_pair_navigation = code_review_pair -> code_review_navigation "Resolves selected semantic identities" {
     properties {
         "cascade.semanticId" "relationship.review-pair-navigation"
@@ -1003,7 +1019,7 @@ review_svg_pair = code_review_svg -> code_review_pair "Emits semantic selection 
     }
 }
 
-code_review_preview = element "Project comparison projection" "Function" "Pins source snapshots and requests a combined presentation artifact. The HTTP preview has a 60-second preparation deadline." {
+code_review_preview = element "Project comparison projection" "Function" "Pins the integrated snapshot pair, returns verified parents and side-local membership ordinals in compact inventory, and validates selected-view membership before detail reads." {
     properties {
         "cascade.semanticId" "element.code.code-review-preview"
         "cascade.parent" "element.component.diagram-review"
@@ -1012,12 +1028,30 @@ code_review_preview = element "Project comparison projection" "Function" "Pins s
     }
 }
 
-code_review_union = element "Combined semantic graph" "Function" "Unions targets, retains removals and rewired edges, and serves verified comparison SVGs." {
+code_review_union = element "Combined semantic graph" "Function" "Reuses a bounded layout batch while returning only the selected verified union graph, bound to both snapshot IDs and view key." {
     properties {
         "cascade.semanticId" "element.code.code-review-union"
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/c4_comparison.py"
         "cascade.sourceSymbol" "attach_comparison"
+    }
+}
+
+code_review_batch = element "Pinned layout bindings" "Function" "Looks up bounded per-view bindings by project ledger, work, snapshot pair and renderer settings after membership validation." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-batch"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/c4_comparison.py"
+        "cascade.sourceSymbol" "comparison_batch"
+    }
+}
+
+code_review_repair = element "Explicit cache repair" "Method" "Quarantines invalid derived output for an admitted retry before confined rendering from pinned source." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-repair"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/c4_render.py"
+        "cascade.sourceSymbol" "C4ArtifactRenderer.prepare_retry"
     }
 }
 
@@ -1048,7 +1082,7 @@ code_review_renderer = element "Verified artifact renderer" "Class" "Keys output
     }
 }
 
-review_pair_preview = code_review_pair -> code_review_preview "Requests committed project comparison" {
+review_pair_preview = code_review_pair -> code_review_preview "Requests the semantic view inventory and selected overlay" {
     properties {
         "cascade.semanticId" "relationship.review-pair-preview"
     }
@@ -1057,6 +1091,18 @@ review_pair_preview = code_review_pair -> code_review_preview "Requests committe
 review_preview_union = code_review_preview -> code_review_union "Supplies authorized pinned semantic projections" {
     properties {
         "cascade.semanticId" "relationship.review-preview-union"
+    }
+}
+
+review_union_batch = code_review_union -> code_review_batch "Resolves selected bindings" {
+    properties {
+        "cascade.semanticId" "relationship.review-union-batch"
+    }
+}
+
+review_scheduler_repair = code_review_scheduler -> code_review_repair "Prepares admitted retry" {
+    properties {
+        "cascade.semanticId" "relationship.review-scheduler-repair"
     }
 }
 
@@ -1084,7 +1130,7 @@ review_workspace = diagram_review -> workspace_component "Requests bounded compa
     }
 }
 
-code_review_documents = element "Committed document comparison" "Function" "Compares blob IDs at the registered base and committed HEAD, retaining all design paths and reading changed text only." {
+code_review_documents = element "Committed document comparison" "Function" "Builds the legacy full plan and design comparison at the registered pair." {
     properties {
         "cascade.semanticId" "element.code.code-review-documents"
         "cascade.parent" "element.component.diagram-review"
@@ -1102,18 +1148,21 @@ code_review_document_body = element "Rendered document comparison" "Function" "R
     }
 }
 
+code_review_design = element "renderInventory" "Function" "Requests each reselection for server authorization and gates replies by pair, entry and generation." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-design"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "renderInventory"
+    }
+}
+
 code_review_document_changes = element "Document change navigation" "Function" "Moves focus between highlighted blocks with previous/next controls and position indicators." {
     properties {
         "cascade.semanticId" "element.code.code-review-document-changes"
         "cascade.parent" "element.component.diagram-review"
         "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
         "cascade.sourceSymbol" "appendChangeNavigation"
-    }
-}
-
-review_pair_documents = code_review_pair -> code_review_documents "Consumes revision-pinned document data through the document API" {
-    properties {
-        "cascade.semanticId" "relationship.review-pair-documents"
     }
 }
 
@@ -2873,7 +2922,7 @@ dashboard_plan_approval_to_post = code_dashboard_plan_approval -> code_dashboard
     }
 }
 
-dashboard_plan_approval_to_router = code_dashboard_plan_approval -> code_dashboard_router "Checks canonical approval and readiness after a refused or ambiguous write" {
+dashboard_plan_approval_to_router = code_dashboard_plan_approval -> code_dashboard_router "Rechecks approval through review-state" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-plan-approval-to-router"
     }
@@ -2885,7 +2934,7 @@ dashboard_feature_plan_approval_to_post = code_dashboard_feature_plan_approval -
     }
 }
 
-dashboard_feature_plan_approval_to_router = code_dashboard_feature_plan_approval -> code_dashboard_router "Reconciles transport uncertainty and durable waiting state through the canonical document projection" {
+dashboard_feature_plan_approval_to_router = code_dashboard_feature_plan_approval -> code_dashboard_router "Reconciles durable approval through review-state" {
     properties {
         "cascade.semanticId" "relationship.code-dashboard-feature-plan-approval-to-router"
     }
@@ -2971,6 +3020,15 @@ code_delivery_test = element "test_lifecycle_approval_to_rollup_system_scenario"
         "cascade.parent" "element.component.delivery-scenario"
         "cascade.sourcePath" "tests/lifecycle/test_approval_to_rollup_scenario.py"
         "cascade.sourceSymbol" "test_lifecycle_approval_to_rollup_system_scenario"
+    }
+}
+
+code_delivery_browser = element "test_progressive_plan_during_delivery" "Function" "Checks pinned review retries and delayed responses in Chromium against scripted Git commits." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.browser"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/lifecycle/test_approval_to_rollup_scenario.py"
+        "cascade.sourceSymbol" "test_progressive_plan_during_delivery"
     }
 }
 
@@ -3079,6 +3137,12 @@ code_delivery_fixture_to_code_delivery_test = code_delivery_fixture -> code_deli
 code_delivery_http_to_code_delivery_test = code_delivery_http -> code_delivery_test "Supplies board URL" {
     properties {
         "cascade.semanticId" "relationship.code-delivery-http-to-code-delivery-test"
+    }
+}
+
+code_delivery_http_to_code_delivery_browser = code_delivery_http -> code_delivery_browser "Serves plan and review resources" {
+    properties {
+        "cascade.semanticId" "relationship.code-delivery-http-to-code-delivery-browser"
     }
 }
 
@@ -11471,7 +11535,52 @@ code_dashboard_board_load_failure = element "reportBoardLoadFailure" "Function" 
     }
 }
 
-code_dashboard_plan_bootstrap = element "bootstrapPlanViewer" "Function" "Names the work after three seconds of waiting. Allows 50 seconds for document loading, mounts tier-specific readiness and offers retry on failure." {
+code_dashboard_plan_resources = element "mountPlanResources" "Function" "Binds review and actions to the page and checks the shared brief and Design owner and code revisions." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.plan-resources"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "mountPlanResources"
+    }
+}
+
+code_dashboard_plan_read = element "readPlanResource" "Function" "Fetches review, Design or brief JSON and rejects mismatched work and document SHA." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.plan-read"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "readPlanResource"
+    }
+}
+
+code_dashboard_plan_brief = element "mountBriefComparison" "Function" "Reveals the pinned original brief on demand while retaining the live plan and thread anchors." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.plan-brief"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "mountBriefComparison"
+    }
+}
+
+code_dashboard_plan_tabs = element "mountReviewTabs" "Function" "Defers Design and C4 reads to their tabs and checks work, generation and snapshot pins before accepting preview resources." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.plan-tabs"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "mountReviewTabs"
+    }
+}
+
+code_dashboard_design = element "mountDesignBrowser" "Function" "Owns inventory generations, pinned retries, newer revision notices and explicit refresh." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.code-dashboard-design"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "mountDesignBrowser"
+    }
+}
+
+code_dashboard_plan_bootstrap = element "bootstrapPlanViewer" "Function" "Coordinates the initial work document, revision-bound comments and independent readiness with scoped retry." {
     properties {
         "cascade.semanticId" "element.code.dashboard.plan-bootstrap"
         "cascade.parent" "element.component.dashboard"
@@ -11571,13 +11680,13 @@ rel_browse_document_open_to_browse_resource = code_browse_document_open -> code_
     }
 }
 
-dashboard_plan_bootstrap_to_epic_approval = code_dashboard_plan_bootstrap -> code_dashboard_plan_approval "Mounts epic approval controls when readiness is available" {
+dashboard_plan_bootstrap_to_epic_approval = code_dashboard_plan_resources -> code_dashboard_plan_approval "Mounts epic approval controls when readiness is available" {
     properties {
         "cascade.semanticId" "relationship.dashboard-plan-bootstrap-to-epic-approval"
     }
 }
 
-dashboard_plan_bootstrap_to_feature_approval = code_dashboard_plan_bootstrap -> code_dashboard_feature_plan_approval "Mounts feature approval controls when readiness is available" {
+dashboard_plan_bootstrap_to_feature_approval = code_dashboard_plan_resources -> code_dashboard_feature_plan_approval "Mounts feature approval controls when readiness is available" {
     properties {
         "cascade.semanticId" "relationship.dashboard-plan-bootstrap-to-feature-approval"
     }
@@ -11628,7 +11737,7 @@ code_dashboard_dependency_reconcile = element "reconcile" "Function" "Rereads ca
     }
 }
 
-code_dashboard_dependency_read = element "readProjection" "Function" "Reads exact Epic software_dependency_status from document GET." {
+code_dashboard_dependency_read = element "readProjection" "Function" "Reads Epic software dependency status at the observed document revision." {
     properties {
         "cascade.semanticId" "element.code.dashboard.dependency-read"
         "cascade.parent" "element.component.dashboard"
@@ -11673,7 +11782,7 @@ code_dashboard_envelope = element "review_envelope" "Function" "Returns review s
     }
 }
 
-code_dashboard_document_read = element "WarRoomRequestHandler._handle_doc_with_snapshot" "Method" "Reads the document and review against the board snapshot. Active Feature plans share the board approval evaluator without loading unrelated rows or recovery ledgers." {
+code_dashboard_document_read = element "WarRoomRequestHandler._handle_doc_with_snapshot" "Method" "Builds the compatible full response with review and design comparison." {
     properties {
         "cascade.semanticId" "element.code.dashboard.document-read"
         "cascade.parent" "element.component.dashboard"
@@ -11710,7 +11819,7 @@ rel_dashboard_board_refresh_to_dashboard_board_load_success = code_dashboard_boa
     }
 }
 
-rel_dashboard_plan_bootstrap_to_dashboard_plan_dependency_mount = code_dashboard_plan_bootstrap -> code_dashboard_plan_dependency_mount "Mounts active Epic software dependency status" {
+rel_dashboard_plan_bootstrap_to_dashboard_plan_dependency_mount = code_dashboard_plan_resources -> code_dashboard_plan_dependency_mount "Mounts matched Epic dependency status independently of approval and reconciles actions through review state" {
     properties {
         "cascade.semanticId" "relationship.rel-dashboard-plan-bootstrap-to-dashboard-plan-dependency-mount"
     }
@@ -11752,13 +11861,13 @@ rel_dashboard_dependency_reconcile_to_dashboard_dependency_read = code_dashboard
     }
 }
 
-rel_dashboard_dependency_read_to_dashboard_router = code_dashboard_dependency_read -> code_dashboard_router "GET document for exact Epic" {
+rel_dashboard_dependency_read_to_dashboard_router = code_dashboard_dependency_read -> code_dashboard_router "Checks revision-bound dependency evidence" {
     properties {
         "cascade.semanticId" "relationship.rel-dashboard-dependency-read-to-dashboard-router"
     }
 }
 
-rel_dashboard_plan_bootstrap_to_dashboard_router = code_dashboard_plan_bootstrap -> code_dashboard_router "Reads canonical work document" {
+rel_dashboard_plan_bootstrap_to_dashboard_router = code_dashboard_plan_bootstrap -> code_dashboard_router "Requests content-only Markdown and navigation" {
     properties {
         "cascade.semanticId" "relationship.rel-dashboard-plan-bootstrap-to-dashboard-router"
     }
@@ -11770,11 +11879,6 @@ rel_dashboard_router_to_dashboard_document_read = code_dashboard_router -> code_
     }
 }
 
-rel_dashboard_document_read_to_dashboard_document_serialize = code_dashboard_document_read -> code_dashboard_document_serialize "Serializes canonical document" {
-    properties {
-        "cascade.semanticId" "relationship.rel-dashboard-document-read-to-dashboard-document-serialize"
-    }
-}
 
 rel_dashboard_document_serialize_to_dashboard_review_serialization = code_dashboard_document_serialize -> code_dashboard_review_serialization "Shares metadata with Board" {
     properties {
@@ -12907,17 +13011,7 @@ dashboard_board_columns_to_dashboard_active_scope = code_dashboard_board_columns
     }
 }
 
-dashboard_document_read_to_dashboard_active_scope = code_dashboard_document_read -> code_dashboard_active_scope "Checks the selected active Feature without building the board" {
-    properties {
-        "cascade.semanticId" "relationship.dashboard-document-read-to-dashboard-active-scope"
-    }
-}
 
-dashboard_document_read_to_dashboard_envelope = code_dashboard_document_read -> code_dashboard_envelope "Requests revision-bound architecture status for the plan" {
-    properties {
-        "cascade.semanticId" "relationship.dashboard-document-read-to-dashboard-envelope"
-    }
-}
 
 dashboard_active_scope_to_feature_receipt_read = code_dashboard_active_scope -> code_feature_receipt_read "Reads the original approval for both plan and board" {
     properties {
@@ -12931,11 +13025,6 @@ dashboard_envelope_to_workspace_review_store = code_dashboard_envelope -> code_w
     }
 }
 
-dashboard_document_read_to_review_documents = code_dashboard_document_read -> code_review_documents "Compares the registered base with committed HEAD" {
-    properties {
-        "cascade.semanticId" "relationship.dashboard-document-read-to-review-documents"
-    }
-}
 
 dashboard_board_load_failure_to_dashboard_board_poll = code_dashboard_board_load_failure -> code_dashboard_board_poll "Schedules a valid Retry-After on the existing visible-tab timer" {
     properties {
@@ -13114,5 +13203,411 @@ code_boss_retirement_to_sync = code_boss_finish_retirement -> code_workspace_ope
 code_boss_retirement_to_cleanup = code_boss_finish_retirement -> code_workspace_retire "Requests cleanup after safe local sync" {
     properties {
         "cascade.semanticId" "relationship.code-boss-retirement-to-cleanup"
+    }
+}
+
+code_dashboard_plan_comments = element "Plan comment threads" "Function" "Loads revision-anchored threads and handles replies and resolution." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard-plan-comments"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/plan_viewer.js"
+        "cascade.sourceSymbol" "initPlanComments"
+    }
+}
+
+code_review_git_pair = element "Committed document pair" "Function" "Resolves the registered planning owner and committed revision pair before document access." {
+    properties {
+        "cascade.semanticId" "element.code.review-git-pair"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "comparison_context"
+    }
+}
+
+code_review_selected_text = element "Selected Markdown line comparison" "Function" "Computes line changes for a document with supplied before and after content." {
+    properties {
+        "cascade.semanticId" "element.code.review-selected-text"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "compare_document"
+    }
+}
+
+code_comparison_semantic_inventory = element "Semantic view classification" "Function" "Classifies complete verified semantic indexes, including shared target changes across all containing views; equal pinned inputs permit verified reuse." {
+    properties {
+        "cascade.semanticId" "element.code.comparison-semantic-inventory"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/c4_diff.py"
+        "cascade.sourceSymbol" "compute_c4_semantic_diff"
+    }
+}
+
+plan_bootstrap_threads = code_dashboard_plan_bootstrap -> code_dashboard_plan_comments "Mounts revision-anchored comments independently after content is visible" {
+    properties {
+        "cascade.semanticId" "relationship.plan-bootstrap-threads"
+    }
+}
+
+plan_readiness_scope = code_dashboard_router -> code_dashboard_active_scope "Dispatches the independent readiness projection" {
+    properties {
+        "cascade.semanticId" "relationship.plan-readiness-scope"
+    }
+}
+
+plan_review_evidence = code_dashboard_router -> code_dashboard_envelope "Resolves review evidence for the displayed revision" {
+    properties {
+        "cascade.semanticId" "relationship.plan-review-evidence"
+    }
+}
+
+review_documents_pair = code_review_documents -> code_review_git_pair "Resolves legacy document revisions" {
+    properties {
+        "cascade.semanticId" "relationship.review-documents-pair"
+    }
+}
+
+
+review_preview_view_inventory = code_review_preview -> code_comparison_semantic_inventory "Classifies the authorized pair for browsing" {
+    properties {
+        "cascade.semanticId" "relationship.review-preview-view-inventory"
+    }
+}
+
+code_http_plan_resource = element "WarRoomRequestHandler._handle_plan_resource" "Method" "Dispatches content and fences secondary reads by document revision." {
+    properties {
+        "cascade.semanticId" "element.code.code-http-plan-resource"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._handle_plan_resource"
+    }
+}
+
+code_dashboard_content = element "plan_content_to_dict" "Function" "Returns Markdown and navigation without review enrichment." {
+    properties {
+        "cascade.semanticId" "element.code.code-dashboard-content"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/serialize.py"
+        "cascade.sourceSymbol" "plan_content_to_dict"
+    }
+}
+
+code_dashboard_plan_state = element "WarRoomRequestHandler._review_state" "Method" "Shares canonical readiness, delivery and paired evidence with legacy reads." {
+    properties {
+        "cascade.semanticId" "element.code.code-dashboard-plan-state"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._review_state"
+    }
+}
+
+code_review_brief = element "brief_comparison" "Function" "Reads the committed work pair without design discovery." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-brief"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "brief_comparison"
+    }
+}
+
+code_review_plan_sides = element "_committed_brief" "Function" "Loads committed plans and strips frontmatter." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-plan-sides"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "_committed_brief"
+    }
+}
+
+code_http_handler_to_code_http_plan_resource = code_http_handler -> code_http_plan_resource "Routes independent plan reads" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-handler-to-code-http-plan-resource"
+    }
+}
+
+code_http_plan_resource_to_code_dashboard_content = code_http_plan_resource -> code_dashboard_content "Returns lightweight content" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-plan-resource-to-code-dashboard-content"
+    }
+}
+
+code_http_plan_resource_to_code_dashboard_plan_state = code_http_plan_resource -> code_dashboard_plan_state "Requests review evidence" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-plan-resource-to-code-dashboard-plan-state"
+    }
+}
+
+code_http_plan_resource_to_code_review_brief = code_http_plan_resource -> code_review_brief "Requests original brief" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-plan-resource-to-code-review-brief"
+    }
+}
+
+code_dashboard_document_read_to_code_dashboard_plan_state = code_dashboard_document_read -> code_dashboard_plan_state "Reuses review projection" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-document-read-to-code-dashboard-plan-state"
+    }
+}
+
+code_dashboard_plan_state_to_code_dashboard_document_serialize = code_dashboard_plan_state -> code_dashboard_document_serialize "Projects shared metadata" {
+    properties {
+        "cascade.semanticId" "relationship.code-dashboard-plan-state-to-code-dashboard-document-serialize"
+    }
+}
+
+code_review_brief_to_code_review_git_pair = code_review_brief -> code_review_git_pair "Checks registered ownership and ancestry" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-brief-to-code-review-git-pair"
+    }
+}
+
+code_review_brief_to_code_review_plan_sides = code_review_brief -> code_review_plan_sides "Reads the committed work document" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-brief-to-code-review-plan-sides"
+    }
+}
+
+code_review_documents_to_code_review_plan_sides = code_review_documents -> code_review_plan_sides "Reads the committed work document" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-documents-to-code-review-plan-sides"
+    }
+}
+
+code_review_plan_sides_to_code_review_selected_text = code_review_plan_sides -> code_review_selected_text "Compares Markdown bodies" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-plan-sides-to-code-review-selected-text"
+    }
+}
+
+plan_bootstrap_to_resources = code_dashboard_plan_bootstrap -> code_dashboard_plan_resources "Starts independent resources after mounting the plan" {
+    properties {
+        "cascade.semanticId" "relationship.plan-bootstrap-to-resources"
+    }
+}
+
+plan_resources_to_read = code_dashboard_plan_resources -> code_dashboard_plan_read "Checks canonical evidence before mounting approval" {
+    properties {
+        "cascade.semanticId" "relationship.plan-resources-to-read"
+    }
+}
+
+plan_resources_to_brief = code_dashboard_plan_resources -> code_dashboard_plan_brief "Binds brief reveal and retires the comparison on Design refresh" {
+    properties {
+        "cascade.semanticId" "relationship.plan-resources-to-brief"
+    }
+}
+
+plan_brief_to_read = code_dashboard_plan_brief -> code_dashboard_plan_read "Requests the committed pair on reveal" {
+    properties {
+        "cascade.semanticId" "relationship.plan-brief-to-read"
+    }
+}
+
+plan_resources_to_tabs = code_dashboard_plan_resources -> code_dashboard_plan_tabs "Shares comparison pin and explicit reset with Design" {
+    properties {
+        "cascade.semanticId" "relationship.plan-resources-to-tabs"
+    }
+}
+
+plan_read_to_router = code_dashboard_plan_read -> code_dashboard_router "Requests revision-bound plan resources" {
+    properties {
+        "cascade.semanticId" "relationship.plan-read-to-router"
+    }
+}
+
+plan_tabs_to_router = code_dashboard_plan_tabs -> code_dashboard_router "Loads published metadata on Design or C4 selection and task preview on C4 selection" {
+    properties {
+        "cascade.semanticId" "relationship.plan-tabs-to-router"
+    }
+}
+
+code_preview_fingerprint = element "Pinned preview input fingerprint" "Function" "Matches committed mapping, entry, closure and renderer inputs across authorized revision pins" {
+    properties {
+        "cascade.semanticId" "element.code.preview-fingerprint"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/architecture_snapshots.py"
+        "cascade.sourceSymbol" "preview_fingerprint"
+    }
+}
+
+review_preview_fingerprint = code_workspace_store -> code_preview_fingerprint "Matches committed mapping, entry, closure and renderer inputs across authorized revision pins" {
+    properties {
+        "cascade.semanticId" "relationship.preview-fingerprint"
+    }
+}
+
+code_selected_svg = element "Selected overlay binding" "Function" "Binds only the selected validated SVG to semantic targets" {
+    properties {
+        "cascade.semanticId" "element.code.selected-svg"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/c4_comparison.py"
+        "cascade.sourceSymbol" "comparison_svg"
+    }
+}
+
+review_selected_svg = code_review_union -> code_selected_svg "Binds only the selected validated SVG to semantic targets" {
+    properties {
+        "cascade.semanticId" "relationship.selected-svg"
+    }
+}
+
+code_preview_dispatch = element "WarRoomRequestHandler._handle_plan_preview" "Method" "Validates the preview resource, pinned pair and view selector" {
+    properties {
+        "cascade.semanticId" "element.code.code-preview-dispatch"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._handle_plan_preview"
+    }
+}
+
+rel_code_preview_dispatch = code_http_handler -> code_preview_dispatch "Validates the preview resource, pinned pair and view selector" {
+    properties {
+        "cascade.semanticId" "relationship.code-preview-dispatch"
+    }
+}
+
+code_preview_projection = element "_snapshot_projection" "Function" "Projects scoped inventory parents or selected drill memberships at a pinned revision" {
+    properties {
+        "cascade.semanticId" "element.code.code-preview-projection"
+        "cascade.parent" "element.component.architecture-browser"
+        "cascade.sourcePath" "cascade/war_room/architecture_routes.py"
+        "cascade.sourceSymbol" "_snapshot_projection"
+    }
+}
+
+rel_code_preview_projection = code_browse_projection -> code_preview_projection "Projects scoped inventory parents or selected drill memberships at a pinned revision" {
+    properties {
+        "cascade.semanticId" "relationship.code-preview-projection"
+    }
+}
+
+review_documents_lines = code_review_documents -> code_review_selected_text "Compares legacy document bodies" {
+    properties {
+        "cascade.semanticId" "relationship.review-documents-lines"
+    }
+}
+
+code_http_design = element "WarRoomRequestHandler._handle_design_resource" "Method" "Dispatches revision-fenced design requests within the board snapshot." {
+    properties {
+        "cascade.semanticId" "element.code.code-http-design"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._handle_design_resource"
+    }
+}
+
+code_review_inventory = element "design_inventory" "Function" "Returns metadata for authorized committed documents." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-inventory"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "design_inventory"
+    }
+}
+
+code_review_authority = element "_authorized_inventory" "Function" "Validates owner, mapping and retained ancestry and rebuilds membership from Git tree modes and objects." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-authority"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "_authorized_inventory"
+    }
+}
+
+code_review_selection = element "design_comparison" "Function" "Checks entry membership and scopes read failures to one file." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-selection"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "design_comparison"
+    }
+}
+
+code_review_cache = element "_selected_text" "Function" "Caches bounded UTF-8 sides by pair and object descriptors using functools.lru_cache." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-cache"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "_selected_text"
+    }
+}
+
+code_review_lines = element "_line_changes" "Function" "Extracts one-based hunks using bounded Git diff on temporary files." {
+    properties {
+        "cascade.semanticId" "element.code.code-review-lines"
+        "cascade.parent" "element.component.diagram-review"
+        "cascade.sourcePath" "cascade/war_room/plan_comparison.py"
+        "cascade.sourceSymbol" "_line_changes"
+    }
+}
+
+code_http_plan_resource_to_code_http_design = code_http_plan_resource -> code_http_design "Dispatches validated design parameters" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-plan-resource-to-code-http-design"
+    }
+}
+
+code_http_design_to_code_review_inventory = code_http_design -> code_review_inventory "Requests path metadata" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-design-to-code-review-inventory"
+    }
+}
+
+code_http_design_to_code_review_selection = code_http_design -> code_review_selection "Requests one document" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-design-to-code-review-selection"
+    }
+}
+
+code_review_inventory_to_code_review_authority = code_review_inventory -> code_review_authority "Builds authorized tree" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-inventory-to-code-review-authority"
+    }
+}
+
+code_review_selection_to_code_review_authority = code_review_selection -> code_review_authority "Rechecks pinned membership" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-selection-to-code-review-authority"
+    }
+}
+
+code_review_authority_to_code_review_git_pair = code_review_authority -> code_review_git_pair "Resolves registered ancestry" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-authority-to-code-review-git-pair"
+    }
+}
+
+code_review_selection_to_code_review_cache = code_review_selection -> code_review_cache "Loads authorized regular sides" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-selection-to-code-review-cache"
+    }
+}
+
+code_review_cache_to_code_review_lines = code_review_cache -> code_review_lines "Compares selected source lines" {
+    properties {
+        "cascade.semanticId" "relationship.code-review-cache-to-code-review-lines"
+    }
+}
+
+tabs_design = code_dashboard_plan_tabs -> code_dashboard_design "Shows the independent Design panel" {
+    properties {
+        "cascade.semanticId" "relationship.tabs-design"
+    }
+}
+
+design_read = code_dashboard_design -> code_dashboard_plan_read "Reads metadata and reauthorizes each pinned selection" {
+    properties {
+        "cascade.semanticId" "relationship.design-read"
+    }
+}
+
+design_render = code_dashboard_design -> code_review_design "Installs the current inventory and selection handlers" {
+    properties {
+        "cascade.semanticId" "relationship.design-render"
+    }
+}
+
+design_columns = code_review_design -> code_review_document_body "Renders only a matching selected response" {
+    properties {
+        "cascade.semanticId" "relationship.design-columns"
     }
 }

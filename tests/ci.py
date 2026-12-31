@@ -65,7 +65,7 @@ def prepare_runner(scope: str, targets: list[str]) -> None:
     """Provision hosted PR runners only for the journeys selected."""
     if scope == "full" or any(t.startswith("tests/war_room/") for t in targets):
         subprocess.run(["node", "--version"], check=True)
-        subprocess.run([sys.executable, "-m", "pip", "install", "playwright"], check=True)
+        subprocess.run([sys.executable, "-m", "pip", "install", "playwright==1.64.0"], check=True)
         subprocess.run(
             [sys.executable, "-m", "playwright", "install", "--with-deps", "chromium"],
             check=True,

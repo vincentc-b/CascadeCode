@@ -1,0 +1,18 @@
+renderer ['docker', 'image'] start_ms 5762 execution_ms 101 exit 0
+renderer ['docker', 'run'] start_ms 5863 execution_ms 9901 exit 0
+renderer ['docker', 'run'] start_ms 15764 execution_ms 8580 exit 0
+renderer ['docker', 'run'] start_ms 24344 execution_ms 8675 exit 0
+renderer ['docker', 'run'] start_ms 33164 execution_ms 60525 exit 0
+ledger diagram inventory [('c4-render-02b3a2c4d373a6eae7409c10fbf5e9281af5fbc791ad2621985f6a75ca39d8c3', 'ready', 1)]
+renderer ['docker', 'image'] start_ms 119450 execution_ms 101 exit 0
+renderer ['docker', 'run'] start_ms 119552 execution_ms 10592 exit 0
+renderer ['docker', 'run'] start_ms 130144 execution_ms 8488 exit 0
+renderer ['docker', 'run'] start_ms 138632 execution_ms 8122 exit 0
+renderer ['docker', 'run'] start_ms 147004 execution_ms 62985 exit 0
+ledger diagram [('c4-render-02b3a2c4d373a6eae7409c10fbf5e9281af5fbc791ad2621985f6a75ca39d8c3', 'ready', 1), ('c4-render-f7600bb2c77c8aca99202c8aaf80e921ee72ea24a8f6463351eecba961974d17', 'ready', 1)]
+ledger diagram inventory [('c4-render-02b3a2c4d373a6eae7409c10fbf5e9281af5fbc791ad2621985f6a75ca39d8c3', 'ready', 1), ('c4-render-f7600bb2c77c8aca99202c8aaf80e921ee72ea24a8f6463351eecba961974d17', 'ready', 1)]
+warm default cascade-context
+ledger diagram [('c4-render-02b3a2c4d373a6eae7409c10fbf5e9281af5fbc791ad2621985f6a75ca39d8c3', 'ready', 1), ('c4-render-f7600bb2c77c8aca99202c8aaf80e921ee72ea24a8f6463351eecba961974d17', 'ready', 1)]
+>                       with page.expect_response(lambda response: response.url.endswith("/plan-preview")
+>           raise exception
+E           playwright._impl._errors.TimeoutError: Timeout 120000ms exceeded while waiting for event "response"
