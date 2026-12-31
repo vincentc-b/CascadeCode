@@ -2,7 +2,7 @@
 id: feat_069_003
 title: Load semantic C4 view inventory and selected comparison on demand
 tier: feature
-status: active
+status: completed
 parent: epic_069
 children:
 - task_069_003_001
