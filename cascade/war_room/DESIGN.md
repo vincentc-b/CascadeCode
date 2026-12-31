@@ -1567,8 +1567,10 @@ evidence.
   or promote accepted lineage. Tasks can preview without separate architecture
   approval. Split architecture repositories require a published review.
 - `REQ-WARROOM-COMPARE-004`: Polling retains the authorized snapshot pair and
-  reports when the project or proposal advances. Explicit comparison refresh
-  reloads the page to obtain new pins. Once project preview is requested, late
+  reports when the project or proposal advances. Explicit C4 refresh requests
+  a new integrated/projected snapshot pair. Design refresh independently renews
+  its planning-base/proposal Git pair; neither comparison replaces the other
+  tab's identity. Once project preview is requested, late
   publication responses or failures cannot replace it with publication data or
   an empty accepted baseline. Transient preview failures retry via the project
   loader. A merge conflict lists the affected paths and pauses polling until
@@ -1736,6 +1738,45 @@ and 5,000 target memberships per side), not the first transport-sized metadata
 page. Over-limit comparisons refuse explicitly. When the project or proposal
 advances, the operator can compare the latest revisions without changing the
 review publication or silently moving the previously pinned snapshot pair.
+
+POST `/api/architecture/plan-preview` accepts `work_id` and a `resource` of
+`inventory` or `view`. Omitting the selector requests the complete compatibility
+payload. The pair is `snapshot_ids` with `current` and `proposed` identifiers.
+Selection uses `view_key` and `level`. Both resources accept `retry: true`
+with a pinned pair to retry failed snapshot operations. A full queue returns
+`render_unavailable` with the pair. Explicit retry requests bounded admission
+on those pins, preserving both IDs even across restart. Selection also retries a failed combined layout under
+its existing scheduler identity. Poll with the same pair after admission. Inventory
+returns the authorized pair, project revisions, bounded view keys/levels,
+side presence and semantic states; it contains no target arrays or SVG bytes.
+A selected-view read requires that pair and an inventory member's key and level.
+It rechecks ownership and membership before resolving cached target details or
+one combined overlay. Invalid selection is a local error. The inventory remains
+usable while a selected layout is pending, failed or interrupted.
+
+[WarRoomRequestHandler._handle_plan_preview](server.py) validates this resource
+boundary; [draft_diagrams](plan_comparison.py) owns projection identity and
+semantic discovery. [mountReviewTabs](static/plan_viewer.js) pins the inventory to the work and
+snapshot pair. Direct C4 entry reads inventory independently of published
+review pages. An explicit split-repository refusal permits a labelled published
+review for features and epics. The plan URL records the key, level and both
+snapshot IDs for reload. The server reauthorizes the pair before navigation
+resolves the key against inventory. [_snapshot_projection](architecture_routes.py) matches each view scope to the nearest shallower
+views containing that semantic ID on each side. Inventory merges these references
+by key and level, retaining ties and current-only parents. Level up matches them against
+inventory and can also use verified drill choices from loaded views.
+Change cues propagate up verified parent links before selection. For each side,
+inventory assigns equal semantic IDs equal local ordinals across views within
+the membership limit. Explore compares these sets on the selected side to
+identify a unique covering view before fetching details. Ties retain the chooser. Before and
+After use each target’s own pinned resource URL when available.
+[createC4Selection](static/plan_viewer.js) loads the selected key
+and level, polls pending layouts and retains verified details for that pair.
+Changing selection or leaving C4 cancels the active read and timer. A retry
+uses the same pins. Comparing latest revisions replaces the inventory and
+invalidates details when the pair changes. A slow old selection cannot replace
+a new canvas. Navigation metadata is bounded and contains no unselected target
+details. Work content, comments and readiness keep their independent lifetimes.
 
 `DEC-WARROOM-COMPARE-003`: Semantic target classification is shared across both
 sides, with previous IDs inheriting reviewed rename state. Descendant-change

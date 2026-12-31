@@ -10,12 +10,16 @@ import hashlib
 import json
 import tempfile
 import xml.etree.ElementTree as ET
+from collections import OrderedDict
 from dataclasses import replace
 from pathlib import Path
+from threading import Lock
 
 from cascade.workspace.c4_closure import C4SourceClosure, C4SourceFile
-from cascade.workspace.c4_source import validate_c4_workspace
+from cascade.workspace.c4_render import C4RenderSettings
 from cascade.workspace.c4_review import _semantic_svg
+from cascade.workspace.c4_scheduler import C4RenderAdmissionError, render_identity
+from cascade.workspace.c4_source import validate_c4_workspace
 
 
 def comparison_targets(view: dict, renames: dict[str, str] | None = None) -> list[dict]:
@@ -293,21 +297,56 @@ def comparison_source(
     return replace(closure, digest=closure.computed_digest())
 
 
+# Disposable presentation bindings only. The scheduler verifies the operation
+# on every read, including after a cache hit.
+_batches = OrderedDict()
+_batch_lock = Lock()
+_binding_fields = ("combined_render_key", "combined_bindings", "combined_label_markers")
+
+
+def comparison_batch(scheduler, owner, pair):
+    """Resolve a bounded layout index for an already authorized snapshot pair."""
+    key = (scheduler.ledger_path, owner, pair["current"], pair["proposed"],
+           render_identity("", C4RenderSettings()))
+    with _batch_lock:
+        batch = _batches.get(key)
+        if batch is not None:
+            _batches.move_to_end(key)
+    return key, batch
+
+
 def attach_comparison(
-    payload: dict, scheduler, *, renames: dict[str, str] | None = None
+    payload: dict, scheduler, *, renames: dict[str, str] | None = None,
+    selection: tuple[str, str] | None = None,
+    retry: bool = False,
+    batch_lookup=None,
 ) -> None:
     """Admit/reuse one derived render; polling never changes the pinned inputs."""
     views = payload["views"]
     if not views:
         return
+    if batch_lookup is None and hasattr(scheduler, "ledger_path"):
+        batch_lookup = comparison_batch(scheduler, payload["owner_work_id"], payload["snapshot_ids"])
+    cache_key, batch = batch_lookup or (None, None)
+    selected = None
+    if selection is None:
+        batch = None
+    else:
+        selected = [v for v in views if (v["key"], v["level"]) == selection]
+        if len(selected) != 1:
+            raise ValueError("Unknown or ambiguous comparison selection")
+        payload["views"] = selected
+        if batch is not None:
+            views = selected
     for view in views:
         view.pop("combined", None)
         view.pop("combined_empty", None)
         view["combined_targets"] = comparison_targets(view, renames)
-    views = [view for view in views if view["combined_targets"]]
-    for view in payload["views"]:
         if not view["combined_targets"]:
             view["combined_empty"] = True
+    views = [view for view in views if view["combined_targets"]]
+    if selected and selected[0].get("combined_empty"):
+        return
     if not views:
         return
     evidence = json.dumps(payload["snapshot_ids"], sort_keys=True)
@@ -317,22 +356,43 @@ def attach_comparison(
         for side in ("current", "proposed")
         if view.get(side)
     )
-    from cascade.workspace.c4_scheduler import C4RenderAdmissionError
-
     try:
-        with tempfile.TemporaryDirectory(prefix="cascade-comparison-") as directory:
-            closure = comparison_source(
-                views,
-                Path(directory),
-                owner=payload["owner_work_id"],
-                evidence=evidence,
-                repository_key=repository_key,
-            )
-            operation = scheduler.admit(
-                closure,
-                owner=payload["owner_work_id"],
-                snapshot_id="comparison:" + evidence,
-            )
+        if batch is None:
+            with tempfile.TemporaryDirectory(prefix="cascade-comparison-") as directory:
+                closure = comparison_source(
+                    views, Path(directory), owner=payload["owner_work_id"],
+                    evidence=evidence, repository_key=repository_key,
+                )
+                digest = closure.digest
+                scheduled = None
+                if selection:
+                    operation_id = "c4-render-" + render_identity(digest, C4RenderSettings())
+                    try:
+                        scheduled = scheduler.get(operation_id)
+                    except KeyError:
+                        pass
+                if scheduled is None:
+                    operation = scheduler.admit(
+                        closure, owner=payload["owner_work_id"], snapshot_id="comparison:" + evidence,
+                    )
+                    operation_id = operation.operation_id
+                    scheduled = operation.snapshot()
+            if cache_key is not None:
+                bindings = {
+                    (v["key"], v["level"]): {field: v[field] for field in _binding_fields}
+                    for v in views
+                }
+                with _batch_lock:
+                    _batches[cache_key] = (operation_id, digest, bindings)
+                    while len(_batches) > 8:
+                        _batches.popitem(last=False)
+        else:
+            operation_id, digest, bindings = batch
+            views[0].update(bindings[selection])
+            scheduled = scheduler.get(operation_id)
+        payload["comparison_render_operation_id"] = operation_id
+        if retry and scheduled.status in {"failed", "cancelled"}:
+            scheduled = scheduler.retry(operation_id).snapshot()
     except (ValueError, C4RenderAdmissionError) as exc:
         # This optional derived layout cannot invalidate the already verified
         # independent diagrams and semantic diff.
@@ -340,8 +400,6 @@ def attach_comparison(
         payload["comparison_render_state"] = "rejected"
         payload["comparison_render_message"] = f"Combined diagram unavailable: {exc}"
         return
-    scheduled = operation.snapshot()
-    payload["comparison_render_operation_id"] = operation.operation_id
     payload["comparison_render_state"] = scheduled.status
     if scheduled.status != "ready":
         payload["state"] = (
@@ -356,33 +414,40 @@ def attach_comparison(
         return
     # This read revalidates the durable artifact and its bindings before serving it.
     artifact = scheduler.get_semantic_artifact(
-        operation.operation_id, artifact_ref="comparison:" + evidence
+        operation_id, artifact_ref="comparison:" + evidence
     ).render
     manifest = json.loads(artifact.binding_manifest.read_text())
     rows = {row["view_key"]: row for row in manifest["views"]}
     total_bytes = 0
     payload["state"] = "ready"
     for view in views:
+        if selection is not None and (view["key"], view["level"]) != selection:
+            continue
         row = rows[view["combined_render_key"]]
-        tree = ET.fromstring(_semantic_svg(artifact.binding_manifest.parent, row))
-        for node in tree.iter():
-            identity = node.get("data-cascade-semantic-id")
-            if identity is not None:
-                marker = view["combined_label_markers"][identity]
-                for label in node.iter():
-                    if label.text and marker in label.text:
-                        label.text = label.text.replace(marker, "")
-                node.set(
-                    "data-cascade-semantic-id", view["combined_bindings"][identity]
-                )
-        svg = ET.tostring(tree, encoding="unicode")
+        svg = comparison_svg(artifact.binding_manifest.parent, row, view)
         size = len(svg.encode())
         total_bytes += size
         if size > 4 * 1024 * 1024 or total_bytes > 16 * 1024 * 1024:
             raise ValueError("Combined diagram SVG exceeds the response size limit")
         view["combined"] = {
             "repository_key": repository_key,
-            "revision": closure.digest,
+            "revision": digest,
             "svg": svg,
             "targets": view["combined_targets"],
         }
+
+
+def comparison_svg(root: Path, row: dict, view: dict) -> str:
+    """Bind a single verified layout to the selected semantic identities."""
+    tree = ET.fromstring(_semantic_svg(root, row))
+    for node in tree.iter():
+        identity = node.get("data-cascade-semantic-id")
+        if identity is not None:
+            marker = view["combined_label_markers"][identity]
+            for label in node.iter():
+                if label.text and marker in label.text:
+                    label.text = label.text.replace(marker, "")
+            node.set(
+                "data-cascade-semantic-id", view["combined_bindings"][identity]
+            )
+    return ET.tostring(tree, encoding="unicode")

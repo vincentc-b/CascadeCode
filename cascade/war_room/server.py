@@ -2438,16 +2438,37 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             self._json_error(HTTPStatus.SERVICE_UNAVAILABLE, str(exc))
 
     def _handle_plan_preview(self, body: dict[str, Any]) -> None:
-        from cascade.war_room.plan_comparison import ProjectProjectionConflict, draft_diagrams
+        from cascade.war_room.plan_comparison import (
+            PreviewSelectionError, ProjectProjectionConflict, draft_diagrams,
+        )
         from cascade.workspace.c4_scheduler import C4RenderAdmissionError
 
-        if set(body) - {"work_id", "snapshot_ids"} or not isinstance(body.get("work_id"), str):
+        resource = body.get("resource", "legacy")
+        allowed = {"work_id", "snapshot_ids", "resource"}
+        if resource in ("inventory", "view"):
+            allowed.add("retry")
+            if not isinstance(body.get("retry", False), bool):
+                self._json_error(HTTPStatus.BAD_REQUEST, "Invalid retry flag")
+                return
+            if body.get("retry") and not body.get("snapshot_ids"):
+                self._json_error(HTTPStatus.BAD_REQUEST, "Retry requires pinned snapshots")
+                return
+        if resource == "view":
+            allowed.update(("view_key", "level"))
+            if not all(isinstance(body.get(k), str) and body[k].strip()
+                       for k in ("view_key", "level")) or not body.get("snapshot_ids"):
+                self._json_error(HTTPStatus.BAD_REQUEST, "Selection requires both snapshots, key and level")
+                return
+        elif resource != "inventory" and "resource" in body:
+            self._json_error(HTTPStatus.BAD_REQUEST, "Invalid preview resource")
+            return
+        if set(body) - allowed or not isinstance(body.get("work_id"), str) or not body["work_id"].strip():
             self._json_error(HTTPStatus.BAD_REQUEST, "A work_id is required")
             return
         snapshots = body.get("snapshot_ids")
         if snapshots is not None and (
             not isinstance(snapshots, dict) or set(snapshots) != {"current", "proposed"}
-            or any(not isinstance(v, str) for v in snapshots.values())
+            or any(not isinstance(v, str) or not v.strip() for v in snapshots.values())
         ):
             self._json_error(HTTPStatus.BAD_REQUEST, "Invalid preview snapshot identities")
             return
@@ -2461,9 +2482,13 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                 with merged_board_snapshot(self.server.root, board):
                     payload = draft_diagrams(
                         self.server.root, body["work_id"], scheduler=self.server.architecture_scheduler(),
-                        snapshot_ids=snapshots
+                        snapshot_ids=snapshots, resource=resource,
+                        view_key=body.get("view_key"), level=body.get("level"),
+                        retry=body.get("retry", False),
                     )
             self._json_response(HTTPStatus.OK, payload)
+        except PreviewSelectionError as exc:
+            self._json_error(HTTPStatus.BAD_REQUEST, str(exc))
         except ProjectProjectionConflict as exc:
             self._json_error(HTTPStatus.CONFLICT, str(exc))
         except (OSError, ValueError, WorkspaceError, NotFound, KeyError, C4RenderAdmissionError) as exc:

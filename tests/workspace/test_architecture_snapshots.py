@@ -400,3 +400,36 @@ def test_server_selected_branch_base_remains_pinned_after_head_moves(tmp_path: P
             assert proposed.descriptor['revisions']['code'] == head
             assert current.snapshot_id != proposed.snapshot_id
             assert _git(root, 'rev-parse', 'HEAD') == head
+
+
+def test_preview_reuses_render_across_code_pins_but_invalidates_changed_include(tmp_path):
+    from dataclasses import replace
+    from cascade.workspace.architecture_browsing import resolve_architecture_context
+
+    root, project, base = _project(tmp_path)
+    renderer = _Renderer(tmp_path / "cache")
+
+    def preview(store):
+        selection = resolve_architecture_context(project, root)
+        return store.create_selection(replace(
+            selection, association_evidence_id=f"project-preview:{base}:{selection.context.revision}"
+        ))
+
+    with C4RenderScheduler(root, renderer=renderer) as scheduler:
+        with ArchitectureSnapshotStore(project, root, scheduler=scheduler) as store:
+            first = preview(store)
+            (root / "code.txt").write_text("code only")
+            head = _commit(root, "code")
+            second = preview(store)
+            assert first.snapshot_id != second.snapshot_id
+            assert second.descriptor["revisions"]["code"] == head
+            assert second.render_operation_id == first.render_operation_id
+            assert _wait_ready(store, second.snapshot_id).state == "ready"
+            assert renderer.calls == 1
+            with (project.editable_architecture_root / "views.dsl").open("a") as views:
+                views.write("\n// changed included input\n")
+            _commit(root, "view input")
+            third = preview(store)
+            assert third.render_operation_id != first.render_operation_id
+            assert _wait_ready(store, third.snapshot_id).state == "ready"
+            assert renderer.calls == 2
