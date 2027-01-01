@@ -102,7 +102,7 @@ Architecture proposal commit `21d6211440e758173863b17696edb9e2cae5f321`. The sou
 | `cascade-dashboard-code`, `cascade-war-room-http-code` | **Show merge and closeout on cards** Task owns `buildRow`, `feature_review_views`, the Epic projection and the shared action result. Extend native nodes/links as the projection and action change. Delay the full board response during the browser journey, navigate away and return, and verify the displayed generation, focus and outcomes. |
 | `cascade-delivery-components`, `cascade-delivery-code` and behavior | **Independently verify the operator journey** Task extends the existing scripted delivery boundary with the real browser, routes, controller and local repository. Link the resulting scenario entry point and update the two owning designs and diagrams against the final implementation. Check context → container → component → Code, Level up, deep-link restore and pinned source. Measure warm navigation and confirm bounded artifact reuse. |
 
-**Planning evidence.** Reviewed the shared review contract, the War Room recheck and card interfaces, Watchdog review observation, Boss completion, the C4 model and its contract. Traced current authenticated recheck to health observation and periodic selection to completion reconciliation. The completion sweep can consider unregistered owners even with a review ID filter. The controller Task must demonstrate a targeted wake without unrelated submissions, host queries or dispatch. Validated 27 C4 views, the new function anchor and all links in the two design additions. Three focused baseline tests passed for authenticated recheck coalescing, periodic completion wiring and bounded Epic target recheck. Implementation journeys and UI evidence remain assigned work.
+**Planning evidence.** Reviewed the shared review contract, the War Room recheck and card interfaces, Watchdog review observation, Boss completion, the C4 model and its contract. Traced current authenticated recheck to health observation and periodic selection to completion reconciliation. The completion sweep can consider unregistered owners even with a review ID filter. The controller Task must demonstrate a targeted wake without unrelated submissions, host queries or dispatch. Validated 27 C4 views, the new function anchor and all links in the two design additions. Three focused baseline tests passed for authenticated recheck coalescing, periodic completion wiring and bounded Epic target recheck. The pinned renderer completed all 27 views and verified warm cache reuse (90.51 s for the renderer test). The stack-recovery Chromium architecture journey passed in 165.07 s including fixture setup. It traversed context, containers, components and Code, opened pinned source, restored a deep link and returned to the component view with one render operation. This exercised representative existing nodes. The new review-token node passed the source/link and render checks. Product merge journeys and the scoped UI shape review remain outstanding.
 
 ## Cross-module constraints
 
@@ -133,9 +133,10 @@ Proposed work packages for Manager sequencing after bootstrap:
 - 2026-12-31 · Brief proposed for review. Webhooks remain optional future work to keep local setup simple.
 
 - `dec_001` · 2027-01-01 · Epic Architect · **Macro-architecture**
-  Chose Bind Merge to the inspected host review and wake the existing controller on confirmed host evidence. Persist an unresolved submission on its review generation and recover it by observation..
+  Chose Bind Merge to the inspected host review and wake the existing controller on confirmed host evidence. Persist an unresolved submission on its review generation and recover it by observation.
   Rationale: A lost response can hide a successful merge. A separate durable closeout flow would race Boss and could deliver a stacked Feature early. Host disposition can reach the card before local verification finishes.
-  Honors: Keep external merges, operator credentials, host policy, Cascade delivery gates and the sparse background request budget..
+  Honors: Keep external merges, operator credentials, host policy, Cascade delivery gates and the sparse background request budget.
+
 ## Amendment log
 
 _(none)_
