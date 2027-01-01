@@ -7,9 +7,11 @@ import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from cascade.recovery_progress import publisher
 from cascade.recovery_progress.notifications import register_transition_publisher
 from cascade.recovery_progress.publisher import (
     _connect,
@@ -30,6 +32,12 @@ from cascade.war_room.chat_store import (
 )
 from cascade.watchdog.incidents import transition_receipt_v1
 from tests.support import add_doc, make_repo
+
+
+def _allow_synchronous_publication(monkeypatch: pytest.MonkeyPatch) -> None:
+    # These assertions inspect an immediate write. A busy runner can legitimately
+    # defer it to the next drain under the production 250 ms budget.
+    monkeypatch.setattr(publisher, "FAST_PATH_SECONDS", 10.0)
 
 
 def _board(root: Path) -> None:
@@ -85,7 +93,10 @@ def _items(root: Path) -> list[dict]:
     return page["items"]
 
 
-def test_committed_receipts_append_once_and_publish_ordered_refs(tmp_path: Path) -> None:
+def test_committed_receipts_append_once_and_publish_ordered_refs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _allow_synchronous_publication(monkeypatch)
     root = make_repo(tmp_path, git=False)
     _board(root)
     first = _receipt(1)
@@ -138,8 +149,9 @@ def _stored_milestone(root: Path, receipt_id: str) -> dict[str, object]:
 
 
 def test_receipt_retry_refreshes_rewrite_incarnation_and_rejects_stale_downgrade(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    _allow_synchronous_publication(monkeypatch)
     root = make_repo(tmp_path, git=False)
     _board(root)
     receipt = _receipt(1)
@@ -193,6 +205,7 @@ def test_delayed_fast_path_ack_cannot_downgrade_first_mapping(
 ) -> None:
     from cascade.war_room import recovery_milestones
 
+    _allow_synchronous_publication(monkeypatch)
     root = make_repo(tmp_path, git=False)
     _board(root)
     receipt = _receipt(1)
@@ -259,6 +272,7 @@ def test_public_mapping_commit_holds_fence_across_rewrite(
     from cascade.war_room import chat_store
     from cascade.war_room.recovery_milestones import append_committed_recovery_receipt
 
+    _allow_synchronous_publication(monkeypatch)
     root = make_repo(tmp_path, git=False)
     _board(root)
     receipt = _receipt(1)
@@ -330,10 +344,11 @@ def test_public_mapping_commit_holds_fence_across_rewrite(
 
 
 def test_receipt_retry_refreshes_registered_room_move_incarnation(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from cascade.workspace.integration_worktree import create_integration_worktree
 
+    _allow_synchronous_publication(monkeypatch)
     root = make_repo(tmp_path)
     _board(root)
     subprocess.run(["git", "add", "-A"], cwd=root, check=True)
@@ -366,23 +381,25 @@ def test_receipt_retry_refreshes_registered_room_move_incarnation(
 def test_expired_fast_path_publishes_dirty_owner_on_later_drain(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from cascade.recovery_progress import publisher
-
+    _allow_synchronous_publication(monkeypatch)
     root = make_repo(tmp_path, git=False)
     _board(root)
     receipt = _receipt(1)
     original_publish_dirty = publisher._publish_dirty
     expired_once = False
 
-    def expire_first_publication(*args: object, **kwargs: object) -> int:
-        nonlocal expired_once
-        if not expired_once:
+    # Reach the exact boundary after the mapping commit, regardless of how
+    # long the transcript and SQLite writes took. Restore time before replay.
+    with monkeypatch.context() as scoped:
+        def expire_at_publication(*args, **kwargs) -> int:
+            nonlocal expired_once
             expired_once = True
-            time.sleep(max(0.0, float(kwargs["deadline"]) - time.monotonic()) + 0.01)
-        return original_publish_dirty(*args, **kwargs)
+            deadline = kwargs["deadline"]
+            scoped.setattr(publisher, "time", SimpleNamespace(monotonic=lambda: deadline))
+            return original_publish_dirty(*args, **kwargs)
 
-    monkeypatch.setattr(publisher, "_publish_dirty", expire_first_publication)
-    publish_committed_transition(root, receipt, {"recovery_state": "waiting"})
+        scoped.setattr(publisher, "_publish_dirty", expire_at_publication)
+        publish_committed_transition(root, receipt, {"recovery_state": "waiting"})
 
     assert expired_once
     assert not list(
@@ -405,12 +422,18 @@ def test_expired_fast_path_publishes_dirty_owner_on_later_drain(
     assert _items(root)[0]["milestone_refs"] == [message["id"]]
 
 
+@pytest.mark.parametrize("notification", ["missed", "expired"])
 def test_missed_notification_replays_as_reconciled_after_source_commit(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, notification: str
 ) -> None:
     root = make_repo(tmp_path, git=False)
     _board(root)
-    register_transition_publisher(None)
+    if notification == "expired":
+        # Simulate exhaustion before even the transcript append is admitted.
+        monkeypatch.setattr(publisher, "FAST_PATH_SECONDS", 0.0)
+        register_transition_publisher(publish_committed_transition)
+    else:
+        register_transition_publisher(None)
     create_or_load_action(
         "task_001:delivery",
         "queued_delivery",
@@ -421,6 +444,7 @@ def test_missed_notification_replays_as_reconciled_after_source_commit(
     )
 
     try:
+        assert read_messages("feat_001", root=root) == []
         result = drain_recovery_progress(root)
         messages = read_messages("feat_001", root=root)
         assert result["imported_receipts"] == 1
@@ -534,7 +558,7 @@ def test_graph_thread_contention_is_bounded_then_drain_maps_once(
 
 
 def test_fast_path_graph_thread_contention_uses_250ms_deadline(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = make_repo(tmp_path, git=False)
     _board(root)
@@ -559,14 +583,16 @@ def test_fast_path_graph_thread_contention_uses_250ms_deadline(
     release.set()
     holder.join(timeout=5)
     assert not holder.is_alive()
+    _allow_synchronous_publication(monkeypatch)
     publish_committed_transition(root, receipt, {"recovery_state": "waiting"})
     assert len(read_messages("feat_001", root=root)) == 1
     assert len(_items(root)[0]["milestone_refs"]) == 1
 
 
 def test_installed_notification_publishes_before_source_call_returns(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    _allow_synchronous_publication(monkeypatch)
     root = make_repo(tmp_path, git=False)
     _board(root)
     try:
@@ -589,6 +615,7 @@ def test_installed_notification_publishes_before_source_call_returns(
 def test_chat_failure_keeps_progress_pending_without_milestone_ref(
     tmp_path: Path, monkeypatch
 ) -> None:
+    _allow_synchronous_publication(monkeypatch)
     root = make_repo(tmp_path, git=False)
     _board(root)
     monkeypatch.setattr(
