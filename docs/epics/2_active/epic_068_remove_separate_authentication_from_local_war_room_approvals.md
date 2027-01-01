@@ -4,7 +4,8 @@ title: Remove separate authentication from local War Room approvals
 tier: epic
 status: active
 parent: null
-children: []
+children:
+- feat_068_001
 depends_on: []
 owners:
 - epic_manager
@@ -93,6 +94,7 @@ Use the existing local loopback/SSH-forwarded deployment model. Reuse canonical 
 Manifest revision 1 covers 14 prerequisites. All have current verification evidence, including the two approved Impeccable artifacts. Bootstrap revision 6 is ready. Package review reports incomplete acquisition evidence for an unsupported source. The readiness projection lists no dependency blockers.
 
 ## Feature breakdown
+- feat_068_001
 
 The Epic Team will create and sequence feature plans here.
 
