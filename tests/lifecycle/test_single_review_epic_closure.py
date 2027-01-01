@@ -162,6 +162,7 @@ def test_epic_closes_through_one_idempotent_implementation_review(
     assert epic_review_snapshot("epic_001", root=root).stage == "blocked"
     assert not any(e.type == "EpicCompleted" for e in read_events("war_room", 0, root=root)[0])
 
+    _git(root, "branch", "feat/feat_001")
     implementation_tip = _git(root, "rev-parse", "epic/epic_001").stdout.strip()
     snapshot.update(
         state="merged",
@@ -220,8 +221,17 @@ def test_epic_closes_through_one_idempotent_implementation_review(
         assert epic_review_snapshot("epic_001", root=root).verified_closure
         assert not any(e.type == "EpicCompleted" for e in read_events("war_room", 0, root=root)[0])
 
-    assert wake_selected_review(root, "epic_001", registered, snapshot)["epics"] == ["epic_001"]
+    # A Git failure after a War Room merge cannot block closure. The next
+    # ordinary poll only retries local branch maintenance.
+    with monkeypatch.context() as failed_cleanup:
+        def unavailable(*_args):
+            raise GitError("locked refs")
+
+        failed_cleanup.setattr("cascade.workspace.epic_cleanup.retire_epic_branches", unavailable)
+        assert wake_selected_review(root, "epic_001", registered, snapshot)["epics"] == ["epic_001"]
+    assert _git(root, "branch", "--list", "epic/epic_001", "feat/feat_001").stdout.count("/") == 2
     assert reconcile_completion(root, review_ids={"epic_001"})["epics"] == []
+    assert not _git(root, "branch", "--list", "epic/epic_001", "feat/feat_001").stdout
     assert confirm_epic_complete_result("epic_001", "human", root=root).ok
 
     assert merged_board(root).by_id["epic_001"].status == "completed"

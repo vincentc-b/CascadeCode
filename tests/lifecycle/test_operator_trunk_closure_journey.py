@@ -401,7 +401,8 @@ def test_operator_checkout_through_accepted_review(
     monkeypatch.setattr("cascade.board.store.date", FollowingDay)
     assert try_complete_epic_result(EPIC, root=root).ok
     assert try_complete_epic_result(EPIC, root=root).ok
-    assert _git(root, "rev-parse", review.source_branch) == source
+    assert not _git(root, "branch", "--list", review.source_branch, "feat/feat_001")
+    assert _git(root, "rev-parse", f"refs/cascade/closed/{review.source_branch}/{source}") == source
     final = epic_review_snapshot(EPIC, root=root)
     assert final.stage == "completed" and final.verified_closure
     assert final.accepted_merge_sha == merged

@@ -260,8 +260,22 @@ def try_complete_epic_result(
 
     from cascade.workspace.integration_worktree import locate_trunk
 
-    with task_lifecycle_lock(root=locate_trunk(resolve_root(root))):
-        return _finish_epic_completion_result(epic_id, root=root, observed_review=observed_review)
+    trunk = locate_trunk(resolve_root(root))
+    with task_lifecycle_lock(root=trunk):
+        result = _finish_epic_completion_result(epic_id, root=root, observed_review=observed_review)
+        if result.ok:
+            cleanup_closed_epics(trunk, {epic_id})
+        return result
+
+
+def cleanup_closed_epics(trunk: Path, epic_ids: set[str]) -> None:
+    """Branch maintenance cannot block delivery or reverse an Epic completion."""
+    from cascade.workspace.epic_cleanup import retire_epic_branches
+
+    try:
+        retire_epic_branches(trunk, epic_ids)
+    except Exception:
+        _LOG.warning("Local branch cleanup deferred for %s", sorted(epic_ids), exc_info=True)
 
 
 def confirm_epic_complete(
