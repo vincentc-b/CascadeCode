@@ -6,6 +6,7 @@ status: active
 parent: null
 children:
 - feat_068_001
+- feat_068_002
 depends_on: []
 owners:
 - epic_manager
@@ -116,6 +117,7 @@ Use the existing local loopback/SSH-forwarded deployment model. Reuse canonical 
 Manifest revision 1 covers 14 prerequisites. All have current verification evidence, including the two approved Impeccable artifacts. Bootstrap revision 6 is ready. Package review reports incomplete acquisition evidence for an unsupported source. The readiness projection lists no dependency blockers.
 
 ## Feature breakdown
+- feat_068_002
 - feat_068_001
 
 One Feature owns all four success criteria across the ordinary page, operator actions and controller recovery. Its UI implementation and independent verification Tasks require the scoped UI-design skill. Verify the delivered candidate on desktop and narrow viewports with keyboard focus, visible selection, pending feedback and actionable refusals.
