@@ -114,6 +114,10 @@ Baseline review: [Epic bootstrap design](../../../cascade/epic/DESIGN.md#softwar
 
 - 2026-12-21 · Human · Brief approved through merge request review.
 
+- `dec_001` · 2027-01-01 · Epic Architect · **Operator authority**
+  Chose The epic owner decided that access to the existing loopback-only War Room, including its ordinary SSH-forwarded page, is sufficient operator authority for now. Each approval requires the operator’s explicit action on the exact reviewed scope. Attribute it to the local operator without asserting a verified personal identity..
+  Rationale: The operator controls the local deployment and should be able to complete the reviewed action from its ordinary page without a separate identity challenge or session.
+  Honors: Success criterion 2 and the existing cross-module constraints as written, including operation policies, agent restrictions, validation, durable audit records and provider/forge authentication..
 ## Amendment log
 
 _(none)_
