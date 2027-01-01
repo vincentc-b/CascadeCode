@@ -161,6 +161,10 @@ prerequisite. Its review targets the Epic.
 Follow `prepare_feature_publication` to `_exclude_predecessor_notes` and
 `adopt_feature_publication` for [stacked PR publication](../../cascade/feature/DESIGN.md#stacked-publication-history).
 The Boss view links the advertised predecessor check to the publisher.
+For [stacked closeout](../../cascade/boss/DESIGN.md#stacked-review-closeout),
+follow `_reconcile_stacked_acceptance` in `cascade-boss-code`. The acceptance
+path checks the sibling merge. The finalization path checks whether an active
+Epic card can receive the local completion move.
 For [Feature approval](../../cascade/DESIGN.md#feature-approval-authority),
 follow `approve_feature` to `_set_feature_approved` in `cascade-approval-code`.
 In Workspace, follow `merged_board` to `_meta_preference`. The selected

@@ -235,7 +235,8 @@ custom "cascade-boss-code" {
     include code_boss_completion_delta code_boss_candidate_view code_boss_feature_handoff
     include code_boss_stacked_target
     include code_boss_observe_review_state code_boss_review_generation code_boss_review_pending code_boss_accept_generation code_boss_scoped_candidate code_boss_child_repair_gate
-    include code_boss_lifecycle_source_equivalence
+    include code_boss_lifecycle_source_equivalence code_boss_registered_stack_advance
+    include code_boss_finalize_merged_review code_boss_stack_completion_matches
     include code_boss_current_epic_acceptance
     include code_boss_epic_child_gate
     include code_boss_cancelled_feature_proof

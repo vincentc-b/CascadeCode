@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 import cascade.review as review
 from cascade.epic.recovery import reconcile_stacked_review_gap
 from cascade.completion_reconcile import reconcile_completion
@@ -474,7 +476,8 @@ def test_owned_inventory_replays_open_and_closed_originals_under_contention(tmp_
             assert stored["acceptance_wait"] == "restore_exact_merge_evidence"
 
 
-def test_stack_remote_move_and_deleted_ref_replay(tmp_path, monkeypatch):
+@pytest.mark.parametrize("local_move", [False, True])
+def test_stack_remote_move_and_deleted_ref_replay(tmp_path, monkeypatch, local_move):
     import subprocess
 
     root = make_repo(tmp_path)
@@ -534,8 +537,23 @@ def test_stack_remote_move_and_deleted_ref_replay(tmp_path, monkeypatch):
     assert held["acceptance_wait"] == "complete_canonical_feature"
     assert not review.stacked_release_current(held, "epic_001", root)
 
-    review._close_merged_feature_on_target("feat_002", held, trunk=root)
-    git("push", "origin", f"HEAD:refs/heads/{epic}")
+    if local_move:
+        # The local completion move was made after the child PR was opened.
+        # Only the exact move may be carried onto the Epic by reconciliation.
+        feature = tmp_path / "child"
+        git("worktree", "add", "--detach", str(feature), source)
+        git("switch", "-c", epic)
+        monkeypatch.setattr(review, "get_integration_worktree",
+                            lambda repo, kind, fid: SimpleNamespace(path=feature if kind == "feature" else root))
+        entry = SimpleNamespace(path=feature)
+        with monkeypatch.context() as local:
+            local.setattr(review, "get_integration_worktree", lambda *a: entry)
+            review._close_merged_feature_on_target("feat_002", held, trunk=root)
+    else:
+        review._close_merged_feature_on_target("feat_002", held, trunk=root)
+        git("push", "origin", f"HEAD:refs/heads/{epic}")
+    assert reconcile(snapshot)
+    assert git("ls-remote", "origin", f"refs/heads/{epic}").split()[0] == git("rev-parse", "HEAD")
     assert reconcile(snapshot)
     current = review.review_record_for_feature("feat_002", root=root)
     assert current["stacked_acceptance"] == saved
@@ -590,7 +608,11 @@ def test_independent_sibling_uses_published_route_after_target_deletion(tmp_path
         assert not reconcile(snapshot)
     _set_dispatch_record(root, "feat_001", selection)
     assert not reconcile(deleted)
-    assert reconcile(snapshot)
+    # Both PRs merged between polls. The parent's forge receipt can anchor
+    # the child even while the parent's own acceptance is pending.
+    review._record_forge_acceptance("feat_002", parent, _accepted(parent, merge, landed), root=root)
+    parent = review.review_record_for_feature("feat_002", root=root)
+    assert reconcile(deleted)
     held = review.review_record_for_feature("feat_001", root=root)
     assert held["acceptance_wait"] == "verify_stack_predecessor" and not held["closed"]
     assert review._accept_current_review_generation(
@@ -609,3 +631,32 @@ def test_independent_sibling_uses_published_route_after_target_deletion(tmp_path
     assert finalized == ["epic/epic_001"]
     assert review.review_record_for_feature("feat_001", root=root)["accepted_merge_sha"] == merge
     assert deleted["target_revision"] is None
+
+def test_only_registered_unmodified_stack_merge_can_advance_parent(tmp_path):
+    import subprocess
+
+    root = make_repo(tmp_path)
+    _stacked_board(root)
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    base = git("rev-parse", "HEAD")
+    source = git("commit-tree", "HEAD^{tree}", "-p", base, "-m", "child")
+    parent = review._update_record(root, "feat_001", {"closed": False, "source_head": base})
+    child = review._update_record(root, "feat_002", {"source_head": source, "target_head": base})
+    feedback = {"review_feedback": {"operator_delivery_approval_allowed": True}}
+
+    def allowed(tree, first, second, snapshot=feedback):
+        merge = git("commit-tree", tree, "-p", first, "-p", second, "-m", "stack")
+        receipt = {"generation": 0, "url": child["url"], "target_branch": child["target_branch"],
+                   "source_revision": source, "merge_sha": merge}
+        review._update_record(root, "feat_002", {"stacked_acceptance": receipt})
+        accepted = {"source_revision": merge, "review_url": parent["url"],
+                    "external_source_evidence_digest": "observed"}
+        return review._external_review_approval_is_exact(parent, snapshot, accepted, "feat_001", root)
+
+    assert allowed("HEAD^{tree}", base, source)
+    assert not allowed("HEAD~1^{tree}", base, source)
+    assert not allowed("HEAD^{tree}", source, base)
+    assert not allowed("HEAD^{tree}", base, source, {"review_feedback": {"approval_state": "waiting"}})

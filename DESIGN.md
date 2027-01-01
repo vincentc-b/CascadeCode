@@ -234,6 +234,10 @@ board can show “Merged · verification pending” even when the forge reports 
 different source head from the one recorded at publication. Open reviews,
 reviews closed without merge, and merges awaiting upstream integration keep
 the staged Feature in Active. Only verified delivery releases dependent work.
+If both stacked reviews merge between polls, Cascade can recover a deleted
+branch tip from the predecessor review. [Stacked closeout](cascade/boss/DESIGN.md#stacked-review-closeout)
+checks the registered sibling merge and Epic ancestry before carrying an
+exact local completion move onto an unchanged Epic card.
 When the source advanced outside Cascade, the original generation and pins stay
 immutable while a bounded append-only observation records the actual merged
 source, merge/first-parent/tree identities and reachability evidence. This is

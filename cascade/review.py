@@ -2124,6 +2124,52 @@ def _completion_delta(
         return False
 
 
+def _registered_stack_advance(
+    feature_id: str, record: Mapping[str, object], accepted: Mapping[str, object], root: Path,
+) -> bool:
+    """Recognize a native sibling merge that adds exactly its published tree."""
+    if (record.get("current_generation") or record.get("candidate_proof_required")
+            or record.get("publication_action_id") or record.get("exact_candidate_proof")
+            or record.get("source_branch") != integration_branch("feature", feature_id)):
+        return False
+    source = accepted.get("source_revision")
+    if not isinstance(source, str) or not re.fullmatch(r"[0-9a-f]{40}", source):
+        return False
+    for child_id, child in _load(root).items():
+        if not isinstance(child, dict):
+            continue
+        receipt = _stacked_acceptance(child)
+        if (not receipt or receipt.get("merge_sha") != source
+                or receipt.get("target_branch") != record["source_branch"]
+                or child.get("source_branch") != f"feat/{child_id}"
+                or child.get("target_head") != record.get("source_head")
+                or child.get("forge") != record.get("forge")
+                or child.get("source_head") != receipt.get("source_revision")
+                or child.get("current_generation") or child.get("candidate_proof_required")
+                or child.get("publication_action_id") or child.get("exact_candidate_proof")):
+            continue
+        board = merged_board(root)
+        owner, sibling = board.by_id.get(feature_id), board.by_id.get(child_id)
+        if (not owner or not sibling or not owner.parent or owner.parent != sibling.parent
+                or record.get("target_branch") != integration_branch("epic", owner.parent)):
+            return False
+        try:
+            # The original parent must be the first parent, and the second
+            # parent's published tree must survive without any extra edits.
+            parents = subprocess.check_output(
+                ["git", "--no-replace-objects", "show", "-s", "--format=%P", source],
+                cwd=root, text=True, timeout=5,
+            ).split()
+            return (parents == [record["source_head"], child["source_head"]]
+                    and subprocess.run(
+                        ["git", "--no-replace-objects", "diff", "--quiet", source + "^2", source, "--"],
+                        cwd=root, timeout=5,
+                    ).returncode == 0)
+        except (OSError, subprocess.SubprocessError):
+            return False
+    return False
+
+
 def _external_review_approval_is_exact(
     record: Mapping[str, object],
     snapshot: Mapping[str, object],
@@ -2142,6 +2188,8 @@ def _external_review_approval_is_exact(
     if record.get("url") != accepted.get("review_url"):
         return False
     if feedback.get("operator_delivery_approval_allowed") is True:
+        if _registered_stack_advance(feature_id, record, accepted, root):
+            return True
         from cascade.feature.readiness_evidence import delivered_revision_approved
         try:
             return delivered_revision_approved(
@@ -6240,16 +6288,21 @@ def _reconcile_stacked_acceptance(
     from cascade.workspace.branch_synchronization import stack_objects_current
 
     # GitHub may delete the intermediate branch before the first poll.
-    # Only the accepted parent PR can attest its final source in that case.
-    # Require that exact source to be this child merge, never a local tip.
+    # A verified forge receipt establishes the parent's source even before
+    # local closeout. Final delivery still requires proven parent acceptance.
+    parent_receipt = _forge_acceptance(predecessor) or {}
     if (snapshot.get("target_branch_missing") is True
             and snapshot.get("target_revision") is None
             and snapshot.get("accepted_merge_identity") == {
                 "available": False, "reason": "accepted_observed_target_head_unavailable",
             }
-            and predecessor.get("accepted_source_head") == merge_sha
             and _review_target_epic(predecessor) == feature.parent
-            and _proven_acceptance(predecessor, trunk)):
+            and ((predecessor.get("accepted_source_head") == merge_sha
+                  and _proven_acceptance(predecessor, trunk))
+                 or (parent_receipt.get("source_revision") == merge_sha
+                     and _git_ancestor(trunk, merge_sha, parent_receipt.get("merge_sha"))
+                     and _git_ancestor(trunk, parent_receipt.get("merge_sha"),
+                                       parent_receipt.get("observed_target_sha"))))):
         snapshot = {**snapshot, "target_revision": merge_sha}
         del snapshot["accepted_merge_identity"]  # Validate the original PR fields below.
     identity = _exact_accepted_observation(record, snapshot, trunk)
@@ -6410,6 +6463,13 @@ def _finalize_merged_review_record(
                 meta = _review_target_doc(feature_id, epic_id, entry.path, record).meta if entry else None
             except NotFound:
                 meta = None
+            # The Feature may have committed its completion move only after
+            # publishing. Carry that exact lifecycle change onto the Epic.
+            if (entry and meta and meta.status == "active" and meta.parent == epic_id
+                    and _stack_completion_matches(trunk, entry.path, meta, record, mr.target_branch)):
+                _close_merged_feature_on_target(feature_id, record, trunk=trunk)
+                push_branch(entry.path, mr.target_branch)
+                meta = _review_target_doc(feature_id, epic_id, entry.path, record).meta
             if (not meta or meta.tier != "feature" or meta.parent != epic_id
                     or meta.status != "completed" or meta.path.parent.name != "3_completed"):
                 _set_acceptance_wait(trunk, feature_id, record, "complete_canonical_feature")
@@ -6443,6 +6503,25 @@ def _finalize_merged_review_record(
         return complete
     except (BoardError, OSError) as exc:
         _LOG.warning("could not finalize merged review for %s: %s", feature_id, exc)
+        return False
+
+
+def _stack_completion_matches(
+    trunk: Path, epic: Path, meta: WorkMeta, record: Mapping[str, object], branch: str,
+) -> bool:
+    """Only mirror the published card's exact, locally committed completion move."""
+    source = get_integration_worktree(trunk, "feature", meta.id)
+    published = record.get("accepted_source_head")
+    if not source or not isinstance(published, str) or not _completion_delta(
+        trunk, meta.id, published, head_sha(source.path), branch,
+    ):
+        return False
+    try:
+        return subprocess.run(
+            ["git", "diff", "--quiet", published, "HEAD", "--", meta.path.relative_to(epic).as_posix()],
+            cwd=epic, timeout=5,
+        ).returncode == 0
+    except (OSError, subprocess.SubprocessError, ValueError):
         return False
 
 
