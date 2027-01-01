@@ -52,44 +52,49 @@ epic_071
 
 ## Scope
 
-## Outcome
 An authenticated operator can submit the exact registered Feature or Epic review they inspected when the host and repository configuration can enforce the inspected destination and head. Return the actual target, host disposition, review link and any actionable limitation to the caller.
 
-## Scope and acceptance
-The Guard host submission Task owns the authenticated handler beside handle_post_review_recheck, GitHub and GitLab adapter capabilities beside tracking.merge_request_snapshot, and durable pending state per review generation. Preserve operator credentials, permitted merge method, checks, approvals and Cascade delivery prerequisites. Exercise head movement and a retarget during submission. Where destination safety cannot be guaranteed, return the reason and host link. Record an unresolved attempt before host I/O and coalesce concurrent submissions. Exercise policy refusal, queue admission, duplicate POST, interruption immediately after the durable write and a lost successful response. Observe before allowing another submission. Queue admission alone cannot confirm delivery.
+## Acceptance criteria
 
-## Architecture and verification plan
-### Diagram impact inventory
-Reconcile cascade-war-room-http-code and cascade-watchdog-code with real handler, adapter and registry symbols. Verify source links and trace normal submission and restart against scripted adapters. Use the shared REQ-REVIEW-MERGE-001 contract and the Epic diagram inventory. The card Feature consumes these results.
+The Guard host submission Task owns the authenticated handler beside handle_post_review_recheck, GitHub and GitLab adapter capabilities beside tracking.merge_request_snapshot, and durable pending state per review generation. Preserve operator credentials, permitted merge method, checks, approvals and Cascade delivery prerequisites. Exercise head movement and a retarget during submission. Where destination safety cannot be guaranteed, return the reason and host link. Record an unresolved attempt before host I/O and coalesce concurrent submissions. Exercise policy refusal, queue admission, duplicate POST, interruption immediately after the durable write and a lost successful response. Observe before allowing another submission. Queue admission alone cannot confirm delivery.
 
 ## Data structures
 
-TBD.
+Store the registered owner, repository, review number, source head, target ref and target head with the generation the operator inspected. Before calling the host, persist the attempt against that generation. Keep the latest authoritative disposition and review link available across requests and restart.
 
 ## API contracts
 
-TBD.
+An authenticated Merge POST takes the owner and inspected review token. The service resolves credentials and route server-side, compares a fresh snapshot, and checks current delivery eligibility. A mismatch returns refreshed review facts for inspection. A supported adapter submits with enforceable head and destination protection. Return a bounded disposition, reason and host link for changed, unsupported, refused, queued, uncertain or confirmed outcomes. Recheck only observes. Pass confirmed observations to the controller contract.
 
 ## Logic flow
 
 ```mermaid
 flowchart TD
-  A[Start] --> B[End]
+  A[Inspect and submit] --> B{Current and enforceable?}
+  B -->|No| C[Return reason and current review]
+  B -->|Yes| D[Claim durable attempt]
+  D -->|New claim| E[Submit once outside lifecycle lock]
+  D -->|Existing claim or restart| F[Observe registered review]
+  E -->|Queued or response lost| F
+  E -->|Confirmed| G[Publish confirmed observation]
+  F -->|Confirmed| G
+  F -->|Still unresolved| H[Keep recheck available]
 ```
 
 ## Architecture and verification plan
 
 ### Diagram impact inventory
+Reconcile cascade-war-room-http-code and cascade-watchdog-code with real handler, adapter and registry symbols. Verify source links and trace normal submission and restart against scripted adapters. Use the shared REQ-REVIEW-MERGE-001 contract and the Epic diagram inventory. The card Feature consumes these results.
 
-_(Feature Architect records affected views, design owners and verification here.)_
+The Epic proposal covers the landscape, context and container boundaries. This Feature uses the existing operator, Git host, service and review registry. Verify component responsibilities and source links against the delivered revision and reconcile the shared [review design](../../../cascade/DESIGN.md#operator-merge-and-delivery-confirmation) and [card design](../../../cascade/war_room/DESIGN.md#review-actions-and-closeout-feedback) with the implementation.
 
 ## Task breakdown
 
-_(empty — Feature Team mints tasks after dispatch)_
+**Guard host submission** owns the handler, both adapter contracts, registry persistence and their native Code links. Drive authenticated requests against scripted GitHub and GitLab responses. Check host submission counts, persisted identity and returned facts across concurrent requests and restart. Deliver the result contract to the card team.
 
 ## Risks & upward questions
 
-None.
+Some host configurations may lack a safe conditional merge. Expose that limitation and retain the host review link.
 
 ## Decision log
 
