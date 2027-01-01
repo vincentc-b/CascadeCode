@@ -1552,6 +1552,13 @@ after canonical Feature completion and intended-Epic integration are proven;
 evidence. This keeps a locally lagging completion document from becoming an
 unverified acceptance shortcut.
 
+If both reviews merge before polling, the parent's forge receipt can establish
+the deleted branch tip before parent closeout. On a route allowing operator
+delivery, a registered sibling merge accounts for an advanced parent source
+only when both published parents and the child's entire tree match. Required
+reviews still apply. After proven Epic integration, closeout can carry the
+local Feature's exact completion move onto an unchanged active Epic card.
+
 The native `cascade-teams-code` view links
 [`review_target_branch`](stacked_dispatch.py) and
 [`reconcile_stacked_native_retargeting`](stacked_dispatch.py) to selection and
