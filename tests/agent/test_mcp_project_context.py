@@ -22,7 +22,7 @@ def _request(name, arguments, index):
     }
 
 
-def _call_server(server, requests):
+def _call_server(server, requests, *, timeout=30):
     # A self-hosted product can contain an older Cascade than the controller.
     # Simulate both local shadowing and a CLI that drops inherited PYTHONPATH.
     product = Path(server["cwd"]) / "cascade"
@@ -38,7 +38,7 @@ def _call_server(server, requests):
         cwd=server["cwd"],
         env={**env, **server["env"]},
         check=True,
-        timeout=30,
+        timeout=timeout,
     )
     replies = [json.loads(line) for line in result.stdout.splitlines()]
     assert len(replies) == len(requests), result.stdout + result.stderr
@@ -165,6 +165,9 @@ def test_swe_stdio_keeps_source_in_target_and_delivery_state_in_tracking(tmp_pat
                 4,
             ),
         ],
+        # The deadline covers the whole session. The runtime probe alone
+        # allows 60 seconds, then the committed test runs in a fresh pytest.
+        timeout=120,
     )
     assert replies[-1]["exit_code"] == 0
     assert (task.path / "test_delivery.py").is_file()
