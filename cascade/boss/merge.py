@@ -521,23 +521,6 @@ def _feature_merge_checkout(trunk: Path, feature_id: str) -> Path | None:
     return entry.path if entry is not None and entry.path.is_dir() else None
 
 
-def _epic_merge_checkout(trunk: Path, epic_id: str) -> Path | None:
-    from cascade.workspace.integration_worktree import (
-        get_integration_worktree,
-        integration_branch,
-        repair_missing_worktree,
-    )
-
-    epic_branch = integration_branch("epic", epic_id)
-    if not _branch_exists(trunk, epic_branch):
-        return None
-    repaired = repair_missing_worktree("epic", epic_id, trunk=trunk)
-    if repaired is not None:
-        return repaired.path
-    entry = get_integration_worktree(trunk, "epic", epic_id)
-    return entry.path if entry is not None else None
-
-
 def _current_branch(repo: Path) -> str | None:
     result = _run(["rev-parse", "--abbrev-ref", "HEAD"], repo, check=False)
     if result.returncode != 0:
@@ -553,74 +536,6 @@ def _worktree_clean(repo: Path) -> bool:
 
     result = _run(["diff-index", "--quiet", "HEAD"], repo, check=False)
     return result.returncode == 0
-
-
-def _merge_branch(repo: Path, branch: str) -> str | None:
-    if _run(["merge", branch, "--no-edit"], repo, check=False).returncode != 0:
-        _run(["merge", "--abort"], repo, check=False)
-        return None
-    sha = head_sha(repo)
-    if sha is None:
-        result = _run(["rev-parse", "HEAD"], repo, check=False)
-        if result.returncode != 0:
-            _run(["merge", "--abort"], repo, check=False)
-            return None
-        sha = result.stdout.strip() or None
-    return sha
-
-
-def _merge_epic_branch(
-    repo: Path, branch: str, epic_id: str
-) -> tuple[str | None, tuple[str, ...]]:
-    """Merge an epic, resolving only its activation-created pointer conflict.
-
-    Activation independently adds the live epic document on ``epic/{id}`` and a
-    pointer document at the same path on product trunk.  Git consequently sees
-    an add/add conflict during promotion.  The incoming live document is the
-    authoritative version, but only when it is the sole conflict and the two
-    index stages have the exact pointer/live shapes expected here.
-    """
-
-    try:
-        from cascade.board.parse import parse_doc
-
-        pointer_meta = list_board(repo).by_id[epic_id]
-        pointer = parse_doc(pointer_meta.path)
-        pointer_path = pointer_meta.path.resolve().relative_to(repo.resolve()).as_posix()
-    except (KeyError, ValueError):
-        pointer = None
-        pointer_path = None
-
-    if _run(["merge", branch, "--no-edit"], repo, check=False).returncode == 0:
-        return head_sha(repo), ()
-
-    from cascade.workspace.branch_synchronization import validated_unmerged_paths
-
-    conflict_paths = validated_unmerged_paths(repo)
-
-    if not _is_expected_epic_pointer_conflict(
-        repo,
-        branch=branch,
-        epic_id=epic_id,
-        pointer=pointer,
-        pointer_path=pointer_path,
-    ):
-        _run(["merge", "--abort"], repo, check=False)
-        return None, conflict_paths
-
-    assert pointer_path is not None
-    if _run(["checkout", "--theirs", "--", pointer_path], repo, check=False).returncode != 0:
-        _run(["merge", "--abort"], repo, check=False)
-        return None, conflict_paths
-    if _run(["add", "--", pointer_path], repo, check=False).returncode != 0:
-        _run(["merge", "--abort"], repo, check=False)
-        return None, conflict_paths
-    if _run(
-        ["-c", "commit.gpgsign=false", "commit", "--no-edit"], repo, check=False
-    ).returncode != 0:
-        _run(["merge", "--abort"], repo, check=False)
-        return None, conflict_paths
-    return head_sha(repo), ()
 
 
 def _expected_epic_pointer_resolution_path(
@@ -654,62 +569,9 @@ def _expected_epic_pointer_resolution_path(
     return None
 
 
-def _is_expected_epic_pointer_conflict(
-    repo: Path,
-    *,
-    branch: str,
-    epic_id: str,
-    pointer,
-    pointer_path: str | None,
-) -> bool:
-    if pointer is None or pointer_path is None:
-        return False
-    if pointer.meta.tier != "epic" or pointer.meta.integration_branch != branch:
-        return False
-    expected_prefix = "docs/epics/2_active/"
-    if not pointer_path.startswith(expected_prefix):
-        return False
-
-    conflicts = _run(
-        ["diff", "--name-only", "--diff-filter=U", "-z"], repo, check=False
-    )
-    if conflicts.returncode != 0:
-        return False
-    paths = [path for path in conflicts.stdout.split("\0") if path]
-    if paths != [pointer_path]:
-        return False
-
-    from cascade.board.parse import parse_text
-    from cascade.workspace.integration_worktree import is_trunk_pointer
-
-    ours = _run(["show", f":2:{pointer_path}"], repo, check=False)
-    theirs = _run(["show", f":3:{pointer_path}"], repo, check=False)
-    if ours.returncode != 0 or theirs.returncode != 0:
-        return False
-    try:
-        ours_doc = parse_text(ours.stdout, repo / pointer_path)
-        theirs_doc = parse_text(theirs.stdout, repo / pointer_path)
-    except Exception:
-        return False
-    return (
-        ours_doc.meta.id == epic_id
-        and is_trunk_pointer(ours_doc.meta)
-        and ours_doc.meta.integration_branch == branch
-        and theirs_doc.meta.id == epic_id
-        and theirs_doc.meta.tier == "epic"
-        and not is_trunk_pointer(theirs_doc.meta)
-    )
-
-
 def _branch_exists(repo: Path, branch: str) -> bool:
     result = _run(["show-ref", "--verify", f"refs/heads/{branch}"], repo, check=False)
     return result.returncode == 0
-
-
-def _index_clean(repo: Path) -> bool:
-    """True when promotion cannot sweep pre-existing staged changes into its merge."""
-
-    return _run(["diff", "--cached", "--quiet", "HEAD"], repo, check=False).returncode == 0
 
 
 def _sync_task_completed_on_trunk(trunk: Path, task_id: str, merge_root: Path) -> None:
