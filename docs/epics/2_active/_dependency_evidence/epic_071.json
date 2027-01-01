@@ -703,6 +703,42 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_d293b08c6e661ba98fe0a8709b07892e9da107684a730142c94923cac82fece4",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:8be0905350939b1a72e0bd2eab9d9de4a17679d7f33ee59782adcc42e6a9a82a",
+      "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:47ac7a859f84ab7446b787f5e1a7f383b6df68801b32f506542616b402379e8e",
+      "admitted_at": "2027-01-01T01:37:10.417966+00:00",
+      "completed_at": "2027-01-01T01:37:11.545108+00:00",
+      "result": "failed",
+      "redacted_output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/opt/conda/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz'\n",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
