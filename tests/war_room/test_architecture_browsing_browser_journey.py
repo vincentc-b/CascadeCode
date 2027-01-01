@@ -1445,6 +1445,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         elif family == "child-closeout":
             nodes = (
                 ("watchdog", "watchdog", "watchdog.poll-reviews", "poll_reviews"),
+                ("watchdog", "watchdog", "watchdog.wake-selected-review", "wake_selected_review"),
                 ("boss", "boss", "boss.completion-sweep", "reconcile_completion"),
                 ("boss", "boss", "boss.finish-epic", "_finish_epic_completion_result"),
                 ("boss", "boss", "boss.merged-epic", "_merged_epic_review_landed"),

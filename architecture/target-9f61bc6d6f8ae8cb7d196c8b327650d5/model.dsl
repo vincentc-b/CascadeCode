@@ -3691,7 +3691,7 @@ code_boss_reconcile = element "reconcile_feature_review_completions" "Function" 
     }
 }
 
-code_boss_completion_sweep = element "reconcile_completion" "Function" "Reconciles due reviews. Replays a missing EpicCompleted event from a verified receipt after restart and skips previously delivered events." {
+code_boss_completion_sweep = element "reconcile_completion" "Function" "Reconciles scheduled and selected reviews, releasing dependent dispatch from Feature receipts. Replays a missing EpicCompleted event from a verified receipt after restart and skips previously delivered events." {
     properties {
         "cascade.semanticId" "element.code.boss.completion-sweep"
         "cascade.parent" "element.component.boss"
@@ -7013,6 +7013,15 @@ code_watchdog_review_interval = element "review_poll_interval" "Function" "Pendi
         "cascade.parent" "element.component.watchdog"
         "cascade.sourcePath" "cascade/review.py"
         "cascade.sourceSymbol" "review_poll_interval"
+    }
+}
+
+code_watchdog_wake_selected_review = element "wake_selected_review" "Function" "Checks registered route and generation before handing a merge observation to Boss independently of poll deadlines." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.wake-selected-review"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/automation.py"
+        "cascade.sourceSymbol" "wake_selected_review"
     }
 }
 
@@ -13218,6 +13227,24 @@ code_feature_resume_repair_to_task_budget_extend = code_feature_resume_repair ->
 code_watchdog_actionable_review_to_feature_refresh_repair_target = code_watchdog_actionable_review -> code_feature_refresh_repair_target "Carries an admitted failed job to the current target" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-actionable-review-to-feature-refresh-repair-target"
+    }
+}
+
+code_watchdog_recheck_to_wake = code_watchdog_review_health -> code_watchdog_wake_selected_review "Forwards a merged manual observation after evidence persistence" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-recheck-to-wake"
+    }
+}
+
+code_boss_sweep_to_dependent = code_boss_completion_sweep -> code_approval_reconcile "Rechecks approved dependents after verified Feature delivery" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-sweep-to-dependent"
+    }
+}
+
+code_watchdog_wake_to_completion = code_watchdog_wake_selected_review -> code_boss_completion_sweep "Replays the selected receipt and affected follow-up through Boss" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-wake-to-completion"
     }
 }
 

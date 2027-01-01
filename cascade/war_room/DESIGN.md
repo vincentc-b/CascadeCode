@@ -2505,3 +2505,5 @@ Verification uses the [bounded attempt projection tests](../../tests/war_room/te
 for in-flight, failed, retried, historical and sessionless evidence, focused and
 full board reads, one-ledger-read behavior, response bounds and exact-identity
 detail states.
+
+Read the stored [review projection](../review.py) for Feature state, closeout_step and blocker_owner. Boss owns pending verification. Epic forge_state, stage and blocker.owner come from the registered Epic snapshot. Card reads use local evidence only.

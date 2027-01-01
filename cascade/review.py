@@ -545,7 +545,7 @@ def refresh_epic_review_snapshot(
         draft=False,
     )
     try:
-        live = merge_request_snapshot(trunk, review)
+        live = observation or merge_request_snapshot(trunk, review)
     except (NotFound, ReviewNotFound):
         return _persist_epic_review_blocker(
             epic_id,
@@ -2924,6 +2924,10 @@ def _feature_review_projection(
         "number": record.get("number"),
         "draft": bool(record.get("draft", False)),
     }
+    if observed == "merged" or record.get("closed"):
+        result["closeout_step"] = record.get("acceptance_wait") or review_state
+        if not record.get("completion_receipt"):
+            result["blocker_owner"] = "boss"
     if receipt and not record.get("closed"):
         predecessor = str(receipt["target_branch"]).removeprefix("feat/")
         result["integration_feature_id"] = predecessor

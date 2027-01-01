@@ -371,6 +371,16 @@ def _reconcile_open_review_health(
             # Persistence matched the admitted writer's original failing run.
             snapshot = {**snapshot, "observation_prerequisite": None, "review_health": record["review_health"]}
         if snapshot.get("state") == "merged":
+            if recheck_token is not None:
+                from cascade.automation import wake_selected_review
+
+                wake_selected_review(trunk, owner_id, record, snapshot)
+                if owner.tier == "epic":
+                    from cascade.boss.epic_complete import epic_completed_recorded
+
+                    if not epic_completed_recorded(owner_id, root=trunk):
+                        results.append(_health_wait(owner_id, "closeout_pending", "epic_closeout_pending"))
+                        continue
             results.append(_merged_health_outcome(owner_id, trunk))
             continue
         from cascade.watchdog.incident_postcheck import record_mandatory_check_restoration

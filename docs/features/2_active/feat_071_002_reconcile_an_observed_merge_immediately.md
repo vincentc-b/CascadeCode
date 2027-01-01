@@ -2,15 +2,16 @@
 id: feat_071_002
 title: Reconcile an observed merge immediately
 tier: feature
-status: backlog
+status: active
 parent: epic_071
-children: []
+children:
+- task_071_002_001
 depends_on: []
 owners:
 - feature_lead
 - feature_architect
 skills: []
-parent_rev: null
+parent_rev: 069997d23283386fce26b79d7f3144341fa08bbe
 created: '2027-01-01'
 updated: '2027-01-01'
 provider: codex
@@ -89,6 +90,7 @@ Trace the targeted entry shared with automation.poll_reviews through reconcile_c
 The Epic proposal covers the landscape, context and container boundaries. This Feature uses the existing operator, Git host, service and review registry. Verify component responsibilities and source links against the delivered revision and reconcile the shared [review design](../../../cascade/DESIGN.md#operator-merge-and-delivery-confirmation) and [card design](../../../cascade/war_room/DESIGN.md#review-actions-and-closeout-feedback) with the implementation.
 
 ## Task breakdown
+- task_071_002_001
 
 **Wake selected review and reconcile delivery** owns the targeted controller entry, Boss handoff, stack repair and eligible dispatch. Start before the observation with periodic polling held back. Assert selected-owner effects from emitted events and receipts, then replay after restart and count host calls and downstream effects. Provide the progress and blocker contract to the card team.
 
@@ -99,3 +101,12 @@ A completion sweep can touch unrelated reviews. Include an unrelated registered 
 ## Decision log
 
 None yet.
+
+- `dec_001` · 2027-01-01 · Feature Lead · **Final integration review**
+  Chose The integrated Feature satisfies its approved scope; no additional Task or plan change is required..
+  Rationale: Reviewed the complete child assignment and integrated diff through merge c2f0cf7e97d589c102606a75a459dbd1af9521d8. Product source, tests and architecture match accepted child revision 83dce2bc177ee88c6659d31103ee3429d37dc7e2; the checkout was clean. Reused the Architect's accepted review, 36 passing focused tests and successful C4 source validation. Checked selected Recheck isolation, stale evidence rejection, stacked integration gates, dependent dispatch, sparse last-Feature parent preparation and Epic receipt/event recovery. Reviewed cascade/DESIGN.md, cascade/boss/DESIGN.md, cascade/watchdog/DESIGN.md and cascade/war_room/DESIGN.md plus model.dsl, views.dsl and workspace.contract.json: new wake entry and relationships match implementation; context/container boundaries remain unchanged because no actor, service or persistence boundary changed. Browser journey coverage includes the wake source anchor. No additional rendering or browser execution was performed in this integration turn; no new runtime verification is claimed. One child owns this slice, and no uncovered cross-Task interaction requires another check.
+  Honors: Approved Feature scope and REQ-REVIEW-MERGE-001; accepted Task review 19c690bb9c5a4fe6a8a668c048377a39; delegated implementation ownership and automatic Cascade closeout..
+
+## Closeout
+
+Completed child work: `task_071_002_001` (Wake selected review and reconcile delivery).

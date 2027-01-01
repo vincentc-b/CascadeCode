@@ -1802,3 +1802,5 @@ sequenceDiagram
 ## Stack publication recovery
 
 The [Feature publisher](feature/DESIGN.md#stack-publication-recovery) binds [Task validation](task/DESIGN.md#stack-publication-recovery) to Git recovery refs. [Watchdog](watchdog/DESIGN.md#stack-publication-recovery) observes the registered checkout while the review owner retains push authority.
+
+The producer calls [wake_selected_review](automation.py) with the owner ID, registered row captured before observation (including generation) and normalized host snapshot with URL and both branches. Registry equality fences superseded responses. Only merged observations enter [completion](completion_reconcile.py).

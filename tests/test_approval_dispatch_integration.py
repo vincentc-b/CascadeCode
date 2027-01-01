@@ -374,7 +374,8 @@ def test_individual_approval_waits_for_dependency_delivery_then_dispatches_once(
     assert read_doc("feat_002", root=root).meta.path.parent.name == "1_backlog"
 
     _record_current_intended_target_delivery("feat_001", root=root)
-    assert reconcile_approval_dispatch(root)["features"] == ["feat_002"]
+    assert reconcile_approval_dispatch(root, completed_feature="feat_999")["features"] == []
+    assert reconcile_approval_dispatch(root, completed_feature="feat_001")["features"] == ["feat_002"]
     assert read_doc("feat_002", root=root).meta.path.parent.name == "2_active"
     assert len(_ready_to_plan_events("feat_002", root=root)) == 1
     assert reconcile_approval_dispatch(root)["features"] == []
