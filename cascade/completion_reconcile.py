@@ -34,7 +34,6 @@ def reconcile_completion(
 
     repo = resolve_root(root)
     trunk = locate_trunk(repo)
-    features: list[str] = []
     epics: list[str] = []
 
     # A Task hook is on the delivery path. The startup/periodic sweep still
@@ -57,36 +56,26 @@ def reconcile_completion(
                 if result.ok and not before:
                     epics.append(owner_id)
             return {"features": [], "epics": epics}
+
+        affected = {owner_id}
+        target = str(selected[0].get("target_branch") or "")
+        if target.startswith("feat/"):
+            affected.add(target.removeprefix("feat/"))
         else:
-            affected = {owner_id}
-            target = str(selected[0].get("target_branch") or "")
-            if target.startswith("feat/"):
-                affected.add(target.removeprefix("feat/"))
-            else:
-                affected.update(
-                    key for key, row in registry.items()
-                    if row.get("target_branch") == f"feat/{owner_id}"
-                    and row.get("stacked_acceptance")
-                )
-            features.extend(reconcile_feature_review_completions(
-                repo, feature_ids=affected, observed=observed,
-            ))
+            affected.update(
+                key for key, row in registry.items()
+                if row.get("target_branch") == f"feat/{owner_id}" and row.get("stacked_acceptance")
+            )
+        features = reconcile_feature_review_completions(repo, feature_ids=affected, observed=observed)
     elif owner_id:
-        features.extend(reconcile_feature_review_completions(repo, feature_ids={owner_id}))
-    elif review_ids is not None:
-        features.extend(reconcile_feature_review_completions(repo, review_ids=review_ids, observed=observed))
-    elif observed:
-        features.extend(reconcile_feature_review_completions(repo, observed=observed))
+        features = reconcile_feature_review_completions(repo, feature_ids={owner_id})
     else:
-        features.extend(reconcile_feature_review_completions(repo))
+        features = reconcile_feature_review_completions(repo, review_ids=review_ids, observed=observed)
 
     from cascade.stacked_dispatch import reconcile_stacked_native_retargeting
 
     if not owner_id:
-        if review_ids is None:
-            reconcile_stacked_native_retargeting(repo)
-        else:
-            reconcile_stacked_native_retargeting(repo, review_ids=review_ids)
+        reconcile_stacked_native_retargeting(repo, review_ids=review_ids)
 
     board = merged_board(trunk)
     from cascade.review import review_enabled
@@ -205,7 +194,6 @@ def reconcile_completion_with_prompts(
     if not result["features"]:
         return result
     from cascade.boss.epic_complete import on_feature_completed
-    from cascade.workspace.integration_worktree import locate_trunk, merged_board
 
     board = merged_board(locate_trunk(repo))
     auto_completed_epics = set(result["epics"])

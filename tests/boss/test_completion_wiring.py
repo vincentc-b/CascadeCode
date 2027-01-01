@@ -69,7 +69,7 @@ def test_on_task_merged_runs_shared_reconciler(
     assert read_doc("feat_001", root=root).meta.status == "completed"
 
 
-def test_advance_work_reconciles_unpublished_feature_before_full_sweep(
+def test_advance_work_includes_unpublished_feature_once_in_full_sweep(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = make_repo(tmp_path, git=False)
@@ -98,7 +98,7 @@ def test_advance_work_reconciles_unpublished_feature_before_full_sweep(
 
     advance_work(root)
 
-    assert reconciled == [({"feat_001"}, ["feat_001"]), (None, [])]
+    assert reconciled == [(None, ["feat_001"])]
     events, _ = read_events("epic_001", 0, root=root)
     assert [event.payload["feature_id"] for event in events if event.type == "FeatureCompleted"] == ["feat_001"]
 
@@ -232,3 +232,34 @@ def test_sparse_last_feature_prepares_only_its_parent(tmp_path, monkeypatch):
 
     assert read_doc("feat_001", root=root).meta.status == "completed"
     assert prepared == ["epic_001"]
+
+
+def test_idle_tick_dispatches_only_once(tmp_path, monkeypatch):
+    root = make_repo(tmp_path, git=False)
+    _enable_automation(root)
+    reset_automation_memory()
+    monkeypatch.setattr("cascade.automation.time", MagicMock(monotonic=lambda: 1000))
+    poll_reviews(root)
+    dispatch = MagicMock(return_value={"features": [], "tasks": []})
+    monkeypatch.setattr("cascade.automation.reconcile_approval_dispatch", dispatch)
+    advance_work(root)
+    dispatch.assert_called_once_with(root)
+
+
+def test_partial_poll_keeps_local_work_out_of_forge_checks(tmp_path, monkeypatch):
+    from cascade import automation
+
+    root = make_repo(tmp_path, git=False)
+    _enable_automation(root)
+    reset_automation_memory()
+    _feature_ready_to_complete(root)
+    due = {"feat_002"}
+    monkeypatch.setattr(automation, "_due_reviews", lambda *args: due)
+    poll, health, complete = MagicMock(return_value={}), MagicMock(), MagicMock()
+    monkeypatch.setattr("cascade.review.poll_feature_reviews", poll)
+    monkeypatch.setattr("cascade.review_health.reconcile_open_review_health", health)
+    monkeypatch.setattr("cascade.completion_reconcile.reconcile_completion_with_prompts", complete)
+    poll_reviews(root)
+    poll.assert_called_once_with(root, {"feat_002"})
+    health.assert_called_once_with(root, review_ids={"feat_002"})
+    complete.assert_called_once_with(root=root, review_ids={"feat_001", "feat_002"})

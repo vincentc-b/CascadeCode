@@ -75,25 +75,14 @@ def evaluate_dependencies(
     if not dependency_ids:
         return DependencyEvaluation(dependencies=(), outcome="satisfied")
 
-    if board is None:
-        try:
+    try:
+        if board is None:
             board = merged_board(resolve_tracking_root(root))
-        except Exception:
-            rows = tuple(
-                _unavailable(dep_id, "dependency_source_unavailable")
-                for dep_id in dependency_ids
-            )
-            return DependencyEvaluation(
-                dependencies=rows,
-                outcome="dependency_status_unavailable",
-            )
+        epics = [dep for key in dependency_ids if (dep := board.by_id.get(key)) and dep.tier == "epic"]
+        statuses = {}
+        if epics:
+            from cascade.review import epic_close_documents_staged, epic_delivery_status, epic_review_snapshots
 
-    epics = [dep for key in dependency_ids if (dep := board.by_id.get(key)) and dep.tier == "epic"]
-    statuses = {}
-    if epics:
-        from cascade.review import epic_close_documents_staged, epic_delivery_status, epic_review_snapshots
-
-        try:
             tracking = resolve_tracking_root(root)
             snapshots = epic_review_snapshots([epic.id for epic in epics], root=tracking)
             staged = epic_close_documents_staged(epics, root=tracking)
@@ -101,11 +90,12 @@ def evaluate_dependencies(
                 epic.id: epic_delivery_status(epic, snapshots[epic.id], staged=staged.get(epic.id, False))
                 for epic in epics
             }
-        except Exception:
-            return DependencyEvaluation(
-                dependencies=tuple(_unavailable(key, "dependency_source_unavailable") for key in dependency_ids),
-                outcome="dependency_status_unavailable",
-            )
+    except Exception:
+        return DependencyEvaluation(
+            dependencies=tuple(_unavailable(key, "dependency_source_unavailable") for key in dependency_ids),
+            outcome="dependency_status_unavailable",
+        )
+
     rows = tuple(_evaluate_one(dep_id, board, statuses.get(dep_id)) for dep_id in dependency_ids)
     # Repair keeps the Feature document active until the PR merges. Once
     # the repaired commit is published, stacked dependents can use it.

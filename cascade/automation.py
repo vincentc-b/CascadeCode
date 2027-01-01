@@ -8,7 +8,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Collection
 
 from cascade.board.errors import GitError
 from cascade.board.paths import column_for_status
@@ -260,10 +260,11 @@ def wake_selected_review(
     )
 
 
-def poll_reviews(root: Path) -> None:
+def poll_reviews(root: Path) -> bool:
+    """Run one completion pass for due reviews and local work. Return false on idle ticks."""
     cfg = read_automation_config(root)
     if not cfg.enabled:
-        return
+        return False
     key = str(Path(root).resolve())
     now = time.monotonic()
     from cascade.watchdog.team_delivery import LIFECYCLE_CADENCE_SECONDS, reconcile_team_delivery
@@ -281,56 +282,55 @@ def poll_reviews(root: Path) -> None:
 
     schedule = _last_review_poll.setdefault(key, _ReviewSchedule())
     due = _due_reviews(root, cfg, now, schedule)
-    if (due == set() or not schedule.routes) and now < schedule.next_maintenance:
-        return
+    idle = (due == set() or not schedule.routes) and now < schedule.next_maintenance
+    if idle:
+        local = unpublished_features(root, schedule.routes)
+        if not local:
+            return False
+        reconcile_completion_with_prompts(root=root, review_ids=local)
+        return True
+
     schedule.next_maintenance = now + (max(300, cfg.poll_seconds) if schedule.routes else cfg.poll_seconds)
     observed = {}
     try:
         observed = poll_feature_reviews(root) if due is None else poll_feature_reviews(root, due)
     except (GitError, OSError, WorkspaceError, ValueError):
         pass
-    shared = {"observed": observed} if observed else {}
+    # An unrestricted sweep already covers unpublished Features. On a partial
+    # pass, expand only completion. Forge health still observes just due PRs.
+    health = {"observed": observed} if observed else {}
+    completion = health.copy()
     if due is not None:
-        shared["review_ids"] = due
+        health["review_ids"] = due
+        completion["review_ids"] = due | unpublished_features(root, schedule.routes)
     for action in (
-        lambda: reconcile_open_review_health(root, **shared),
-        lambda: reconcile_completion_with_prompts(root=root, **shared),
+        lambda: reconcile_open_review_health(root, **health),
+        lambda: reconcile_completion_with_prompts(root=root, **completion),
         lambda: reconcile_team_delivery(root, planning_only=False),
     ):
         try:
             action()
         except (GitError, OSError, WorkspaceError, ValueError):
             continue
+    return True
 
 
-def reconcile_unpublished_features(root: Path, *, feature_id: str | None = None) -> None:
-    """Finish local integration independently of the forge observation schedule."""
-    from cascade.completion_reconcile import reconcile_completion_with_prompts
-    from cascade.review import _load
-
+def unpublished_features(root: Path, registered: Collection[str]) -> set[str]:
+    """Nominate local Features for rollup without polling their siblings."""
     board = merged_board(root)
     candidates = {
-        meta.id for meta in board.by_id.values()
-        if meta.tier == "feature" and meta.status == "active"
-        and (feature_id is None or meta.id == feature_id)
+        row.id for row in board.by_id.values()
+        if row.tier == "feature" and row.status == "active" and row.id not in registered
     }
-    if not candidates:
-        return
-    # Only nominate owners here. Rollup rechecks the whole inventory, live
-    # graph, human holds and publication backoff against the current checkout.
     finished = set()
-    for child in board.by_id.values():
-        if child.tier != "task" or child.parent not in candidates:
+    for task in board.by_id.values():
+        if task.tier != "task" or task.parent not in candidates:
             continue
-        if child.status == "completed":
-            finished.add(child.parent)
-        elif child.status != "cancelled":
-            candidates.discard(child.parent)
-    candidates &= finished
-    if candidates:
-        candidates.difference_update(_load(root))
-    if candidates:
-        reconcile_completion_with_prompts(root=root, review_ids=candidates)
+        if task.status == "completed":
+            finished.add(task.parent)
+        elif task.status != "cancelled":
+            candidates.discard(task.parent)
+    return candidates & finished
 
 
 def advance_work(root: Path) -> dict[str, list[str]]:
@@ -349,13 +349,13 @@ def advance_work(root: Path) -> dict[str, list[str]]:
     result = reconcile_approval_dispatch(repo)
     from cascade.task_rollup import retry_pending_task_merges
 
-    retry_pending_task_merges(repo)
-    reconcile_unpublished_features(repo)
-    poll_reviews(repo)
-    # Completion may release dependencies in this same tick.
-    released = reconcile_approval_dispatch(repo)
-    for tier in result:
-        result[tier].extend(released[tier])
+    merged = retry_pending_task_merges(repo)
+    maintained = poll_reviews(repo)
+    if merged or maintained:
+        # Completion may release dependencies in this same tick.
+        released = reconcile_approval_dispatch(repo)
+        for tier in result:
+            result[tier].extend(released[tier])
     return result
 
 
@@ -383,7 +383,7 @@ def reconcile_approval_dispatch(
     board = merged_board(repo)
     if not completed_feature:
         migrate_legacy_approvals(board, root=repo)
-    view = compute_boss_view(root=repo)
+    view = compute_boss_view(root=repo, board=board)
     for feature_id in view.dispatchable_features:
         meta = board.by_id.get(feature_id)
         if meta is None or (completed_feature and completed_feature not in meta.depends_on):
@@ -426,7 +426,7 @@ def reconcile_approval_dispatch(
     # change the merged board and expose task specs.
     if result["features"]:
         board = merged_board(repo)
-        view = compute_boss_view(root=repo)
+        view = compute_boss_view(root=repo, board=board)
     retries = _stale_parent_failures(view.failed_tasks, board=board, root=repo)
     for task_id in [*retries, *view.dispatchable_tasks]:
         dispatched = dispatch_task(task_id, "boss", root=repo)

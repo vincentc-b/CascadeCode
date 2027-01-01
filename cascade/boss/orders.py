@@ -26,7 +26,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from cascade.board.context import resolve_root
-from cascade.workspace.integration_worktree import merged_board
 from cascade.boss.view import compute_boss_view
 from cascade.watchdog.dispatch import dispatch_feature, dispatch_task
 from cascade.watchdog.types import Event
@@ -57,19 +56,18 @@ def _handle_dispatch_requested(payload: dict[str, object], root: Path) -> None:
 
 
 def _handle_drain_requested(payload: dict[str, object], root: Path) -> None:
+    feature_id = payload.get("feature_id")
+    if isinstance(feature_id, str) and feature_id:
+        dispatch_feature_tasks(feature_id, root=root)
+
+
+def dispatch_feature_tasks(feature_id: str, *, root: Path) -> None:
+    """Dispatch eligible children after a Lead turn or an explicit drain."""
     from cascade.workspace.kickoff import deferred_kickoffs
 
-    feature_id = payload.get("feature_id")
-    if not isinstance(feature_id, str) or not feature_id:
-        return
-
-    view = compute_boss_view(root=root)
-    board = merged_board(root)
+    view = compute_boss_view(root=root, feature_id=feature_id)
     with deferred_kickoffs():
         for task_id in view.dispatchable_tasks:
-            meta = board.by_id.get(task_id)
-            if meta is None or meta.parent != feature_id:
-                continue
             result = dispatch_task(task_id, "boss", root=root, expected_parent=feature_id)
             if not result.ok and result.reason == "cap":
                 break

@@ -285,7 +285,7 @@ def test_completed_feature_dependency_does_not_replace_task_review_gate(
 def test_epic_card_and_activation_follow_registered_merge(monkeypatch, tmp_path, merged):
     from cascade.review import EpicReviewSnapshot, persist_epic_review_snapshot
     from cascade.war_room.serialize import board_view_from_index
-    from cascade.watchdog.dispatch import _deps_met
+    from cascade.watchdog.dispatch import dependencies_met
     from cascade.workspace.integration_worktree import refresh_merged_board
     from tests.lifecycle.scenario import quiet_lifecycle_dispatch
     from tests.support import commit_board, configure_dispatch_provider
@@ -325,7 +325,7 @@ def test_epic_card_and_activation_follow_registered_merge(monkeypatch, tmp_path,
     col = next(
         k for k, v in view["epics"].items() if any(x["id"] == "epic_001" for x in v)
     )
-    dep = _deps_met(board, board.by_id["epic_002"], root=root)
+    dep = dependencies_met(board, board.by_id["epic_002"], root=root)
     result = activate_epic(
         "epic_002",
         "human",

@@ -418,10 +418,13 @@ def deliver_planning_handoffs(root: Path) -> None:
             _planning_handoffs.discard((root, owner))
         try:
             if owner.startswith("feat_"):
-                from cascade.automation import reconcile_approval_dispatch, reconcile_unpublished_features
+                from cascade.boss.orders import dispatch_feature_tasks
+                from cascade.completion_reconcile import reconcile_completion_with_prompts
+                from cascade.review import review_record_for_feature
 
-                reconcile_approval_dispatch(root)
-                reconcile_unpublished_features(root, feature_id=owner)
+                dispatch_feature_tasks(owner, root=root)
+                if not review_record_for_feature(owner, root=root):
+                    reconcile_completion_with_prompts(root=root, review_ids={owner})
             else:
                 reconcile_owner_delivery(root, owner, handoff_only=True)
         except Exception:

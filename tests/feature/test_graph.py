@@ -284,16 +284,17 @@ def test_queue_routes_technical_reviews_and_one_final_integration(tmp_path, monk
 
     from cascade.workspace.kickoff import deliver_planning_handoffs
     releases = []
-    monkeypatch.setattr("cascade.automation.reconcile_approval_dispatch", lambda repo: releases.append(repo))
-    monkeypatch.setattr("cascade.automation.reconcile_unpublished_features",
-                        lambda repo, feature_id: releases.append(feature_id))
+    monkeypatch.setattr("cascade.boss.orders.dispatch_feature_tasks",
+                        lambda owner, root: releases.append(("dispatch", owner)))
+    monkeypatch.setattr("cascade.completion_reconcile.reconcile_completion_with_prompts",
+                        lambda root, review_ids: releases.append(("completion", review_ids)))
     with monkeypatch.context() as busy:
         busy.setattr("cascade.workspace.kickoff.graph_turn_owner_is_live", lambda owner: True)
         deliver_planning_handoffs(root)
         assert not releases
     deliver_planning_handoffs(root)
     deliver_planning_handoffs(root)
-    assert releases == [root, feature]
+    assert releases == [("dispatch", feature), ("completion", {feature})]
 
     # Even with a settled checkpoint, an admitted Lead can still add work.
     from cascade.workspace.kickoff import kickoff_turn
