@@ -69,20 +69,22 @@ def test_on_task_merged_runs_shared_reconciler(
     assert read_doc("feat_001", root=root).meta.status == "completed"
 
 
-def test_advance_work_reconciles_before_dispatch(
+def test_advance_work_reconciles_unpublished_feature_before_full_sweep(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = make_repo(tmp_path, git=False)
     _enable_automation(root)
     reset_automation_memory()
     _feature_ready_to_complete(root)
-    reconciled: list[Path] = []
     from cascade.completion_reconcile import reconcile_completion_with_prompts as real_reconcile
+    from cascade.watchdog.events import read_events
 
-    def _reconcile(*, root: Path | None = None):
-        repo = (root if root is not None else Path(".")).resolve()
-        reconciled.append(repo)
-        return real_reconcile(root=root)
+    reconciled = []
+
+    def _reconcile(*, root: Path, review_ids: set[str] | None = None):
+        result = real_reconcile(root=root, review_ids=review_ids)
+        reconciled.append((review_ids, result["features"]))
+        return result
 
     monkeypatch.setattr(
         "cascade.completion_reconcile.reconcile_completion_with_prompts",
@@ -96,7 +98,9 @@ def test_advance_work_reconciles_before_dispatch(
 
     advance_work(root)
 
-    assert reconciled == [root.resolve()]
+    assert reconciled == [({"feat_001"}, ["feat_001"]), (None, [])]
+    events, _ = read_events("epic_001", 0, root=root)
+    assert [event.payload["feature_id"] for event in events if event.type == "FeatureCompleted"] == ["feat_001"]
 
 
 def test_poll_reviews_reconciles_after_review_poll(
