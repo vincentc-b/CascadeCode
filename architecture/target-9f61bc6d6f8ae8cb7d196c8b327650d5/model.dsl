@@ -1497,7 +1497,7 @@ board_physical_identity_to_index = code_board_physical_identity -> code_board_in
 
 // Agent runtime — implementation.
 
-code_agent_planning = element "run_planning_role_turn" "Function" "Checks turn authorization, loads role guidance and scopes the Architect to Task review and the Lead to final integration. Reuses existing validation evidence." {
+code_agent_planning = element "run_planning_role_turn" "Function" "Check turn authorization and load role guidance. Give the admitted Epic owner responsibility for integration fixes and publication after Feature retirement." {
     properties {
         "cascade.semanticId" "element.code.agent.planning"
         "cascade.parent" "element.component.agent"
@@ -4204,6 +4204,24 @@ code_epic_supervise = element "supervise_child" "Function" "Inspect incidents, r
     }
 }
 
+code_epic_message_team = element "message_team" "Function" "Check the direct family relationship and recipient before queuing a message." {
+    properties {
+        "cascade.semanticId" "element.code.epic.message-team"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/team_supervision.py"
+        "cascade.sourceSymbol" "message_team"
+    }
+}
+
+code_epic_require_feature_recipient = element "_require_feature_recipient" "Function" "Direct the Epic to fix integration failures when the completed Feature can no longer receive work." {
+    properties {
+        "cascade.semanticId" "element.code.epic.require-feature-recipient"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/team_supervision.py"
+        "cascade.sourceSymbol" "_require_feature_recipient"
+    }
+}
+
 code_epic_review_repair_request = element "request_feature_review_repair" "Function" "Authorize one direct-parent or authenticated-human request, admit its exact Feature repair action, and acknowledge wakeup separately from execution." {
     properties {
         "cascade.semanticId" "element.code.epic.review-repair-request"
@@ -5496,6 +5514,15 @@ code_task_generation = element "admit_review_publication_generation" "Function" 
         "cascade.parent" "element.component.task-team"
         "cascade.sourcePath" "cascade/task/action_recovery.py"
         "cascade.sourceSymbol" "admit_review_publication_generation"
+    }
+}
+
+code_task_observed_publication = element "record_observed_review_publication" "Function" "Persist witnessed delivery on the original action even when the interrupted attempt already returned to its owner." {
+    properties {
+        "cascade.semanticId" "element.code.task.observed-publication"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/action_recovery.py"
+        "cascade.sourceSymbol" "record_observed_review_publication"
     }
 }
 
@@ -8871,6 +8898,15 @@ code_teams_owner_authority = element "_current_owner_authority" "Function" "Refr
     }
 }
 
+code_teams_registered_review_id = element "registered_review_id" "Function" "Use the stored review number or derive the missing number from the registered URL." {
+    properties {
+        "cascade.semanticId" "element.code.teams.registered-review-id"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/resolution_actions.py"
+        "cascade.sourceSymbol" "registered_review_id"
+    }
+}
+
 code_teams_owned_resolution_to_merge_preview = code_teams_owned_resolution -> code_teams_merge_preview "Preview and fence conflict paths" {
     properties {
         "cascade.semanticId" "relationship.code-teams-owned-resolution-to-merge-preview"
@@ -8958,6 +8994,15 @@ code_watchdog_mandatory_route = element "_route_epic_mandatory" "Function" "Admi
     }
 }
 
+code_watchdog_idle_reminder = element "_remind_idle_epic_owner" "Function" "After five idle minutes, remind the acknowledged Epic owner once for the same failing run under its original budget." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.idle-reminder"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/review_health.py"
+        "cascade.sourceSymbol" "_remind_idle_epic_owner"
+    }
+}
+
 code_watchdog_epic_check_publication = element "reconcile_epic_check_publication" "Function" "Matches original Epic publication and current review generation before restoration." {
     properties {
         "cascade.semanticId" "element.code.watchdog.epic-check-publication"
@@ -8976,7 +9021,7 @@ code_watchdog_check_restoration = element "record_mandatory_check_restoration" "
     }
 }
 
-code_agent_mandatory_owner = element "_mandatory_repair_turn" "Function" "Binds review or unfinished-delivery owner event to fresh failure evidence and original metered operation." {
+code_agent_mandatory_owner = element "_mandatory_repair_turn" "Function" "Bind a fresh failure to a metered operation and suppress a stale reminder when a human decision is pending." {
     properties {
         "cascade.semanticId" "element.code.agent.mandatory-owner"
         "cascade.parent" "element.component.agent"
@@ -9100,6 +9145,42 @@ code_watchdog_mandatory_route_to_task_budget_bind = code_watchdog_mandatory_rout
 code_watchdog_mandatory_route_to_task_capture_recovery = code_watchdog_mandatory_route -> code_task_capture_recovery "Persists one owner inquiry" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-mandatory-route-to-task-capture-recovery"
+    }
+}
+
+epic_supervise_to_feature_recipient = code_epic_supervise -> code_epic_require_feature_recipient "Check before recovery" {
+    properties {
+        "cascade.semanticId" "relationship.epic-supervise-to-feature-recipient"
+    }
+}
+
+epic_message_to_feature_recipient = code_epic_message_team -> code_epic_require_feature_recipient "Check before enqueue" {
+    properties {
+        "cascade.semanticId" "relationship.epic-message-to-feature-recipient"
+    }
+}
+
+epic_recipient_to_retained_delivery = code_epic_require_feature_recipient -> code_workspace_retained_feature "Preserve unfinished delivery" {
+    properties {
+        "cascade.semanticId" "relationship.epic-recipient-to-retained-delivery"
+    }
+}
+
+teams_authority_to_review_id = code_teams_owner_authority -> code_teams_registered_review_id "Recheck the original review" {
+    properties {
+        "cascade.semanticId" "relationship.teams-authority-to-review-id"
+    }
+}
+
+watchdog_epic_to_review_id = code_watchdog_epic_conflict -> code_teams_registered_review_id "Identify the registered review at admission" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-epic-to-review-id"
+    }
+}
+
+watchdog_route_to_idle_reminder = code_watchdog_mandatory_route -> code_watchdog_idle_reminder "Check idle time after joining the original action" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-route-to-idle-reminder"
     }
 }
 
@@ -10069,6 +10150,15 @@ code_task_operator_request = element "record_operator_request" "Function" "Seria
         "cascade.parent" "element.component.task-team"
         "cascade.sourcePath" "cascade/task/operator_decisions.py"
         "cascade.sourceSymbol" "record_operator_request"
+    }
+}
+
+code_task_current_operator_request = element "has_current_operator_request" "Function" "Check for a current human decision request on the incident before queueing or starting an idle reminder." {
+    properties {
+        "cascade.semanticId" "element.code.task.current-operator-request"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/operator_decisions.py"
+        "cascade.sourceSymbol" "has_current_operator_request"
     }
 }
 
@@ -12885,6 +12975,48 @@ code_teams_publication_to_code_teams_resolution_ready = code_teams_publication -
 code_teams_publication_to_code_teams_publication_reconcile = code_teams_publication -> code_teams_publication_reconcile "Checks an interrupted source effect before retry" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-code-teams-publication-reconcile"
+    }
+}
+
+teams_reconcile_to_task_observed_publication = code_teams_publication_reconcile -> code_task_observed_publication "Persist completion after matching remote heads and receipt" {
+    properties {
+        "cascade.semanticId" "relationship.teams-reconcile-to-task-observed-publication"
+    }
+}
+
+epic_wiring_to_message_team = code_epic_wiring -> code_epic_message_team "Register direct family messages" {
+    properties {
+        "cascade.semanticId" "relationship.epic-wiring-to-message-team"
+    }
+}
+
+epic_wiring_to_supervise_child = code_epic_wiring -> code_epic_supervise "Register child inspection and recovery" {
+    properties {
+        "cascade.semanticId" "relationship.epic-wiring-to-supervise-child"
+    }
+}
+
+agent_planning_to_mandatory_owner = code_agent_planning -> code_agent_mandatory_owner "Bind repair instructions to the admitted turn" {
+    properties {
+        "cascade.semanticId" "relationship.agent-planning-to-mandatory-owner"
+    }
+}
+
+watchdog_reminder_to_current_operator_request = code_watchdog_idle_reminder -> code_task_current_operator_request "Defer to a human decision before queueing" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-reminder-to-current-operator-request"
+    }
+}
+
+agent_owner_to_current_operator_request = code_agent_mandatory_owner -> code_task_current_operator_request "Recheck before starting the reminder" {
+    properties {
+        "cascade.semanticId" "relationship.agent-owner-to-current-operator-request"
+    }
+}
+
+task_observed_publication_to_finalize = code_task_observed_publication -> code_task_finalize "Settle a running attempt after its owner exits" {
+    properties {
+        "cascade.semanticId" "relationship.task-observed-publication-to-finalize"
     }
 }
 

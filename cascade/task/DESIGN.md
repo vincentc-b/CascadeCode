@@ -603,6 +603,13 @@ checks the stable event identity. Completed attempt history is preserved and the
 same logical action is reused. Live, inaccessible and legacy-unidentified owners
 are not reclaimed. This path does not retry Git or assert that a local merge commit
 was published; the team must inspect the preserved checkout and remote evidence.
+After the [publication reconciler](../team_review_recovery.py) verifies the
+remote pair, checkpoint and exact validation receipt,
+[`record_observed_review_publication`](action_recovery.py) saves completion
+on the original action even if the watchdog already returned the attempt
+to its owner. A reload must show that completion without another attempt,
+validation or push. The [restart tests](../../tests/test_review_rebase.py)
+exercise both orderings in `cascade-task-code`.
 See `cascade/DESIGN.md` for publication validation and timeout requirements.
 
 

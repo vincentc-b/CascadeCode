@@ -313,6 +313,11 @@ def _review_records(trunk: Path) -> dict[str, dict[str, object]]:
     } if isinstance(raw, dict) else {}
 
 
+def registered_review_id(record: Mapping[str, object], url: str) -> str:
+    """Epic review records may carry the forge number only in the URL."""
+    return str(record.get("number") or url.rstrip("/").rsplit("/", 1)[-1])
+
+
 def _matching_review_owners(
     request: ResolutionActionRequest, records: Mapping[str, Mapping[str, object]]
 ) -> list[tuple[str, Mapping[str, object]]]:

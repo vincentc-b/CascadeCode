@@ -34,7 +34,7 @@ custom "cascade-epic-code" {
     include code_epic_feature_body
     include code_epic_mint_plan
     include code_epic_architect_receipt
-    include code_epic_return_snapshot code_epic_recover code_epic_supervise code_epic_resolution_admit code_epic_review_repair_request code_epic_unexecuted_disposition code_epic_mismatch_route code_epic_prepare_checkout
+    include code_epic_return_snapshot code_epic_recover code_epic_supervise code_epic_message_team code_epic_require_feature_recipient code_epic_resolution_admit code_epic_review_repair_request code_epic_unexecuted_disposition code_epic_mismatch_route code_epic_prepare_checkout
     include code_epic_role_receives_input
     include code_epic_dependency_resume
     include code_epic_dependency_runner
@@ -87,7 +87,7 @@ custom "cascade-task-code" {
     include code_task_assignment
     include code_task_boot code_task_graph code_task_state code_task_checkpoint code_task_wiring code_task_registry code_task_guard code_task_runtime code_task_provider
     include code_task_capture_recovery code_task_actions code_task_delivery_queue code_task_mismatch code_task_upstream_review_fence code_task_upstream_dependency code_task_leases code_task_execution_view code_task_journey_observation_setting code_task_stage_observation code_task_dispatch_observation code_task_tool_observations code_task_render_receipt code_task_reconcile_render code_task_reconcile_render_completion code_task_deliverable_history code_task_validation code_task_validation_identity code_task_validation_runtime code_task_validation_admission code_task_validation_settlement code_task_revalidation
-    include code_task_generation
+    include code_task_generation code_task_observed_publication
     include code_task_budget_bind code_task_budget_read code_task_budget_extend code_task_budget_exhaust code_task_budget_reserve code_task_budget_settle
     include code_task_ack code_task_claim code_task_finalize code_task_action_checkpoint code_task_transition_receipt code_task_execution_start code_task_transition_notify code_task_executor_live_identity
     include code_task_dirty_target_wait
@@ -95,7 +95,7 @@ custom "cascade-task-code" {
     include code_task_mandatory_child
     include code_task_decision
     include code_task_resolution
-    include code_task_operator_request
+    include code_task_operator_request code_task_current_operator_request
     include code_task_operator_answer
     include code_task_operator_read
     include code_task_load_playbooks
@@ -119,7 +119,7 @@ custom "cascade-teams-code" {
     include code_teams_resolution_ready
     include code_teams_epic code_teams_feature code_teams_task code_teams_skills code_teams_runtime code_teams_swe
     include code_teams_board_scan code_teams_history_proof code_teams_history_refusal code_teams_publication code_teams_budget_reserve code_teams_validation_operation code_teams_validation_profile code_teams_validation_material code_teams_material_inspect code_teams_receipt_match code_teams_proof_bind code_teams_review_identity code_teams_validate_publish code_teams_validator
-    include code_teams_owned_resolution code_teams_merge_preview code_teams_merge_material code_teams_owner_authority
+    include code_teams_owned_resolution code_teams_merge_preview code_teams_merge_material code_teams_owner_authority code_teams_registered_review_id
     include code_teams_review_checkouts code_teams_coordination_descendant code_teams_clean_review_pins
     include code_teams_candidate_materialize code_teams_candidate code_teams_candidate_refusal code_teams_candidate_validate code_teams_candidate_evidence code_teams_required_source_paths
     include code_teams_epic_check_receipt
@@ -210,7 +210,7 @@ custom "cascade-watchdog-code" {
     include code_watchdog_github_check_results code_watchdog_gitlab_evidence code_watchdog_check_state
     include code_watchdog_mandatory_request
     include code_watchdog_mandatory_type
-    include code_watchdog_mandatory_route
+    include code_watchdog_mandatory_route code_watchdog_idle_reminder
     include code_watchdog_epic_check_publication
     include code_watchdog_check_restoration
     include code_watchdog_fresh_failure

@@ -6,6 +6,7 @@ from typing import Any
 
 from cascade.board.lock import process_lock
 from cascade.board.store import read_doc
+from cascade.board.types import WorkMeta
 from cascade.epic.dependency_approvals import AuthenticatedHuman
 from cascade.watchdog.events import append_event, read_events
 from cascade.watchdog.types import Event
@@ -31,6 +32,35 @@ _REVIEW_REPAIR_REQUEST_FIELDS = frozenset(
 )
 
 
+def _require_feature_recipient(meta: WorkMeta, *, root: Path) -> None:
+    """A completed card can still have an open review or a live recovery."""
+    if meta.tier != "feature" or meta.status != "completed":
+        return
+    from cascade.review import _completion_identity, review_record_for_feature
+    from cascade.task.action_recovery import pending_recovery_team_ids
+    from cascade.workspace.integration_worktree import get_integration_worktree, locate_trunk
+    from cascade.workspace.kickoff import _retained_feature_delivery
+
+    trunk = locate_trunk(root)
+    if meta.id in pending_recovery_team_ids(root=trunk):
+        return
+    record = review_record_for_feature(meta.id, root=trunk) or {}
+    # A later poll of a stacked PR can report a stale acceptance wait even
+    # after the exact delivery retired and the checkout was removed.
+    retired = (
+        record.get("closed") is True
+        and record.get("completion_receipt") == _completion_identity(record)
+        and get_integration_worktree(trunk, "feature", meta.id) is None
+    )
+    if not retired and _retained_feature_delivery(meta, root=trunk) is not None:
+        return
+    raise ValueError(
+        f"Feature team {meta.id} has disbanded. The Epic team owns integration failures. "
+        "Fix the failure in the Epic checkout and publish through publish_review_resolution, "
+        "or create a new Feature for work outside the current repair scope."
+    )
+
+
 def message_team(
     recipient_id: str,
     body: str,
@@ -49,6 +79,8 @@ def message_team(
         recipient = read_doc(recipient_id, root=root)
         if recipient.meta.parent != sender_id and sender.meta.parent != recipient_id:
             raise PermissionError("communication is scoped to direct parent or child")
+        if recipient.meta.parent == sender_id:
+            _require_feature_recipient(recipient.meta, root=root)
         identity = f"{sender_id}:{request_id}"
         events, _ = read_events(recipient_id, 0, root=root)
         for event in events:
@@ -104,6 +136,8 @@ def supervise_child(
         return operation(child_id, feature_id=parent_id, root=root)
     if child.meta.tier != "feature":
         raise PermissionError("unsupported child tier")
+    if action == "recover":
+        _require_feature_recipient(child.meta, root=root)
     if repair_request is not None:
         if action != "recover":
             raise ValueError("a review repair request requires recover")

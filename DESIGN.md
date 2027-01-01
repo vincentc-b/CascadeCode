@@ -397,6 +397,11 @@ A dirty or diverged checkout retains its commits, index and files, and cleanup
 waits for safe local reconciliation. See [Workspace synchronization](cascade/workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
 and [Boss closeout](cascade/boss/DESIGN.md).
 
+Once a Feature team retires, the [Epic team](cascade/epic/DESIGN.md#owned-mandatory-review-resolution)
+owns integration failures in that Feature's delivered code and tests.
+[Watchdog](cascade/watchdog/DESIGN.md#owner-handoff-restart-and-verification)
+can remind an idle owner once under the original incident budget.
+
 Verification requires tracing a mandatory failure through owner dispatch to a
 fresh passing run on the original review. The [Epic publication journey](tests/lifecycle/test_operator_trunk_closure_journey.py)
 must publish with local changes intact and preserve mixed work through

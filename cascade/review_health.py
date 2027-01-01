@@ -6,7 +6,7 @@ import json
 import hashlib
 import subprocess
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from bisect import bisect_right
 from pathlib import Path
 from typing import Any, Mapping
@@ -17,6 +17,7 @@ from cascade.board.types import BoardIndex
 from cascade.resolution_actions import (
     admit_resolution_action,
     normalize_epic_031_recovery_request,
+    registered_review_id,
 )
 from cascade.review import ReviewObservations, record_feature_review_evidence, review_record_for_feature
 from cascade.task.action_recovery import capture_and_route_action_failure
@@ -469,7 +470,7 @@ def _reconcile_open_review_health(
             results.append({"owner_id": owner_id, "outcome": "healthy"})
             continue
         team_kind = "epic_team" if owner.tier == "epic" else "feature_team"
-        review_id = str(record.get("number") or url.rstrip("/").rsplit("/", 1)[-1])
+        review_id = registered_review_id(record, url)
         request = normalize_epic_031_recovery_request(
             {
                 "review": {
@@ -1046,7 +1047,7 @@ def _route_epic_conflict(
         "target_head", "current_generation", "closed", "review_health",
     )):
         return _health_wait(owner.id, "evidence_unavailable", "review_observation_changed")
-    review_id = str(record.get("number") or url.rstrip("/").rsplit("/", 1)[-1])
+    review_id = registered_review_id(record, url)
     try:
         request = normalize_epic_031_recovery_request({
             "review": {"id": review_id, "url": url, "source_branch": source,
@@ -1096,6 +1097,44 @@ def _route_epic_conflict(
     return {"owner_id": owner.id, "action_id": admission.action_id, "outcome": "routed"}
 
 
+def _remind_idle_epic_owner(root, action, budget, *, now: datetime) -> None:
+    """Reawaken an acknowledged, unfinished check once under its original allowance.
+
+    Called under the lifecycle lock after rechecking the live owner, failed run,
+    review heads and budget. The durable queue also deduplicates after restart.
+    """
+    from cascade.task.operator_decisions import has_current_operator_request
+    from cascade.watchdog.events import append_event, read_events
+    from cascade.watchdog.types import Event
+
+    recovery = action["recovery"]
+    marker = recovery.get("routing_marker") or {}
+    if (action.get("recovery_state") != "awaiting_owner_decision"
+            or not marker.get("acknowledged_at") or recovery.get("human_blocker")
+            or has_current_operator_request(action)):
+        return
+    operations = list(budget["operations"].values())
+    if not operations or any(op["state"] != "settled" for op in operations):
+        return
+    # A poll is not progress. Count the last owner turn or validation, and
+    # never spend another turn while the original action is still advancing.
+    last = max(datetime.fromisoformat(ts) for ts in (
+        action["updated_at"], marker["acknowledged_at"], *(op["settled_at"] for op in operations),
+    ))
+    if now - last < timedelta(minutes=5):
+        return
+    owner = recovery["owning_team"]["work_id"]
+    events, _ = read_events(owner, 0, root=root)
+    inquiries = [event for event in events if event.type == "BranchActionRecoveryRequested"
+                 and event.payload.get("action_id") == action["action_id"]]
+    if len(inquiries) != 1 or inquiries[0].payload.get("owner_reminder"):
+        return
+    payload = {**inquiries[0].payload, "owner_reminder": True,
+               "safe_summary": "The same mandatory check is still failing. Resume the original Epic repair, "
+                               "verify the correction and publish it. A handoff to a retired Feature cannot run."}
+    append_event(owner, Event(type="BranchActionRecoveryRequested", ts=now, payload=payload, dest=owner), root=root)
+
+
 def _route_epic_mandatory(root, owner, request, mandatory):
     from cascade.task.action_recovery import create_or_load_action, recovery_actions
     from cascade.task.incident_budget import bind_incident_budget
@@ -1138,7 +1177,7 @@ def _route_epic_mandatory(root, owner, request, mandatory):
         # Use the original receipt after interruption; do not change the request
         # or enqueue another investigation because observation time advanced.
         evidence = action["recovery"]["evidence"]
-        capture_and_route_action_failure(
+        routed = capture_and_route_action_failure(
             key, "review_rebase", affected_work_id=owner.id, intended_target_ref=request.target_ref,
             root=root, failure_code="mandatory_check_failed", attempt_bound=3,
             safe_summary=("Restore the mandatory checks identified in the durable action evidence. "
@@ -1146,6 +1185,7 @@ def _route_epic_mandatory(root, owner, request, mandatory):
                           f"publish_review_resolution with action_id {key}. This is not a merge conflict."),
             evidence=evidence, owning_team=team,
         )
+        _remind_idle_epic_owner(root, routed, budget, now=datetime.now(timezone.utc))
         return {"owner_id": owner.id, "action_id": key, "outcome": "routed"}
 
 

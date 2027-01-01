@@ -2529,6 +2529,7 @@ def record_observed_review_publication(
         action.update(recovery_state="completed", failure_classification=None,
                       completion_reconciliation=metadata, updated_at=_iso(None))
         _refresh_incident(action)
+        payload["actions"][action_id] = action
         _write_payload(root, payload)
         return True
 
