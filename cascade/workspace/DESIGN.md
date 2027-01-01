@@ -1023,7 +1023,7 @@ flowchart LR
 and [stacked recovery tests](../../tests/test_stacked_review_recovery.py) are
 the inspectable verification references.
 
-`REQ-WORKSPACE-RETIRE-001`: Retirement preserves a branch and refuses a
+`REQ-WORKSPACE-RETIRE-001`: Checkout retirement preserves the branch until Epic cleanup and refuses a
 noncanonical, dirty, locked or currently occupied checkout. Merge ancestry or an
 explicit forge merge confirmation gates removal. Before removal, Workspace walks
 the registered parent's declared and reverse-linked descendant closure. Feature
@@ -1147,6 +1147,27 @@ Verification: [worktree tests](../../tests/workspace/test_integration_worktrees.
 [branch synchronization](../../tests/workspace/test_branch_synchronization.py).
 The caller's closeout boundary is owned by [Boss](../boss/DESIGN.md#delivery-and-closeout).
 
+
+## Local branches after Epic closure
+
+[Branch cleanup](epic_cleanup.py) runs after the Epic closes. The completed
+board on trunk supplies the exact Epic, Feature and Task relationships,
+including legacy IDs. Only terminal descendants and Cascade's generated
+brief, edit, cancellation and closeout names for that Epic are eligible.
+Operator branches and remote refs stay untouched.
+
+A published Feature can replace original Task commits. After closure,
+Workspace can release a clean, registered Task checkout even when the old
+tip is absent from the published history. A live lease, changed checkout,
+lock or different branch prevents that handoff. Remaining registered
+branches, symbolic refs and branches checked out elsewhere stay in place.
+
+One local Git transaction saves each original tip at
+`refs/cascade/closed/<branch>/<sha>` and removes the matching local head.
+A changed tip aborts the transaction. Use `git for-each-ref refs/cascade/closed`
+to inspect recovery points and `git branch <name> <recovery-ref>` to recover
+a tip. [Workspace tests](../../tests/workspace/test_epic_cleanup.py) cover
+scope, rewritten history, concurrent updates and safe replay.
 
 ## Server-resolved preview snapshots
 

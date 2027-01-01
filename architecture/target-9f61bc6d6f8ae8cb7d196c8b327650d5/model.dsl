@@ -1896,6 +1896,15 @@ code_boss_finish_retirement = element "_finish_epic_retirement" "Function" "Retr
     }
 }
 
+code_boss_closed_cleanup = element "cleanup_closed_epics" "Function" "Run local branch maintenance after completion. Failures leave the Epic closed and can be retried in one batch." {
+    properties {
+        "cascade.semanticId" "element.code.boss.closed-cleanup"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "cleanup_closed_epics"
+    }
+}
+
 code_boss_emit_epic = element "_emit_epic_completed" "Function" "Publishes EpicCompleted to the War Room once for the delivered Epic." {
     properties {
         "cascade.semanticId" "element.code.boss.emit-epic"
@@ -3520,12 +3529,21 @@ code_workspace_descendant_proof = element "prove_terminal_retirement" "Function"
     }
 }
 
-code_workspace_retire = element "retire_integration_worktree" "Function" "Verifies clean terminal history and preserves discussions. A proven planning-only Epic tail stays on its original branch." {
+code_workspace_retire = element "retire_integration_worktree" "Function" "Verify terminal history and transfer discussions before removing a clean checkout. Retain the branch until Epic cleanup." {
     properties {
         "cascade.semanticId" "element.code.workspace.retire"
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/integration_worktree.py"
         "cascade.sourceSymbol" "retire_integration_worktree"
+    }
+}
+
+code_workspace_epic_branches = element "retire_epic_branches" "Function" "Follow completed Epic ownership on trunk. Release clean idle Task checkouts and move unused local branches to recoverable Git refs in one transaction." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.epic-branches"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/epic_cleanup.py"
+        "cascade.sourceSymbol" "retire_epic_branches"
     }
 }
 
@@ -13656,6 +13674,30 @@ code_boss_retirement_to_sync = code_boss_finish_retirement -> code_workspace_ope
 code_boss_retirement_to_cleanup = code_boss_finish_retirement -> code_workspace_retire "Requests cleanup after safe local sync" {
     properties {
         "cascade.semanticId" "relationship.code-boss-retirement-to-cleanup"
+    }
+}
+
+boss_delivered_to_branch_cleanup = code_boss_finish_epic -> code_boss_closed_cleanup "After successful closure, including a merge observed outside the War Room" {
+    properties {
+        "cascade.semanticId" "relationship.boss-delivered-to-branch-cleanup"
+    }
+}
+
+boss_sweep_to_branch_cleanup = code_boss_completion_sweep -> code_boss_closed_cleanup "Retry maintenance for already delivered Epics without replaying events" {
+    properties {
+        "cascade.semanticId" "relationship.boss-sweep-to-branch-cleanup"
+    }
+}
+
+boss_cleanup_to_epic_branches = code_boss_closed_cleanup -> code_workspace_epic_branches "Release local branch names after delivery" {
+    properties {
+        "cascade.semanticId" "relationship.boss-cleanup-to-epic-branches"
+    }
+}
+
+workspace_epic_branches_to_registry = code_workspace_epic_branches -> code_workspace_registry "Protect registered checkouts" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-epic-branches-to-registry"
     }
 }
 

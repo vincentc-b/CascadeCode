@@ -571,6 +571,13 @@ The [completion sweep](../completion_reconcile.py) retries retained Epic
 checkouts without another merge decision. Offline promotion keeps its local
 checks because it has no forge receipt.
 
+After either route succeeds, [Boss](epic_complete.py) asks Workspace to
+[retire local branches](../workspace/DESIGN.md#local-branches-after-epic-closure).
+A later sweep batches cleanup for previously notified, verified Epics.
+It can resume after an interruption between notification and branch removal
+without another merge decision or event. The [closeout journey](../../tests/lifecycle/test_single_review_epic_closure.py)
+covers a failed cleanup followed by a successful retry.
+
 The [monitor journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
 exercises a delayed forge response and a dirty checkout. The
 [recovery journey](../../tests/lifecycle/test_single_review_epic_closure.py)
