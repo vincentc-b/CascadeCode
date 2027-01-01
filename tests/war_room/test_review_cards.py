@@ -162,10 +162,13 @@ def test_review_actions(width, tmp_path):
             with page.expect_request("**/open-reviews/merge"):
                 merge.click()
             fixture.generation += 1
+            feature_panel = feature.locator(".card-review")
             page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
             expect(panel).to_contain_text("Review changed")
             fixture.release("merge", json={"work_id": replay.EPIC, "disposition": "confirmed"})
             expect(merge).to_be_enabled()
             expect(panel).not_to_contain_text("Host merge confirmed")
+            expect(feature_panel).to_contain_text("cannot guarantee")
+            expect(feature_panel).not_to_contain_text("Host merge confirmed")
         assert not fixture.errors
         browser.close()

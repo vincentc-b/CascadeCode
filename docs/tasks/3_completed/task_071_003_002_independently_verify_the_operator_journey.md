@@ -2,7 +2,7 @@
 id: task_071_003_002
 title: Independently verify the operator journey
 tier: task
-status: backlog
+status: completed
 parent: feat_071_003
 children: []
 depends_on:
@@ -11,7 +11,7 @@ owners:
 - swe
 skills:
 - skills/ui-design/SKILL.md
-parent_rev: 0f46f7b813ee4099081dea332f682bf348c9b618
+parent_rev: b30f0f535d534f1d1457272e7340491f1bbb7928
 created: '2027-01-01'
 updated: '2027-01-01'
 provider: codex

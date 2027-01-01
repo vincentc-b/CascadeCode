@@ -1494,3 +1494,238 @@ def test_guarded_merge(tmp_path, monkeypatch, forge, owner, scenario, expected):
         server.shutdown()
         server.server_close()
         thread.join(5)
+
+
+def test_external_epic_recheck_from_card(tmp_path, monkeypatch):
+    """A stale board must preserve both host confirmation and pending closure."""
+    from cascade import review_health, tracking
+    playwright = pytest.importorskip("playwright.sync_api")
+    root = make_repo(tmp_path, git=True)
+    owner = "epic_001"
+    add_doc(root, id=owner, title="Ready epic", tier="epic", status="completed")
+    record = _representative_registry()["feat_001"]
+    record.update(kind="epic_close", stage="implementation_review_pending",
+                  source_branch="epic/epic_001", target_branch="main",
+                  source_head="a" * 40, target_head="b" * 40, current_generation=3)
+    record["url"] = "https://github.com/o/r/pull/1"
+    monkeypatch.setattr(tracking, "remote_url", lambda root, remote="origin": "https://github.com/o/r")
+    del record["draft"]
+    _write_reviews(root, {owner: record})
+    observed = []
+    host = _periodic_snapshot(record)
+
+    def snapshot(checkout, review):
+        observed.append(review.url)
+        return host.copy()
+
+    monkeypatch.setattr(review_health, "detect_forge", lambda root: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
+    token = "operator-session"
+
+    def start_server():
+        server = serve(
+            root=root, host="127.0.0.1", port=_free_port(),
+            human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token),
+        )
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        return server, thread, f"http://127.0.0.1:{server.server_port}"
+
+    server, thread, base = start_server()
+    try:
+        with playwright.sync_playwright() as runtime:
+            browser = runtime.chromium.launch()
+            page = browser.new_page()
+            page.context.add_cookies([dict(name=SESSION_COOKIE, value=token, url=base)])
+            panel = page.locator('.board-row[data-id="epic_001"] .card-review').first
+            page.add_init_script("""(() => {
+                let boards = 0;
+                if (sessionStorage.held) return;
+                sessionStorage.held = "yes";
+                const original = window.fetch;
+                window.fetch = async function(url, ...args) {
+                    if (!String(url).includes('/api/board?') || ++boards < 2) return original(url, ...args);
+                    window.fetch = original;
+                    const response = await original(url, ...args);
+                    await new Promise(resolve => { window.releaseBoard = resolve });
+                    return response;
+                };
+            })()""")
+            page.goto(base)
+            page.wait_for_function("!!window.releaseBoard", timeout=8000)
+            playwright.expect(panel).to_be_visible(timeout=3000)
+            playwright.expect(panel).to_contain_text("Last inspected destination: main")
+            playwright.expect(page.locator('.board-row[data-id="epic_001"]').first.locator(f'a[href="{record["url"]}"]').first).to_have_attribute("href", record["url"])
+            assert not observed
+            host.update(state="merged", merge_sha="d" * 40)
+            control = page.locator('.board-row[data-id="epic_001"]').first.get_by_role("button", name="Recheck now")
+            with page.expect_response("**/open-reviews/recheck") as response:
+                control.press("Enter")
+            assert response.value.ok, response.value.text()
+            playwright.expect(panel).to_contain_text("Host merge confirmed")
+            playwright.expect(panel).to_contain_text("closeout pending")
+            previous = panel.element_handle()
+            page.evaluate("window.releaseBoard()")
+            page.wait_for_function("node => !node.isConnected", arg=previous, timeout=8000)
+            playwright.expect(panel).to_contain_text("Host merge confirmed")
+            playwright.expect(panel).to_contain_text("closeout pending")
+            playwright.expect(control).to_be_focused()
+            assert observed == [record["url"]]
+            page.reload(wait_until="domcontentloaded")
+            playwright.expect(panel).to_contain_text("Host merge confirmed")
+            playwright.expect(panel).to_contain_text("closeout pending")
+            assert observed == [record["url"]]
+
+            # A fresh service and browser context must recover from the registry.
+            browser.close()
+            server.shutdown()
+            thread.join()
+            server.server_close()
+            server, thread, base = start_server()
+            browser = runtime.chromium.launch()
+            page = browser.new_page(viewport={"width": 390, "height": 844}, color_scheme="light")
+            page.context.add_cookies([dict(name=SESSION_COOKIE, value=token, url=base)])
+            page.goto(base, wait_until="domcontentloaded")
+            restored = page.locator('.board-row[data-id="epic_001"] .card-review').first
+            playwright.expect(restored).to_contain_text("Host merge confirmed")
+            playwright.expect(restored).to_contain_text("closeout pending")
+            assert observed == [record["url"]]
+            browser.close()
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
+
+
+@pytest.mark.parametrize("scenario", ["stacked", "last", "closed"])
+def test_feature_card_recovery(tmp_path, monkeypatch, scenario):
+    import subprocess
+    from types import SimpleNamespace
+
+    from cascade import review, review_health, tracking
+    from cascade.completion_reconcile import reconcile_completion
+    from cascade.watchdog.events import read_events
+    from tests.test_stacked_review_recovery import _accepted, _stacked_board
+
+    playwright = pytest.importorskip("playwright.sync_api")
+    root = make_repo(tmp_path, git=True)
+    owner = "feat_002"
+    if scenario == "stacked":
+        _stacked_board(root)
+        review._update_record(root, "feat_001", {"closed": False})
+        target = "feat/feat_001"
+    else:
+        add_doc(root, id="epic_001", title="Parent", tier="epic", status="active")
+        add_doc(root, id=owner, title="Final", tier="feature", parent="epic_001",
+                status="completed" if scenario == "last" else "active")
+        target = "epic/epic_001"
+        if scenario == "closed":
+            target += "-" + "long-destination" * 8
+    sha = review.head_sha(root)
+    if scenario == "last":
+        subprocess.run(["git", "branch", target, sha], cwd=root, check=True)
+    record = review._update_record(root, owner, {
+        "url": "https://github.com/o/r/pull/2", "number": "2", "forge": "github",
+        "source_branch": "feat/feat_002", "target_branch": target, "draft": False,
+        "source_head": sha, "target_head": sha,
+    }, create=True)
+    monkeypatch.setattr(tracking, "remote_url", lambda *a, **kw: "https://github.com/o/r")
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    host = _periodic_snapshot(record)
+    observations = []
+
+    def inspect_host(checkout, request):
+        observations.append((request.url, host["state"]))
+        return host.copy()
+
+    monkeypatch.setattr(review_health, "merge_request_snapshot", inspect_host)
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda _, mr: (
+        host.copy() if mr.url == record["url"] else {"state": "open", "comments": []}
+    ))
+    worktree = SimpleNamespace(path=root) if scenario == "last" else None
+    monkeypatch.setattr(review, "get_integration_worktree", lambda *a, **kw: worktree)
+    monkeypatch.setattr(review, "_sync_merged_target", lambda *a, **kw: sha)
+    monkeypatch.setattr(review, "push_branch", lambda *a, **kw: None)
+    token = "local-session"
+    server = serve(root=root, host="127.0.0.1", port=_free_port(),
+                   human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with playwright.sync_playwright() as runtime:
+            browser = runtime.chromium.launch()
+            page = browser.new_page()
+            page.context.add_cookies([dict(name=SESSION_COOKIE, value=token, url=base)])
+            page.goto(base)
+            row = page.locator('.board-row[data-id="feat_002"]').first
+            panel = row.locator(".card-review")
+            playwright.expect(panel).to_contain_text(target)
+            playwright.expect(panel).to_contain_text("cannot guarantee")
+            playwright.expect(row.locator(f'a[href="{record["url"]}"]').first).to_be_visible()
+            control = row.get_by_role("button", name="Recheck now")
+            if scenario == "closed":
+                for width in (1280, 390):
+                    page.set_viewport_size({"width": width, "height": 844})
+                    for scheme in ("light", "dark"):
+                        page.emulate_media(color_scheme=scheme)
+                        page.add_style_tag(content=".card-review, .card-review * {font-size: 20px !important}")
+                        playwright.expect(panel).to_be_visible()
+                        panel.scroll_into_view_if_needed()
+                        playwright.expect(panel).to_be_in_viewport()
+                        assert panel.evaluate("e => e.clientWidth > 0 && e.scrollWidth <= e.clientWidth + 1")
+                        playwright.expect(control).to_be_visible(timeout=3000)
+                        control.scroll_into_view_if_needed()
+                        playwright.expect(control).to_be_in_viewport(ratio=0.99)
+                host.update(state="closed")
+            else:
+                host.update(_accepted(record, sha, sha))
+            with page.expect_response("**/open-reviews/recheck") as response:
+                control.press("Enter")
+            assert response.value.ok, response.value.text()
+            assert observations == [(record["url"], host["state"])]
+            if scenario == "stacked":
+                playwright.expect(panel).to_contain_text("verify stack predecessor")
+                playwright.expect(panel).to_contain_text("Owner: feature_team:feat_002")
+                assert panel.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+            if scenario == "closed":
+                # Manual health may defer a closed observation to the recovery pass.
+                assert response.value.json()["outcome"] != "merged"
+                review.reconcile_feature_review_completions(root, feature_ids={owner})
+            page.reload()
+            if scenario == "closed":
+                playwright.expect(panel).to_contain_text("closed without merge")
+                playwright.expect(row.locator(f'a[href="{record["url"]}"]').first).to_be_visible()
+                playwright.expect(panel).to_contain_text("Ask the owner to restore the registered review")
+            playwright.expect(page.locator(".board-row").first).to_be_visible()
+            browser.close()
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
+
+    saved = review.review_record_for_feature(owner, root=root)
+    if scenario == "closed":
+        assert saved.get("observed_review_state") == "closed"
+        assert not saved.get("accepted_merge_sha")
+    assert bool(saved.get("completion_receipt")) == (scenario == "last")
+    if scenario == "stacked":
+        assert review.feature_review_view(owner, root=root)["state"] == "awaiting_integration"
+    # Restart the reconciliation reader without any browser or forge mocks.
+    import sys
+
+    subprocess.run(
+        [sys.executable, "-c",
+         "from pathlib import Path\n"
+         "import sys\n"
+         "from cascade.completion_reconcile import reconcile_completion\n"
+         "assert sys.argv[2] not in reconcile_completion(Path(sys.argv[1]))['features']",
+         str(root), owner],
+        check=True,
+    )
+    assert owner not in reconcile_completion(root)["features"]
+    assert review.review_record_for_feature(owner, root=root).get("completion_receipt") == saved.get("completion_receipt")
+    events, _ = read_events("epic_001", 0, root=root)
+    completed = [event for event in events if event.type == "FeatureCompleted"
+                 and event.payload.get("feature_id") == owner]
+    assert len(completed) == int(scenario == "last")

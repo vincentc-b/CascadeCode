@@ -3038,6 +3038,24 @@ code_delivery_test = element "test_lifecycle_approval_to_rollup_system_scenario"
     }
 }
 
+code_delivery_recheck = element "test_external_epic_recheck_from_card" "Function" "Uses Chromium and the loopback operator server to observe a scripted external merge with a stale board in flight." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.recheck"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/war_room/test_open_reviews_api.py"
+        "cascade.sourceSymbol" "test_external_epic_recheck_from_card"
+    }
+}
+
+code_delivery_feature_recovery = element "test_feature_card_recovery" "Function" "Checks stacked acceptance, final integration and unmerged closure through the Feature card and local reconciliation." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.feature-recovery"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/war_room/test_open_reviews_api.py"
+        "cascade.sourceSymbol" "test_feature_card_recovery"
+    }
+}
+
 code_delivery_browser = element "test_progressive_plan_during_delivery" "Function" "Checks pinned review retries and delayed responses in Chromium against scripted Git commits." {
     properties {
         "cascade.semanticId" "element.code.delivery.browser"
@@ -13801,5 +13819,17 @@ code_watchdog_request_review_merge_to_code_watchdog_submit_guarded_merge = code_
 code_watchdog_request_review_merge_to_code_watchdog_review_snapshot = code_watchdog_request_review_merge -> code_watchdog_review_snapshot "Compare current review facts" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-request-review-merge-to-code-watchdog-review-snapshot"
+    }
+}
+
+code_delivery_recheck_to_code_http_review_recheck = code_delivery_recheck -> code_http_review_recheck "Requests observation through authenticated HTTP" {
+    properties {
+        "cascade.semanticId" "relationship.code-delivery-recheck-to-code-http-review-recheck"
+    }
+}
+
+code_delivery_feature_recovery_to_code_http_review_recheck = code_delivery_feature_recovery -> code_http_review_recheck "Requests observation through authenticated HTTP" {
+    properties {
+        "cascade.semanticId" "relationship.code-delivery-feature-recovery-to-code-http-review-recheck"
     }
 }

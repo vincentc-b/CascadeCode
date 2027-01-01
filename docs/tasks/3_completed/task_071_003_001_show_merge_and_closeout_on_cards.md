@@ -2,7 +2,7 @@
 id: task_071_003_001
 title: Show merge and closeout on cards
 tier: task
-status: active
+status: completed
 parent: feat_071_003
 children: []
 depends_on: []
