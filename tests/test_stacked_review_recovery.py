@@ -544,3 +544,68 @@ def test_stack_remote_move_and_deleted_ref_replay(tmp_path, monkeypatch):
     events, _ = review.read_events("epic_001", 0, root=root)
     assert [e.payload["feature_id"] for e in events if e.type == "FeatureCompleted"] == ["feat_002"]
     assert not git("ls-remote", "origin", f"refs/heads/{target}")
+
+
+def test_independent_sibling_uses_published_route_after_target_deletion(tmp_path, monkeypatch):
+    """The second ready sibling published to the first without a plan dependency."""
+    import subprocess
+
+    from cascade.stacked_dispatch import _set_dispatch_record
+
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    for fid in ("feat_001", "feat_002"):
+        add_doc(root, id=fid, title=fid, tier="feature", status="completed", parent="epic_001")
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    base = git("rev-parse", "HEAD")
+    source = git("commit-tree", "HEAD^{tree}", "-p", base, "-m", "submit")
+    merge = git("commit-tree", "HEAD^{tree}", "-p", base, "-p", source, "-m", "child")
+    landed = git("commit-tree", "HEAD^{tree}", "-p", base, "-p", merge, "-m", "parent")
+    parent = {**_review("feat_002", "epic/epic_001"), "source_head": merge}
+    child = {**_review("feat_001", "feat/feat_002"), "source_head": source, "target_head": base}
+    registry = root / ".cascade" / "reviews.json"
+    registry.parent.mkdir(exist_ok=True)
+    registry.write_text(json.dumps({"feat_001": child, "feat_002": parent}))
+    snapshot = _accepted(child, source, merge)
+    deleted = {
+        **snapshot, "target_revision": None, "target_branch_missing": True,
+        "accepted_merge_identity": {
+            "available": False, "reason": "accepted_observed_target_head_unavailable",
+        },
+    }
+
+    def reconcile(observation):
+        row = review.review_record_for_feature("feat_001", root=root)
+        return review._reconcile_stacked_acceptance("feat_001", row, observation, trunk=root)
+
+    assert not reconcile(snapshot)
+    selection = {"predecessor_id": "feat_002", "base_branch": "feat/feat_002",
+                 "publication_base": base}
+    for invalid in ({"publication_base": source}, {"base_branch": "feat/feat_999"},
+                    {"predecessor_id": "feat_999"}):
+        _set_dispatch_record(root, "feat_001", {**selection, **invalid})
+        assert not reconcile(snapshot)
+    _set_dispatch_record(root, "feat_001", selection)
+    assert not reconcile(deleted)
+    assert reconcile(snapshot)
+    held = review.review_record_for_feature("feat_001", root=root)
+    assert held["acceptance_wait"] == "verify_stack_predecessor" and not held["closed"]
+    assert review._accept_current_review_generation(
+        "feat_002", parent, _accepted(parent, merge, landed), root=root,
+    )
+    monkeypatch.setattr(review, "get_integration_worktree", lambda *a: SimpleNamespace(path=root))
+    monkeypatch.setattr(review, "head_sha", lambda *a: landed)
+    finalized = []
+    monkeypatch.setattr(review, "_finalize_merged_review_record",
+                        lambda fid, rec, mr, **kw: finalized.append(mr.target_branch) or True)
+    for invalid in ({"target_branch_missing": False}, {"merge_sha": base},
+                    {"url": "different"}, {"target_revision": base}):
+        assert not reconcile({**deleted, **invalid})
+    assert not finalized
+    assert reconcile(deleted)
+    assert finalized == ["epic/epic_001"]
+    assert review.review_record_for_feature("feat_001", root=root)["accepted_merge_sha"] == merge
+    assert deleted["target_revision"] is None

@@ -1653,6 +1653,14 @@ review's published commit on its original same-Epic branch. Missing inputs
 or conflicts keep the Feature queued. Preserve the normal merge requirement
 when stacking is disabled.
 
+For a join with published review revisions, compare those commits and fork
+at the single covering commit when one exists. Each revision must still be
+reachable from its registered branch. Local closeout commits can diverge
+after publication, and an unpublished merge can make two independent PRs
+look related. Neither changes coverage. Keep the local heads for the
+synchronization race checks. Only older reviews without any published pins
+use local ancestry and verified relocation history.
+
 **DEC-STACK-COVER-001**. A PR can target only one branch. For parallel reviews,
 [_combine_stack_heads](stacked_dispatch.py) starts a detached checkout at the
 Epic revision and merges published inputs in Feature ID order. This leaves
@@ -1678,6 +1686,19 @@ and original receipts remain intact. [Review publication](review.py) checks
 the advertised predecessor head against the local branch when the review
 still targets a Feature. The dependent may push its own source. It cannot
 create a missing predecessor branch or record the Epic SHA as the stack head.
+
+Two independent siblings can acquire a review order during publication.
+[Stack reconciliation](review.py) and [gap detection](stacked_review_recovery.py)
+recognize that order using the persisted predecessor, destination and
+publication base. The base must match the child review's target revision
+and be an ancestor of the published child source. Both Features must belong
+to the same Epic. Their planning dependencies stay unchanged.
+
+If GitHub reports the intermediate branch missing after merge, the accepted
+parent review can establish its final source only when that source is exactly
+the child's merge commit. Keep all original review identity, integration
+and completion checks. A lookup timeout or an unrelated parent revision
+leaves the child waiting. See the [stack replay tests](../tests/test_stacked_review_recovery.py).
 
 **REQ-STACK-REVIEW-002** requires a dependent with one selected predecessor
 to target its published revision while that PR remains open. Changes confined to the

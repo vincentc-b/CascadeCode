@@ -680,3 +680,71 @@ def test_parallel_siblings_start_while_declared_predecessor_still_blocks(tmp_pat
     assert dispatch_feature("feat_002", "human", root=root).ok
     assert not dispatch_feature("feat_003", "human", root=root).ok
     assert read_feature_dispatch_selection("feat_002", root=root).base_branch == "epic/epic_001"
+
+
+@pytest.mark.parametrize("shape", ["published", "private_only", "stale_pin"])
+def test_join_uses_published_stack_despite_private_tails(tmp_path, shape):
+    """Two independent siblings published in reverse order, then completed locally."""
+    import subprocess
+
+    from cascade.automation import reconcile_approval_dispatch
+    from cascade.feature.readiness_evidence import read_dispatch_attempt
+    from cascade.workspace.integration_worktree import get_integration_worktree
+
+    root = make_repo(tmp_path)
+    _activate_and_open_epic(root)
+    write_stacked_pr_enabled("epic_001", True, root=root)
+    siblings = ["feat_001", "feat_002"]
+    for fid in siblings:
+        add_doc(root, id=fid, title=fid, tier="feature", status="completed", parent="epic_001")
+        _seed_predecessor_review(root, fid)
+    add_doc(root, id="feat_003", title="Cards", tier="feature", parent="epic_001",
+            depends_on=siblings)
+    approve_board_feature(root, "feat_003")
+    registry = root / ".cascade" / "reviews.json"
+    reviews = json.loads(registry.read_text())
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+    def commit(path, content):
+        (root / path).write_text(content)
+        git("add", path)
+        git("commit", "-m", path)
+        return git("rev-parse", "HEAD")
+
+    original = git("branch", "--show-current")
+    base = git("rev-parse", "HEAD")
+    git("checkout", "-b", "feat/feat_002")
+    first = commit("reconcile.py", "READY = True\n")
+    private = commit("local.md", "private closeout")
+    git("checkout", "-b", "feat/feat_001", base if shape == "private_only" else first)
+    second = commit("submit.py", "READY = True\n")
+    if shape == "private_only":
+        git("merge", "--no-edit", private)
+    commit("notes.md", "private planning")
+    git("checkout", original)
+    reviews["feat_002"]["source_head"] = first
+    reviews["feat_001"].update(source_head=private if shape == "stale_pin" else second,
+                               target_branch="feat/feat_002" if shape != "private_only" else "epic/epic_001")
+    registry.write_text(json.dumps(reviews))
+    (root / "cascade.toml").write_text("[automation]\nenabled = true\n")
+    released = reconcile_approval_dispatch(root)
+    if shape == "stale_pin":
+        assert released["features"] == []
+        assert read_dispatch_attempt("feat_003", root=root)["reason_code"] == "unsupported_topology"
+        return
+    assert released["features"] == ["feat_003"]
+    selected = read_feature_dispatch_selection("feat_003", root=root)
+    entry = get_integration_worktree(root, "feature", "feat_003")
+    if shape == "published":
+        assert selected.base_branch == "feat/feat_001"
+        assert selected.predecessor_id == "feat_001"
+        assert entry.base_sha == second
+    else:
+        assert selected.base_branch == "epic/epic_001" and selected.stack_heads
+    for path in ("submit.py", "reconcile.py"):
+        assert (entry.path / path).exists()
+    for path in ("local.md", "notes.md"):
+        assert not (entry.path / path).exists()
+    assert not reconcile_approval_dispatch(root)["features"]
