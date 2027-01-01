@@ -221,3 +221,12 @@ def test_feature_turn_delegates_child_implementation_and_protects_integration(ro
     assert "Do not independently implement, patch, or commit a child Task" in prompt
     assert "Keep the Feature integration checkout clean" in prompt
     assert "preserve it and report" in prompt
+
+
+@pytest.mark.parametrize("role", ["epic_manager", "epic_architect"])
+def test_epic_roles_check_feature_records_before_sign_off(role: RoleId) -> None:
+    from cascade.agent.graph_turn import _append_planning_tool_directive
+
+    prompt = _append_planning_tool_directive(role, "Review the plan.")
+    assert "every planned Feature has a board record" in prompt
+    assert prompt.index("list_children") < prompt.index("mint_feature") < prompt.index("sign_off_plan")

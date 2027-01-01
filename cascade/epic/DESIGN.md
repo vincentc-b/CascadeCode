@@ -105,6 +105,16 @@ refresh dependencies and do not trust that UI snapshot, even when a caller suppl
 a cached board. Both paths share the same readiness calculation and explanations;
 only their evidence acquisition differs.
 
+Both planning roles and the approval service use
+[`epic_feature_plan_ids`](planning_signoffs.py) to find non-cancelled Feature
+records whose parent is the Epic. A written breakdown or a child ID in the
+Epic alone cannot establish scope. If this set is empty, the sign-off tool
+returns `missing_feature_plans` with instructions to list the children and
+mint missing Features before reviewing the updated revision. The refusal
+writes no evidence or receipt. A signed plan that loses its last Feature
+also returns to planning on the board. The team checks the breakdown against
+the actual records because the number of intended Features depends on scope.
+
 For the return-to-backlog control, `return_graph.load_snapshot` reads execution
 views for all Task members in one batch. Each member’s quiescence check uses
 that snapshot to identify queued or running Tasks alongside live graph turns.

@@ -14,10 +14,13 @@ from cascade.dependency_projection import (
     project_dependency_evaluation,
 )
 from cascade.epic.planning_signoffs import (
+    FEATURE_PLAN_GUIDANCE,
+    MISSING_FEATURE_PLANS,
     PlanSignOffError,
     PlanningRole,
     canonical_plan_revision,
     current_valid_sign_offs,
+    epic_feature_plan_ids,
     unresolved_canonical_open_questions,
 )
 from cascade.planning_action_dependencies import ActionDependencyEvidence, evaluate_action_dependencies
@@ -242,8 +245,15 @@ def _compute_epic_plan_readiness(
             architecture_review_unit_id=unit.review_unit_id if unit else None,
         )
 
-    if missing_roles:
-        reason = _missing_role_reason(missing_roles[0])
+    # Commands use the freshly checked board. Read models supply their own snapshot.
+    assert dependency_evidence.board is not None
+    missing_features = not epic_feature_plan_ids(epic_id, dependency_evidence.board)
+    if missing_features:
+        blockers = (PlanReadinessBlocker(
+            MISSING_FEATURE_PLANS, "plan_readiness", FEATURE_PLAN_GUIDANCE,
+        ), *blockers)
+    if missing_features or missing_roles:
+        reason = MISSING_FEATURE_PLANS if missing_features else _missing_role_reason(missing_roles[0])
         return EpicPlanReadiness(
             status="planning",
             plan_revision=revision,
@@ -317,6 +327,8 @@ def _missing_role_reason(role: PlanningRole) -> str:
 
 
 def _readiness_explanation(reason: str) -> str:
+    if reason == MISSING_FEATURE_PLANS:
+        return FEATURE_PLAN_GUIDANCE
     if reason == "missing_epic_manager_sign_off":
         return "Epic Manager must sign off on the current plan revision."
     return "Epic Architect must sign off on the current plan revision."
