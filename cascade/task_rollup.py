@@ -580,6 +580,12 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
         task_id = metadata.get("task_id")
         if not isinstance(task_id, str):
             continue
+        handoff = historical.get("pending_task_handoff")
+        if (handoff and (feature_id is None or handoff["target_branch"] == f"feat/{feature_id}")
+                and _already_completed_equivalent(task_id, repo)):
+            from cascade.boss.merge import deliver_task_handoff
+
+            deliver_task_handoff(handoff, root=repo)
         if (historical.get("recovery_state") == "completed"
                 and not metadata.get("feature_repair")
                 and not metadata.get("parent_lifecycle_mismatch")):

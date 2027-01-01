@@ -754,8 +754,14 @@ def _rollup_gates_pass(
 def _ready_for_closeout(
     feature_id: WorkId, board, repo: Path, *, repair_delivery: bool = False,
 ) -> bool:
+    from cascade.task.action_recovery import recovery_actions
+
     return (
         _all_child_tasks_completed(feature_id, board, repo=repo)
+        and not any(
+            (a.get("pending_task_handoff") or {}).get("target_branch") == f"feat/{feature_id}"
+            for a in recovery_actions(root=repo)
+        )
         and (repair_delivery or not _delivery_recovery_planning_pending(feature_id, repo))
         and not _has_open_human_comments(feature_id, repo)
     )

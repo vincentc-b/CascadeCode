@@ -185,7 +185,12 @@ def _merge_task_branch(task_id: str, *, root: Path) -> MergeResult:
         and merge_sha != pre_merge_sha
     )
 
+    handoff = dict(task_id=task_id, branch=branch, merge_sha=merge_sha, target_branch=target_branch)
     try:
+        if automated:
+            from cascade.task.action_recovery import set_pending_task_handoff
+
+            set_pending_task_handoff(task_id, handoff, root=trunk)
         move_doc(task_id, "completed", root=merge_root)
         _sync_task_completed_on_trunk(trunk, task_id, merge_root)
         if _remove_superseded_feature_copy(merge_root, feature_id, trunk):
@@ -208,23 +213,8 @@ def _merge_task_branch(task_id: str, *, root: Path) -> MergeResult:
             target_branch=target_branch,
         )
 
+    deliver_task_handoff(handoff, root=trunk, queued=automated)
     try:
-        append_event(
-            feature_id,
-            Event(
-                type="TaskMerged",
-                ts=datetime.now(timezone.utc),
-                payload={
-                    "task_id": task_id,
-                    "branch": branch,
-                    "merge_sha": merge_sha,
-                    "target_branch": target_branch,
-                },
-                dest=feature_id,
-            ),
-            root=trunk,
-        )
-
         message = f"Task {task_id} merged into {target_branch}."
         append_event(
             "war_room",
@@ -262,6 +252,33 @@ def _merge_task_branch(task_id: str, *, root: Path) -> MergeResult:
         branch=branch,
         target_branch=target_branch,
     )
+
+
+def deliver_task_handoff(handoff: dict, *, root: Path, queued: bool = True) -> None:
+    """Replay the notification alone, including after a lost append acknowledgement."""
+    import logging
+
+    from cascade.task.action_recovery import load_action, set_pending_task_handoff
+    from cascade.task.lifecycle_lock import task_lifecycle_lock
+    from cascade.watchdog.events import read_events
+
+    task_id = handoff["task_id"]
+    feature_id = handoff["target_branch"].removeprefix("feat/")
+    with task_lifecycle_lock(root=root):
+        try:
+            if queued:
+                action = load_action(f"{task_id}:queued_merge", root=root)
+                if not action or action.get("pending_task_handoff") != handoff:
+                    return
+            events, _ = read_events(feature_id, 0, root=root)
+            if not any(e.type == "TaskMerged" and e.payload == handoff for e in events):
+                append_event(feature_id, Event(
+                    type="TaskMerged", ts=datetime.now(timezone.utc), payload=handoff, dest=feature_id,
+                ), root=root)
+            if queued:
+                set_pending_task_handoff(task_id, None, root=root)
+        except Exception:
+            logging.getLogger(__name__).exception("Unable to deliver TaskMerged for %s", task_id)
 
 
 def _remove_superseded_feature_copy(

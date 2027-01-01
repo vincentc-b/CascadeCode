@@ -2172,6 +2172,20 @@ def publication_task_receipts(task_ids, *, root: Path) -> dict:
         return receipts
 
 
+def set_pending_task_handoff(task_id: str, handoff: dict | None, *, root: Path) -> None:
+    """Keep the parent notification on the existing merge action until acknowledged."""
+    with task_lifecycle_lock(root=root):
+        payload = _read_payload(root)
+        actions = _actions(payload)
+        action = actions[f"{task_id}:queued_merge"]
+        if handoff is None:
+            action.pop("pending_task_handoff", None)
+        else:
+            action["pending_task_handoff"] = handoff
+        payload["actions"] = actions
+        _write_payload(root, payload)
+
+
 def reconcile_completed_task_delivery(task_id: str, *, root: Path) -> None:
     """Canonical completion supersedes an obsolete blocker, retaining attempts."""
     from cascade.board.store import read_doc
