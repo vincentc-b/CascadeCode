@@ -264,7 +264,7 @@ custom "cascade-collaboration-code" {
 }
 
 custom "cascade-war-room-http-code" {
-    title "HTTP and operator identity — Code"
+    title "War Room HTTP and local operator actions — Code"
     properties {
         "cascade.codeComponent" "element.component.war-room-http"
     }

@@ -8402,7 +8402,7 @@ code_http_dependency_ping = element "handle_ping_team" "Function" "Authenticate 
     }
 }
 
-code_http_dependency_approval = element "handle_installation_approval" "Function" "Record exact independent installation approvals before automatic verification and planning continuation." {
+code_http_dependency_approval = element "handle_installation_approval" "Function" "Record only the selected current installation bindings. Continue bounded verification against durable approval state." {
     properties {
         "cascade.semanticId" "element.code.http.dependency-approval"
         "cascade.parent" "element.component.war-room-http"

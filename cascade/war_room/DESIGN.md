@@ -2173,6 +2173,33 @@ Planning chat retains the team’s request for missing dependency information. H
 
 ## Software dependency retry
 
+### Local operator authority
+
+`DEC-WARROOM-LOCAL-001` scopes operator authority to access through the loopback War Room, including its SSH-forwarded page. Opening the page reads current state. The operator grants consent by submitting the displayed scope. The server attributes the decision to the local operator. Agent tools retain their role restrictions, and external service calls use their own credentials.
+
+[WarRoomRequestHandler and serve](server.py) own HTTP entry and listener configuration. [Dependency action handlers](dependency_routes.py) validate the submitted binding or bootstrap scope against current state before recording consent. [The Epic controller](../epic/dependency_resume.py) owns bounded execution, interrupted-attempt reconciliation and planning continuation. The panel reloads the durable projection after a lost response. These responsibilities are visible in the [HTTP, dashboard and Epic Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
+
+```mermaid
+sequenceDiagram
+    actor Operator
+    participant Panel
+    participant HTTP as War Room HTTP
+    participant Epic as Epic dependency state and controller
+    Operator->>Panel: Inspect and approve selected installations
+    Panel->>HTTP: Submit reviewed bindings and revision
+    HTTP->>Epic: Compare current scope and persist approval
+    alt Scope changed
+        Epic-->>Panel: Refusal and current scope for review via HTTP
+    else Approval recorded
+        Epic->>Epic: Reconcile attempts and verify selected installations
+        Epic-->>Panel: Current blockers or ready status via HTTP
+        opt All prerequisites ready
+            Epic->>Epic: Dispatch planning
+        end
+    end
+```
+
+
 `REQ-WARROOM-DEPENDENCY-001`: The dependency panel presents the canonical
 software-check outcome separately from installation approval. A completed
 verification response ends its request identity; a subsequent explicit retry
