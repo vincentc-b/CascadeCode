@@ -161,6 +161,11 @@ The first two Features can proceed independently. The card Feature consumes both
   Chose Accept temporary ambiguity after Feature Recheck only if independent browser verification shows the reconciled card identifies the review as closed without merge, retains the registered host review link, and Cascade records zero completions. Persistent misleading feedback blocks acceptance..
   Rationale: On candidate 6ba10d96f the Feature team reports that Recheck returned HTTP 200 with waiting/review_observation_unavailable for a scripted closed review. Reconciliation then persisted observed_review_state=closed with zero completions. The persisted state alone does not establish what the operator sees.
   Honors: Track the immediate response limitation for backend owner triage at Epic closeout. Existing task_071_003_002 owns the rendered check, restart recovery, isolation across cards and architecture evidence on the candidate revision..
+
+- `dec_005` · 2027-01-01 · Epic Architect · **Epic closeout**
+  Chose Carry the existing child-authored cancellation harness repair 123335359c9663c25adfa4548a469a3a3b585a00 and its Task closeout evidence from 4414312e7 into the Epic review via integration ownership. Keep Epic acceptance pending until the integrated revision passes the required check..
+  Rationale: PR #414 merged at 5ba15f2f5 with Feature head 43a0a9454. On Epic b6722e51e the focused cancellation-row pytest fails with ReferenceError for appendReviewActions. Running the unchanged child harness from 123335359 against the Epic JavaScript in an isolated directory passed. The only executable delta is a one-line VM stub. The child closeout reviewed cascade/war_room/DESIGN.md and cascade-dashboard-code; runtime flow, source anchors and architecture are unaffected. The earlier local verification does not establish remote Recovery contract success on the Epic revision.
+  Honors: Delegated implementation, mandatory Recovery contract, original cancellation assertions and the completed Feature review..
 ## Amendment log
 
 _(none)_
