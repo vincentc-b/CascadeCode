@@ -247,6 +247,12 @@
     return row.status !== "ready";
   }
 
+  function needsInstallationApproval(projection) {
+    return !!projection.manifest && (projection.dependencies || []).some(function (row) {
+      return pendingDependency(row) && (!row.installation_approval || row.installation_approval.state !== "current");
+    });
+  }
+
   function needsAction(projection) {
     var bootstrap = projection.bootstrap || {};
     return (!projection.manifest && !projection.explicit_no_dependencies) || (projection.errors || []).length > 0 ||
@@ -606,10 +612,7 @@
 
     var controls = document.createElement("div");
     controls.className = "dependency-review-controls";
-    var approvable = (projection.dependencies || []).some(function (row) {
-      return row.status !== "ready" && (!row.installation_approval || row.installation_approval.state !== "current");
-    });
-    if (approvable && projection.manifest) {
+    if (needsInstallationApproval(projection)) {
       var approve = appendText(document, controls, "button", "dependency-review-action", "Approve selected installations");
       approve.type = "button";
       approve.addEventListener("click", function () {
@@ -673,6 +676,7 @@
     BINDING_LABELS: BINDING_LABELS,
     approvalReferences: approvalReferences,
     displayValue: displayValue,
+    needsInstallationApproval: needsInstallationApproval,
     renderInto: renderInto,
     appendPanel: appendPanel,
   };

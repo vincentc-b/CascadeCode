@@ -38,7 +38,10 @@ def test_board_lens_keyboard(width, tmp_path):
                     "id": epic, "title": f"Delivery group {epic_no}", "tier": "epic", "status": status,
                 })
                 if epic_no == 920:
-                    board["epics"][epic_lane][0]["software_dependency_status"] = replay.populated
+                    board["epics"][epic_lane][0].update(
+                        team_phase="planning", plan_readiness=replay.populated["planning_readiness"],
+                        software_dependency_status={**replay.populated, "epic_id": epic},
+                    )
                 for index, lane, feature_status in zip((1, 2, 3), lanes, statuses):
                     feature = f"feat_{epic_no + index}"
                     if feature == self.remove:
@@ -123,8 +126,27 @@ def test_board_lens_keyboard(width, tmp_path):
         for tier in ("epics", "features"):
             page.locator(f'[data-board-tier="{tier}"][data-board-completed-collapse]').click()
         expect(row("feat_922")).to_be_visible()
+        # Approval review is reachable from the collapsed planning card, before sign-off.
+        card = row("epic_920")
+        panel = card.get_by_role("region", name="Software dependency review for epic_920")
+        expect(card.get_by_role("button", name="View plan")).to_be_disabled()
+        expect(panel).to_be_hidden()
+        review = card.get_by_role("button", name="Review dependencies")
+        expect(review).to_be_visible()
+        if width == 390:
+            review.click()
+        else:
+            review.press("Enter")
+        expect(panel).to_be_focused()
+        expect(panel.get_by_text("Software dependencies", exact=True)).to_be_in_viewport()
+        expect(panel.get_by_role("button", name="Approve selected installations")).to_be_visible()
+        expect(card.get_by_role("button", name="View plan")).to_be_disabled()
+        expect(lens("epic_920")).to_have_attribute("aria-pressed", "false")
         # Disclosure within a card is independent of the card's lens.
-        row("epic_920").locator(".board-card-details > summary").press("Enter")
+        details = card.locator(".board-card-details > summary")
+        details.press("Enter")
+        expect(panel).to_be_hidden()
+        details.press("Enter")
         expect(lens("epic_920")).to_have_attribute("aria-pressed", "false")
         summary = row("epic_920").get_by_text("Exact installation binding", exact=True)
         summary.click()
