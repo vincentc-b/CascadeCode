@@ -3414,10 +3414,9 @@
       const paths = Array.isArray(blocker.conflict_paths) ? blocker.conflict_paths : [];
       const detail = paths.length ? "Conflicting files: " + paths.join(", ") :
         "Merge refused: " + (blocker.reason || "unknown reason");
-      const recovery = blocker.reason === "branch_conflict" ?
-        "Resolve the Task branch against its Feature branch, then retry Merge task." :
-        (item.automatic_delivery ? "Resolve the blocker so the controller can retry." :
-          "Check the merge refusal, then retry Merge task.");
+      const recovery = item.automatic_delivery
+        ? "Resolve the blocker so the controller can retry."
+        : "Resolve the blocker, then retry Merge task.";
       return {
         kind: "blocked", label: "Merge blocked", detail: detail,
         title: detail + ". " + recovery,

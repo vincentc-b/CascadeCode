@@ -150,13 +150,12 @@ def _merge_task_branch(task_id: str, *, root: Path) -> MergeResult:
 
     def check_acceptance(_checkout: Path, source: str, target: str) -> BranchSyncUpdateResult | None:
         from cascade.task.execution import execution_view
-        from cascade.task_rollup import matches_validated_pair, pending_task_merges, queued_delivery_evidence
+        from cascade.task_rollup import matches_validated_pair, pending_delivery_evidence
 
-        evidence = queued_delivery_evidence(task_id, root=trunk)
+        evidence = pending_delivery_evidence(task_id, root=trunk)
         review = (execution_view(task_id, root=trunk) or {}).get("task_review") or {}
-        if (not evidence or task_id not in pending_task_merges(trunk)
-                or review.get("decision") != "accept" or review.get("feature_id") != feature_id
-                or review.get("evidence") != evidence):
+        if (not evidence or review.get("decision") != "accept"
+                or review.get("feature_id") != feature_id or review.get("evidence") != evidence):
             return BranchSyncUpdateResult(ok=False, reason="task_review_required")
         if not matches_validated_pair(task_id, evidence, source, target, root=trunk):
             return BranchSyncUpdateResult(ok=False, reason="delivery_heads_moved")

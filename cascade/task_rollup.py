@@ -240,9 +240,19 @@ def queue_task_merge(
 
 
 def queued_delivery_evidence(task_id: str, *, root: Path) -> dict[str, str] | None:
-    """Return the exact green validation attached to a queued delivery."""
+    """Read the durable validation, including after its queue entry was removed."""
+    action = load_action(_queued_merge_action_id(task_id), root=root)
+    return _action_validation(task_id, action)
 
-    action = load_action(_queued_merge_action_id(task_id), root=resolve_root(root))
+
+def pending_delivery_evidence(task_id: str, *, root: Path) -> dict[str, str] | None:
+    """Only an actively queued validation can authorize a review or merge."""
+    if task_id not in pending_task_merges(root):
+        return None
+    return queued_delivery_evidence(task_id, root=root)
+
+
+def _action_validation(task_id: str, action: dict | None) -> dict[str, str] | None:
     metadata = action.get("metadata") if action is not None else None
     evidence = metadata.get("final_validation") if isinstance(metadata, dict) else None
     if not isinstance(evidence, dict) or set(evidence) != {
@@ -263,10 +273,9 @@ def completed_repair_delivery(
     from cascade.watchdog.events import read_events
 
     repo = resolve_root(root)
-    evidence = queued_delivery_evidence(task_id, root=repo)
     action = load_action(_queued_merge_action_id(task_id), root=repo)
-    if (evidence is None or evidence["task_id"] != task_id or action is None
-            or action.get("action_kind") != _QUEUED_MERGE_KIND):
+    evidence = _action_validation(task_id, action)
+    if not action or action.get("action_kind") != _QUEUED_MERGE_KIND or not evidence:
         return None
     feature_id = repair["feature_id"]
     link = {
@@ -581,30 +590,32 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
         if not isinstance(task_id, str):
             continue
         handoff = historical.get("pending_task_handoff")
-        if (handoff and (feature_id is None or handoff["target_branch"] == f"feat/{feature_id}")
-                and _already_completed_equivalent(task_id, repo)):
-            from cascade.boss.merge import deliver_task_handoff
+        repair_link = metadata.get("feature_repair") or metadata.get("parent_lifecycle_mismatch")
+        state = historical.get("recovery_state")
+        if state == "completed" and not (handoff or repair_link):
+            continue
+        try:
+            task = read_doc(task_id, root=repo).meta
+        except NotFound:
+            continue
+        if feature_id is not None and task.parent != feature_id:
+            continue
+        if task.status == "completed":
+            if handoff:
+                from cascade.boss.merge import deliver_task_handoff
 
-            deliver_task_handoff(handoff, root=repo)
-        if (historical.get("recovery_state") == "completed"
-                and not metadata.get("feature_repair")
-                and not metadata.get("parent_lifecycle_mismatch")):
-            continue
-        if feature_id is not None and not _owned_by_feature(task_id, feature_id, repo):
-            continue
-        if task_id and _already_completed_equivalent(task_id, repo):
+                deliver_task_handoff(handoff, root=repo)
+            if state == "completed" and not repair_link:
+                continue
             from cascade.feature.repair import reconcile_feature_repair_delivery
 
-            parent = read_doc(task_id, root=repo).meta.parent
-            repair = reconcile_feature_repair_delivery(parent, root=repo) if parent else None
-            if (metadata.get("feature_repair") or metadata.get("parent_lifecycle_mismatch")) and (
-                repair is None or repair.get("delivery_prerequisite")
-            ):
+            repair = reconcile_feature_repair_delivery(task.parent, root=repo) if task.parent else None
+            if repair_link and (repair is None or repair.get("delivery_prerequisite")):
                 continue
-            if historical.get("recovery_state") != "completed":
+            if state != "completed":
                 reconcile_completed_task_delivery(task_id, root=repo)
                 _clear_delivery_blockers(task_id, repo)
-        elif task_id and historical.get("recovery_state") == "blocked":
+        elif state == "blocked":
             from cascade.task.action_recovery import rearm_clean_target_task_action
             if rearm_clean_target_task_action(task_id, root=repo):
                 queue_task_merge(task_id, root=repo, delivery_evidence=queued_delivery_evidence(task_id, root=repo))
@@ -628,12 +639,9 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
             defer_uncommitted_delivery(task_id, root=repo)
             continue
         action = _queued_merge_action(task_id, repo)
-        evidence = queued_delivery_evidence(task_id, root=repo)
-        if (
-            evidence is not None
-            and _merge_head_pair(task_id, repo) is not None
-            and not delivery_evidence_is_current(task_id, evidence, root=repo)
-        ):
+        evidence = _action_validation(task_id, action)
+        heads = _merge_head_pair(task_id, repo) if evidence else None
+        if evidence and heads and not matches_validated_pair(task_id, evidence, *heads, root=repo):
             # A branch moved after validation. Synchronize through the normal
             # guarded branch service, then return the original Task to the
             # supervised final gate. The old action and validation stay in the
@@ -826,17 +834,14 @@ def _resume_queued_merge(task_id: str, root: Path) -> ActionResult:
     except NotFound:
         parent_id = None
     result = merge_task_branch(task_id, root=root)
-    metadata = _merge_outcome_metadata(task_id, result, root)
+    evidence = queued_delivery_evidence(task_id, root=root)
+    metadata = _merge_outcome_metadata(task_id, result, root, evidence)
     if result.ok or _already_completed_equivalent(task_id, root):
-        evidence = queued_delivery_evidence(task_id, root=root)
-        if evidence is not None:
-            # A Feature repair may be admitted after this delivery was first
-            # queued.  Persist the exact tested pair again at successful merge
-            # so the repair can advance from parent admission to publication.
+        if evidence and parent_id:
+            # A repair may have been admitted after the Task was queued.
             from cascade.feature.repair import reconcile_feature_repair_delivery
 
-            if parent_id:
-                reconcile_feature_repair_delivery(parent_id, root=root)
+            reconcile_feature_repair_delivery(parent_id, root=root)
         try:
             _clear_delivery_blockers(task_id, root, parent_id=parent_id)
         except (BoardError, OSError):
@@ -850,7 +855,6 @@ def _resume_queued_merge(task_id: str, root: Path) -> ActionResult:
 
     reason = result.reason or "merge_refused"
     if reason in {"delivery_heads_moved", "source_changed", "target_changed"}:
-        evidence = queued_delivery_evidence(task_id, root=root)
         if evidence:
             _request_delivery_revalidation(task_id, evidence, root)
         return ActionResult("failed", "transient_retry", metadata)
@@ -1209,15 +1213,14 @@ def resolve_semantic_conflict(
     )
 
 
-def _merge_outcome_metadata(task_id: str, result, root: Path) -> dict:
+def _merge_outcome_metadata(task_id: str, result, root: Path, evidence: dict | None) -> dict:
     # A successful merge moves the Task document. When this sweep is nested in
     # a request-local board snapshot, resolving the old active path again would
     # read the intentionally stale projection after that file has moved. The
     # queued receipt already owns the exact successful source/target pair.
-    evidence = queued_delivery_evidence(task_id, root=root) if result.ok else None
     heads = (
-        (evidence.get("deliverable_sha"), evidence.get("feature_base_sha"))
-        if evidence is not None
+        (evidence["deliverable_sha"], evidence["feature_base_sha"])
+        if result.ok and evidence
         else _merge_head_pair(task_id, root)
     )
     source_sha, target_sha = heads if heads is not None else (None, None)
@@ -1277,11 +1280,11 @@ def _record_merge_refusal(task_id: str, result, root: Path) -> None:
         return
     detail = f" Conflicting files: {', '.join(paths)}." if paths else ""
     recovery = (
-        "Resolve the Task branch against its Feature branch, then retry Merge task."
+        "Resolve the conflict between the Task and Feature branches."
         if reason == "branch_conflict"
         else "Preserve and reconcile local changes in the owning Feature checkout; the validated Task waits for a clean target."
         if reason in _DIRTY_TARGET_REASONS
-        else "Check the merge refusal, then retry Merge task."
+        else "Check the merge refusal and resolve the blocker."
     )
     message = f"Task {task_id} could not merge ({reason}).{detail} {recovery}"
     append_event(

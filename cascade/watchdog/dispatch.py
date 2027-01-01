@@ -753,11 +753,11 @@ def _dispatch_task(
     if meta.status == "blocked":
         from cascade.task.execution import execution_view
         from cascade.feature.recovery import recovery_status
-        from cascade.task_rollup import pending_task_merges, queued_delivery_evidence
+        from cascade.task_rollup import pending_delivery_evidence
 
         execution = execution_view(work_id, root=root) or {}
 
-        if work_id in pending_task_merges(root) and queued_delivery_evidence(work_id, root=root):
+        if pending_delivery_evidence(work_id, root=root):
             return _fail(
                 "bad_state",
                 detail=f"{meta.parent}: reconcile queued delivery for {work_id} before retrying execution",
