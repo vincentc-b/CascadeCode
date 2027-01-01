@@ -79,24 +79,7 @@ def require_action_dependencies(work_id: str, *, root: Path) -> ActionDependency
 
     evidence = evaluate_action_dependencies(work_id, root=root)
     if evidence.outcome != "satisfied":
-        reasons = tuple(
-            dict.fromkeys(
-                row.reason
-                for row in evidence.evaluation.dependencies
-                if row.reason is not None
-            )
-        )
-        if not reasons and evidence.outcome == "dependency_status_unavailable":
-            reasons = (
-                "dependency_source_unavailable"
-                if evidence.board is None
-                else "dependency_not_found",
-            )
-        raise DependencyActionRefused(
-            evidence.outcome,
-            reasons=reasons,
-            affected_work_ids=_affected_work_ids(evidence, work_id),
-        )
+        raise _dependency_refusal(evidence, work_id)
     return evidence
 
 
@@ -115,11 +98,7 @@ def require_feature_approval_dependencies(
 
     evidence = evaluate_action_dependencies(work_id, root=root)
     if evidence.board is None:
-        raise DependencyActionRefused(
-            evidence.outcome,
-            reasons=("dependency_source_unavailable",),
-            affected_work_ids=(work_id,),
-        )
+        raise _dependency_refusal(evidence, work_id)
     if prior is not None and not _same_dependency_owner(prior.owner, evidence.owner):
         old_ids = tuple(prior.owner.depends_on) if prior.owner is not None else ()
         new_ids = tuple(evidence.owner.depends_on) if evidence.owner is not None else ()
@@ -135,6 +114,10 @@ def require_feature_approval_dependencies(
         )
     if feature_approval_dependencies_permitted(evidence.evaluation):
         return evidence
+    raise _dependency_refusal(evidence, work_id)
+
+
+def _dependency_refusal(evidence: ActionDependencyEvidence, work_id: str) -> DependencyActionRefused:
     reasons = tuple(
         dict.fromkeys(
             row.reason
@@ -148,7 +131,7 @@ def require_feature_approval_dependencies(
             if evidence.board is None
             else "dependency_not_found",
         )
-    raise DependencyActionRefused(
+    return DependencyActionRefused(
         evidence.outcome,
         reasons=reasons,
         affected_work_ids=_affected_work_ids(evidence, work_id),

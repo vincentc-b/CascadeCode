@@ -1782,17 +1782,12 @@ def board_view_from_index(
     settings = completed_epics_board_settings(root)
     limit = int(settings["completed_epic_display_limit"])
     metas = all_metas
+    epic_columns = {key: legal_folder(status) for key, status in epic_statuses.items()}
+    active_epics = {key for key, column in epic_columns.items() if column == "2_active"}
     if focused:
-        active_epics = set()
-        completed_epics = []
-        for meta in epic_metas:
-            folder = legal_folder(epic_statuses[meta.id])
-            if folder == "2_active":
-                active_epics.add(meta.id)
-            elif folder == "3_completed":
-                completed_epics.append(meta.id)
+        completed_epics = [key for key, column in epic_columns.items() if column == "3_completed"]
         visible_epics = active_epics | set(bound_completed_epic_rows(completed_epics, limit=limit))
-        visible_epics.update(meta.id for meta in epic_metas if column_folder_for_meta(meta, root=root) == "1_backlog")
+        visible_epics.update(key for key, column in epic_columns.items() if column == "1_backlog")
         parents = {epic_id} if epic_id else active_epics
         metas = [meta for meta in all_metas if (
             (meta.tier == "epic" and meta.id in visible_epics)
@@ -1831,21 +1826,17 @@ def board_view_from_index(
         root=root,
         board_snapshot=board,
     )
-    # A readiness explanation includes the complete pending-review revision.
-    # When no backlog Feature is displayed, only the visible Features need
-    # delivery evidence for their cards.
     from cascade.board.context import get_project_context
     from cascade.workspace.architecture_review import ArchitectureReviewStore
     from cascade.workspace.errors import WorkspaceError
     from cascade.workspace.types import ProjectContext
 
-    active_parents = {meta.id for meta in metas if epic_statuses.get(meta.id) == "active"}
-    visible_features = {meta.id for meta in metas if meta.tier == "feature"}
-    delivery_metas = [
-        meta for meta in all_metas if meta.tier == "feature"
-        and (backlog_feature_ids or meta.id in visible_features or meta.parent in active_parents)
-    ]
-    approval_ids = {meta.id for meta in delivery_metas if meta.parent in active_parents}
+    # Active Epic counts include children hidden by the Feature lens. Backlog
+    # readiness also needs every pending review for its revision.
+    approval_ids = {child.id for parent in active_epics for child in children.get(parent, ())}
+    delivery_ids = approval_ids | {
+        meta.id for meta in (all_metas if backlog_feature_ids else metas) if meta.tier == "feature"
+    }
     context_required = set()
     if approval_ids:
         try:
@@ -1854,17 +1845,11 @@ def board_view_from_index(
         except WorkspaceError:
             # Only the plan page can explain unavailable review evidence.
             context_required = approval_ids
-    deliveries = feature_delivery_views(
-        {meta.id for meta in delivery_metas}, root=root, board_snapshot=board
-    )
+    deliveries = feature_delivery_views(delivery_ids, root=root, board_snapshot=board)
     pending_review_ids = frozenset(
-        meta.id
-        for meta in delivery_metas
-        if not feature_delivery_satisfies_integration(deliveries[meta.id])
-        and (
-            meta.status in {"completed", "cancelled"}
-            or deliveries[meta.id].get("phase") != "implementation_ready"
-        )
+        key for key, delivery in deliveries.items()
+        if not feature_delivery_satisfies_integration(delivery)
+        and (board.by_id[key].status in {"completed", "cancelled"} or delivery.get("phase") != "implementation_ready")
     )
     from cascade.comments.gate import blocking_threads_for_many, gate_refusal_reason
 
@@ -1918,8 +1903,7 @@ def board_view_from_index(
         approval_state = "unknown"
         approval_revision = None
         key = _TIER_TO_VIEW_KEY[meta.tier]
-        folder = (legal_folder(epic_statuses[meta.id]) if meta.tier == "epic"
-                  else column_folder_for_meta(meta, root=root))
+        folder = epic_columns.get(meta.id) or column_folder_for_meta(meta, root=root)
         item = work_meta_to_dict(
             meta,
             root=root,

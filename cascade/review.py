@@ -394,16 +394,7 @@ def epic_delivery_status(
 def epic_close_document_staged(meta: WorkMeta, *, root: Path) -> bool:
     """True when a completed epic document still belongs to its review worktree."""
 
-    if (
-        meta.tier != "epic"
-        or meta.status != "completed"
-        or meta.path.parent.name != "3_completed"
-    ):
-        return False
-    entry = get_integration_worktree(locate_trunk(root), "epic", meta.id)
-    return entry is not None and meta.path.resolve().is_relative_to(
-        entry.path.resolve()
-    )
+    return epic_close_documents_staged([meta], root=root).get(meta.id, False)
 
 
 def epic_close_documents_staged(
