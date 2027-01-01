@@ -271,7 +271,9 @@ owners. [The host adapter](tracking.py) owns the normalized observation.
 [Boss reconciliation](completion_reconcile.py) owns the transition from accepted
 review evidence to delivery. A confirmed merge should wake the controller for the
 registered review even if the service's [scheduled pass](automation.py) is not
-due. A queued request or an ambiguous response needs observation. Repeating a
+due. Before contacting the host, admission durably records the pending submission
+against the registered review generation. Concurrent clicks join that attempt.
+A queued request or an ambiguous response needs observation. Repeating a
 check, restarting the service or refreshing the board must never resubmit a
 merge. Recovery uses the registered route and generation and existing delivery
 receipts. The [War Room](war_room/DESIGN.md#review-actions-and-closeout-feedback)
@@ -281,14 +283,15 @@ owns the operator interaction.
 flowchart TD
     Action[Authenticated merge for displayed revision] --> Check{Current route, heads and policy?}
     Check -->|Changed or unsupported| Inspect[Show destination, reason and host review]
-    Check -->|Admitted| Host[Submit once through host adapter]
+    Check -->|Admitted| Attempt[Record pending submission for this review generation]
+    Attempt -->|New attempt| Host[Submit once through host adapter]
+    Attempt -->|Existing attempt or restart| Observe[Observe registered review]
     Host -->|Refused| Inspect
-    Host -->|Queued or response lost| Pending[Persist pending outcome for selected review]
-    Pending --> Observe[Observe registered review]
+    Host -->|Queued or response lost| Observe
     External[Recheck now or sparse scheduled recovery] --> Observe
     Host -->|Confirmed| Wake[Wake scoped controller with host evidence]
     Observe -->|Confirmed| Wake
-    Observe -->|Still queued or unknown| Pending
+    Observe -->|Still queued or unknown| Wait[Keep attempt pending until next observation]
     Observe -->|Closed without merge| Hold[Keep delivery open]
     Wake --> Boss[Verify existing acceptance and closeout gates]
     Boss -->|Stacked| Upstream[Wait for upstream integration]
