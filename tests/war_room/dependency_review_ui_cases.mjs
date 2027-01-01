@@ -135,6 +135,16 @@ const projection = {
   errors: [],
 };
 
+// The collapsed Epic card and the panel must offer review for the same bindings.
+for (const [status, state, expected] of [
+  ["blocked", "missing", true], ["blocked", "stale", true],
+  ["blocked", "current", false], ["ready", "missing", false],
+]) {
+  const row = { ...projection.dependencies[0], status, installation_approval: { state } };
+  assert.equal(DependencyReviewUi.needsInstallationApproval({ ...projection, dependencies: [row] }), expected);
+}
+assert.equal(DependencyReviewUi.needsInstallationApproval({ ...projection, manifest: null }), false);
+
 const calls = [];
 const host = enhancedElement("section");
 DependencyReviewUi.renderInto(document, host, projection, {
