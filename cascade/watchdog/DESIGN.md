@@ -243,7 +243,10 @@ intended Epic target, or an explicit supported terminal disposition.
 [`evaluate_dependencies`](../dependency_evaluation.py) and apply the shared
 read-only [Feature delivery projection](../review.py) as a separate action gate.
 
-[`_dependency_review_pending`](dispatch.py) reads one bulk delivery projection
+[`dependencies_met`](dispatch.py) applies the same checks to Epic activation,
+Boss Task candidates and convergence diagnostics. Candidate selection uses
+one board snapshot. Dispatch still refreshes the owning document before a
+write. [`_dependency_review_pending`](dispatch.py) reads one bulk delivery projection
 for the Task's Feature dependencies. Missing review evidence, a closed review
 without accepted current-generation heads, a later generation than the accepted
 one, or an accepted commit absent from the intended target returns
@@ -560,14 +563,18 @@ requirement for responsive architecture rendering.
 
 ## Local follow-ups
 
-[Graph handoffs](../workspace/kickoff.py) coalesce completed Lead turns and
-wait for graph ownership to release. The ordinary [dispatcher](../automation.py)
-can start a new corrective Task. The local completion pass rechecks unpublished
-Features with finished children using the same rollup rules and publication
-backoff. It also runs on the regular work tick after restart. Remote review
-deadlines apply to registered PRs. A Boss drain reads the merged inventory
-and dispatches with the requested parent, including Tasks minted in a
-Feature checkout. See the [lifecycle scenarios](../../tests/lifecycle/test_approval_to_rollup_scenario.py).
+After a Lead turn [releases the graph](../workspace/kickoff.py), the
+[Boss](../boss/orders.py) dispatches eligible children of that Feature and
+the supervisor revisits its unpublished work. An explicit drain uses the
+same command. Capacity remains workspace-wide.
+
+On each [work tick](../automation.py), dispatch precedes maintenance.
+One completion pass covers due reviews and unpublished Features with
+finished children. Between polls, only local candidates need a check.
+The remote health check receives only due PRs. A merge or maintenance
+pass can release dependencies in time for a second dispatch. Idle ticks
+skip that scan. See the [wiring tests](../../tests/boss/test_completion_wiring.py)
+and [lifecycle scenarios](../../tests/lifecycle/test_approval_to_rollup_scenario.py).
 
 ## Open-review observation
 

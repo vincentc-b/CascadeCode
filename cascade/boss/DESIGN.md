@@ -20,7 +20,9 @@ and verify its parent and status in the Epic before notifying it or retiring the
 
 ## Delivery and closeout
 
-[Task merge](merge.py) checks the Architect decision and accepted validation
+[Task delivery](../task_rollup.py) distinguishes a queued validation from
+a historical receipt. Review, retry admission and merge use the same pending
+evidence lookup. [Task merge](merge.py) checks the Architect decision and accepted validation
 pair against the actual Git candidate under the lifecycle lock. The existing
 equivalent-commit rule still applies. Changed heads return to validation.
 Before marking the Task complete, automated delivery saves the merge identity
