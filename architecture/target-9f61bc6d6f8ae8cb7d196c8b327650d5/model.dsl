@@ -3586,12 +3586,30 @@ code_boss_review = element "ensure_feature_review" "Function" "Refresh the origi
     }
 }
 
-code_boss_scoped_candidate = element "_scoped_repair_candidate_proof" "Function" "Admit and reuse one exact candidate receipt within the scoped repair incident allowance before leased publication." {
+code_boss_scoped_candidate = element "_scoped_repair_candidate_proof" "Function" "Inspect the candidate and board history. Bind an accepted mandatory-check Task to the review pair or obtain a local validation receipt for other repairs." {
     properties {
         "cascade.semanticId" "element.code.boss.scoped-candidate"
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/review.py"
         "cascade.sourceSymbol" "_scoped_repair_candidate_proof"
+    }
+}
+
+code_boss_task_publication_recorded = element "_task_publication_recorded" "Function" "Bind the accepted Task and optional verifier to the original action, exact candidate fingerprint and leased push checkpoint." {
+    properties {
+        "cascade.semanticId" "element.code.boss.task-publication-recorded"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_task_publication_recorded"
+    }
+}
+
+code_boss_publication_checkpoint_matches = element "_publication_checkpoint_matches" "Function" "Match checkpoint identity, source and target refs, original heads and the candidate commit before reusing a push." {
+    properties {
+        "cascade.semanticId" "element.code.boss.publication-checkpoint-matches"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_publication_checkpoint_matches"
     }
 }
 
@@ -3613,7 +3631,7 @@ code_boss_review_route = element "_require_repair_review_route" "Function" "Requ
     }
 }
 
-code_boss_exact_result = element "matching_exact_result_receipt" "Function" "Re-match the generation-bound candidate proof and distinct verifier delivery when assigned before acceptance and independent verification." {
+code_boss_exact_result = element "matching_exact_result_receipt" "Function" "Match the current review pair, repair generation and verifier evidence to a Task publication checkpoint or settled validation receipt." {
     properties {
         "cascade.semanticId" "element.code.boss.exact-result"
         "cascade.parent" "element.component.boss"
@@ -4579,7 +4597,7 @@ code_boss_stacked_accept_generation = code_boss_stacked_acceptance -> code_boss_
     }
 }
 
-code_boss_reconcile_to_exact_result = code_boss_reconcile -> code_boss_exact_result "Requires the original settled candidate receipt" {
+code_boss_reconcile_to_exact_result = code_boss_reconcile -> code_boss_exact_result "Match the publication evidence for this generation" {
     properties {
         "cascade.semanticId" "relationship.code-boss-reconcile-to-exact-result"
     }
@@ -4615,9 +4633,27 @@ code_boss_accept_generation_to_identity = code_boss_accept_generation -> code_bo
     }
 }
 
-code_boss_review_to_scoped_candidate = code_boss_review -> code_boss_scoped_candidate "Requires exact validation before leased scoped publication" {
+code_boss_review_to_scoped_candidate = code_boss_review -> code_boss_scoped_candidate "Bind the exact candidate before a leased push" {
     properties {
         "cascade.semanticId" "relationship.code-boss-review-to-scoped-candidate"
+    }
+}
+
+boss_review_to_checkpoint = code_boss_review -> code_boss_publication_checkpoint_matches "Recover a push when the forge already has the candidate" {
+    properties {
+        "cascade.semanticId" "relationship.boss-review-to-checkpoint"
+    }
+}
+
+boss_result_to_task_publication = code_boss_exact_result -> code_boss_task_publication_recorded "Match an accepted mandatory-check repair" {
+    properties {
+        "cascade.semanticId" "relationship.boss-result-to-task-publication"
+    }
+}
+
+boss_task_to_publication_checkpoint = code_boss_task_publication_recorded -> code_boss_publication_checkpoint_matches "Verify the original leased push" {
+    properties {
+        "cascade.semanticId" "relationship.boss-task-to-publication-checkpoint"
     }
 }
 
@@ -5342,7 +5378,7 @@ code_teams_proof_bind = element "record_exact_candidate_proof" "Function" "Bind 
     }
 }
 
-code_boss_scoped_candidate_to_budget = code_boss_scoped_candidate -> code_teams_budget_reserve "Uses existing bounded exact material and receipt admission" {
+code_boss_scoped_candidate_to_budget = code_boss_scoped_candidate -> code_teams_budget_reserve "Reserve a local run only for repairs that still require validation" {
     properties {
         "cascade.semanticId" "relationship.code-boss-scoped-candidate-to-budget"
     }
@@ -5877,7 +5913,7 @@ code_teams_proof_bind_to_receipt_match = code_teams_proof_bind -> code_teams_rec
     }
 }
 
-code_boss_exact_result_to_teams_match = code_boss_exact_result -> code_teams_receipt_match "Consumes the same exact receipt comparison as publication" {
+code_boss_exact_result_to_teams_match = code_boss_exact_result -> code_teams_receipt_match "Match a locally validated candidate to its settled run" {
     properties {
         "cascade.semanticId" "relationship.code-boss-exact-result-to-teams-match"
     }
@@ -8838,7 +8874,7 @@ code_watchdog_epic_check_publication = element "reconcile_epic_check_publication
     }
 }
 
-code_watchdog_check_restoration = element "record_mandatory_check_restoration" "Function" "Compare explicit passes in the snapshot and locked registry before persisting the generation-bound restoration receipt." {
+code_watchdog_check_restoration = element "record_mandatory_check_restoration" "Function" "Require matching publication evidence and a fresh successful run from the original producer on the published heads. Keep restoration separate from acceptance." {
     properties {
         "cascade.semanticId" "element.code.watchdog.check-restoration"
         "cascade.parent" "element.component.watchdog"
@@ -12258,7 +12294,7 @@ code_feature_bounded_delivery = element "_owner_reconciliation_delivery" "Functi
     }
 }
 
-code_feature_publication_receipt = element "mark_feature_repair_publication" "Function" "Records the matching publication proof and advances to independent acceptance." {
+code_feature_publication_receipt = element "mark_feature_repair_publication" "Function" "Join the observed published head to its proof on the original action. Leave independent verification pending." {
     properties {
         "cascade.semanticId" "element.code.feature.publication-receipt"
         "cascade.parent" "element.component.feature-team"
@@ -12390,7 +12426,7 @@ code_feature_delivered_history_to_receipt = code_feature_delivered_history -> co
     }
 }
 
-code_feature_delivered_history_to_match = code_feature_delivered_history -> code_teams_receipt_match "Recovers a prior published repair Task set from the exact settled receipt" {
+code_feature_delivered_history_to_match = code_feature_delivered_history -> code_teams_receipt_match "Recover a locally validated repair prefix from its settled receipt" {
     properties {
         "cascade.semanticId" "relationship.code-feature-delivered-history-to-match"
     }
@@ -12519,7 +12555,7 @@ feature_graph_to_after_lead = code_feature_graph -> code_feature_after_lead "End
     }
 }
 
-code_feature_open_scope = element "open_review_scope_authorized" "Function" "Rechecks the exact committed introduction, saved receipt, live review identity, and incident budget." {
+code_feature_open_scope = element "open_review_scope_authorized" "Function" "Verify approved scope, registered review and claim. An exhausted budget blocks new work but permits publication of a delivered repair." {
     properties {
         "cascade.semanticId" "element.code.feature.open-review-scope"
         "cascade.parent" "element.component.feature-team"
@@ -12687,7 +12723,7 @@ code_feature_mechanical_repair = element "continue_mechanical_review_repair" "Fu
     }
 }
 
-code_feature_publication_authority = element "scoped_repair_publication_authorized" "Function" "Refreshes original approved scope, registered target and material review obligations." {
+code_feature_publication_authority = element "scoped_repair_publication_authorized" "Function" "Recheck the open review, approved scope, current target and check policy before publishing the accepted delivery." {
     properties {
         "cascade.semanticId" "element.code.feature.publication-authority"
         "cascade.parent" "element.component.feature-team"
@@ -12753,6 +12789,30 @@ code_boss_review_to_code_feature_mechanical_repair = code_boss_review -> code_fe
 code_boss_review_to_code_feature_publication_authority = code_boss_review -> code_feature_publication_authority "Rechecks approved material and current delivery before publication" {
     properties {
         "cascade.semanticId" "relationship.code-boss-review-to-code-feature-publication-authority"
+    }
+}
+
+feature_history_to_task_publication = code_feature_delivered_history -> code_boss_task_publication_recorded "Recover the prior published Task set for another repair" {
+    properties {
+        "cascade.semanticId" "relationship.feature-history-to-task-publication"
+    }
+}
+
+feature_authority_to_open_scope = code_feature_publication_authority -> code_feature_open_scope "Check publication scope without granting new work" {
+    properties {
+        "cascade.semanticId" "relationship.feature-authority-to-open-scope"
+    }
+}
+
+feature_receipt_to_publication_match = code_feature_publication_receipt -> code_boss_exact_result "Join the observed candidate to its generation" {
+    properties {
+        "cascade.semanticId" "relationship.feature-receipt-to-publication-match"
+    }
+}
+
+watchdog_restoration_to_publication_match = code_watchdog_check_restoration -> code_boss_exact_result "Require publication proof before checking the fresh run" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-restoration-to-publication-match"
     }
 }
 

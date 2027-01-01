@@ -1457,7 +1457,7 @@ def scoped_repair_publication_authorized(parent: WorkMeta, action: Mapping[str, 
             ))
             or _json_identity(record.get("required_check_policy")) != obligations.get("required_check_policy")):
             return False
-        if not open_review_scope_authorized(parent, action, root=root):
+        if not open_review_scope_authorized(parent, action, root=root, publishing=True):
             if classification["lane"] != "mechanical" or parent.status not in {"active", "completed"}:
                 return False
             if approval_evidence(parent, root=root)[0] != "current":
@@ -3034,7 +3034,9 @@ def repair_event_authorizes(
     return True
 
 
-def open_review_scope_authorized(parent: WorkMeta, action: Mapping[str, Any], *, root: Path) -> bool:
+def open_review_scope_authorized(
+    parent: WorkMeta, action: Mapping[str, Any], *, root: Path, publishing: bool = False,
+) -> bool:
     """Authenticate original committed scope, live review route and budget."""
     if (parent.status != "active" or parent.approved_at is None
             or action.get("epic_id") != parent.parent
@@ -3095,7 +3097,12 @@ def open_review_scope_authorized(parent: WorkMeta, action: Mapping[str, Any], *,
         budget_id = action.get("incident_budget_id")
         if budget_id is not None:
             budget = (_read_payload(root).get("incident_budgets") or {}).get(budget_id)
-            if not isinstance(budget, Mapping) or budget.get("status") != "active":
+            # The allowance limits new work. Publishing an accepted delivery
+            # spends no further turns and does not renew the claim.
+            if not isinstance(budget, Mapping) or (
+                budget.get("status") != "active"
+                and not (publishing and action.get("delivery_receipt") and budget.get("status") == "exhausted")
+            ):
                 return False
             claim = budget.get("live_claim")
             if isinstance(claim, Mapping) and claim.get("claim_id") != action.get("claim_id"):

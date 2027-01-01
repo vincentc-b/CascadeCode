@@ -2220,6 +2220,43 @@ def _scoped_repair_authority(repair: Mapping[str, object]) -> dict[str, object]:
     }
 
 
+def _publication_checkpoint_matches(
+    anchor: str, checkpoint_id: str, refs: dict, shas: dict, *, root: Path,
+) -> bool:
+    from cascade.task.action_recovery import load_action
+
+    action = load_action(anchor, root=root) or {}
+    return any(
+        row.get("checkpoint_id") == checkpoint_id
+        and row.get("refs") == refs and row.get("shas") == shas
+        for row in action.get("checkpoints", [])
+    )
+
+
+def _task_publication_recorded(proof: Mapping, repair: Mapping, *, root: Path) -> bool:
+    """A push checkpoint binds a Task delivery to one pair of review heads."""
+    from cascade.review_validation import exact_material_fingerprint
+
+    identity = proof["identity"]
+    fingerprint = exact_material_fingerprint(identity)
+    candidate = identity["candidate"]
+    if (not repair.get("delivery_receipt") or not (repair.get("request_evidence") or {}).get("check_request")
+            or proof["incident_id"] != repair.get("incident_budget_id")
+            or proof["fingerprint"] != fingerprint
+            or proof.get("operation_id") != f"accepted-task:{fingerprint}"
+            or identity["review"].get("action_id") != repair.get("action_id")
+            or identity["review"].get("repair_authority") != _scoped_repair_authority(repair)
+            or candidate.get("target_sha") != repair.get("target_head")
+            or not candidate.get("source_sha")):
+        return False
+    return _publication_checkpoint_matches(
+        proof["incident_id"], f"source-publication:{proof['operation_id']}",
+        {"source": repair["source_ref"], "target": repair["target_ref"]},
+        {"source": repair["source_head"], "target": repair["target_head"], "candidate": candidate["source_sha"]},
+        root=root,
+    )
+
+
 def matching_exact_result_receipt(
     record: Mapping[str, object], snapshot: Mapping[str, object], *, root: Path
 ) -> dict[str, object] | None:
@@ -2255,6 +2292,19 @@ def matching_exact_result_receipt(
     }
     if any(review_identity.get(key) != value for key, value in expected_route.items()):
         return None
+    if any(
+        snapshot.get(observed) != record.get(stored)
+        for observed, stored in (
+            ("url", "url"),
+            ("source_branch", "source_branch"),
+            ("target_branch", "target_branch"),
+        )
+    ):
+        return None
+    if candidate.get("source_sha") != snapshot.get("source_revision") or candidate.get(
+        "target_sha"
+    ) != record.get("target_head"):
+        return None
     repair_authority = review_identity.get("repair_authority")
     if repair_authority is not None:
         from cascade.feature.repair import feature_repair_actions
@@ -2283,13 +2333,18 @@ def matching_exact_result_receipt(
         if review_identity.get("owner_policy_revision") != _optional_file_revision(root / "cascade.toml"):
             return None
         try:
-            profile = approved_review_validation_profile(root)
             approved_at = read_doc(feature_id, root=root).meta.approved_at
         except (BoardError, OSError, ValueError):
             return None
         if repair.get("approved_at") and (
             approved_at is None or approved_at.isoformat() != repair["approved_at"]
         ):
+            return None
+        if proof.get("kind") == "accepted_task":
+            return dict(proof) if _task_publication_recorded(proof, repair, root=root) else None
+        try:
+            profile = approved_review_validation_profile(root)
+        except (BoardError, OSError, ValueError):
             return None
         if identity.get("profile") != {
             "id": profile.profile_id, "argv": list(profile.command),
@@ -2303,19 +2358,6 @@ def matching_exact_result_receipt(
             runtime.get(key) != value for key, value in review_validation_environment().items()
         ):
             return None
-    if any(
-        snapshot.get(observed) != record.get(stored)
-        for observed, stored in (
-            ("url", "url"),
-            ("source_branch", "source_branch"),
-            ("target_branch", "target_branch"),
-        )
-    ):
-        return None
-    if candidate.get("source_sha") != snapshot.get("source_revision") or candidate.get(
-        "target_sha"
-    ) != record.get("target_head"):
-        return None
     state, receipt = match_review_validation_receipt(
         incident_id,
         ExactValidationMaterial(identity, fingerprint),
@@ -3530,7 +3572,10 @@ def _post_merge_delivery_projection(
                 proof_raw.get("fingerprint"), limit=128
             ),
         }
-        if proof_raw and not all(
+        if proof_raw.get("kind") == "accepted_task":
+            # A published Task does not claim a green prospective merge.
+            prospective["validation_fingerprint"] = None
+        elif proof_raw and not all(
             prospective.get(field)
             for field in (
                 "source_sha",
@@ -5089,7 +5134,7 @@ def _publish_feature_review(feature_id: str, trunk: Path) -> MergeRequest | None
             if (remote_source != fresh.get("source_revision")
                 or _remote_head(entry.path, "origin", target) != target_head):
                 raise GitError("scoped repair prerequisite: remote_heads_changed_or_unavailable")
-            from cascade.task.action_recovery import load_action, record_action_checkpoint
+            from cascade.task.action_recovery import record_action_checkpoint
             from cascade.task.incident_budget import read_incident_budget
 
             budget = read_incident_budget(proof["incident_id"], root=trunk) or {}
@@ -5100,12 +5145,7 @@ def _publish_feature_review(feature_id: str, trunk: Path) -> MergeRequest | None
             refs = {"source": source, "target": target}
             shas = {"source": repair["source_head"], "target": target_head, "candidate": source_head}
             if remote_source == source_head and source_head != repair["source_head"]:
-                action = load_action(anchor, root=trunk) or {}
-                if not any(
-                    row.get("checkpoint_id") == checkpoint_id
-                    and row.get("shas") == shas and row.get("refs") == refs
-                    for row in action.get("checkpoints", [])
-                ):
+                if not _publication_checkpoint_matches(anchor, checkpoint_id, refs, shas, root=trunk):
                     raise GitError("scoped repair prerequisite: exact_publication_checkpoint")
             elif remote_source != source_head:
                 with _registry_write_lock(trunk):
@@ -5257,7 +5297,7 @@ def _scoped_repair_candidate_proof(
     publication: PublicationHistory | None = None,
     reuse_only: bool = False,
 ) -> dict[str, object] | None:
-    """Validate a scoped repair once per exact material under durable allowance."""
+    """Bind an accepted CI repair or validate a scoped merge under its allowance."""
     from cascade.review_validation import (
         approved_review_validation_profile, exact_review_identity,
         inspect_exact_validation_material, match_review_validation_receipt,
@@ -5303,7 +5343,15 @@ def _scoped_repair_candidate_proof(
     material = inspection.material
     if material is None:
         raise GitError(f"scoped repair candidate unavailable: {inspection.reason}")
-    incident_id = repair.get("incident_budget_id")
+    # Keep the board and terminal-history checks above. An accepted CI
+    # repair needs no second local test run before the forge can retest it.
+    if (publication is not None and isinstance(incident_id, str) and repair.get("delivery_receipt")
+            and (repair.get("request_evidence") or {}).get("check_request")):
+        return {
+            "kind": "accepted_task", "incident_id": incident_id,
+            "operation_id": f"accepted-task:{material.fingerprint}",
+            "identity": material.identity, "fingerprint": material.fingerprint,
+        }
     claim_id = repair.get("claim_id")
     if incident_id is None:
         # Use one stable accounting action per repair generation; the exact

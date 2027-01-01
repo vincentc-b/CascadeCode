@@ -266,7 +266,11 @@ reads do not rewrite the registry or action ledger. A green source check and a m
 establish the later target integration's CI or the operator checkout's sync
 state. A scoped repair can publish before it is verified, but only through the
 exact candidate gate and an atomic publication receipt naming the repair action
-and generation. Neither a merged PR nor a completed board document releases
+and generation. For a [mandatory-check repair](cascade/feature/DESIGN.md#delivered-repair-and-publication-recovery),
+a Feature team can publish an accepted Task after its work budget runs out.
+The publisher verifies the candidate and board history, then relies on a fresh
+forge run to establish check restoration. New work still needs an allowance.
+Neither a merged PR nor a completed board document releases
 Feature or Epic closeout and retirement while that repair remains unverified.
 Without a
 recognized/authenticated forge CLI, Cascade retains the local merge path for

@@ -1041,6 +1041,7 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
             replayed.setattr(tracking, "publish_leased_review_source", lambda *_a, **_kw: pytest.fail("duplicate repair push"))
             published = review.ensure_feature_review("feat_001", root=root)
     else:
+        record_incident_budget_exhaustion(budget_id, "turn allowance consumed", root=root)
         published = review.ensure_feature_review("feat_001", root=root)
     assert published is not None and published.url == original_review.url
     current_review = review.review_record_for_feature("feat_001", root=root)
@@ -1063,6 +1064,17 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         assert _git(feature_entry.path, "show", f"{corrected_source}:test_independent.py").endswith("assert VALUE == 2")
     if mandatory:
         observed.update(source=corrected_source, conclusion="success")
+        # The first forge read after push still reported the old head. Replay
+        # must join the checkpoint without another push or validation.
+        with monkeypatch.context() as replay:
+            replay.setattr("cascade.tracking.publish_leased_review_source",
+                           lambda *a, **kw: pytest.fail("duplicate push"))
+            review.ensure_feature_review("feat_001", root=root)
+        action = current_feature_repair_record("feat_001", root=root)
+        assert action["publication_receipt"] == current_review["exact_candidate_proof"]
+        with monkeypatch.context() as missing:
+            missing.setattr("cascade.task.action_recovery.load_action", lambda *a, **kw: {})
+            assert review.matching_exact_result_receipt(current_review, snapshot(root, published), root=root) is None
         tick()
         assert review.feature_review_view("feat_001", root=root)["periodic_check"]["restoration"]["state"] != "restored"
         observed["run"] = 42
@@ -1075,8 +1087,10 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
         assert provider_turns == ["feature_lead", "feature_architect", "feature_architect"]
         budget = read_incident_budget(budget_id, root=root)
         assert budget["charged"]["paid_turns"] == 4
-        assert budget["charged"]["tool_attempts"] == 1
-        assert len(budget["operations"]) == 5
+        assert budget["status"] == "exhausted"
+        assert current_review["exact_candidate_proof"]["kind"] == "accepted_task"
+        assert budget["charged"]["tool_attempts"] == 0
+        assert len(budget["operations"]) == 4
         assert all(operation["state"] == "settled" for operation in budget["operations"].values())
         authority = [event for event in read_events("feat_001", 0, root=root)[0]
                      if event.type == "FeatureRepairAuthorized"]

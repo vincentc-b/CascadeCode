@@ -981,24 +981,13 @@ def record_mandatory_check_restoration(work_id, record, snapshot, *, root):
             latest = feature_repair_actions(work_id, root=root)
             if not latest or max(latest, key=lambda a: a.get("generation", 0)).get("action_id") != publication_id:
                 return None
-            proof = record.get("exact_candidate_proof")
-            if record.get("current_generation") != action.get("generation") or not isinstance(proof, Mapping):
-                return None
-            from cascade.review_validation import ExactValidationMaterial, match_review_validation_receipt
-            identity = proof.get("identity")
-            fingerprint = proof.get("fingerprint")
-            if not isinstance(identity, dict) or not isinstance(fingerprint, str):
-                return None
-            candidate = identity.get("candidate") or {}
-            if (candidate.get("source_sha") != record.get("source_head")
-                or candidate.get("target_sha") != record.get("target_head")
-                or (identity.get("review") or {}).get("action_id") != publication_id
-                or proof.get("incident_id") != action.get("incident_budget_id")):
-                return None
-            state, validator = match_review_validation_receipt(
-                str(proof["incident_id"]), ExactValidationMaterial(identity, fingerprint), root=root,
-            )
-            if state != "matching_green" or not validator or validator.get("operation_id") != proof.get("operation_id"):
+            from cascade.review import matching_exact_result_receipt
+
+            proof = matching_exact_result_receipt(record, snapshot, root=root)
+            if (not proof or record.get("current_generation") != action.get("generation")
+                    or record.get("source_head") != snapshot.get("source_revision")
+                    or proof["identity"]["review"].get("action_id") != publication_id
+                    or proof.get("incident_id") != action.get("incident_budget_id")):
                 return None
             request = (action.get("request_evidence") or {}).get("check_request")
         else:
