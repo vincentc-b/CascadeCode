@@ -950,7 +950,9 @@ Dependencies live on the plan, not in the watchdog's head:
 - Repeated in the body's breakdown / Depends-on section
 - Epic dependencies follow the verified merge of the registered Epic PR. A
   completed document staged for publication in the Epic checkout cannot release
-  work. Offline promotion to trunk still counts.
+  work. Offline promotion to trunk still counts. For records predating review
+  generations, a completed merge preserves an already promoted Epic on trunk.
+  It cannot release an active or staged Epic.
 - Task dependencies require completion. Feature dependencies follow the
   integration or stacking rules below.
 - The Boss may sequence work; it may not invent edges that are not on the `.md`

@@ -380,10 +380,15 @@ def epic_delivery_status(
     """The registered merge decides delivery. An unpublished checkout is still active."""
     if meta.status not in {"active", "completed"}:
         return meta.status
-    # A legacy local close can record a stage without registering a PR.
-    if snapshot and (snapshot.review_url or snapshot.stage != "completed"):
-        return "completed" if snapshot.verified_closure else "active"
-    return "active" if staged else meta.status
+    if snapshot and snapshot.verified_closure:
+        return "completed"
+    if staged:
+        return "active"
+    # Before review generations, a merged record and an already promoted
+    # document established closure. It cannot promote an active document.
+    if snapshot and (snapshot.generation or snapshot.stage != "completed" or snapshot.forge_state != "merged"):
+        return "active"
+    return meta.status
 
 
 def epic_close_document_staged(meta: WorkMeta, *, root: Path) -> bool:

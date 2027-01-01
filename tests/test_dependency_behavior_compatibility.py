@@ -355,3 +355,25 @@ def test_unpublished_epic_checkout_cannot_release_dependency(tmp_path, monkeypat
     board = refresh_merged_board(root)
     assert board.by_id["epic_001"].status == "completed"
     assert not evaluate_dependencies(board.by_id["epic_002"], board=board, root=root).satisfied
+
+
+@pytest.mark.parametrize("status,generation,complete", [
+    ("completed", 0, True),
+    ("active", 0, False),
+    ("completed", 1, False),
+])
+def test_unverified_merge_only_preserves_promoted_legacy_history(
+    tmp_path, monkeypatch, status, generation, complete,
+):
+    from cascade.war_room.serialize import board_view_from_index
+
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="First", tier="epic", status=status)
+    add_doc(root, id="epic_002", title="Next", tier="epic", depends_on=["epic_001"])
+    record = dict(kind="epic_close", stage="completed", forge_state="merged",
+                  url="https://example.org/pull/1", current_generation=generation)
+    monkeypatch.setattr("cascade.review._load", lambda *_: {"epic_001": record})
+    board = merged_board(root)
+    view = board_view_from_index(board, root=root, focused=True)
+    assert bool(view["epics"]["3_completed"]) is complete
+    assert evaluate_dependencies(board.by_id["epic_002"], board=board, root=root).satisfied is complete
