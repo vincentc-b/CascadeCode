@@ -132,6 +132,10 @@ Proposed work packages for Manager sequencing after bootstrap:
 
 - 2026-12-31 · Brief proposed for review. Webhooks remain optional future work to keep local setup simple.
 
+- `dec_001` · 2027-01-01 · Epic Architect · **Macro-architecture**
+  Chose Bind Merge to the inspected host review and wake the existing controller on confirmed host evidence. Persist an unresolved submission on its review generation and recover it by observation..
+  Rationale: A lost response can hide a successful merge. A separate durable closeout flow would race Boss and could deliver a stacked Feature early. Host disposition can reach the card before local verification finishes.
+  Honors: Keep external merges, operator credentials, host policy, Cascade delivery gates and the sparse background request budget..
 ## Amendment log
 
 _(none)_
