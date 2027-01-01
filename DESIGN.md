@@ -279,8 +279,8 @@ and generation. For a [mandatory-check repair](cascade/feature/DESIGN.md#deliver
 a Feature team can publish an accepted Task after its work budget runs out.
 The publisher verifies the candidate and board history, then relies on a fresh
 forge run to establish check restoration. New work still needs an allowance.
-Neither a merged PR nor a completed board document releases
-Feature or Epic closeout and retirement while that repair remains unverified.
+An unverified Feature repair holds Feature closeout, Epic publication and
+checkout retirement. Once the published Epic PR merges, the Epic closes.
 Without a
 recognized/authenticated forge CLI, Cascade retains the local merge path for
 offline workspaces.
@@ -390,7 +390,9 @@ the outcome even when an owner stops after publishing a partial repair.
 `REQ-ROOT-CHECK-002` — Publish an Epic PR from its registered branch against
 the configured remote product branch. Local edits, local commits and the
 operator's current branch must neither block publication nor enter the PR.
-A verified merge of the reviewed terminal plan closes the Epic automatically.
+The forge reporting the registered Epic PR merged on its original route
+closes the Epic automatically. War Room and external merges share this rule.
+Child delivery and plan checks run before publication.
 Closing the PR without merging keeps the Epic open. Required PR CI precedes
 merge. The post-merge check and local fast-forward are separate from delivery.
 A dirty or diverged checkout retains its commits, index and files, and cleanup
@@ -724,7 +726,7 @@ If the Feature Architect discovers that the Epic's constraints cannot support a 
 
 The planning-tool catalog exposes the amendment ID and an explicit accept, reject or revise decision. The workspace stores the proposal sidecar centrally. Acceptance updates the parent Epic and the requesting Feature in their respective owning checkouts.
 
-Epic approval is recorded in the owning checkout so a backlog copy cannot create a competing change when the completed plan reaches trunk. The Epic PR checks the proposed merge against the exact base board. After merge, the controller compares the plan at the accepted source with the completed plan on the fetched remote target and verifies the landed history. It records completion and publishes one `EpicCompleted` event before attempting local synchronization and worktree retirement. Post-merge CI and checkout maintenance have independent status. A stale forge refresh cannot reopen verified work. See [the closeout decision and recovery cases](cascade/boss/DESIGN.md#epic-remote-acceptance). The amendment diff is a review artifact. Physical board validation excludes the amendment store’s generated diff files when publishing an Epic close review.
+Epic approval is recorded in the owning checkout so a backlog copy cannot create a competing change when the completed plan reaches trunk. The Epic PR checks the proposed merge against the exact base board. The controller checks the registered PR URL and branches for a confirmed merge. It can do this after the forge deletes the source branches. It records completion and publishes one `EpicCompleted` event before attempting local synchronization and worktree retirement. Post-merge CI and checkout maintenance have independent status. A stale forge refresh cannot reopen verified work. See [the closeout decision and recovery cases](cascade/boss/DESIGN.md#epic-remote-acceptance). The amendment diff is a review artifact. Physical board validation excludes the amendment store’s generated diff files when publishing an Epic close review.
 
 While an amendment is pending, the Feature subgraph enters `status: blocked` and stops minting tasks. Its active Tasks retain their queued merge and retry budget until the amendment is resolved.
 
@@ -899,7 +901,7 @@ A single process watches the board directories (fs events or a short poll).
 | All child Tasks finished | Route the integrated change to the Lead. If no new work is needed, prepare the PR and monitor conflicts, CI and feedback. |
 | Feature MR merged | Complete Feature locally and enqueue `FeatureCompleted` to its Epic |
 | All child Features of an Epic completed | Reconcile Epic readiness and prepare the Epic review when eligible. |
-| Epic PR merged | Verify remote delivery, move the Epic to Done and publish `EpicCompleted` once. |
+| Epic PR merged | Match the registered URL and branches, move the Epic to Done and publish `EpicCompleted` once. |
 | Epic PR closed without merge | Keep the Epic open and show the original review blocker. |
 | Feature calls `propose_epic_amendment` | Sidecar diff + War Room alert + Epic queue event |
 | Illegal `mv` into a child `2_active` by a planning team | Reject, log, toast |
@@ -1272,7 +1274,7 @@ A path sandbox enforces the above. Prompting alone is not sufficient.
 |---|---|
 | Task | The validated change is integrated into `feat/{parent}` after Architect acceptance in automated workspaces. The document moves to `3_completed`. A cancelled predecessor contributes no delivery. |
 | Feature | Child delivery and governing comment gates pass, Cascade records closeout after the [integration review](cascade/feature/DESIGN.md#approval-evidence-and-readiness), and current-generation acceptance plus independent intended-Epic integration proof satisfy the [shared delivery contract](cascade/DESIGN.md#delivery-and-review-boundaries). Review-disabled delivery requires local integration proof. Completed-source staging alone is nonterminal. |
-| Epic | Every `children` Feature is completed, **no open human comment threads**, and the human confirms in the War Room |
+| Epic | The forge confirms the registered implementation PR merged into its intended target. Child delivery and human comments gate PR preparation. Offline delivery uses local promotion. |
 
 Orphans are illegal: a Feature without `parent`, a Task whose Feature is completed, a completed Epic with an active child. The watchdog flags these; it does not auto-repair strategy.
 
@@ -1470,7 +1472,7 @@ Epic: *Re-architect the core pipeline into modular libraries.*
 6. Feature Architect replies, revises the signature, resolves `cmt_014`, and mints `task_001_splat_partition_node.md` (and any `depends_on`) into the Task backlog. Stops.
 7. The watchdog dispatches `task_001` once dependencies are done and a parallelism slot is free. The SWE agent implements, tests, and commits on `task/task_001`. After the Architect accepts the validated change, Cascade merges it into `feat/feat_001` and marks the Task completed.
 8. Once all Tasks land and the Lead finishes integration review without adding work, Cascade pushes `epic/epic_001` and `feat/feat_001`, then opens a non-draft MR from the Feature branch to the Epic branch. Review comments return to the Feature Team, which plans fixes for automatic dispatch as needed and replies on the MR. Merging the MR completes the Feature and lets the Epic proceed to its next Feature.
-9. After the last Feature lands, review the Epic PR while integration checks run. Merge it when ready. The monitor verifies the landed plan and closes the Epic automatically. A dirty local checkout can wait for cleanup.
+9. After the last Feature lands, review the Epic PR while integration checks run. Merge it when ready. The monitor observes the merge and closes the Epic automatically. A dirty local checkout can wait for cleanup.
 
 At no point did the SWE agent see the memory-layout debate, and at no point did the Epic Architect see CUDA kernel drafts.
 

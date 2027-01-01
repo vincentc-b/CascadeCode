@@ -436,8 +436,9 @@ def merge_request_snapshot(
     mr: MergeRequest,
     *,
     runner: Runner = _command,
+    state_only: bool = False,
 ) -> dict[str, object]:
-    """Return normalized state and discussion rows for one MR/PR."""
+    """Read the review route and state, optionally including health and discussion."""
 
     if runner is _command:
         deadline = time.monotonic() + 30
@@ -469,6 +470,7 @@ def merge_request_snapshot(
             "view",
             mr.url,
             "--json",
+            "state,url,headRefName,baseRefName,mergeCommit" if state_only else
             "state,isDraft,comments,reviews,url,headRefName,baseRefName,commits,body,mergeCommit,mergeable,mergeStateStatus,reviewDecision",
         ]
     else:
@@ -492,7 +494,7 @@ def merge_request_snapshot(
     if mr.forge == "github":
         comments = list(raw.get("comments") or []) + list(raw.get("reviews") or [])
         match = re.match(r"https?://github\.com/([^/]+)/([^/]+)/pull/(\d+)", mr.url)
-        if match:
+        if match and not state_only:
             inline = runner(
                 [
                     "gh",
@@ -562,6 +564,9 @@ def merge_request_snapshot(
     )
     if isinstance(merge_sha, str) and merge_sha:
         out["merge_sha"] = merge_sha
+    if state_only:
+        out.update(source_branch=source_branch, target_branch=target_branch)
+        return out
     description = raw.get("body") if mr.forge == "github" else raw.get("description")
     if isinstance(description, str):
         out["description"] = description

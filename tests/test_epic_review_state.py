@@ -5,11 +5,9 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
-import cascade.boss.epic_complete as epic_complete_module
 
 from cascade.board.errors import GitError, NotFound
 from cascade.board.store import list_board, read_doc
@@ -133,7 +131,7 @@ def test_verified_epic_snapshot_keeps_independent_closure_receipts(
     }
 
 
-def test_incomplete_persisted_verified_epic_snapshot_fails_closed(
+def test_verified_merge_survives_incomplete_checkout_and_ci_diagnostics(
     tmp_path: Path,
 ) -> None:
     root = make_repo(tmp_path)
@@ -166,27 +164,19 @@ def test_incomplete_persisted_verified_epic_snapshot_fails_closed(
     loaded = epic_review_snapshot("epic_001", root=root)
 
     assert loaded is not None
-    assert loaded.verified_closure is False
+    assert loaded.verified_closure
     delivery = epic_review_snapshot_to_dict(loaded)["delivery"]
     assert delivery["merge_ci"]["state"] == "unavailable"
     assert delivery["trunk_sync"]["state"] == "unavailable"
-    assert delivery["verified_closure"] == {
-        "state": "unavailable",
-        "verified": False,
-    }
-    assert delivery["next_prerequisite"] == "refresh_persisted_delivery_observation"
-
-    refreshed = _observed_epic_snapshot(4)
-    assert persist_epic_review_snapshot("epic_001", refreshed, root=root, expected=loaded)
-    assert epic_review_snapshot("epic_001", root=root) == refreshed
-    assert not persist_epic_review_snapshot("epic_001", loaded, root=root, expected=loaded)
+    assert delivery["verified_closure"] == {"state": "verified", "verified": True}
+    assert delivery["next_prerequisite"] is None
 
 
 def test_health_poll_preserves_exact_epic_close_evidence(tmp_path: Path) -> None:
     root = make_repo(tmp_path)
     observed = _observed_epic_snapshot(3)
     snapshot = replace(
-        observed,
+        observed, stage="completed",
         post_merge_ci={
             **observed.post_merge_ci,
             "required_check_policy": {
@@ -221,29 +211,19 @@ def test_health_poll_preserves_exact_epic_close_evidence(tmp_path: Path) -> None
     assert epic_review_snapshot("epic_001", root=root) == snapshot
 
 
-def test_verified_epic_snapshot_rejects_incomplete_exact_evidence() -> None:
-    with pytest.raises(ValueError, match="matching independent evidence"):
-        EpicReviewSnapshot(
-            stage="completed",
-            review_url="https://github.example/acme/project/pull/17",
-            source_branch="epic/epic_001",
-            target_branch="main",
-            forge_state="merged",
-            generation=3,
-            observation_identity="observation-3",
-            accepted_merge_sha="a" * 40,
-            observed_target_sha="b" * 40,
-            post_merge_ci={"state": "green"},
-            board_fingerprint="board-proof",
-            sync_receipt={"ok": True, "remote_sha": "b" * 40},
-            verified_closure=True,
-        )
+@pytest.mark.parametrize("missing", [
+    {"forge_state": "closed"}, {"observation_identity": None}, {"review_url": None},
+    {"target_branch": None}, {"source_branch": None}, {"generation": 0},
+])
+def test_verified_epic_snapshot_requires_observed_merge(missing) -> None:
+    with pytest.raises(ValueError, match="merged review observation"):
+        replace(_observed_epic_snapshot(3), stage="completed", verified_closure=True, **missing)
 
 
 def test_epic_close_writers_reject_intervening_observation_generation(
     tmp_path: Path,
 ) -> None:
-    """Old proof, blocker, and terminal writers cannot replace a newer observation."""
+    """A stale close cannot replace a newer observation."""
 
     root = make_repo(tmp_path)
     observed = _observed_epic_snapshot(3)
@@ -251,41 +231,6 @@ def test_epic_close_writers_reject_intervening_observation_generation(
     persist_epic_review_snapshot("epic_001", observed, root=root)
     persist_epic_review_snapshot("epic_001", advanced, root=root)
 
-    sync = SimpleNamespace(
-        ok=True,
-        target="main",
-        local_sha=observed.observed_target_sha,
-        remote_sha=observed.observed_target_sha,
-        sync_result="current",
-        board_fingerprint="board-3",
-        reason=None,
-        owner=None,
-        prerequisite=None,
-    )
-    forge_snapshot = {
-        "state": "merged",
-        "accepted_merge_identity": {
-            "merge_sha": observed.accepted_merge_sha,
-            "observed_target_head": observed.observed_target_sha,
-        },
-        "post_merge_ci": dict(observed.post_merge_ci),
-    }
-
-    assert not epic_complete_module._persist_verified_epic_closure(
-        "epic_001",
-        root,
-        forge_snapshot,
-        "board-3",
-        sync,
-        expected=observed,
-    )
-    assert not epic_complete_module._persist_epic_verification_blocker(
-        "epic_001",
-        root,
-        "target_moved",
-        "Observe the new target generation.",
-        expected=observed,
-    )
     assert not persist_epic_review_snapshot(
         "epic_001",
         replace(
@@ -521,7 +466,7 @@ def test_refresh_reconstructs_pending_review_and_persists_forge_state(
     monkeypatch.setattr("cascade.review.detect_forge", lambda _root: "github")
     monkeypatch.setattr(
         "cascade.review.merge_request_snapshot",
-        lambda _root, review: {"state": "OPEN", "url": review.url},
+        lambda _root, review, **kw: {"state": "OPEN", "url": review.url},
     )
 
     refreshed = refresh_epic_review_snapshot("epic_001", root=root)
@@ -537,11 +482,12 @@ def test_refresh_reconstructs_pending_review_and_persists_forge_state(
 
     monkeypatch.setattr(
         "cascade.review.merge_request_snapshot",
-        lambda _root, review: {"state": "merged", "url": review.url},
+        lambda _root, review, **kw: dict(state="merged", url=review.url,
+                                          source_branch=review.source_branch, target_branch=review.target_branch),
     )
     merged = refresh_epic_review_snapshot("epic_001", root=root)
     assert merged is not None
-    assert merged.stage == "implementation_review_pending"
+    assert merged.stage == "completed" and merged.verified_closure
     assert merged.forge_state == "merged"
 
 
@@ -571,7 +517,7 @@ def test_refresh_persists_actionable_lookup_blocker_without_replacing_identity(
     persist_epic_review_snapshot("epic_001", original, root=root)
     monkeypatch.setattr("cascade.review.detect_forge", lambda _root: "github")
 
-    def fail_lookup(_root: Path, _review: object) -> dict[str, object]:
+    def fail_lookup(_root: Path, _review: object, **kwargs) -> dict[str, object]:
         raise error
 
     monkeypatch.setattr("cascade.review.merge_request_snapshot", fail_lookup)
@@ -586,120 +532,64 @@ def test_refresh_persists_actionable_lookup_blocker_without_replacing_identity(
     assert (refreshed.blocker.code, refreshed.blocker.retryable) == (code, retryable)
 
 
-def test_retirement_must_succeed_before_completion_is_published(tmp_path, monkeypatch):
-    from dataclasses import replace
-    import cascade.boss.epic_complete as module
+@pytest.mark.parametrize("change", [
+    {"url": "https://github.example/other/project/pull/17"}, {"url": None},
+    {"target_branch": "other"}, {"target_branch": None}, {"source_branch": "epic/epic_002"},
+    {"state": "closed"}, {"state": "unknown"}, {"state": "open"},
+])
+def test_only_original_merged_review_closes(tmp_path, monkeypatch, change):
+    from cascade.boss.epic_complete import epic_completed_recorded, try_complete_epic_result
 
-    observed = _observed_epic_snapshot(1)
-    verified = replace(observed, board_fingerprint="board", verified_closure=True,
-                       sync_receipt={"ok": True, "sync_result": "current", "board_fingerprint": "sync",
-                                     "local_sha": observed.observed_target_sha, "remote_sha": observed.observed_target_sha})
-    calls = []
-    blocked = module.EpicCompleteResult(ok=False, reason="retirement_pending")
-    monkeypatch.setattr(module, "_retire_epic_worktree", lambda *_: blocked)
-    monkeypatch.setattr(module, "persist_epic_review_snapshot",
-                        lambda *args, **kwargs: calls.append(("persist", kwargs["expected"])) is None)
-    monkeypatch.setattr(module, "_emit_epic_completed", lambda *_: calls.append(("event", None)))
-    monkeypatch.setattr(module, "_epic_finalization_blocker", lambda *_: None)
-    assert module._finish_epic_retirement("epic_001", tmp_path, verified) == blocked
-    assert calls == []
-    monkeypatch.setattr(module, "_retire_epic_worktree", lambda *_: None)
-    monkeypatch.setattr(module, "epic_review_snapshot", lambda *_a, **_k: verified)
-    assert module._finish_epic_retirement("epic_001", tmp_path, verified).ok
-    assert calls == [("persist", verified), ("event", None)]
-
-    root = make_repo(tmp_path / "restart")
-    add_doc(root, id="epic_001", title="Delivered", tier="epic", status="completed")
-    monkeypatch.setattr(module, "epic_review_snapshot", lambda *_args, **_kwargs: verified)
-    calls.clear()
-    # The pending receipt alone cannot release retirement after restart.
-    assert not module.confirm_epic_complete_result("epic_001", "human", root=root).ok
-    assert calls == []
-    monkeypatch.setattr(module, "refresh_epic_review_snapshot", lambda *_a, **_k: verified)
-    monkeypatch.setattr("cascade.review.detect_forge", lambda *_a: "github")
-    monkeypatch.setattr(module, "_merged_epic_review_landed", lambda *_a: object())
-    assert module.confirm_epic_complete_result("epic_001", "human", root=root).ok
-    assert calls == [("persist", verified), ("event", None)]
-
-
-def test_closeout_rechecks_outer_merge_even_with_identical_accepted_identity(tmp_path, monkeypatch):
-    from dataclasses import replace
-    from cascade.boss.epic_complete import _current_accepted_epic_review
-    from cascade.review import _epic_merge_observation
-
-    snapshot = EpicReviewSnapshot(
-        stage="implementation_review_pending", review_url="https://github.com/acme/project/pull/17",
-        source_branch="epic/epic_001", target_branch="main", forge_state="merged",
-    )
-    live = dict(state="merged", url=snapshot.review_url, source_branch=snapshot.source_branch,
-                target_branch="main", source_revision="c" * 40, merge_sha="a" * 40,
-                accepted_merge_identity={"merge_sha": "a" * 40, "observed_target_head": "b" * 40},
-                post_merge_ci=_green_post_merge_ci("a" * 40, "b" * 40))
-    expected = replace(snapshot, **_epic_merge_observation(snapshot, live))
-    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *_: live)
-    assert _current_accepted_epic_review(expected, snapshot, tmp_path)
-    live["merge_sha"] = "d" * 40
-    assert not _current_accepted_epic_review(expected, snapshot, tmp_path)
-
-
-def test_retained_epic_verified_snapshot_rechecks_original_route(tmp_path, monkeypatch):
     root = make_repo(tmp_path)
-    snapshot = EpicReviewSnapshot(
-        stage="completed", review_url="https://github.com/acme/project/pull/17",
-        source_branch="epic/epic_001", target_branch="main", forge_state="merged",
-        generation=3, observation_identity="observation-3",
-        accepted_merge_sha="a" * 40, observed_target_sha="b" * 40,
-        post_merge_ci=_green_post_merge_ci("a" * 40, "b" * 40),
-        board_fingerprint="board-proof",
-        sync_receipt={"ok": True, "local_sha": "b" * 40, "remote_sha": "b" * 40,
-                      "board_fingerprint": "sync-board-proof"},
-        verified_closure=True,
-    )
-    assert persist_epic_review_snapshot("epic_001", snapshot, root=root)
-    monkeypatch.setattr("cascade.review.get_integration_worktree", lambda *_a: object())
-    monkeypatch.setattr("cascade.review.detect_forge", lambda *_a: "github")
-    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *_a: {
-        "state": "merged", "url": snapshot.review_url,
-        "source_branch": snapshot.source_branch, "target_branch": "different",
-    })
-    refreshed = refresh_epic_review_snapshot("epic_001", root=root)
-    assert refreshed.stage == "blocked"
-    assert refreshed.blocker.code == "review_route_changed"
+    pending = replace(_observed_epic_snapshot(1), forge_state="open")
+    persist_epic_review_snapshot("epic_001", pending, root=root)
+    live = dict(state="merged", url=pending.review_url, source_branch=pending.source_branch, target_branch="main")
+    monkeypatch.setattr("cascade.review.detect_forge", lambda _: "github")
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *a, **kw: {**live, **change})
+    assert not try_complete_epic_result("epic_001", root=root).ok
+    assert not epic_completed_recorded("epic_001", root=root)
     assert not epic_review_snapshot("epic_001", root=root).verified_closure
 
 
-def test_epic_resolution_receipt_cannot_release_changed_accepted_source(tmp_path, monkeypatch):
-    from cascade.boss.epic_complete import _epic_resolution_publication_matches
-    from cascade.review_validation import exact_material_fingerprint
-    from cascade.tracking import MergeRequest
+@pytest.mark.parametrize("ci", [None, "pending", "red"])
+def test_published_epic_ignores_child_state_and_cleanup_failure(tmp_path, monkeypatch, ci):
+    from cascade.boss import epic_complete
+    from cascade.watchdog.events import read_events
 
-    review = MergeRequest("https://github.com/acme/project/pull/17", "17", "github",
-                          "epic/epic_001", "main", False)
-    request = {"review_url": review.url, "source_ref": review.source_branch,
-               "target_ref": review.target_branch, "observed_target_head": "b" * 40}
-    identity = {"review": request, "candidate": {
-        "source_sha": "a" * 40, "target_sha": "b" * 40}}
-    action = {
-        "action_kind": "review_rebase", "action_id": "resolution",
-        "recovery_state": "completed",
-        "recovery": {"owning_team": {"kind": "epic_team", "work_id": "epic_001"}},
-        "review_publication_generations": [{"identity": {
-            "source_head": "a" * 40,
-            "exact_validation_material": identity,
-            "exact_validation_fingerprint": exact_material_fingerprint(identity),
-        }}],
-    }
-    monkeypatch.setattr("cascade.task.action_recovery.recovery_actions", lambda **_: [action])
-    monkeypatch.setattr("cascade.resolution_actions.resolution_action", lambda *_a, **_k: {"request": request})
-    monkeypatch.setattr("cascade.review_validation.match_review_validation_receipt",
-                        lambda *_a, **_k: ("matching_green", {"operation_id": "validation"}))
-    assert _epic_resolution_publication_matches("epic_001", review, "a" * 40, tmp_path)
-    assert not _epic_resolution_publication_matches("epic_001", review, "c" * 40, tmp_path)
-    action["recovery_state"] = "running"
-    assert not _epic_resolution_publication_matches("epic_001", review, "a" * 40, tmp_path)
+    root = make_repo(tmp_path)
+    add_doc(root, id="epic_001", title="Stale local plan", tier="epic", status="active")
+    pending = EpicReviewSnapshot(
+        stage="implementation_review_pending", review_url="https://github.com/o/r/pull/17",
+        source_branch="epic/epic_001", target_branch="main", forge_state="open",
+    )
+    persist_epic_review_snapshot("epic_001", pending, root=root)
+    live = dict(state="merged", url=pending.review_url, source_branch=pending.source_branch, target_branch="main")
+    if ci:
+        live.update(merge_sha="a" * 40, post_merge_ci={"state": ci, "merge_sha": "a" * 40})
 
-    monkeypatch.setattr("cascade.resolution_actions.resolution_action", lambda *_a, **_k: None)
-    assert not _epic_resolution_publication_matches("epic_001", review, "a" * 40, tmp_path)
+    def fail(*a, **kw):
+        pytest.fail("must not inspect children or rebuild the board after publication")
+
+    def cleanup(*a):
+        assert epic_complete.epic_completed_recorded("epic_001", root=root)
+        raise OSError("checkout is busy")
+
+    monkeypatch.setattr("cascade.review.detect_forge", lambda _: "github")
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *a, **kw: live)
+    monkeypatch.setattr(epic_complete, "_epic_close_blocker", fail)
+    monkeypatch.setattr("cascade.review.reconcile_feature_review_completions", fail)
+    monkeypatch.setattr("cascade.workspace.integration_worktree.refresh_merged_board", fail)
+    monkeypatch.setattr(epic_complete, "_finish_epic_retirement", cleanup)
+    assert epic_complete.confirm_epic_complete_result("epic_001", "human", root=root).ok
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", fail)
+    assert epic_complete.try_complete_epic_result("epic_001", root=root).ok
+    assert sum(e.type == "EpicCompleted" for e in read_events("war_room", 0, root=root)[0]) == 1
+    for focused in (True, False):
+        board = board_view_from_index(list_board(root), root=root, focused=focused)
+        assert not board["epics"]["2_active"]
+        row, = board["epics"]["3_completed"]
+        assert row["team_phase"] == "closed" and row["status"] == "completed"
+        assert row["implementation_review"]["delivery"]["verified_closure"]["verified"]
 
 
 def test_remote_completion_survives_later_check_results_and_stale_polls(tmp_path):

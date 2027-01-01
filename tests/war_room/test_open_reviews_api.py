@@ -735,7 +735,7 @@ def test_board_projects_exact_post_merge_delivery_and_verified_epic_closure(
     )
     reviews["epic_001"] = {
         "kind": "epic_close",
-        "stage": "implementation_review_pending",
+        "stage": "completed",
         "review_url": "https://github.example/o/r/pull/99",
         "source_branch": "epic/epic_001",
         "target_branch": "main",
@@ -1478,7 +1478,15 @@ def test_guarded_merge(tmp_path, monkeypatch, forge, owner, scenario, expected):
         assert len(calls) == int(scenario in ("duplicate", "lost", "queue", "interrupt", "retarget"))
         if calls:
             assert calls[0]["target_branch"] == record["target_branch"]
-            assert _get_json(base)[1]["reviews"][0]["merge_attempt"] == result
+            if owner.startswith("epic") and expected == "confirmed":
+                from cascade.boss.epic_complete import epic_completed_recorded
+                from cascade.review import epic_review_snapshot
+
+                assert _get_json(base)[1]["reviews"] == []
+                assert epic_completed_recorded(owner, root=root)
+                assert epic_review_snapshot(owner, root=root).accepted_merge_sha == "d" * 40
+            else:
+                assert _get_json(base)[1]["reviews"][0]["merge_attempt"] == result
         assert len(merged) == int(expected == "confirmed")
         if scenario == "queue":
             snapshot.update(state="merged", merge_sha="d" * 40, accepted_merge_identity={
@@ -1497,7 +1505,7 @@ def test_guarded_merge(tmp_path, monkeypatch, forge, owner, scenario, expected):
 
 
 def test_external_epic_recheck_from_card(tmp_path, monkeypatch):
-    """A stale board must preserve both host confirmation and pending closure."""
+    """A stale board cannot reopen a merged Epic after Recheck."""
     from cascade import review_health, tracking
     playwright = pytest.importorskip("playwright.sync_api")
     root = make_repo(tmp_path, git=True)
@@ -1563,17 +1571,19 @@ def test_external_epic_recheck_from_card(tmp_path, monkeypatch):
                 control.press("Enter")
             assert response.value.ok, response.value.text()
             playwright.expect(panel).to_contain_text("Host merge confirmed")
-            playwright.expect(panel).to_contain_text("closeout pending")
+            playwright.expect(panel).to_contain_text("completed")
             previous = panel.element_handle()
             page.evaluate("window.releaseBoard()")
             page.wait_for_function("node => !node.isConnected", arg=previous, timeout=8000)
             playwright.expect(panel).to_contain_text("Host merge confirmed")
-            playwright.expect(panel).to_contain_text("closeout pending")
-            playwright.expect(control).to_be_focused()
+            playwright.expect(panel).to_contain_text("completed")
+            assert response.value.json()["outcome"] == "completed"
             assert observed == [record["url"]]
             page.reload(wait_until="domcontentloaded")
+            page.get_by_role("button", name="Toggle completed epics column").click()
             playwright.expect(panel).to_contain_text("Host merge confirmed")
-            playwright.expect(panel).to_contain_text("closeout pending")
+            playwright.expect(panel).to_contain_text("completed")
+            playwright.expect(control).to_have_count(0)
             assert observed == [record["url"]]
 
             # A fresh service and browser context must recover from the registry.
@@ -1586,9 +1596,10 @@ def test_external_epic_recheck_from_card(tmp_path, monkeypatch):
             page = browser.new_page(viewport={"width": 390, "height": 844}, color_scheme="light")
             page.context.add_cookies([dict(name=SESSION_COOKIE, value=token, url=base)])
             page.goto(base, wait_until="domcontentloaded")
+            page.get_by_role("button", name="Toggle completed epics column").click()
             restored = page.locator('.board-row[data-id="epic_001"] .card-review').first
             playwright.expect(restored).to_contain_text("Host merge confirmed")
-            playwright.expect(restored).to_contain_text("closeout pending")
+            playwright.expect(restored).to_contain_text("completed")
             assert observed == [record["url"]]
             browser.close()
     finally:

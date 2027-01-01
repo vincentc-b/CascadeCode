@@ -118,8 +118,8 @@ def test_epic_closes_through_one_idempotent_implementation_review(
 
     with monkeypatch.context() as unmerged_review:
         unmerged_review.setattr(
-            "cascade.boss.epic_complete._merged_epic_review_landed",
-            lambda *_args, **_kwargs: None,
+            "cascade.review.merge_request_snapshot",
+            lambda *_args, **_kwargs: {"state": "open"},
         )
         reconcile_completion(root)
     pending_state = epic_review_snapshot("epic_001", root=root)
@@ -169,7 +169,7 @@ def test_epic_closes_through_one_idempotent_implementation_review(
         source_revision=implementation_tip,
     )
     not_landed = confirm_epic_complete_result("epic_001", "human", root=root)
-    assert not not_landed.ok and not_landed.blocker.code == "accepted_merge_unverified"
+    assert not not_landed.ok and not_landed.blocker.code == "review_route_changed"
 
     def observe_merge(merge_sha):
         target = _git(reviewer, "rev-parse", "HEAD").stdout.strip()
@@ -197,22 +197,12 @@ def test_epic_closes_through_one_idempotent_implementation_review(
     assert merge.returncode != 0
     active_path = "docs/epics/2_active/epic_001_epic.md"
     completed_path = "docs/epics/3_completed/epic_001_epic.md"
-    # First land the review while retaining the active trunk document. Forge
-    # state and ancestry alone must not finalize closure.
-    _git(reviewer, "checkout", "--ours", "--", active_path)
-    _git(reviewer, "rm", "--", completed_path)
-    _git(reviewer, "add", "--", active_path)
-    _git(reviewer, "-c", "commit.gpgsign=false", "commit", "--no-edit")
-    merge_sha = _git(reviewer, "rev-parse", "HEAD").stdout.strip()
-    observe_merge(merge_sha)
-    _git(reviewer, "push", "origin", "main")
-    missing_completion = confirm_epic_complete_result("epic_001", "human", root=root)
-    assert not missing_completion.ok and missing_completion.reason == "pending_epic_review"
-
-    # Reconcile once remote trunk contains the reviewed completed document.
+    # Resolve the active pointer and delete the merged branch as on GitHub.
     _git(reviewer, "rm", "--", active_path)
     _git(reviewer, "checkout", "origin/epic/epic_001", "--", completed_path)
-    _git(reviewer, "commit", "-m", "complete epic", "--", active_path, completed_path)
+    _git(reviewer, "commit", "--no-edit")
+    merge_sha = _git(reviewer, "rev-parse", "HEAD").stdout.strip()
+    _git(reviewer, "push", "origin", "--delete", "epic/epic_001")
     _git(reviewer, "push", "origin", "main")
     observe_merge(merge_sha)
     # Interrupt delivery after the verified receipt is durable. The next

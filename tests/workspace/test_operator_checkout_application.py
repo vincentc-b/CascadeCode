@@ -1,6 +1,5 @@
 """Real Git application through Boss's pre-review and accepted-review gates."""
 
-from dataclasses import replace
 import os
 from pathlib import Path
 import subprocess
@@ -9,11 +8,11 @@ import sys
 import pytest
 
 from cascade.board.store import move_doc
-from cascade.boss.epic_complete import _epic_finalization_blocker, _merged_epic_review_landed
+from cascade.boss.epic_complete import try_complete_epic_result
 from cascade.epic.dependency_approvals import AuthenticatedHuman
 from cascade.review import (
-    EpicReviewSnapshot, EpicTrunkPreflightError, _epic_merge_observation,
-    epic_review_snapshot, persist_epic_review_snapshot, preflight_epic_review_trunk,
+    EpicReviewSnapshot, EpicTrunkPreflightError, epic_review_snapshot,
+    persist_epic_review_snapshot, preflight_epic_review_trunk,
 )
 from cascade.task.action_recovery import create_or_load_action, load_action
 from cascade.task.operator_decisions import decision_generation
@@ -237,13 +236,7 @@ def test_drift_retains_original_and_competing_work(divergent, monkeypatch, drift
         assert git(root, "rev-parse", "refs/remotes/origin/main").strip().decode() == target
 
 
-def test_boss_rechecks_merge_ci_after_successful_local_application(tmp_path, monkeypatch):
-    from cascade.war_room.operator_requests import ANSWER_PATH, REQUEST_PATH
-    from cascade.workspace import kickoff
-    from tests.war_room.test_open_reviews_api import _get_json, _post_json
-    from tests.war_room.test_operator_request_journey import _answer, _board_row, _query
-    from tests.war_room.test_team_delivery_ui import AUTH, server_for
-
+def test_merge_does_not_authorize_touching_operator_edits(tmp_path, monkeypatch):
     root = _remote_operator(tmp_path)
     entry, base = owner(root)
     move_doc(EPIC, "completed", root=entry.path)
@@ -274,65 +267,42 @@ def test_boss_rechecks_merge_ci_after_successful_local_application(tmp_path, mon
         },
     )
 
-    def publish_observation():
-        observed = replace(accepted, **_epic_merge_observation(accepted, live))
-        assert persist_epic_review_snapshot(EPIC, observed, root=root)
-
-    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *args: live.copy())
-    publish_observation()
-    assert _merged_epic_review_landed(EPIC, review, root) is None
+    assert persist_epic_review_snapshot(EPIC, accepted, root=root)
+    monkeypatch.setattr("cascade.review.epic_review_forge", lambda _: "github")
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *args, **kwargs: live.copy())
+    assert try_complete_epic_result(EPIC, root=root).ok
+    verified = epic_review_snapshot(EPIC, root=root)
+    assert verified.verified_closure and verified.accepted_merge_sha == target
+    assert verified.sync_receipt["reason"] == "dirty_checkout"
     assert git(root, "rev-parse", "HEAD").strip().decode() == base
+    assert path.read_bytes().startswith(b"private first")
     assert not load_action(f"{EPIC}:{application.VERIFIED_CLOSEOUT}:operator_checkout", root=root)
 
-    live["post_merge_ci"] = green
-    publish_observation()
-    assert _merged_epic_review_landed(EPIC, review, root) is None
-    monkeypatch.setattr("cascade.review.epic_review_forge", lambda _: "github")
+    # An explicit checkout request still honors its original authorization.
+    from cascade.war_room.operator_requests import ANSWER_PATH, REQUEST_PATH
+    from cascade.workspace import kickoff
+    from cascade.workspace.branch_synchronization import synchronize_operator_trunk
+    from tests.war_room.test_open_reviews_api import _get_json, _post_json
+    from tests.war_room.test_operator_request_journey import _answer, _board_row, _query
+    from tests.war_room.test_team_delivery_ui import AUTH, server_for
+
+    sync = synchronize_operator_trunk(
+        root=root, target="main", expected_remote_sha=target, accepted_sha=target,
+        checkout_owner_id=EPIC,
+    )
+    assert not sync.ok and sync.reason == "checkout_recovery_wait"
     monkeypatch.setattr(kickoff, "kickoff_graph_queue_event", lambda *args, **kwargs: None)
-    remember = application._remember
-
-    def ci_changed(*args):
-        remember(*args)
-        if args[3]["state"] == "applied":
-            live["post_merge_ci"] = {**green, "state": "pending"}
-
-    monkeypatch.setattr(application, "_remember", ci_changed)
     with server_for(root) as base_url:
         summary = _board_row(base_url, "epics", EPIC)["operator_requests"][0]
-        request_url = base_url + REQUEST_PATH + "?" + _query(summary)
-        request = _get_json(request_url)[1]["request"]
-        assert "Boss" in request["objective"]
+        request = _get_json(base_url + REQUEST_PATH + "?" + _query(summary))[1]["request"]
         answer = _answer(request, {"choice_id": "apply_checkout_rehearsal"})
         assert _post_json(base_url + ANSWER_PATH, answer, token=AUTH)[1]["queued"]
         kickoff._run_queue_delivery(EPIC, "epic", root, None)
         assert git(root, "rev-parse", "HEAD").strip().decode() == target
-        assert not epic_review_snapshot(EPIC, root=root).verified_closure
-        assert _get_json(request_url)[1]["checkout_outcome"] == {
-            "local_result": "applied", "review_prerequisite": "waiting", "boss_verification": "pending",
-        }
+        assert epic_review_snapshot(EPIC, root=root).verified_closure
         capture = request["evidence_ref"].split(":")[2]
         with reconstruct_operator_checkout(root=root, capture_id=capture) as (_, restored):
             assert (restored / "feature.txt").read_bytes().startswith(b"private first\n")
-
-        live["post_merge_ci"] = green
-        live["accepted_merge_identity"]["merge_sha"] = "d" * 40
-        assert _merged_epic_review_landed(EPIC, review, root) is None
-        assert epic_review_snapshot(EPIC, root=root).accepted_merge_sha == target
-        live["accepted_merge_identity"]["merge_sha"] = target
-        assert _merged_epic_review_landed(EPIC, review, root) is not None
-        verified = epic_review_snapshot(EPIC, root=root)
-        assert verified.verified_closure
-        outcome = _post_json(base_url + ANSWER_PATH, answer, token=AUTH)[1]["checkout_outcome"]
-        assert outcome == {
-            "local_result": "applied", "review_prerequisite": "accepted_review_verified",
-            "boss_verification": "verified",
-        }
-
-    assert _epic_finalization_blocker(EPIC, root, verified) is None
-    live["post_merge_ci"] = {**green, "state": "pending"}
-    blocker = _epic_finalization_blocker(EPIC, root, verified)
-    assert blocker.blocker.code == "trunk_finalization_acceptance_evidence_changed"
-    assert not epic_review_snapshot(EPIC, root=root).verified_closure
 
 
 @pytest.mark.parametrize("interruption", ["answer", "queue"])

@@ -17,8 +17,8 @@ review against the configured remote trunk. The operator can review while
 checks run. In CascadeCode the required GitHub check runs full pytest
 discovery, including browser and diagram journeys, before merge. The
 product push runs a small board and rollup check while Cascade tracks
-the landed revision. The monitor closes the Epic after verifying the remote
-merge, history and plan. It then attempts a safe local fast-forward. [Watchdog](../review_health.py) sends a confirmed failure to the
+the landed revision. The monitor closes the Epic when the forge reports the
+registered PR merged on its original route. It then attempts a safe local fast-forward. [Watchdog](../review_health.py) sends a confirmed failure to the
 Epic team with the original review and failing check. The team chooses a
 scoped correction or plans a follow-up Feature when the work needs its own
 scope. Completed Feature reviews stay closed. Normal scope limits and repair
@@ -501,11 +501,10 @@ remote head pair. Semantic conflicts remain in the owner checkout for decision;
 restart does not abort or replace the merge. The native `cascade-epic-code`
 view links the actual entry point. See [real Git tests](../../tests/test_review_rebase.py).
 
-For Epic conflict resolution, [Boss](../boss/epic_complete.py) independently
-matches the accepted source to the original resolution action and its settled
-exact publication receipt. Fresh review observation, landed physical history
-and operator-trunk convergence are independent gates. The Feature postcheck
-does not establish Epic closure; see the Boss Code view for the release path.
+The same [Boss closeout rule](../boss/DESIGN.md#epic-remote-acceptance)
+applies after conflict resolution. The team publishes the checked resolution
+to the existing PR. Its confirmed merge closes the Epic even if the source
+branch has already been deleted or local checkout maintenance must wait.
 
 ## Periodic delivery handoff
 

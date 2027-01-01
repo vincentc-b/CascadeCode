@@ -744,37 +744,16 @@ def prove_terminal_retirement(
     if kind == "epic":
         from cascade.boss.epic_complete import _unverified_child_repair_blocker
 
-        from cascade.review import epic_review_snapshot, refresh_epic_review_snapshot
-        from cascade.tracking import MergeRequest, detect_forge
-        from cascade.boss.epic_complete import _merged_epic_review_landed
+        from cascade.review import epic_review_snapshot
 
         persisted = epic_review_snapshot(work_id, root=product)
-        if persisted and persisted.verified_closure and persisted.landed_source_sha:
-            # The remote receipt never permits deleting a checkout ahead of HEAD.
-            if _git(product, "merge-base", "--is-ancestor", persisted.accepted_merge_sha, "HEAD", check=False).returncode:
-                return TerminalRetirementProof(
-                    False, "Epic delivery is not in the local checkout", "Synchronize the local checkout when safe",
-                )
-        elif persisted is not None:
-            fresh = refresh_epic_review_snapshot(work_id, root=product)
-            forge = detect_forge(product)
-            if (
-                fresh is None or fresh.forge_state != "merged" or fresh.stage == "blocked"
-                or forge is None
-                or _merged_epic_review_landed(
-                    work_id,
-                    MergeRequest(
-                        url=fresh.review_url or "", number=None, forge=forge,
-                        source_branch=fresh.source_branch or "",
-                        target_branch=fresh.target_branch or "", draft=False,
-                    ),
-                    product,
-                ) is None
-            ):
-                return TerminalRetirementProof(
-                    False, "Epic acceptance evidence is not current",
-                    "verify exact accepted merge, physical boards and operator trunk",
-                )
+        if persisted is not None and (
+            not persisted.verified_closure or not persisted.accepted_merge_sha
+            or _git(product, "merge-base", "--is-ancestor", persisted.accepted_merge_sha, "HEAD", check=False).returncode
+        ):
+            return TerminalRetirementProof(
+                False, "Epic delivery is not in the local checkout", "Synchronize the local checkout when safe",
+            )
 
         blocker = _unverified_child_repair_blocker(work_id, repo=product, board=source_board)
         if blocker is not None:

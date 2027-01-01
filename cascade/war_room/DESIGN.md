@@ -94,8 +94,9 @@ outcomes; the card owns only transient request and focus state. Both stock
 hosts require the host review because their submission guards cannot bind the
 inspected destination throughout execution. Show that reason beside the actual
 destination and registered link. A host-confirmed merge remains visible while
-Cascade acceptance, stacked integration or cleanup is pending. Recheck remains
-available after an operator merges at the host. A late response belongs only to
+a Feature awaits integration or cleanup. For an Epic, Recheck records the
+registered merge and moves the card to Completed. A completed Epic offers
+no further Recheck or open-review recovery action. A late response belongs only to
 its original review generation and cannot regress a newer confirmed observation.
 
 The [buildRow](static/war_room.js) card entry point consumes
@@ -123,7 +124,9 @@ flowchart TD
     Host --> Recheck[Recheck now]
     Submit -->|Changed| Inspect
     Submit -->|Queued or unknown| Recheck
-    Submit -->|Confirmed| Result[Host confirmed; show Cascade step and blocker owner]
+    Submit -->|Confirmed| Result[Show host confirmation]
+    Result -->|Epic| Done[Record completion and hide Recheck]
+    Result -->|Feature| Track[Show integration or cleanup status]
     Recheck --> Observation[Read current registered generation]
     Observation -->|Confirmed| Result
     Observation -->|Pending| Inspect
@@ -555,17 +558,16 @@ physical-board proof, accountable repair owner/prerequisite and independently
 verified closure as separate persisted dimensions. Exact revisions remain
 visible. Pending, unavailable, stale and failed evidence are distinct, and only
 the matching remote delivery evidence can establish verified closure.
-The Epic moves to Done and reports `team_phase=closed` once the original
-merge, physical history and completed plan are verified on the remote target. The panel reports pending or failed post-merge
-checks and deferred local sync separately. An unmerged closure stays open
-with its blocker. Legacy records without the landed source must still prove
-their original CI and sync receipts. Feature rows mark merge CI as inapplicable and
-name product-trunk and physical-board evidence unavailable because those facts
-belong to Epic closeout; Epic rows expose the bounded persisted sync and board
-receipts. The original review URL and accountable Feature remain unchanged.
-An accepted review whose scoped repair generation is still unverified projects
+The Epic moves to Done and reports `team_phase=closed` once the forge confirms
+the registered implementation PR merged on its original route. Both focused
+and full boards honor the receipt even if local trunk still has the active
+copy. A closed, unmerged PR keeps its blocker. The panel reports post-merge CI,
+board inspection and deferred local sync independently. Missing diagnostics
+cannot revoke the completed receipt. Feature rows keep their own integration
+status and mark product-trunk CI inapplicable.
+An accepted Feature review whose scoped repair generation is still unverified projects
 merge verification pending (including an explicit generation mismatch), not
-successful closure. Epic closeout reports the affected child IDs for
+successful closure. Epic review preparation reports the affected child IDs for
 `child_repair_verification_pending` rather than requesting another approval.
 `REQ-WARROOM-REVIEW-005`: The Feature board has Backlog, Active, and Merged and closed sections. The collapsed count shows how many teams have closed and how many are still in closeout. The board and Open Reviews pane consume the same
 persisted review disposition; the display does not change the owning plan status.
@@ -630,7 +632,7 @@ the proof cannot hide a valid merge. Once the Feature is verified on its
 Epic, an expired open-PR poll leaves the verified repair and Done label intact.
 [`epic_review_snapshot_to_dict`](serialize.py) applies
 the same fail-closed presentation rule to the Epic close receipt, including
-local/remote heads, sync result, physical-board fingerprint and closure flag.
+local/remote heads, sync result and physical-board fingerprint. The registered merge determines closure independently.
 Epic recovery route identities are checked without truncation; a malformed or
 oversized route cannot establish owner admission.
 Malformed, incomplete or oversized evidence becomes unavailable with a refresh

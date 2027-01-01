@@ -181,7 +181,6 @@ def test_operator_checkout_through_accepted_review(
         assert held.reason == "child_features_incomplete" and held.blocker_ids == (child.meta.id,)
         replay = admit_child_supersession(child.meta.id, parent.sha, "Reduced delivery scope", **options)
         assert replay["cleanup"] == "complete" and replay["request_id"] == admission["request_id"]
-        unresolved_source = _git(entry.path, "rev-parse", "HEAD")
         disposition = choose(root, EPIC, child.meta.id, "continue_reduced_scope")
         assert not created
 
@@ -330,13 +329,6 @@ def test_operator_checkout_through_accepted_review(
     # The PR is merged. The separate push job must not gate delivery.
     assert not _terminal_events(root) and entry.path.exists()
     assert _git(root, "rev-parse", "HEAD") == base
-    if retirement:
-        live["source_revision"] = live["accepted_merge_identity"]["source_revision"] = unresolved_source
-        refused = try_complete_epic_result(EPIC, root=root)
-        assert not refused.ok and refused.blocker.code == "child_closeout_evidence_unproved", refused
-        assert not _terminal_events(root) and _git(root, "rev-parse", "HEAD") == base
-        live["source_revision"] = live["accepted_merge_identity"]["source_revision"] = source
-
     if mixed:
         # Historical changes have no exact producing receipt. Mimic the old
         # lifecycle commit and an unrelated unpublished fix, not a new writer.
