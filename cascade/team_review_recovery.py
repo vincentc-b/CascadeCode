@@ -112,7 +112,7 @@ def _current_owner_authority(action_id: str, *, team_kind: TeamKind, team_id: st
     from cascade.board import list_board
     from cascade.workspace.errors import MutationOwnerError, WorkspaceError
     from cascade.workspace.integration_worktree import get_integration_worktree, resolve_mutation_owner
-    from cascade.resolution_actions import normalize_operator_request, resolve_review_context
+    from cascade.resolution_actions import normalize_operator_request, registered_review_id, resolve_review_context
     from cascade.review_rebase import _review_records
 
     worktree, source, target, heads = _authorization(
@@ -149,7 +149,7 @@ def _current_owner_authority(action_id: str, *, team_kind: TeamKind, team_id: st
         or context is None or context.review_owner_id != team_id
         or context.worktree is None or context.worktree.resolve() != worktree
         or record.get("url", record.get("review_url")) != request.get("review_url")
-        or str(record.get("number")) != str(request.get("review_id"))
+        or registered_review_id(record, str(request.get("review_url"))) != str(request.get("review_id"))
         or (record.get("source_branch"), record.get("target_branch")) != (source, target)
         or not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in heads)
         or (record.get("source_head"), record.get("target_head")) != heads

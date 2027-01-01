@@ -389,6 +389,13 @@ new tool grant. A reserved repair child uses the
 [Task budget boundary](../task/DESIGN.md#interrupted-review-publication-attempts);
 the existing provider adapter and scoped tool guards remain authoritative.
 
+For admitted Epic check repairs, [the role prompt](graph_turn.py) assigns
+the Epic team responsibility for fixing delivered code and tests, committing
+the correction and checking the publication result. This scoped instruction
+applies only to the repair turn. A reminder uses a distinct metered operation
+under the same incident. The runner checks again for a pending human decision
+before starting it.
+
 The [native Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 `cascade-agent-code` links the owner admission helper to the existing
 [provider metering](provider_metering.py) gate. Verification uses the actual

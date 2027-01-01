@@ -165,3 +165,31 @@ def test_manifest_authoring_unblocks_signoffs_approval_and_feature_dispatch(
     approve_epic_plan("epic_001", root=board, inventory=inventory)
     result = dispatch_feature(child, "human", root=board)
     assert result.ok, result
+
+
+def test_epic_cannot_delegate_to_retired_feature_but_open_review_still_accepts_messages(board, monkeypatch):
+    from cascade.team_supervision import supervise_child
+    from cascade.watchdog.events import read_events
+
+    add_doc(board, id="feat_001", tier="feature", title="Delivered", status="completed", parent="epic_001")
+    delivery = {"phase": "verified_integrated"}
+    monkeypatch.setattr("cascade.review.feature_delivery_view", lambda *a, **kw: delivery)
+    with pytest.raises(ValueError, match="disbanded.*Epic team owns integration failures"):
+        message_team("feat_001", "Resolve CI", "fix", epic_id="epic_001", root=board)
+    with pytest.raises(ValueError, match="publish_review_resolution"):
+        supervise_child("feat_001", "recover", epic_id="epic_001", root=board)
+    assert not read_events("feat_001", 0, root=board)[0]
+    assert supervise_child("feat_001", "inspect", epic_id="epic_001", root=board)["status"] == "completed"
+    delivery["phase"] = "awaiting_review"
+    assert message_team("feat_001", "Resolve CI", "fix", epic_id="epic_001", root=board)["status"] == "enqueued"
+
+    from cascade.review import _completion_identity
+
+    delivery["phase"] = "merge_verification_pending"
+    record = {"closed": True, "accepted_merge_sha": "a" * 40, "current_generation": 1}
+    record["completion_receipt"] = _completion_identity(record)
+    monkeypatch.setattr("cascade.review.review_record_for_feature", lambda *a, **kw: record)
+    with pytest.raises(ValueError, match="disbanded"):
+        message_team("feat_001", "Retry", "retry", epic_id="epic_001", root=board)
+    monkeypatch.setattr("cascade.task.action_recovery.pending_recovery_team_ids", lambda **kw: {"feat_001"})
+    assert message_team("feat_001", "Retry", "retry", epic_id="epic_001", root=board)["status"] == "enqueued"

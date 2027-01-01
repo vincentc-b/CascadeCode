@@ -1114,8 +1114,11 @@ def test_green_merge_keeps_feature_health_pending_until_team_retires(tmp_path, m
     assert review_health._merged_health_outcome("feat_001", tmp_path)["outcome"] == "completed"
 
 
-@pytest.mark.parametrize(("mandatory", "clean_advance"), [(False, False), (False, True), (True, False)])
-def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, clean_advance):
+@pytest.mark.parametrize(("mandatory", "clean_advance", "stalled"), [
+    (False, False, False), (False, True, False), (True, False, False),
+    pytest.param(True, False, True, id="retired-feature-handoff"),
+])
+def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, clean_advance, stalled):
     from cascade.workspace.integration_worktree import (
         IntegrationWorktree, integration_worktree_path, save_registry,
     )
@@ -1138,7 +1141,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
         doc.meta.provider = "codex"
         doc.meta.models = {role: "offered" for role in ("epic_manager", "epic_architect", "feature_lead", "feature_architect", "swe")}
     write_doc(doc, root=root)
-    (root / ".gitignore").write_text(".cascade/\n")
+    (root / ".gitignore").write_text(".cascade/\n" + ("docs/_war_room/chat/*.jsonl\n" if stalled else ""))
     (root / "shared.txt").write_text("base")
     _git(root, "add", ".")
     _git(root, "commit", "-m", "base")
@@ -1168,7 +1171,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
     _git(root, "push", "origin", source, "release")
     save_registry(root, [IntegrationWorktree("epic", epic, source, checkout, source_sha)])
     record = {
-        "url": "https://github.com/example/project/pull/147", "number": "147",
+        "url": "https://github.com/example/project/pull/147", "number": None if stalled else "147",
         "forge": "github", "kind": "epic_close", "stage": "implementation_review_pending", "verified_closure": False, "current_generation": 0, "source_branch": source, "target_branch": "release",
         "source_head": source_sha, "target_head": target_sha,
     }
@@ -1184,8 +1187,11 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
     transport_calls = []
 
     def normalized(repo, mr):
+        from dataclasses import replace
+
+        # The forge knows its own number even if Cascade stored only the URL.
         runner = _github_evidence_runner(
-            mr, policy={"contexts": [] if mandatory else ["build"]},
+            replace(mr, number="147"), policy={"contexts": [] if mandatory else ["build"]},
             policy_error=material["policy_error"], target_sha=target_sha, source_sha=source_sha,
             review_decision=material["approval"],
             checks=[{"id": material["run"], "name": "Recovery contract" if mandatory else "build", "head_sha": source_sha,
@@ -1344,7 +1350,14 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
 
         async def scripted_provider(role_turn, **kwargs):
             calls.append(role_turn)
-            assert role_turn.incident_turn == resumed
+            assert role_turn.incident_turn.incident_id == action_id
+            assert "You own this Epic PR's mandatory check repair" in role_turn.prompt
+            if stalled and len(calls) <= 2:
+                return RoleResult(text="Waiting on the retired Feature", status="finished")
+            if stalled:
+                assert role_turn.incident_turn.operation_id != resumed.operation_id
+            else:
+                assert role_turn.incident_turn == resumed
             assert "Recovery contract" in role_turn.prompt and request["objective"] in role_turn.prompt
             assert source_sha in role_turn.prompt and target_sha in role_turn.prompt
             assert json.dumps(request["mandatory_runs"], sort_keys=True) in role_turn.prompt
@@ -1365,12 +1378,38 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
             architect=ResolvedBackend("codex", "document", ResolvedModel("epic_architect", "offered", "document-role"), flex_mode=False),
         )
         assert kickoff_graph_queue_event(epic, root=root)
-        assert len(calls) == 1
+        if stalled:
+            assert len(calls) == 2 and not publication
+            # The first manager and architect turns ended without delivery.
+            # An ordinary poll cannot wake them again immediately.
+            assert (outcome := reconcile_open_review_health(root)[0]).get("action_id") == action_id, outcome
+            assert len(read_events(epic, 0, root=root)[0]) == 1
+            later = datetime.now(timezone.utc) + timedelta(minutes=6)
+            with monkeypatch.context() as idle:
+                idle.setattr(review_health, "datetime", _budget_clock(later))
+                with monkeypatch.context() as waiting:
+                    waiting.setattr("cascade.task.operator_decisions.has_current_operator_request", lambda _: True)
+                    reconcile_open_review_health(root)
+                    assert len(read_events(epic, 0, root=root)[0]) == 1
+                for _ in range(2):
+                    assert (outcome := reconcile_open_review_health(root)[0]).get("action_id") == action_id, outcome
+            events, _ = read_events(epic, 0, root=root)
+            assert len(events) == 2
+            assert events[-1].payload["owner_reminder"] is True
+            assert events[-1].payload["action_id"] == action_id
+            # A human decision can also arrive after the reminder was queued.
+            reminder = {"kind": "event", "text": events[-1].type + " " + json.dumps(events[-1].payload)}
+            with monkeypatch.context() as waiting:
+                waiting.setattr("cascade.task.operator_decisions.has_current_operator_request", lambda _: True)
+                with pytest.raises(ProviderBudgetRefusedError, match="repair_reminder_superseded"):
+                    _mandatory_repair_turn(epic, reminder, "epic_manager", root=root)
+            assert kickoff_graph_queue_event(epic, root=root)
+        assert len(calls) == (3 if stalled else 1)
         published, = publication
         # Replaying the exact physical operation cannot spend again.
         with pytest.raises(ProviderBudgetRefusedError, match="operation_identity_replayed"):
             asyncio.run(adapter.run_role(calls[0]))
-        assert len(calls) == 1
+        assert len(calls) == (3 if stalled else 1)
     else:
         repair_owned_checkout()
         published = publish_review_resolution(action_id, epic_id=epic, root=root)
@@ -1380,7 +1419,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
     assert _git(root, "ls-remote", "origin", "refs/heads/release").split()[0] == target_sha
     budget = read_incident_budget(action_id, root=root)
     assert budget["charged"]["tool_attempts"] == 1
-    assert budget["charged"]["paid_turns"] == int(mandatory)
+    assert budget["charged"]["paid_turns"] == (3 if stalled else int(mandatory))
     assert publish_review_resolution(action_id, epic_id=epic, root=root)["replayed"]
     assert read_incident_budget(action_id, root=root) == budget
 
@@ -1458,7 +1497,12 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
         reconcile_open_review_health(root)
         assert load_action(action_id, root=root)["check_restoration"]["restored"] is True
         assert read_incident_budget(action_id, root=root) == budget
-        assert len([e for e in read_events(epic, 0, root=root)[0] if e.type == "BranchActionRecoveryRequested"]) == 1
+        inquiries = [e for e in read_events(epic, 0, root=root)[0] if e.type == "BranchActionRecoveryRequested"]
+        if stalled:
+            # The later run 18 can produce a separate incident on the new head.
+            assert sum(e.payload["action_id"] == action_id for e in inquiries) == 2
+        else:
+            assert len(inquiries) == 1
         return
 
     # Forge acceptance is a distinct real commit on the configured target.

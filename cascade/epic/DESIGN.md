@@ -375,6 +375,13 @@ source is not a corrected publication. The owner may be a completed document
 staged in its registered Epic review worktree, with approved plan and an
 unverified open implementation review; that staging is not final closure.
 
+The Epic team owns failures on its integration PR after a Feature merges
+and its team retires. It may correct delivered code and tests within the
+approved repair scope, run focused checks, commit on the registered Epic
+branch and publish through the original action. Additional scope belongs in
+a new Feature. The owner checks the publication result and reports any
+remaining prerequisite.
+
 [`local_review_resolution_ready`](../team_review_recovery.py) and
 [`publish_team_review_resolution`](../team_review_recovery.py) retain the
 clean-checkout, source ancestry, target integration, exact candidate,
@@ -397,6 +404,16 @@ and the Agent metered turn. Verification: [real-Git Epic review health scenarios
 [recover_feature](recovery.py) and
 [supervise_child](../team_supervision.py). The adapter requires the immediate
 parent relationship and returns an already-running outcome for a live team.
+Before [sending a message or requesting recovery](../team_supervision.py),
+`_require_feature_recipient` checks whether a completed Feature can still
+receive work. A pending recovery or retained delivery keeps the team eligible.
+A closed review with a matching completion receipt and no checkout has
+retired even if an older poll still reports an acceptance wait. A pending
+recovery takes precedence. A rejected handoff directs the Epic to repair
+its own PR and leaves the child queue untouched. Inspection remains available.
+The [team control tests](../../tests/test_planning_manifest_and_team_controls.py)
+cover both paths in `cascade-epic-code`.
+
 For an explicit open-review fix request,
 [request_feature_review_repair](../team_supervision.py) accepts the exact request
 identity and observation without requiring a Task mismatch. It accepts only the

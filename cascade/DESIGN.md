@@ -1446,6 +1446,12 @@ publication receipt, and Agent and Task own the metered launch checks.
 its explicit authenticated recheck reaches the same deterministic observer.
 No additional persistence destination or provider authority is implied.
 
+Both admission and the final ownership check use
+[`registered_review_id`](resolution_actions.py) in `cascade-teams-code`.
+Some Epic reviews store only the forge URL. In that case the final path
+segment supplies the number. An explicit number takes precedence and the
+original URL, branches, heads, checkout and approval must still match.
+
 The [real Git review-health scenarios](../tests/test_review_health.py)
 exercise exact original-review identity, mandatory policy provenance,
 owner admission, conflict and current-run restoration. The

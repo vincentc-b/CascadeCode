@@ -771,6 +771,17 @@ request, Epic admission and restoration entry points. The common observation and
 request types are adapter-independent; a separate team-health adapter can reuse
 that interface without introducing a second scheduler or incident ledger.
 
+An acknowledgement records that the owner entered a turn. If the same
+failure remains current and the Epic is still awaiting an owner decision,
+[`_remind_idle_epic_owner`](../review_health.py) can queue one reminder
+after five minutes without progress. The delay starts at the latest action
+update, acknowledgement or operation settlement. A live owner, unsettled
+operation, pending human decision or inactive budget prevents the reminder.
+The lifecycle lock and existing event history prevent repeated polls or a
+restart from queuing a second reminder. The [recovery scenario](../../tests/test_review_health.py)
+checks the original incident, metered turns, publication and independent
+restoration.
+
 `REQ-WATCHDOG-CHECK-002`: [`record_mandatory_check_restoration`](incident_postcheck.py)
 uses a fresh persisted observation after exact publication. For Epic,
 [`reconcile_epic_check_publication`](incident_postcheck.py) joins the matching
