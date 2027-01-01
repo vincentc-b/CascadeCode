@@ -1665,17 +1665,19 @@ def test_feature_card_recovery(tmp_path, monkeypatch, scenario):
             playwright.expect(row.locator(f'a[href="{record["url"]}"]').first).to_be_visible()
             control = row.get_by_role("button", name="Recheck now")
             if scenario == "closed":
+                # Hover scrolls into view and retries on the replacement card
+                # if a board refresh detaches the row during the action.
                 for width in (1280, 390):
                     page.set_viewport_size({"width": width, "height": 844})
                     for scheme in ("light", "dark"):
                         page.emulate_media(color_scheme=scheme)
                         page.add_style_tag(content=".card-review, .card-review * {font-size: 20px !important}")
                         playwright.expect(panel).to_be_visible()
-                        panel.scroll_into_view_if_needed()
+                        panel.hover(timeout=5000)
                         playwright.expect(panel).to_be_in_viewport()
                         assert panel.evaluate("e => e.clientWidth > 0 && e.scrollWidth <= e.clientWidth + 1")
                         playwright.expect(control).to_be_visible(timeout=3000)
-                        control.scroll_into_view_if_needed()
+                        control.hover(timeout=5000)
                         playwright.expect(control).to_be_in_viewport(ratio=0.99)
                 host.update(state="closed")
             else:
