@@ -381,9 +381,12 @@ observation in addition to the ordinary owner, approval and head gates.
 [`_admit_or_resume`](repair.py) binds the stable
 `review_repair_validation` accounting action and original budget/claim before
 the authority event. A prepared or authority-recorded action can resume
-with the exact stored request content after interruption; unchanged active
-authority joins rather than allocates a new child. The existing reserved Task
-and scoped publisher use the same allowance and original review generation.
+with the stored request after interruption. Retries reuse the same child.
+The allowance limits new Task work. An accepted mandatory-check repair can
+still publish to its original review after the allowance runs out.
+The publisher rechecks delivery, scope, review generation and the source
+lease. Its push checkpoint binds the delivery to the candidate and target.
+Only a fresh forge run on that candidate can restore the mandatory check.
 The native Code view also exposes [the request snapshot](repair.py) through
 `_prepare_open_review_action` and the lifecycle-locked `_admit_or_resume`
 entry point. The snapshot preserves the original request digest, approval
@@ -1085,12 +1088,11 @@ subsequent repair to recover a prior retained history from its settled receipt.
 `_scoped_repair_publication_pending` on restart. Early binding of the original
 review generation can take place while the child is still running. Once the
 delivery is receipted, a missing exact candidate proof still requires
-publication on that generation. If a push was interrupted after delivery and
-successful validation, the
-publisher rechecks the retained history, completed verifier delivery, approval
-scope and material check policy. It reuses the exact settled validation receipt
-and requires the original forge review and advertised refs to agree before
-recording the candidate. The owner repair tool and supervisor use this same
+publication on that generation. After interruption, the publisher rechecks
+the retained history, verifier delivery, approval scope and check policy.
+It reuses the accepted Task checkpoint for a mandatory-check repair or the
+settled validation receipt for other repairs. The original forge review and
+advertised refs must agree before it records the candidate. The owner repair tool and supervisor use this same
 path. The [shared publication safeguards](../DESIGN.md#review-publication-safeguards)
 describe the source lease and refusal behavior. [`mark_feature_repair_publication`](repair.py) joins
 the observed candidate proof to its original action and records the verifying

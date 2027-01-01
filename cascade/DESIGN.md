@@ -465,6 +465,12 @@ changed generation, route, source, original target, prospective result, profile
 or runtime makes the proof unusable. Missing actual merge or target identity
 fails closed. The candidate commit/tree is not merged-revision CI proof.
 
+For a Feature Task accepted to repair a mandatory check, the publisher
+inspects the same candidate and board history. Its leased push checkpoint
+binds the accepted delivery to the exact review pair without reserving a
+second local test run. This receipt proves publication only. Watchdog
+requires a fresh successful run on the published head for restoration.
+
 ### Publication implementation and recovery
 
 The [terminal history proof](review_validation.py) preserves accepted child

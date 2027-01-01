@@ -550,6 +550,13 @@ def _prepare_delivered_repair(
                 or not isinstance(history.get("deliveries"), dict)
             ):
                 continue
+            if proof.get("kind") == "accepted_task":
+                from cascade.review import _task_publication_recorded
+
+                if _task_publication_recorded(proof, prior, root=trunk):
+                    deliveries = dict(history["deliveries"])
+                    break
+                continue
             state, operation = match_review_validation_receipt(
                 proof["incident_id"], ExactValidationMaterial(identity, proof["fingerprint"]), root=trunk,
             )
