@@ -256,6 +256,54 @@ The representative large-ledger work and byte counts are recorded by
 the [producer benchmark](../tests/watchdog/benchmark_audit_producer.py) and
 [GET benchmark](../tests/war_room/benchmark_audit_get.py).
 
+## Operator merge and delivery confirmation
+
+**REQ-REVIEW-MERGE-001**. An operator can request a merge for the Feature or Epic
+review and destination they inspected. Admission requires an authenticated human,
+a current registered review and delivery evidence, and an operation supported
+by the configured host and repository policy. The Git host decides whether the
+review can merge. A changed review, source or target requires fresh inspection.
+Where the adapter cannot protect the requested merge, the operator can open the
+host review and trigger a scoped observation from the card.
+
+**DEC-REVIEW-MERGE-001**. Host disposition and Cascade closeout have different
+owners. [The host adapter](tracking.py) owns the normalized observation.
+[Boss reconciliation](completion_reconcile.py) owns the transition from accepted
+review evidence to delivery. A confirmed merge should wake the controller for the
+registered review even if the service's [scheduled pass](automation.py) is not
+due. A queued request or an ambiguous response needs observation. Repeating a
+check, restarting the service or refreshing the board must never resubmit a
+merge. Recovery uses the registered route and generation and existing delivery
+receipts. The [War Room](war_room/DESIGN.md#review-actions-and-closeout-feedback)
+owns the operator interaction.
+
+```mermaid
+flowchart TD
+    Action[Authenticated merge for displayed revision] --> Check{Current route, heads and policy?}
+    Check -->|Changed or unsupported| Inspect[Show destination, reason and host review]
+    Check -->|Admitted| Host[Submit once through host adapter]
+    Host -->|Refused| Inspect
+    Host -->|Queued or response lost| Pending[Persist pending outcome for selected review]
+    Pending --> Observe[Observe registered review]
+    External[Recheck now or sparse scheduled recovery] --> Observe
+    Host -->|Confirmed| Wake[Wake scoped controller with host evidence]
+    Observe -->|Confirmed| Wake
+    Observe -->|Still queued or unknown| Pending
+    Observe -->|Closed without merge| Hold[Keep delivery open]
+    Wake --> Boss[Verify existing acceptance and closeout gates]
+    Boss -->|Stacked| Upstream[Wait for upstream integration]
+    Boss -->|Feature delivered| Release[Recheck affected stack, dependents and parent]
+    Boss -->|Epic delivered| Close[Record verified closeout or surface remaining blocker]
+```
+
+Source anchors in the [native Code views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+include [`review_recheck_token`](review.py) and [`reconcile_open_review_health`](review_health.py)
+in `cascade-watchdog-code`, and [`reconcile_completion`](completion_reconcile.py)
+in `cascade-boss-code`. [Controller wiring tests](../tests/boss/test_completion_wiring.py)
+exercise the scheduled handoff and its scoped request budget.
+[Single-review Epic closure](../tests/lifecycle/test_single_review_epic_closure.py)
+exercises replay through the original review.
+
 ## Review publication safeguards
 
 `REQ-REVIEW-PUBLISH-001`: a Git conflict resolution is not publishable until Git

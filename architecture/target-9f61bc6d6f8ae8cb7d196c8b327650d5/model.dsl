@@ -153,7 +153,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
     }
 }
 
-forge = softwareSystem "Git forge" "Hosts approval and Feature review boundaries." {
+forge = softwareSystem "Git forge" "Owns repository merge policy and reports the disposition of Feature and Epic reviews." {
     properties {
         "cascade.semanticId" "element.system.forge"
     }
@@ -182,6 +182,12 @@ operator_uses_war_room = operator -> war_room "Uses" {
         "cascade.semanticId" "relationship.operator-uses-war-room"
     }
 }
+operator_reviews_on_forge = operator -> forge "Inspects the destination and merges an eligible review on the host" {
+    properties {
+        "cascade.semanticId" "relationship.operator-reviews-on-forge"
+    }
+}
+
 war_room_calls_supervisor = war_room -> supervisor "Invokes authorized operations and reads live team activity in process" {
     properties {
         "cascade.semanticId" "relationship.war-room-calls-supervisor"
@@ -1204,7 +1210,7 @@ war_room_to_repository = war_room -> repository "Reads work, design and audit ev
     }
 }
 
-supervisor_to_forge = supervisor -> forge "Synchronizes work and observes code review" {
+supervisor_to_forge = supervisor -> forge "Synchronizes work and observes reviews. The merge proposal uses this same authenticated host adapter for submission." {
     properties {
         "cascade.semanticId" "relationship.supervisor-to-forge"
     }
@@ -7082,6 +7088,21 @@ code_watchdog_accepted_review = element "_reconcile_accepted_review_health" "Fun
     }
 }
 
+code_watchdog_review_token = element "review_recheck_token" "Function" "Binds the displayed review URL, forge, branches, heads and registry revision for comparison on explicit recheck." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.review-token"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "review_recheck_token"
+    }
+}
+
+code_watchdog_health_to_review_token = code_watchdog_review_health -> code_watchdog_review_token "Rejects a stale displayed observation before querying the host" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-health-to-review-token"
+    }
+}
+
 code_watchdog_review_snapshot = element "merge_request_snapshot" "Function" "Normalize original review identity, exact head pair, actual accepted merge identity, authoritative required-check policy/results and human review evidence through fixed CLI arguments. Resolve bounded GitHub commit lists against the authoritative PR head. Use confirmed branch heads for Feature conflict repair. Keep a differing GitHub PR base as a diagnostic and withhold CI credit. Distinguish paired push and PR jobs by Actions workflow and suite. Skip merge-commit check reads for Feature integration." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-snapshot"
@@ -9040,7 +9061,7 @@ code_task_runtime_to_code_task_mandatory_child = code_task_runtime -> code_task_
     }
 }
 
-war_room_http_to_watchdog_component = war_room_http -> watchdog_component "Authenticates explicit deterministic review and team obligation observation" {
+war_room_http_to_watchdog_component = war_room_http -> watchdog_component "Authenticates targeted observations. The merge proposal wakes the same review controller after host confirmation." {
     properties {
         "cascade.semanticId" "relationship.war-room-http-to-watchdog-component"
     }

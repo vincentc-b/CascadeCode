@@ -1,5 +1,6 @@
 {
   "elements": [
+    {"dsl_identifier": "code_watchdog_review_token", "semantic_id": "element.code.watchdog.review-token", "fragment": "model.dsl"},
     {"dsl_identifier": "code_workspace_pinned_trunk", "semantic_id": "element.code.workspace.pinned-trunk", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_emit_epic", "semantic_id": "element.code.boss.emit-epic", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_finish_retirement", "semantic_id": "element.code.boss.finish-retirement", "fragment": "model.dsl"},
@@ -797,6 +798,8 @@
     {"path": "views.dsl", "owner": "feat_066_001"}
   ],
   "relationships": [
+    {"dsl_identifier": "operator_reviews_on_forge", "semantic_id": "relationship.operator-reviews-on-forge", "source": "operator", "destination": "forge", "fragment": "model.dsl"},
+    {"dsl_identifier": "code_watchdog_health_to_review_token", "semantic_id": "relationship.code-watchdog-health-to-review-token", "source": "code_watchdog_review_health", "destination": "code_watchdog_review_token", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_retirement_to_cleanup", "semantic_id": "relationship.code-boss-retirement-to-cleanup", "source": "code_boss_finish_retirement", "destination": "code_workspace_retire", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_retirement_to_sync", "semantic_id": "relationship.code-boss-retirement-to-sync", "source": "code_boss_finish_retirement", "destination": "code_workspace_operator_sync", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_retirement_to_emit", "semantic_id": "relationship.code-boss-retirement-to-emit", "source": "code_boss_finish_retirement", "destination": "code_boss_emit_epic", "fragment": "model.dsl"},

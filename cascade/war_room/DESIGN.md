@@ -62,6 +62,24 @@ or replacement is reflected on the next read. The projection owns no transition
 or approval and needs no restart recovery. See the [board browser
 tests](../../tests/war_room/test_ui_render.py).
 
+## Review actions and closeout feedback
+
+**REQ-WARROOM-MERGE-001**. The Feature and Epic cards must show the host review
+and its actual target before a merge request. Keep the target visible when it
+is another Feature. Give the operator two independently updated facts on the
+card so the operator can distinguish the host disposition from the current Cascade closeout step. Show the
+responsible owner with a blocker. An older board response for the same card
+must not overwrite a newer action result. Reopening the card recovers the
+latest persisted observation. Use the review link and **Recheck now** for an
+unavailable merge or uncertain submission.
+
+The [review boundary](../DESIGN.md#operator-merge-and-delivery-confirmation)
+owns admission and recovery. [`handle_post_review_recheck`](review_routes.py)
+authenticates explicit observation and [`feature_review_views`](../review.py)
+projects stored results. The [native HTTP and Dashboard Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+identify those entry points. [Open Reviews HTTP tests](../../tests/war_room/test_open_reviews_api.py)
+cover local identity and repeated rechecks.
+
 ## Epic and Feature cards
 
 **REQ-WARROOM-CARD-001**. Every Epic and Feature card names its current
