@@ -2915,7 +2915,7 @@
           );
           approved.classList.add("approval-confirmed");
           actions.appendChild(approved);
-        } else {
+        } else if (!item.approval_requires_context) {
           var epicApproveDisabled =
             EpicPlanReadinessUi && EpicPlanReadinessUi.approvePlanDisabledReason
               ? EpicPlanReadinessUi.approvePlanDisabledReason(item.plan_readiness)
@@ -2939,7 +2939,7 @@
           actions.appendChild(actionButton("Close epic", function () {
             return confirmEpicComplete(item.id);
           }, !planReady || !item.child_count || item.completed_count !== item.child_count
-            ? "Finish the plan and all Features before closing the Epic." : null));
+            ? "Finish planning and integrate all Feature PRs before closing the Epic." : null));
         }
         const returnEligibility = item.return_to_backlog;
         if (returnEligibility) {
@@ -3036,7 +3036,10 @@
       }
     }
 
-    actions.appendChild(actionButton(scope ? "Review scope" : "View plan", function () {
+    const reviewToApprove = tier === "epics" && !item.plan_approved && item.approval_requires_context
+      && item.plan_readiness?.can_approve_plan;
+    const planLabel = reviewToApprove ? "Review and approve plan" : (scope ? "Review scope" : "View plan");
+    actions.appendChild(actionButton(planLabel, function () {
       var planUrl = "/plan/" + item.id;
       if (tier === "epics" || tier === "features") {
         planUrl += "#plan-comments";

@@ -563,3 +563,63 @@ def test_reapprove_changed_open_feature_refreshes_dispatch_evidence(
     assert "feat_001" in compute_boss_view(root=root).dispatchable_features
     assert approve_feature("feat_001", root=root)["newly_approved"] is False
     assert read_doc("feat_001", root=root).meta.approved_at == doc.meta.approved_at
+
+
+def test_bulk_approval_reports_saved_features_and_retry_preserves_them(tmp_path, monkeypatch):
+    from cascade import approvals
+    from tests.support import sign_off_both_planning_roles
+
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    for feature in ("feat_001", "feat_002"):
+        add_doc(root, id=feature, title=feature, tier="feature", parent="epic_001")
+        _select_supported(root, feature)
+    sign_off_both_planning_roles("epic_001", root=root)
+    original = approvals._set_feature_approved
+
+    def interrupted(feature_id, *, root):
+        if feature_id == "feat_002":
+            raise OSError("injected write failure")
+        return original(feature_id, root=root)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(approvals, "_set_feature_approved", interrupted)
+        with pytest.raises(ValueError, match="may start .*feat_001.*Remaining Features .*feat_002.*Retry"):
+            approve_epic_plan("epic_001", root=root)
+    first = read_doc("feat_001", root=root).meta.approved_at
+    assert first and not epic_plan_approved("epic_001", root=root)
+    assert not feature_approved("feat_002", root=root)
+    assert approve_epic_plan("epic_001", root=root)["ok"]
+    assert read_doc("feat_001", root=root).meta.approved_at == first
+    assert feature_approved("feat_002", root=root)
+    assert epic_plan_approved("epic_001", root=root)
+
+
+def test_epic_card_uses_review_policy_and_integrated_feature_count(tmp_path):
+    from cascade.board.store import list_board
+    from cascade.review import _store_review_generation
+    from cascade.war_room.serialize import board_view_from_index
+    from cascade.workspace.architecture_review import ArchitectureReviewStore
+    from cascade.workspace.types import ProjectContext
+    from tests.support import sign_off_both_planning_roles
+
+    root = make_repo(tmp_path, git=False)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="First", tier="feature", parent="epic_001", status="completed")
+    sign_off_both_planning_roles("epic_001", root=root)
+
+    def card():
+        view = board_view_from_index(list_board(root), root=root, focused=True, epic_id="epic_002")
+        return view["epics"]["2_active"][0]
+
+    assert not card()["approval_requires_context"]
+    assert card()["completed_count"] == 1
+    ArchitectureReviewStore(ProjectContext.colocated(root)).bind_gate_policy("feat_001", 1)
+    _store_review_generation(root, "feat_001", {
+        "url": "https://github.example/o/r/pull/1", "number": "1", "forge": "github",
+        "source_branch": "feat/feat_001", "target_branch": "epic/epic_001",
+        "source_head": "1" * 40, "target_head": "2" * 40, "draft": False, "closed": False,
+    }, generation=1, action_id=None)
+    row = card()
+    assert row["approval_requires_context"]
+    assert row["child_count"] == 1 and row["completed_count"] == 0

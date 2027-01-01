@@ -11,7 +11,7 @@ import tempfile
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, Mapping, Sequence
+from typing import TYPE_CHECKING, Iterable, Literal, Mapping, Sequence
 
 if TYPE_CHECKING:
     from cascade.workspace.blocking_scope import BlockingScope
@@ -954,6 +954,14 @@ class ArchitectureReviewStore:
             raise WorkspaceError("review gate rollout version cannot move backwards")
         rollout["active_version"] = version
         self._write(state)
+
+    def approval_context_required_for(self, work_ids: Iterable[str]) -> set[str]:
+        """Read rollout and individual policies from the same store revision."""
+        rollout = self._read()["gate_rollout"]
+        return {
+            key for key in work_ids
+            if (rollout["active_version"] or rollout["work_policies"].get(key) or 0) > 0
+        }
 
     def gate_rollout_version(self) -> int | None:
         return self._read()["gate_rollout"]["active_version"]

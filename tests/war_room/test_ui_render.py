@@ -1133,6 +1133,13 @@ def test_epic_lifecycle_buttons_reconcile_in_real_browser(ui_server):
             active_row = page.locator('[data-tier="epics"] [data-column="2_active"] .board-row[data-id="epic_001"]')
             approve = active_row.get_by_role("button", name="Approve plan", exact=True)
             playwright.expect(approve).to_be_enabled(timeout=15000)
+            epic["approval_requires_context"] = True
+            refresh_from_event()
+            playwright.expect(approve).to_have_count(0)
+            playwright.expect(active_row.get_by_role("button", name="Review and approve plan")).to_be_enabled()
+            assert not writes
+            epic["approval_requires_context"] = False
+            refresh_from_event()
             approve.click()
             playwright.expect(active_row.get_by_role("button", name="Approving…")).to_be_disabled()
             assert len(writes) == 1

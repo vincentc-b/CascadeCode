@@ -255,11 +255,30 @@ def approve_epic_plan(
                         root=repo,
                         approval_context=review_context,
                     )
-            for feature_id in children:
-                _set_feature_approved(feature_id, root=repo)
-            # The epic timestamp durably indicates that the whole plan was approved.
-            # Write it only after every child to avoid a partially approved plan.
-            epic_newly = _set_epic_plan_approved(epic_id, root=repo)
+            from cascade.board.errors import BoardError
+            from cascade.workspace.errors import WorkspaceError
+
+            # Each child approval is independently valid. Only stamp the Epic last.
+            saved = []
+            remaining = []
+            try:
+                for feature_id in children:
+                    _set_feature_approved(feature_id, root=repo)
+                    saved.append(feature_id)
+                epic_newly = _set_epic_plan_approved(epic_id, root=repo)
+            except (BoardError, WorkspaceError, OSError, ValueError, RuntimeError) as exc:
+                for feature_id in children[len(saved):]:
+                    if _feature_needs_approval(board.by_id[feature_id], root=repo):
+                        remaining.append(feature_id)
+                    else:
+                        saved.append(feature_id)
+                if not saved:
+                    raise
+                raise ValueError(
+                    f"Plan approval interrupted. Approved Features may start ({', '.join(saved)}). "
+                    f"Remaining Features ({', '.join(remaining) or 'none'}). "
+                    "Retry approval to finish the Epic plan."
+                ) from exc
 
     if epic_newly:
         for dest in (epic_id, "war_room"):

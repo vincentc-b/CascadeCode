@@ -1834,15 +1834,33 @@ def board_view_from_index(
     # A readiness explanation includes the complete pending-review revision.
     # When no backlog Feature is displayed, only the visible Features need
     # delivery evidence for their cards.
-    delivery_metas = all_metas if backlog_feature_ids else metas
+    from cascade.board.context import get_project_context
+    from cascade.workspace.architecture_review import ArchitectureReviewStore
+    from cascade.workspace.errors import WorkspaceError
+    from cascade.workspace.types import ProjectContext
+
+    active_parents = {meta.id for meta in metas if epic_statuses.get(meta.id) == "active"}
+    visible_features = {meta.id for meta in metas if meta.tier == "feature"}
+    delivery_metas = [
+        meta for meta in all_metas if meta.tier == "feature"
+        and (backlog_feature_ids or meta.id in visible_features or meta.parent in active_parents)
+    ]
+    approval_ids = {meta.id for meta in delivery_metas if meta.parent in active_parents}
+    context_required = set()
+    if approval_ids:
+        try:
+            store = ArchitectureReviewStore(get_project_context() or ProjectContext.colocated(root))
+            context_required = store.approval_context_required_for(approval_ids)
+        except WorkspaceError:
+            # Only the plan page can explain unavailable review evidence.
+            context_required = approval_ids
     deliveries = feature_delivery_views(
-        {meta.id for meta in delivery_metas if meta.tier == "feature"}, root=root, board_snapshot=board
+        {meta.id for meta in delivery_metas}, root=root, board_snapshot=board
     )
     pending_review_ids = frozenset(
         meta.id
         for meta in delivery_metas
-        if meta.tier == "feature"
-        and not feature_delivery_satisfies_integration(deliveries[meta.id])
+        if not feature_delivery_satisfies_integration(deliveries[meta.id])
         and (
             meta.status in {"completed", "cancelled"}
             or deliveries[meta.id].get("phase") != "implementation_ready"
@@ -2057,19 +2075,24 @@ def board_view_from_index(
         if folder == "2_active" and meta.tier in {"epic", "feature"}:
             owned = [child for child in children.get(meta.id, ()) if child.status != "cancelled"]
             item["child_count"] = len(owned)
-            item["completed_count"] = sum(child.status == "completed" for child in owned)
+            item["completed_count"] = sum(
+                child.status == "completed" and (
+                    child.id not in pending_review_ids
+                    or deliveries[child.id].get("blocker") == "local_integration_pending"
+                ) for child in owned
+            )
             if meta.tier == "feature":
                 item["worker_active"] = any(
                     (executions.get(child.id) or {}).get("health") == "healthy"
                     for child in owned if child.status == "active"
                 )
             if meta.tier == "epic":
+                item["approval_requires_context"] = any(child.id in context_required for child in owned)
                 item["team_turn_live"] = graph_turn_owner_is_live(meta.id)
                 if close_review:
                     item["team_phase"] = "monitoring_pr" if close_review.get("forge_state") == "open" else "closing"
                 elif staged_epics.get(meta.id) or (
                     owned and item["completed_count"] == len(owned)
-                    and not any(child.id in pending_review_ids for child in owned)
                 ):
                     item["team_phase"] = "preparing_pr"
                 elif item["plan_approved"] or any(child.approved_at for child in owned):
