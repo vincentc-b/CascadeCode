@@ -106,7 +106,7 @@ exercises pending CI, concurrent requests and restart.
 
 Explore **Boss** in the [supervisor component view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 to open `cascade-boss-code`. [The model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
-links the [Feature Task rollup](rollup.py), [Epic closeout and pinned review reader](epic_complete.py),
+links the [Feature Task rollup](rollup.py), [Epic publication and closeout](epic_complete.py),
 and [review publication](../review.py) to the [Board disposition proof](../cancellation_feedback.py)
 and [Workspace physical reader](../workspace/closeout.py).
 
@@ -124,13 +124,10 @@ neither completion handoffs nor dependency delivery.
 `DEC-BOSS-CHILD-001` uses keyed Git reads for the physical proof so the merged
 board cannot fill a missing copy. `_epic_close_blocker` evaluates current
 obligations before review. `_incomplete_epic_review_children` reads the registered
-Epic's committed tree, then checks the exact accepted source and merge during
-verification. Split reviews retain the independent tracking commit in
-`EpicReviewSnapshot.tracking_revision`. Boss reads the reviewed Epic and its
-current counterpart in tracking while independently checking product acceptance.
-The lifecycle lock serializes disposition,
-dispatch and closeout. Publication pushes the checked commit and accepted closeout
-re-observes the review and the physical evidence before recording closure.
+Epic's committed tree before publication. Split reviews retain the separate
+tracking commit in `EpicReviewSnapshot.tracking_revision`. The lifecycle
+lock serializes disposition, dispatch and closeout. Publication pushes
+the checked commit. The later merge check needs only the registered review.
 
 `_all_child_tasks_completed` uses the same cancellation proof for Feature rollup,
 including the Feature owner commit. Feature publication records delivered Tasks in
@@ -243,7 +240,7 @@ tracking/product roots). An open current review or newer mismatched publication
 cannot authorize closeout or trigger a replacement review; scoped open-review
 repairs still use the independent postcheck and original-review publication path.
 
-Epic closeout accepts a Feature in `3_completed` with status `cancelled` only
+Epic review preparation accepts a Feature in `3_completed` with status `cancelled` only
 when cleanup completed without error and the canonical Epic contains the matching
 resolved `continue_reduced_scope` feedback (same child, parent, reason and
 cancellation timestamp). The cancelled Feature remains historical, not delivered;
@@ -533,62 +530,63 @@ local sync receipt. Existing reviews keep their URL. The
 covers restart, publication with local edits and post-merge preservation.
 
 **REQ-BOSS-001**. The Epic implementation PR carries the completed plan.
-A closed, unmerged review remains blocked. When the forge confirms a merge,
-[`_merged_epic_review_landed`](epic_complete.py) checks the original URL and
-branches, the accepted source and merge, reachability on the fetched target,
-first-parent history, cancelled children and the completed document. The
-reviewed title, children and body must match. In a split workspace the
-tracking revision pins the reviewed plan. A moved target or mismatched
-document requires fresh evidence. Large GitHub PRs use the authoritative head
-when the bounded commit list may be incomplete.
+Boss checks Feature delivery, cancellation decisions, human comments and
+architecture before publishing it. Once a review exists,
+[`_finish_epic_completion_result`](epic_complete.py) goes directly to that review.
+A War Room confirmation from a guarded adapter, Recheck and the scheduled
+monitor all use the same [registered review](../review.py). For a merge
+outside Cascade, the controller can read the original PR by URL in one
+forge call. The forge must report `merged` on the registered URL, Epic source
+branch and original product target. Open, unknown, retargeted and closed
+without merge all leave the Epic open.
 
-**REQ-BOSS-CLOSEOUT-002**. After this proof, persist the completed review
-generation with its landed source, accepted merge, observed target and
-physical board fingerprint. Emit one `EpicCompleted` event. Scheduled
-reconciliation also delivers a missing event after restart. Merging is the
-last human action. Required PR checks run on the forge before merge.
-Post-merge CI is a separate observation. A failure calls for follow-up on the
-accepted target and leaves the original Epic complete.
+**REQ-BOSS-CLOSEOUT-002**. [`refresh_epic_review_snapshot`](../review.py)
+atomically records completion for that observation. A stale writer cannot
+replace a newer registration. [`_complete_registered_epic`](epic_complete.py)
+emits one `EpicCompleted` event under the lifecycle lock. A restart between
+the write and notification recovers the missing event from the receipt.
+Deleted branches, retired Feature queues, expired repair evidence and
+subsequent target commits cannot undo the merge. The forge enforces PR
+policy before merge. A red check on the merged commit needs separate
+follow-up and leaves the Epic closed.
 
-**DEC-BOSS-CLOSEOUT-002**. Keep the delivery receipt in the existing review
-registry. An atomic write compares the saved review generation and route
-with the observation used for the proof. A retained checkout cannot revoke
-the receipt. After notification, [Workspace](../workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
-can fast-forward a clean local checkout. A dirty or diverged checkout retains
-its edits, index, commits and worktree. Retirement still requires the merge
-in local HEAD and the normal worktree and descendant proofs. Explicit
-checkout recovery keeps its own verification requirements. Legacy receipts
-without a landed source still require the original exact CI and sync evidence.
+**DEC-BOSS-CLOSEOUT-002**. Store the merge in the existing review registry.
+Record revisions and checks when supplied. After notification,
+[Workspace](../workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+can fast-forward a clean checkout to a current target containing the merge.
+Missing merge SHA, local edits or divergence defer maintenance. Destructive
+retirement still requires local ancestry, checkout and descendant proofs.
+The [completion sweep](../completion_reconcile.py) retries retained Epic
+checkouts without another merge decision. Offline promotion keeps its local
+checks because it has no forge receipt.
 
 The [monitor journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
-starts with an idle Epic PR, merges from a separate clone and checks the
-HTTP board, event count and local bytes after a restart. It also covers a
-forge that reports the merge one tick late. The [recovery journey](../../tests/lifecycle/test_single_review_epic_closure.py)
-rejects unmerged closure, missing merge identity and an active plan on the
-target. It interrupts event delivery after the receipt is saved and proves
-that the next sweep publishes the missing event once.
+exercises a delayed forge response and a dirty checkout. The
+[recovery journey](../../tests/lifecycle/test_single_review_epic_closure.py)
+deletes the remote source and interrupts event delivery. The
+[review state tests](../../tests/test_epic_review_state.py) cover stale
+registrations, wrong routes, missing child records and failed maintenance.
 
 ```mermaid
 flowchart TD
-    Monitor[Watchdog detects a changed remote target] --> Sweep[Reconcile due reviews]
-    Sweep --> Review[Refresh original implementation PR]
-    Review --> Merge{Forge confirms merge?}
+    Start[Reconcile Epic] --> Registered{Implementation PR exists?}
+    Registered -->|No| Prepare[Check readiness and publish PR]
+    Prepare --> Observe
+    Registered -->|Yes| Observe[Read original review or use supplied observation]
+    Observe --> Merge{Registered URL and branches merged?}
     Merge -->|No| Wait[Keep Epic open]
-    Merge -->|Yes| Remote{Verified remote history and completed plan?}
-    Remote -->|No| Wait
-    Remote -->|Yes| Complete[Persist receipt and emit EpicCompleted once]
-    Complete --> CI[Track post-merge checks independently]
+    Merge -->|Yes| Complete[Record completion and emit EpicCompleted once]
+    Complete --> CI[Report post-merge checks independently]
     Complete --> Sync{Safe local sync?}
-    Sync -->|No| Preserve[Preserve checkout and show deferred sync]
-    Sync -->|Yes| Retire[Check descendant delivery before retirement]
+    Sync -->|No| Preserve[Preserve checkout and retry maintenance]
+    Sync -->|Yes| Retire[Check descendant delivery before removal]
 ```
 
 The [model](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/model.dsl)
 and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
-trace the Watchdog poll to the Boss completion sweep. In `cascade-boss-code`,
-`finish-epic` refreshes the original review and invokes `merged-epic` with
-Workspace's `pinned-trunk`. On success, `epic-snapshot-write` records delivery.
-`finish-retirement` calls `emit-epic` before any local maintenance.
+trace War Room and Watchdog through the Boss completion sweep. In
+`cascade-boss-code`, `finish-epic` routes published work to `merged-epic`.
+It calls `epic-refresh`, then `emit-epic`, then `finish-retirement`.
 The [browser journey](../../tests/war_room/test_architecture_browsing_browser_journey.py)
 opens these functions from the rendered Code views. The shared
 [review evidence contract](../DESIGN.md#delivery-and-review-boundaries) owns
@@ -645,24 +643,9 @@ Offline promotion has no forge receipt. It promotes the live plan over the activ
 
 A merged Feature keeps its completion receipt for the accepted review generation when its event queue is pruned. An externally advanced review remains pending until its current independent integration and Feature completion evidence are present. Once all child deliveries qualify, the operator can submit the Epic for its own review. For a verified remote merge, the Boss publishes Epic completion even if checkout retirement must wait.
 
-If verification resumes after retirement, the verifier reads the Epic plan from the exact source commit identified by the merged review. The post-merge verifier compares the fetched board directly with the accepted merge’s first parent in one history pass. Concurrent forge refreshes must match the persisted stage and verification status before writing.
-
-In `cascade-boss-code`, [refresh_epic_review_snapshot](../review.py) re-observes
-a retained Epic's original review; [the independent landed verifier](epic_complete.py)
-compares the full observation identity and matches the settled resolution
-publication receipt before admitting closure. Missing resolution request identity
-for a registered Epic action refuses closure rather than treating it as an
-ordinary review. Retirement requires the accepted merge in local history and independent
-checkout and descendant proofs. Legacy receipts require a fresh review check.
-
-In cascade-boss-code, [reconcile_completion](../completion_reconcile.py) scopes selected observations to their owner. Feature delivery requires a current completion receipt and FeatureCompleted event before dependent admission and parent preparation. Replay checks durable evidence again so interrupted follow-up can run through normal dispatch gates. Epic verification uses the supplied observation under the lifecycle lock and checks landed history and CI before event recovery.
-
-```mermaid
-flowchart LR
-  Observation --> Verification
-  Verification -->|integration pending| Retry
-  Retry --> Verification
-  Verification --> Receipt --> Event --> Followup
-```
+[Selected observations](../completion_reconcile.py) are scoped to the original
+owner. Feature delivery requires a current completion receipt and
+`FeatureCompleted` before dependent admission and parent preparation. A
+selected Epic merge skips Feature reconciliation entirely.
 
 During a sparse scheduled pass, [reconcile_completion](../completion_reconcile.py) checks the parent of each newly completed Feature so the last delivery can start Epic review preparation before the Epic has a registered route. Manual observations require verified delivery before waking the parent.

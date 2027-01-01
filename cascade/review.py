@@ -148,7 +148,7 @@ class EpicReviewSnapshot:
     sync_receipt: dict[str, object] = field(default_factory=dict)
     verified_closure: bool = False
     tracking_revision: str | None = None
-    # Recorded only after reading the reviewed document on the fetched target.
+    # Source revision reported by the forge, when available.
     landed_source_sha: str | None = None
 
     def __post_init__(self) -> None:
@@ -186,7 +186,7 @@ class EpicReviewSnapshot:
             and not epic_verified_closure_evidence_complete(self)
         ):
             raise ValueError(
-                "verified epic closure requires matching independent evidence"
+                "verified epic closure requires a completed, merged review observation"
             )
 
 
@@ -239,39 +239,29 @@ def epic_post_merge_ci_evidence_complete(snapshot: EpicReviewSnapshot) -> bool:
 
 
 def epic_sync_evidence_complete(snapshot: EpicReviewSnapshot) -> bool:
-    """Return whether sync proves equal local, remote, and observed target heads."""
+    """Check the heads from the sync attempt, which may postdate the merge."""
 
-    target_sha = snapshot.observed_target_sha
     sync = snapshot.sync_receipt
+    target_sha = sync.get("remote_sha")
     return bool(
         isinstance(target_sha, str)
         and re.fullmatch(r"[0-9a-f]{40}", target_sha) is not None
-        and snapshot.board_fingerprint
         and sync.get("ok") is True
         and sync.get("local_sha") == target_sha
-        and sync.get("remote_sha") == target_sha
         and sync.get("board_fingerprint")
     )
 
 
 def epic_verified_closure_evidence_complete(snapshot: EpicReviewSnapshot) -> bool:
-    """Return whether every exact Epic closure dimension is present and matching."""
-
+    """Completion belongs to the registered review. Diagnostics are optional."""
     return bool(
-        snapshot.forge_state == "merged"
+        snapshot.stage == "completed"
+        and snapshot.forge_state == "merged"
         and snapshot.generation > 0
         and snapshot.observation_identity
         and snapshot.review_url
         and snapshot.source_branch
         and snapshot.target_branch
-        and (
-            (snapshot.stage == "completed" and snapshot.board_fingerprint
-             and all(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha)
-                     for sha in (snapshot.landed_source_sha, snapshot.accepted_merge_sha,
-                                 snapshot.observed_target_sha)))
-            or (epic_post_merge_ci_evidence_complete(snapshot)
-                and epic_sync_evidence_complete(snapshot))
-        )
     )
 
 
@@ -497,7 +487,8 @@ def epic_review_forge(root: Path):
 
 
 def refresh_epic_review_snapshot(
-    epic_id: str, *, root: Path, observation: dict | None = None
+    epic_id: str, *, root: Path,
+    observed_review: tuple[dict[str, object], dict[str, object]] | None = None,
 ) -> EpicReviewSnapshot | None:
     """Refresh a durable epic review from the forge without creating a review.
 
@@ -507,13 +498,11 @@ def refresh_epic_review_snapshot(
     """
 
     trunk = locate_trunk(root)
-    current = epic_review_snapshot(epic_id, root=trunk)
-    if current is None:
+    record = _load(trunk).get(epic_id)
+    current = epic_review_snapshot_from_record(record)
+    if current is None or current.verified_closure:
         return current
-    if current.stage == "completed" and current.verified_closure and (
-        current.landed_source_sha or get_integration_worktree(trunk, "epic", epic_id) is None
-    ):
-        # Historical closure is not a reusable retirement permit.
+    if observed_review and record != observed_review[0]:
         return current
     if current.review_url is None:
         if current.blocker and current.blocker.code.startswith("trunk_preflight_"):
@@ -526,8 +515,8 @@ def refresh_epic_review_snapshot(
             message="Restore the stored review URL before retrying epic close.",
             retryable=False,
         )
-    forge = epic_review_forge(trunk)
-    if forge is None:
+    forge = None if observed_review else epic_review_forge(trunk)
+    if not observed_review and forge is None:
         return _persist_epic_review_blocker(
             epic_id,
             current,
@@ -536,16 +525,16 @@ def refresh_epic_review_snapshot(
             message="Retry after configuring a supported forge remote.",
             retryable=True,
         )
-    review = MergeRequest(
-        url=current.review_url,
-        number=None,
-        forge=forge,
-        source_branch=current.source_branch or "",
-        target_branch=current.target_branch or "",
-        draft=False,
-    )
     try:
-        live = observation or merge_request_snapshot(trunk, review)
+        if observed_review:
+            live = observed_review[1]
+        else:
+            review = MergeRequest(
+                url=current.review_url, number=None, forge=forge,
+                source_branch=current.source_branch or "", target_branch=current.target_branch or "",
+                draft=False,
+            )
+            live = merge_request_snapshot(trunk, review, state_only=True)
     except (NotFound, ReviewNotFound):
         return _persist_epic_review_blocker(
             epic_id,
@@ -565,48 +554,33 @@ def refresh_epic_review_snapshot(
             retryable=True,
         )
 
-    if any(
-        live.get(key) is not None and live.get(key) != expected
-        for key, expected in (
-            ("url", current.review_url),
-            ("source_branch", current.source_branch),
-            ("target_branch", current.target_branch),
-        )
-    ):
+    raw_state = str(live.get("state") or "").lower()
+    if raw_state == "opened":
+        raw_state = "open"
+    route = {
+        "url": current.review_url,
+        "source_branch": current.source_branch,
+        "target_branch": current.target_branch,
+    }
+    if (current.source_branch != integration_branch("epic", epic_id)
+            or not current.target_branch
+            or any(live.get(key) != value for key, value in route.items()
+                   if raw_state == "merged" or live.get(key) is not None)):
         return _persist_epic_review_blocker(
             epic_id, current, root=trunk, code="review_route_changed",
             message="Restore the original Epic review route.", retryable=False,
         )
 
-    raw_state = str(live.get("state") or "").lower()
     forge_state: ForgeReviewState = (
         raw_state if raw_state in {"open", "merged", "closed"} else "unknown"
     )  # type: ignore[assignment]
-    if observation is not None:
-        observation.update(live)
-    evidence = _epic_merge_observation(current, live)
-    evidence["sync_receipt"] = dict(current.sync_receipt)
-    evidence["tracking_revision"] = current.tracking_revision
-    if forge_state == "open":
-        refreshed = EpicReviewSnapshot(
-            stage="implementation_review_pending",
-            review_url=current.review_url,
-            source_branch=current.source_branch,
-            target_branch=current.target_branch,
-            forge_state=forge_state,
-            **evidence,
+    if forge_state == "merged":
+        refreshed = replace(
+            current, stage="completed", forge_state="merged", blocker=None,
+            verified_closure=True, sync_receipt={}, board_fingerprint=None, **_epic_merge_observation(current, live),
         )
-    elif forge_state == "merged":
-        # The forge merge is necessary but not sufficient for terminal epic
-        # completion; close reconciliation still verifies the landed document.
-        refreshed = EpicReviewSnapshot(
-            stage="implementation_review_pending",
-            review_url=current.review_url,
-            source_branch=current.source_branch,
-            target_branch=current.target_branch,
-            forge_state=forge_state,
-            **evidence,
-        )
+    elif forge_state == "open":
+        refreshed = replace(current, stage="implementation_review_pending", forge_state="open", blocker=None)
     else:
         code = "review_closed" if forge_state == "closed" else "review_state_unknown"
         message = (
@@ -625,7 +599,7 @@ def refresh_epic_review_snapshot(
                 message=message,
                 retryable=forge_state == "unknown",
             ),
-            **evidence,
+            tracking_revision=current.tracking_revision, generation=current.generation,
         )
     if persist_epic_review_snapshot(epic_id, refreshed, root=trunk, expected=current):
         return refreshed
@@ -665,44 +639,23 @@ def _persist_epic_review_blocker(
 def _epic_merge_observation(
     current: EpicReviewSnapshot, live: Mapping[str, object]
 ) -> dict[str, object]:
-    """Retain exact accepted-merge dimensions without promoting them to closure."""
+    """Identify the merged review independently of later CI and target movement."""
+    def sha(value: object) -> str | None:
+        return value if isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value) else None
 
-    accepted = live.get("accepted_merge_identity")
-    accepted = accepted if isinstance(accepted, Mapping) else {}
-    post_merge = live.get("post_merge_ci")
-    post_merge = dict(post_merge) if isinstance(post_merge, Mapping) else {}
-    merge_sha = accepted.get("merge_sha") or live.get("merge_sha")
-    observed_target = (
-        accepted.get("observed_target_head")
-        or post_merge.get("observed_target_sha")
-        or live.get("target_revision")
-    )
-    # Old forge adapters and tests have no accepted-merge dimensions. Preserve
-    # their generation-zero compatibility without treating them as evidence.
-    if not merge_sha and not post_merge and not observed_target:
-        return {}
-    material = {
-        "merge_sha": merge_sha,
-        "source_revision": live.get("source_revision"),
-        "accepted_identity": dict(accepted),
-        "observed_target_sha": observed_target,
-        "post_merge_ci": post_merge,
-        "review_url": live.get("url") or current.review_url,
-        "source_branch": live.get("source_branch") or current.source_branch,
-        "target_branch": live.get("target_branch") or current.target_branch,
-    }
-    identity = hashlib.sha256(
-        json.dumps(
-            material, sort_keys=True, separators=(",", ":"), default=str
-        ).encode()
-    ).hexdigest()
-    generation = current.generation + (identity != current.observation_identity)
+    merge_sha = sha(live.get("merge_sha"))
+    source = sha(live.get("source_revision"))
+    material = [current.review_url, current.source_branch, current.target_branch, source, merge_sha]
+    identity = hashlib.sha256(json.dumps(material).encode()).hexdigest()
+    ci = live.get("post_merge_ci")
+    ci = dict(ci) if isinstance(ci, Mapping) and merge_sha and ci.get("merge_sha") == merge_sha else {}
     return {
-        "generation": generation,
+        "generation": current.generation + (identity != current.observation_identity),
         "observation_identity": identity,
-        "accepted_merge_sha": str(merge_sha) if merge_sha else None,
-        "observed_target_sha": str(observed_target) if observed_target else None,
-        "post_merge_ci": post_merge,
+        "accepted_merge_sha": merge_sha,
+        "landed_source_sha": source,
+        "observed_target_sha": sha(live.get("target_revision")) or sha(ci.get("observed_target_sha")),
+        "post_merge_ci": ci,
     }
 
 
@@ -2667,13 +2620,17 @@ def _update_record(
             # The closeout writer binds these fields to the exact Epic observation.
             # A bounded health poll can report a newer target or incomplete CI.
             ci = changes.get("post_merge_ci") or {}
-            update_ci = (existing.get("landed_source_sha")
-                         and ci.get("merge_sha") == existing.get("accepted_merge_sha")
-                         and ci.get("observed_target_sha") == existing.get("observed_target_sha"))
-            changes = {
-                key: value for key, value in changes.items()
-                if key not in {"post_merge_ci", "observed_target_sha"} or (key == "post_merge_ci" and update_ci)
-            }
+            update_ci = (
+                existing.get("verified_closure") and existing.get("accepted_merge_sha")
+                and ci.get("merge_sha") == existing.get("accepted_merge_sha")
+                and changes.get("observed_target_sha") == ci.get("observed_target_sha")
+                and existing.get("observed_target_sha") in (None, ci.get("observed_target_sha"))
+            )
+            if update_ci:
+                changes["observed_target_sha"] = ci.get("observed_target_sha")
+            else:
+                changes = {key: value for key, value in changes.items()
+                           if key not in {"post_merge_ci", "observed_target_sha"}}
         if existing.get("closed") and "review_evidence_revision" in changes and "accepted_merge_identity" in changes:
             # Health polls report the current target head. The signed-off merge
             # identity, including its generation and original tree, is historical.
@@ -4392,15 +4349,23 @@ def _epic_recovery_projection(
                       requested=True, admitted=True, phase=publication.get("recovery_state"))
     if record.get("periodic_check") is not None and (periodic["outcome"] == "unavailable" or not prerequisite):
         prerequisite = periodic.get("next_prerequisite") or prerequisite
+    completed = record.get("stage") == "completed" and record.get("verified_closure") is True
+    if completed:
+        prerequisite = None
+        state, delivery = "merged", "verified_integrated"
+    elif record.get("forge_state") == "merged":
+        state, delivery = "awaiting_closeout", "merge_verification_pending"
+    else:
+        state, delivery = "awaiting_review", "review_pending"
     repair["next_prerequisite"] = prerequisite
     return {
         "periodic_check": periodic,
-        "state": "awaiting_review" if record.get("forge_state") != "merged" else "awaiting_closeout",
+        "state": state,
         "url": identity["review_url"],
         "original_review": {"url": identity["review_url"], "number": _bounded_text(record.get("number"), limit=32)},
         "accountable_feature_id": None, "accountable_epic_id": epic_id,
         "implementation_status": "completed", "implementation_complete": True,
-        "delivery_status": "review_pending" if record.get("forge_state") != "merged" else "merge_verification_pending",
+        "delivery_status": delivery,
         "repair_identity": identity,
         "evidence": evidence, "repair": repair, "next_prerequisite": prerequisite,
     }
@@ -7119,4 +7084,15 @@ def request_review_merge(root: Path, owner: str, token: str) -> dict:
     result = _merge_result(identity, disposition, reasons[disposition])
     if sha:
         result["merge_sha"] = sha
-    return persist_merge_attempt(root, identity, result)
+    saved = persist_merge_attempt(root, identity, result)
+    if record.get("kind") == "epic_close" and saved and saved["disposition"] == "confirmed":
+        from cascade.automation import wake_selected_review
+
+        # A guarded confirmation covers this exact registered route and pair.
+        # Queued and uncertain attempts remain with the ordinary monitor.
+        wake_selected_review(root, owner, record, {
+            "state": "merged", "url": mr.url, "source_branch": mr.source_branch,
+            "target_branch": mr.target_branch, "source_revision": record["source_head"],
+            "merge_sha": saved.get("merge_sha"),
+        })
+    return saved

@@ -68,7 +68,7 @@
         row.appendChild(line);
       });
     }
-    if (review.recovery && globalThis.OpenReviewsPane) {
+    if (stage !== "completed" && review.recovery && globalThis.OpenReviewsPane) {
       var recovery = document.createElement("div");
       recovery.className = "epic-review-recovery";
       recovery.textContent = "Accountable Epic: " + review.recovery.accountable_epic_id +

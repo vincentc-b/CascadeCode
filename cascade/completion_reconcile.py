@@ -45,7 +45,19 @@ def reconcile_completion(
         registry = _load(trunk)
         if registry.get(owner_id) != selected[0]:
             return {"features": [], "epics": []}
-        if selected[0].get("kind") != "epic_close":
+        if selected[0].get("kind") == "epic_close":
+            from cascade.boss.epic_complete import try_complete_epic_result
+
+            before = epic_completed_recorded(owner_id, root=trunk)
+            try:
+                result = try_complete_epic_result(owner_id, root=trunk, observed_review=selected)
+            except (GitError, OSError):
+                _LOG.exception("Epic completion failed for %s, will retry", owner_id)
+            else:
+                if result.ok and not before:
+                    epics.append(owner_id)
+            return {"features": [], "epics": epics}
+        else:
             affected = {owner_id}
             target = str(selected[0].get("target_branch") or "")
             if target.startswith("feat/"):
@@ -149,6 +161,7 @@ def reconcile_completion(
     staged = epic_close_documents_staged(
         [row for row in terminal if snapshots[row.id] is None], root=repo
     )
+    retained_epics = {entry.work_id for entry in load_registry(trunk) if entry.kind == "epic"}
     recorded = None
     for meta in sorted(epics_to_check, key=lambda row: row.id):
         if meta.path.parent.name == "3_completed":
@@ -163,7 +176,7 @@ def reconcile_completion(
                         for event in read_events("war_room", 0, root=repo)[0]
                         if event.type == "EpicCompleted"
                     }
-                if meta.id in recorded:
+                if meta.id in recorded and meta.id not in retained_epics:
                     continue
             if snapshot is None and not staged.get(meta.id):
                 continue
@@ -171,11 +184,7 @@ def reconcile_completion(
             continue
         before = epic_completed_recorded(meta.id, root=repo)
         try:
-            if selected and meta.id == owner_id:
-                from cascade.boss.epic_complete import try_complete_epic_result
-                try_complete_epic_result(meta.id, root=repo, observed_review=selected)
-            else:
-                try_complete_epic(meta.id, root=repo)
+            try_complete_epic(meta.id, root=repo)
         except (GitError, OSError):
             _LOG.exception("Epic completion failed for %s; will retry", meta.id)
             continue

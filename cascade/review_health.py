@@ -279,6 +279,18 @@ def _reconcile_open_review_health(
                 _health_wait(owner_id, "transient_outage", "review_snapshot_failed")
             )
             continue
+        if owner.tier == "epic" and snapshot.get("state") == "merged":
+            # Both manual Recheck and the monitor can finish directly from
+            # this observation, even if check evidence is unavailable.
+            from cascade.automation import wake_selected_review
+            from cascade.boss.epic_complete import epic_completed_recorded
+
+            wake_selected_review(trunk, owner_id, record, snapshot)
+            if epic_completed_recorded(owner_id, root=trunk):
+                results.append(_merged_health_outcome(owner_id, trunk))
+            else:
+                results.append(_health_wait(owner_id, "closeout_pending", "epic_closeout_pending"))
+            continue
         if owner.tier == "epic":
             from cascade.team_review_recovery import reconcile_review_publication
             from cascade.task.action_recovery import recovery_actions
@@ -376,12 +388,6 @@ def _reconcile_open_review_health(
                 from cascade.automation import wake_selected_review
 
                 wake_selected_review(trunk, owner_id, record, snapshot)
-                if owner.tier == "epic":
-                    from cascade.boss.epic_complete import epic_completed_recorded
-
-                    if not epic_completed_recorded(owner_id, root=trunk):
-                        results.append(_health_wait(owner_id, "closeout_pending", "epic_closeout_pending"))
-                        continue
             results.append(_merged_health_outcome(owner_id, trunk))
             continue
         from cascade.watchdog.incident_postcheck import record_mandatory_check_restoration

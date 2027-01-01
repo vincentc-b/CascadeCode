@@ -863,7 +863,7 @@ requires fresh evidence. A push is not acceptance or verification.
 [reconcile_open_review_repair](incident_postcheck.py) rereads the original Feature
 review, exact corrected source, current check policy/results and intended target
 integration before [mark_feature_repair_verified](../feature/repair.py) records
-the matching receipt. Epic acceptance and independent target verification remain
+the matching receipt. Epic merge confirmation remains
 under the [Boss closeout contract](../boss/DESIGN.md#delivery-and-closeout).
 The observer never reruns CI, executes forge text, opens another review or
 merges the original review.
@@ -1062,8 +1062,7 @@ terminal target document until the exact current postcheck succeeds.
 containing prospective source/target identity, accepted merge identity, observed
 target and product-trunk CI where applicable. The existing content identity, current review
 generation and action backoff fence unchanged evidence, so repeated dashboard
-reads cannot trigger another model turn or validation. Epic closeout persists the remote physical board proof and
-verified delivery together. It publishes completion before attempting local
+reads cannot trigger another model turn or validation. Epic closeout records the merge of the registered review. It publishes completion before attempting local
 sync and recording the separate sync receipt. War Room consumes only those persisted projections;
 unavailable persistence remains an observation prerequisite rather than a
 license to recompute evidence on the GET path.
@@ -1484,6 +1483,6 @@ An active owner prevents a second boot. See `cascade-watchdog-code`.
 
 ## Stack publication recovery
 
-[reconcile_team_delivery](team_delivery.py) rotates bounded owners. After checkout and writer checks, [_observe](team_delivery.py) in cascade-watchdog-code compares the unpublished stack snapshot with current local heads. For approved unpublished Epic closeout, it resolves the product trunk and tests its pinned commit against the clean owner HEAD with Git rev-list. Any incoming commit leaves reconciliation to the Epic owner through [guarded synchronization](../workspace/branch_synchronization.py). Only an owner head containing the observed base can resume admission. Drift yields a passive wait with the observed target and prerequisite. A fresh observation on the next sweep uses the original delivery gates. Execution and postcheck repeat the unpublished base check. Published Epics use their own review route, generation, accepted merge and target from the durable Epic snapshot. A merged review waits for Boss verification across restarts without staging another owner turn.
+[reconcile_team_delivery](team_delivery.py) rotates bounded owners. After checkout and writer checks, [_observe](team_delivery.py) in cascade-watchdog-code compares the unpublished stack snapshot with current local heads. For approved unpublished Epic closeout, it resolves the product trunk and tests its pinned commit against the clean owner HEAD with Git rev-list. Any incoming commit leaves reconciliation to the Epic owner through [guarded synchronization](../workspace/branch_synchronization.py). Only an owner head containing the observed base can resume admission. Drift yields a passive wait with the observed target and prerequisite. A fresh observation on the next sweep uses the original delivery gates. Execution and postcheck repeat the unpublished base check. Published Epics use their own review route, generation, accepted merge and target from the durable Epic snapshot. Boss can replay a completed receipt after restart without staging another owner turn.
 
-In cascade-watchdog-code, [reconcile_open_review_health](../review_health.py) hands a merged manual recheck to [wake_selected_review](../automation.py) after the evidence revision advances once. The wake consumes the registered row and normalized snapshot without advancing poll deadlines. Scheduled recovery uses the same Boss reconciler. A changed registration requires fresh observation unless the stored receipt proves the exact landing. Epic verification advances the observation generation, so replay checks its identity and generation before resuming event delivery.
+In cascade-watchdog-code, [reconcile_open_review_health](../review_health.py) hands a merged Epic observation from either polling or manual Recheck to [wake_selected_review](../automation.py) before processing optional check evidence. Feature Recheck still records the evidence revision first. The wake consumes the registered row and normalized snapshot without advancing poll deadlines. Scheduled recovery uses the same Boss reconciler. A changed registration requires fresh observation unless the stored receipt proves the exact landing. Epic verification advances the observation generation, so replay checks its identity and generation before resuming event delivery.

@@ -1260,3 +1260,30 @@ def test_merged_stack_distinguishes_deleted_base_from_lookup_error(tmp_path, err
     assert observed["accepted_merge_identity"] == {
         "available": False, "reason": "accepted_observed_target_head_unavailable",
     }
+
+
+@pytest.mark.parametrize("forge", ["github", "gitlab"])
+def test_epic_state_only_needs_one_host_read_after_branch_deletion(tmp_path, forge):
+    suffix = "pull/17" if forge == "github" else "-/merge_requests/17"
+    url = f"https://{forge}.com/org/repo/{suffix}"
+    mr = tracking.MergeRequest(url, "17", forge, "epic/epic_001", "main", False)
+    calls = []
+
+    def runner(args, cwd):
+        calls.append(args)
+        if forge == "github":
+            assert args == ["gh", "pr", "view", url, "--json", "state,url,headRefName,baseRefName,mergeCommit"]
+            data = dict(state="MERGED", url=url, headRefName=mr.source_branch, baseRefName="main",
+                        mergeCommit={"oid": "a" * 40})
+        else:
+            assert args == ["glab", "mr", "view", url, "--output", "json"]
+            data = dict(state="merged", web_url=url, source_branch=mr.source_branch,
+                        target_branch="main", merge_commit_sha="a" * 40)
+        return subprocess.CompletedProcess(args, 0, json.dumps(data), "")
+
+    observed = tracking.merge_request_snapshot(tmp_path, mr, runner=runner, state_only=True)
+    assert len(calls) == 1
+    assert observed["state"] == "merged" and observed["url"] == url
+    assert observed["source_branch"] == mr.source_branch and observed["target_branch"] == "main"
+    assert observed["merge_sha"] == "a" * 40
+    assert "post_merge_ci" not in observed

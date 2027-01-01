@@ -256,12 +256,8 @@ def invalidate_checkout_decision(root: Path, request: dict) -> None:
 
 def replay_checkout_decision(work_id, event, *, root: Path) -> bool:
     """Consume the original owner's decision as a deterministic delivery action."""
-    from cascade.boss.epic_complete import _merged_epic_review_landed
-    from cascade.review import (
-        EpicTrunkPreflightError, epic_review_forge, preflight_epic_review_trunk,
-        refresh_epic_review_snapshot,
-    )
-    from cascade.tracking import MergeRequest
+    from cascade.boss.epic_complete import try_complete_epic_result
+    from cascade.review import EpicTrunkPreflightError, preflight_epic_review_trunk
     from .operator_decisions import _authorized_row, operator_answer_event_ready
 
     action_id = event.payload.get("action_id")
@@ -288,13 +284,22 @@ def replay_checkout_decision(work_id, event, *, root: Path) -> bool:
         except EpicTrunkPreflightError:
             pass
     else:
-        state = refresh_epic_review_snapshot(work_id, root=root)
-        forge = epic_review_forge(root)
-        if (state and forge and state.stage != "blocked"
-                and state.forge_state == "merged" and state.review_url):
-            _merged_epic_review_landed(work_id, MergeRequest(
-                state.review_url, None, forge, state.source_branch or "", state.target_branch or "", False,
-            ), root)
+        # Honor an existing explicit checkout choice independently of delivery.
+        # Ordinary merge reconciliation never initiates a checkout application.
+        from cascade.review import epic_review_snapshot
+        from .branch_synchronization import synchronize_operator_trunk
+
+        review = epic_review_snapshot(work_id, root=root)
+        if (review and review.forge_state == "merged" and review.accepted_merge_sha
+                and review.observed_target_sha and row["answer"]["choice_id"] == _APPLY_CHOICE):
+            sync = synchronize_operator_trunk(
+                root=root, target=review.target_branch, accepted_sha=review.accepted_merge_sha,
+                expected_remote_sha=review.observed_target_sha, checkout_owner_id=work_id,
+            )
+            if sync.ok:
+                record_checkout_gate(root, work_id, VERIFIED_CLOSEOUT, sync.recovery_ref, sync.remote_sha)
+        if review and review.review_url:
+            try_complete_epic_result(work_id, root=root)
     return True
 
 

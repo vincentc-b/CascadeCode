@@ -2631,6 +2631,7 @@
         review.state !== "closed_unmerged" && item.implementation_review?.forge_state !== "closed") {
       control("Merge", "merge");
     }
+    if (item.implementation_review?.close_stage === "completed") return;
     if (token) control("Recheck now", "recheck");
     else if (!merged) line("Recheck unavailable. Refresh the board to get current review evidence.");
   }

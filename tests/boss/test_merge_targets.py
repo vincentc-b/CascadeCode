@@ -207,18 +207,9 @@ def test_merged_epic_review_reconciles_without_second_review_and_preserves_opera
     local_epic.meta.path.write_text(render_doc(local_epic), encoding="utf-8")
     untracked = root / "untracked.txt"
     untracked.write_text("keep me\n", encoding="utf-8")
-    from cascade.workspace.closeout import create_pinned_trunk_workspace
-
-    closeout_resources: list[Path] = []
-
-    def capture_closeout_workspace(*args, **kwargs):
-        workspace = create_pinned_trunk_workspace(*args, **kwargs)
-        closeout_resources.extend((workspace.path, workspace._temporary_root))
-        return workspace
-
     monkeypatch.setattr(
         "cascade.workspace.closeout.create_pinned_trunk_workspace",
-        capture_closeout_workspace,
+        lambda *a, **kw: pytest.fail("a merged review needs no second history inspection"),
     )
     operator_snapshot = {
         "tracked": {
@@ -276,8 +267,6 @@ def test_merged_epic_review_reconciles_without_second_review_and_preserves_opera
     assert subprocess.run(
         ["git", "ls-files", "--stage", "-z"], cwd=root, check=True, capture_output=True
     ).stdout == operator_snapshot["index"]
-    assert closeout_resources
-    assert all(not resource.exists() for resource in closeout_resources)
     assert subprocess.run(
         ["git", "status", "--porcelain"], cwd=root, check=True, capture_output=True, text=True
     ).stdout == operator_snapshot["status"]
@@ -285,7 +274,7 @@ def test_merged_epic_review_reconciles_without_second_review_and_preserves_opera
     assert len([event for event in events if event.type == "EpicCompleted"]) == 1
 
 
-def test_merged_review_state_without_landed_tip_waits_without_touching_operator(
+def test_confirmed_merge_closes_even_when_local_target_lags(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     root, _ = _reviewed_epic_with_remote(tmp_path, monkeypatch)
@@ -294,7 +283,7 @@ def test_merged_review_state_without_landed_tip_waits_without_touching_operator(
         ["git", "status", "--porcelain"], cwd=root, check=True, capture_output=True, text=True
     ).stdout
     result = confirm_epic_complete_result("epic_001", "human", root=root)
-    assert not result.ok and result.reason == "pending_epic_review"
+    assert result.ok and result.close_stage == "completed"
     assert result.review_url == "https://github.example/pull/1"
     assert read_doc_in_worktree("epic_001", root).meta.status == "active"
     assert subprocess.run(

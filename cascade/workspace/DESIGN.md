@@ -88,8 +88,8 @@ trunk reset or push.
 [`synchronize_operator_trunk`](branch_synchronization.py) returns a bounded
 `OperatorTrunkSyncResult` with local and fetched SHAs, proof fingerprint, sync
 result, owner and prerequisite. On success, the local SHA is the observed
-**final** HEAD (including after a fast-forward), not the pre-admission head;
-Boss compares it to the fetched SHA and exact review observation. On refusal,
+**final** HEAD (including after a fast-forward).
+The fetched target can advance after merge as long as it contains the accepted commit. On refusal,
 the local SHA identifies the observed checkout. Staged, unstaged or untracked
 changes and divergence hold ordinary synchronization. Wrong branch,
 unavailable history and moved target or owner also hold synchronization. After a
@@ -101,9 +101,10 @@ a restart after an already-applied fast-forward are idempotent. The compatibilit
 [`fast_forward_trunk`](../tracking.py) adapter returns the proven remote SHA or
 raises `GitError` with the reconciliation prerequisite. These interfaces do not
 establish exact merged-revision CI and do not own a second receipt store.
-[Boss finalization](../boss/DESIGN.md#delivery-and-closeout) consumes the same
-inspection generation and board fingerprint after retirement, using read-only
-trunk inspection and a pinned board workspace rather than another fast-forward.
+[Boss closeout](../boss/DESIGN.md#epic-remote-acceptance) records the forge
+merge before maintenance. A refused sync keeps the local checkout for a later
+sweep. Worktree deletion separately requires local ancestry, clean ownership
+and the terminal descendant proof.
 
 Epic checkout creation and interrupted clean-checkout resume fetch a configured
 product remote when one exists and require the approved base to equal that fresh
@@ -117,11 +118,10 @@ flowchart TD
     Fetch -->|inspection| Detached[Private detached worktree]
     Detached --> History{Physical board and pinned history current?}
     History -->|PR preparation| Publish[Restore unrelated specs and publish Epic source]
-    Publish --> Cleanup
-    History -->|after merge| Caller[Boss checks forge acceptance and document identity]
+    Publish --> Cleanup[Remove only private worktree]
     History -->|invalid| Stop[Retry after remote history repair]
-    Caller --> Cleanup[Remove only private worktree]
-    Caller -->|verified remote delivery| Inspect[Inspect local heads, paths and provenance]
+    Publish -->|registered PR merged| Done[Boss records Epic completion]
+    Done --> Inspect[Inspect local heads, paths and provenance]
     Inspect -->|unknown / mixed / conflict| Refuse
     Inspect -->|clean equal or ancestor| SyncProof[Fetch and prove physical board]
     SyncProof --> Branch{Clean configured branch and ancestor head?}
@@ -1042,7 +1042,7 @@ second parent, and the target must contain that merge.
 
 Epic retirement additionally refuses any current unverified child repair, even
 if both terminal documents and forge merge evidence already exist. The same
-Boss child-repair gate protects Epic closeout and its terminal fast path.
+Boss child-repair gate protects Epic publication. A retirement refusal leaves the merged Epic closed.
 Every required descendant must then be canonically terminal and have Task merge
 or Feature completion/review provenance. The exact parent owner is the only
 persistence destination: absent terminal descendants are committed there and
@@ -1591,7 +1591,7 @@ exercise diverged cancelling history, distinct index and working bytes,
 isolated restore, restart, interruption, drift and scoped replay.
 
 [Epic PR preparation](../review.py) uses the verified detached remote
-workspace independently of the local checkout and its recovery state. The [landed-review verifier](../boss/epic_complete.py)
+workspace independently of the local checkout and its recovery state. The [registered review controller](../boss/epic_complete.py)
 records remote completion before attempting a safe local fast-forward.
 Local checkout preservation can defer worktree retirement while the delivered
 Epic stays closed. See [Boss remote acceptance](../boss/DESIGN.md#epic-remote-acceptance)
@@ -1739,7 +1739,10 @@ the independent Watchdog postcheck evaluates restoration.
 
 [Checkout decision reconciliation](operator_checkout_decision.py) is the
 handoff from the [checkout recovery contract](#authorized-checkout-application)
-to the shared operator request. Verified closeout retains one owner action.
+to the shared operator request. Earlier checkout decisions retain their owner action.
+Automatic Epic closeout can fast-forward a clean checkout. A merge never
+authorizes moving operator edits. Only replay of an explicit operator choice
+can apply the rehearsed change at the bound target and record its receipt.
 Earlier preflight decisions remain available for replay until publication.
 New PRs require no checkout decision. The first request requires a rehearsed intent
 conflict. Workspace preserves and proves the original checkout before asking
@@ -1765,7 +1768,7 @@ output readback.
 
 ```mermaid
 sequenceDiagram
-    participant Gate as Boss post-merge verification
+    participant Gate as Explicit checkout recovery
     participant Workspace
     participant Ledger as Original action and owner queue
     Gate->>Workspace: Inspect obstructed operator trunk

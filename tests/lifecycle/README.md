@@ -25,7 +25,10 @@ The reviewer advances only the target. The controller must close the Epic
 on detection, including when the forge lags Git by one tick. The HTTP board
 must show the closed team while CI is pending and local edits prevent sync.
 Restart must recover a missing event and leave an existing event unique.
-An unmerged PR or missing remote proof must leave the Epic open.
+An unmerged PR or mismatched URL or branch must leave the Epic open.
+A merged PR must still close after source deletion. The
+[receipt tests](../test_epic_review_state.py) also cover missing child records,
+failed CI and interrupted checkout cleanup.
 
 ## Historical reconstruction fixture
 

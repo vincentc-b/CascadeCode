@@ -1507,7 +1507,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
 
     # Forge acceptance is a distinct real commit on the configured target.
     from cascade import review
-    from cascade.boss.epic_complete import _merged_epic_review_landed
+    from cascade.boss.epic_complete import try_complete_epic_result
     merger = tmp_path / "forge-merge"
     _git(tmp_path, "clone", "-b", "release", str(remote), str(merger))
     _git(merger, "config", "user.name", "Forge")
@@ -1518,7 +1518,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
     mr = tracking.MergeRequest(record["url"], "147", "github", source, "release", False)
     merge_conclusion = None
 
-    def merged_snapshot(repo, original):
+    def merged_snapshot(repo, original, **kwargs):
         def runner(args, runner_root):
             endpoint = args[-1]
             if args[:3] == ["gh", "pr", "view"]:
@@ -1553,29 +1553,22 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
     observed = review.refresh_epic_review_snapshot(epic, root=root)
     assert observed.accepted_merge_sha == merge_sha
     assert observed.post_merge_ci["state"] != "green"
-    assert _merged_epic_review_landed(epic, mr, root) is None
-    assert _git(root, "rev-parse", "HEAD") == target_sha
-    merge_conclusion = "success"
-    observed = review.refresh_epic_review_snapshot(epic, root=root)
-    assert observed.post_merge_ci["state"] == "green"
     # Untracked operator work must not be discarded to make sync look green.
     (root / ".git/info/exclude").write_text("cascade.toml\ndocs/_queue/\n")
     (root / "operator-notes.txt").write_text("preserve")
-    assert _merged_epic_review_landed(epic, mr, root) is None
+    assert try_complete_epic_result(epic, root=root).ok
     blocked = review.epic_review_snapshot(epic, root=root)
-    assert blocked.blocker.code.startswith("trunk_sync_"), blocked
-    assert blocked.board_fingerprint
-    assert not blocked.verified_closure
+    assert blocked.verified_closure and not blocked.blocker
+    assert _git(root, "rev-parse", "HEAD") == target_sha
     board = board_view_from_index(merged_board_readonly(root), root=root)
     epic_row = next(row for rows in board["epics"].values() for row in rows if row["id"] == epic)
     delivery = epic_row["implementation_review"]["delivery"]
-    assert delivery["merge_ci"]["state"] == "green"
-    assert delivery["physical_board"]["state"] == "verified"
+    assert delivery["merge_ci"]["state"] != "green"
     assert delivery["trunk_sync"]["state"] == "failed"
-    assert delivery["verified_closure"]["verified"] is False
+    assert delivery["verified_closure"]["verified"] is True
     assert (root / "operator-notes.txt").read_text() == "preserve"
     (root / "operator-notes.txt").unlink()
-    assert _merged_epic_review_landed(epic, mr, root) is not None
+    assert try_complete_epic_result(epic, root=root).ok
     assert review.epic_review_snapshot(epic, root=root).verified_closure
     assert _git(root, "rev-parse", "HEAD") == merge_sha
     assert read_incident_budget(action_id, root=root) == budget

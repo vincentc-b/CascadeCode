@@ -411,8 +411,8 @@ def test_operator_trunk_sync_refuses_local_edit_during_board_proof(tmp_path: Pat
     assert (root / "README.md").read_text() == "concurrent operator"
 
 
-def test_accepted_remote_delivery_waits_for_local_reconciliation(tmp_path: Path, monkeypatch) -> None:
-    from cascade.boss.epic_complete import _merged_epic_review_landed
+def test_accepted_remote_delivery_survives_deferred_local_reconciliation(tmp_path: Path, monkeypatch) -> None:
+    from cascade.boss.epic_complete import try_complete_epic_result
     from cascade.review import (
         ensure_epic_review, epic_review_snapshot, refresh_epic_review_snapshot,
     )
@@ -421,6 +421,8 @@ def test_accepted_remote_delivery_waits_for_local_reconciliation(tmp_path: Path,
     from tests.test_epic_review_state import _green_post_merge_ci
 
     root = _remote_operator(tmp_path)
+    # Emitting the event precedes checkout maintenance.
+    (root / ".git/info/exclude").write_text("docs/_queue/\n")
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     commit_board(root)
     _git(root, "push", "origin", "main")
@@ -450,13 +452,13 @@ def test_accepted_remote_delivery_waits_for_local_reconciliation(tmp_path: Path,
                     source_branch=review.source_branch, target_branch=review.target_branch,
                     source_revision=source, observed_target_head=merged),
                 post_merge_ci=_green_post_merge_ci(merged, merged))
-    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *_: live)
+    monkeypatch.setattr("cascade.review.merge_request_snapshot", lambda *_, **kw: live)
     (root / "README.md").write_text("operator bytes")
     observed = refresh_epic_review_snapshot("epic_001", root=root)
     assert observed and observed.accepted_merge_sha == merged
-    assert _merged_epic_review_landed("epic_001", review, root) is None
+    assert try_complete_epic_result("epic_001", root=root).ok
     blocked = epic_review_snapshot("epic_001", root=root)
-    assert blocked and blocked.accepted_merge_sha == merged and not blocked.verified_closure
+    assert blocked and blocked.accepted_merge_sha == merged and blocked.verified_closure
     assert blocked.sync_receipt["inspection"]["reason"] == "dirty_checkout"
     assert _git(root, "rev-parse", "HEAD") == base
     assert (root / "README.md").read_text() == "operator bytes"
@@ -465,15 +467,9 @@ def test_accepted_remote_delivery_waits_for_local_reconciliation(tmp_path: Path,
     _git(root, "restore", "README.md")
     refreshed = refresh_epic_review_snapshot("epic_001", root=root)
     assert refreshed and refreshed.generation == blocked.generation
-    accepted = _merged_epic_review_landed("epic_001", review, root)
-    assert accepted and accepted.meta.status == "completed"
-    final = epic_review_snapshot("epic_001", root=root)
-    assert final and final.verified_closure
-    assert final.sync_receipt["local_sha"] == final.sync_receipt["remote_sha"] == merged
     assert (tmp_path / "preserved-readme").read_text() == "operator bytes"
 
-    # A concurrent checkout edit during retirement cannot release a terminal
-    # snapshot or event, even after the accepted delivery was verified.
+    # A concurrent checkout edit during retirement cannot reopen the Epic.
     import cascade.boss.epic_complete as boss
     from cascade.watchdog.events import read_events
 
@@ -487,14 +483,15 @@ def test_accepted_remote_delivery_waits_for_local_reconciliation(tmp_path: Path,
     with monkeypatch.context() as race:
         race.setattr("cascade.tracking.detect_forge", lambda _: "github")
         race.setattr(boss, "_retire_epic_worktree", edit_during_retirement)
-        result = boss._finish_epic_retirement("epic_001", root, final)
-    assert not result.ok and result.blocker.code == "trunk_finalization_dirty_checkout"
+        from cascade.completion_reconcile import reconcile_completion
+        assert reconcile_completion(root)["epics"] == []
     assert not entry.path.exists()
     blocked = epic_review_snapshot("epic_001", root=root)
-    assert blocked.accepted_merge_sha == merged and not blocked.verified_closure
+    assert blocked.accepted_merge_sha == merged and blocked.verified_closure
     assert (root / "README.md").read_text() == "concurrent operator work"
     assert _git(root, "rev-parse", "HEAD") == merged
-    assert not any(e.type == "EpicCompleted" for e in read_events("war_room", 0, root=root)[0])
+    assert blocked.sync_receipt["local_sha"] == blocked.sync_receipt["remote_sha"] == merged
+    assert sum(e.type == "EpicCompleted" for e in read_events("war_room", 0, root=root)[0]) == 1
 
     # A restart of the same review after explicit preservation re-proves
     # both dimensions; no second review or operator-trunk commit is needed.

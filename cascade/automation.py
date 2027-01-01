@@ -245,7 +245,7 @@ def wake_selected_review(
     if current.get("kind") == "epic_close" and snapshot.get("state") == "closed":
         from cascade.review import refresh_epic_review_snapshot
 
-        refresh_epic_review_snapshot(owner_id, root=trunk, observation=dict(snapshot))
+        refresh_epic_review_snapshot(owner_id, root=trunk, observed_review=(current, snapshot))
         return empty
     if current.get("kind") != "epic_close":
         expected = current

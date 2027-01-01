@@ -304,8 +304,8 @@ An executable path or echoed receipt cannot establish destination protection.
 atomically checks the source head, destination ref and tip and preserves host
 policy through execution. Existing unresolved claims remain pending until
 regular review evidence collection observes a matching accepted identity.
-The controller reads
-the merge SHA and route as observation evidence and retains its acceptance gates.
+A confirmed guarded Epic merge goes directly to the same controller as a
+merged Recheck. Feature acceptance retains its independent integration checks.
 
 The [native views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 connect cascade-supervisor-components to cascade-watchdog-code and
@@ -329,10 +329,10 @@ flowchart TD
     Observe -->|Confirmed| Wake
     Observe -->|Still queued or unknown| Wait[Keep attempt pending until next observation]
     Observe -->|Closed without merge| Hold[Keep delivery open]
-    Wake --> Boss[Verify existing acceptance and closeout gates]
+    Wake --> Boss[Match the registered review]
     Boss -->|Stacked| Upstream[Wait for upstream integration]
     Boss -->|Feature delivered| Release[Recheck affected stack, dependents and parent]
-    Boss -->|Epic delivered| Close[Record verified closeout or surface remaining blocker]
+    Boss -->|Epic merged| Close[Record completion and emit EpicCompleted once]
 ```
 
 Source anchors in the [native Code views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
@@ -417,7 +417,7 @@ flowchart TD
 Historical completed review actions replay their durable result only after
 owner and kind authentication, without mutable authorization or new spending.
 Neither historical replay nor a terminal board row proves independent repair
-verification; Boss gates Feature and Epic closeout and Workspace retirement.
+verification. Boss checks repairs before Feature closeout, Epic publication and Workspace retirement.
 
 `DEC-REVIEW-PUBLISH-001`: `review_rebase.check_and_publish_review_rebase` delegates
 to a Teams-owned exact-candidate adapter before publication. The adapter creates a
@@ -566,7 +566,7 @@ added feedback only when the exact candidate copies pass the
 [Board cleanup and disposition proof](cancellation_feedback.py). A conflicting,
 unresolved or unproved addition leaves the normal history refusal in force.
 Boss separately checks [the pinned review and current projection](boss/DESIGN.md#child-completion-evidence)
-before Epic closeout. `cascade-teams-code` shows the history proof and its Board
+before Epic publication. `cascade-teams-code` shows the history proof and its Board
 dependency. [Publication safeguards](../tests/test_review_publication_safeguards.py)
 exercise the unchanged accepted-history refusals.
 
@@ -983,7 +983,7 @@ under independent approval and the applicable owned review route, with the
 existing exact source and target, validation and publication safeguards.
 Product checkout evidence and the canonical tracking board keep their
 respective owners in split projects. [Boss remote acceptance](boss/DESIGN.md#epic-remote-acceptance)
-owns remote PR preparation and post-merge verification.
+owns remote PR preparation and registered merge reconciliation.
 
 `REQ-REVIEW-EVIDENCE-001`: [merge_request_snapshot](tracking.py) preserves the
 original forge review identity while reporting the observed URL and route, exact
@@ -1060,7 +1060,7 @@ After the Epic merges to product trunk, GitHub checks and statuses or GitLab
 pipelines and jobs are read through every result page for the exact accepted
 merge. Only the newest required results on that commit can prove success.
 Unknown policy, offline transport, incomplete pagination, missing identity
-or a changed route leaves product-trunk verification pending.
+or a changed route leaves the check status unresolved. This cannot reopen a delivered Epic.
 
 `REQ-REVIEW-EVIDENCE-004`: The review registry normalizes these dimensions to
 bounded rows and text, writes them atomically into the current generation, and
@@ -1091,20 +1091,15 @@ revision returns a rejected update instead of closing the current row. Advancing
 a generation clears its compatibility projection without rewriting the retained
 historical row.
 
-`REQ-REVIEW-EVIDENCE-005`: Closeout consumers join, but do not collapse, the
-accepted identity, exact merge-SHA CI, physical-board proof and operator-trunk
-sync receipt. [Boss publication](boss/DESIGN.md#epic-remote-acceptance)
-uses the registered Epic checkout and a detached copy of the remote target.
-[Workspace synchronization](workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
-checks local trunk ownership after remote delivery. A verified implementation
-merge with the matching completed plan and physical history closes the Epic
-automatically. The landed source, accepted merge, target and board fingerprint
-identify that delivery. Post-merge CI and safe local synchronization remain
-separate. Legacy receipts without a landed source retain the original exact
-CI and synchronized checkout requirements. Registry writes compare the
-generation, URL, source/target route and observation identity again under the
-registry lock; a rejected write leaves the intervening observation unverified
-and makes the caller retry from fresh evidence. Watchdog keeps accepted red,
+`REQ-REVIEW-EVIDENCE-005` separates Epic completion from diagnostic evidence.
+[Boss publication](boss/DESIGN.md#epic-remote-acceptance) checks children
+and the physical board before publishing. For an existing Epic PR,
+[`merge_request_snapshot`](tracking.py) supports a single state and route
+lookup without check, branch or history reads. The registered URL and
+branches must match the merged observation. The registry compares the
+current generation and route under its write lock, then saves completion.
+After notification, [Workspace synchronization](workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
+checks the local checkout and records its own result. Watchdog keeps accepted red,
 pending and unavailable work in
 its bounded producer lane. Open work uses its current Feature repair owner;
 closed work retains its accepted lineage and reports the human-approved
@@ -1144,7 +1139,7 @@ flowchart TD
     Unknown --> Fence
     Fence -->|yes| Registry[Atomic bounded generation receipt]
     Fence -->|no| Preserve[Preserve newer evidence]
-    Accepted -->|Epic| Closeout{Matching landed plan and board history?}
+    Accepted -->|Epic| Closeout{Registered review merged on original route?}
     Closeout -->|yes| Verified[Close Epic and emit event]
     Verified --> Cleanup[Attempt safe local synchronization]
     Closeout -->|no| Actionable[Retain owner and exact prerequisite]
@@ -1496,12 +1491,10 @@ checks remain independent publication prerequisites.
 
 ### Accepted conflict resolution release
 
-Explicit checkout recovery requires fresh verification. A completed remote
-delivery with a landed source survives checkout retention. The observation identity binds
-the accepted source and forge identity as well as the target and merge checks.
-The [Boss verifier](boss/epic_complete.py) matches a resolved Epic review to its
-settled exact-candidate publication receipt before verifying physical history.
-Local synchronization follows remote completion. Feature release instead consumes Watchdog's
+[Boss](boss/epic_complete.py) closes a resolved Epic PR when the forge
+confirms its merge on the registered route. Publication has already checked
+the resolution. Checkout maintenance follows completion and preserves local
+work on refusal. Feature release still consumes Watchdog's
 generation-bound original-review postcheck and target ancestry proof.
 
 ```mermaid
@@ -1509,8 +1502,7 @@ flowchart TD
     Publication[Settled original-source publication] --> Observe[Fresh original review]
     Observe --> Feature{Feature repair?}
     Feature -->|yes| Watchdog[Current action, owner, PR checks and Epic target]
-    Feature -->|no| Epic[Exact accepted Epic source and merge]
-    Epic --> History{Verified remote history and completed plan?}
+    Feature -->|no| History{Registered Epic review merged?}
     History -->|yes| Done[Record completion and emit EpicCompleted]
     Done --> CI[Report post-merge checks independently]
     Done --> Sync[Attempt safe local sync]

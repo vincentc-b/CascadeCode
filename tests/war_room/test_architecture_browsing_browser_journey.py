@@ -186,12 +186,12 @@ code_workspace_checkout_history = element "_prove_integration_checkout_history" 
     }
 }
 
-code_boss_merged_epic = element "_merged_epic_review_landed" "Function" "Return the reviewed remote doc only after forge, history and trunk verification." {
+code_boss_merged_epic = element "_complete_registered_epic" "Function" "Close the Epic on a verified merge of the registered review." {
     properties {
         "cascade.semanticId" "element.code.boss.merged-epic"
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/boss/epic_complete.py"
-        "cascade.sourceSymbol" "_merged_epic_review_landed"
+        "cascade.sourceSymbol" "_complete_registered_epic"
     }
 }
 
@@ -305,7 +305,7 @@ def _install_model(root: Path, *, system_name: str | None = None) -> ProjectCont
     epic_complete = root / "cascade" / "boss" / "epic_complete.py"
     epic_complete.parent.mkdir(parents=True, exist_ok=True)
     epic_complete.write_text(
-        "def _merged_epic_review_landed():\n"
+        "def _complete_registered_epic():\n"
         "    \"\"\"Return the reviewed remote doc.\"\"\"\n",
         encoding="utf-8",
     )
@@ -777,7 +777,7 @@ def test_branch_architecture_is_pinned_navigable_and_refreshes_whole_snapshot(
         ).get_attribute("aria-pressed") == "true"
         page.locator("#architecture-target-detail button", has_text="Open pinned source").click()
         source_preview.filter(has_text="reviewed remote doc").wait_for()
-        assert "def _merged_epic_review_landed" in source_preview.inner_text()
+        assert "def _complete_registered_epic" in source_preview.inner_text()
 
         # The fenced full-pair adoption node is reachable through the Operator
         # CLI component, deep-link restorable, and source-bound.
@@ -1293,7 +1293,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 "element.code.feature.receipt-read", "element.code.workspace.current-blob",
                 "element.code.workspace.receipt-store", "element.code.workspace.record-receipt",
                 "element.code.workspace.checkout-capture", "element.code.workspace.checkout-rehearse",
-                "element.code.workspace.checkout-apply", "element.code.boss.current-epic-acceptance",
+                "element.code.workspace.checkout-apply", "element.code.boss.epic-refresh",
                 "element.code.workspace.checkout-answer-fence", "element.code.dashboard.checkout-decision",
                 "element.code.board.feedback", "element.code.cli.cancellation",
                 "element.code.boss.epic-review-children", "element.code.workspace.physical-closeout-board",
@@ -1456,7 +1456,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("watchdog", "watchdog", "watchdog.wake-selected-review", "wake_selected_review"),
                 ("boss", "boss", "boss.completion-sweep", "reconcile_completion"),
                 ("boss", "boss", "boss.finish-epic", "_finish_epic_completion_result"),
-                ("boss", "boss", "boss.merged-epic", "_merged_epic_review_landed"),
+                ("boss", "boss", "boss.merged-epic", "_complete_registered_epic"),
                 ("workspace", "workspace", "workspace.pinned-trunk", "create_pinned_trunk_workspace"),
                 ("boss", "boss", "boss.finish-retirement", "_finish_epic_retirement"),
                 ("boss", "boss", "boss.emit-epic", "_emit_epic_completed"),
@@ -1620,7 +1620,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("workspace", "workspace", "workspace.checkout-reconcile", "reconcile_operator_checkout"),
                 ("workspace", "workspace", "workspace.checkout-apply", "_apply_authorized"),
                 ("boss", "boss", "boss.trunk-preflight", "preflight_epic_review_trunk"),
-                ("boss", "boss", "boss.current-epic-acceptance", "_current_accepted_epic_review"),
+                ("boss", "boss", "boss.epic-refresh", "refresh_epic_review_snapshot"),
             )
             war_room_nodes = ()
         elif family == "operator-decision":
@@ -1655,7 +1655,6 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("workspace", "workspace", "workspace.historical-receipts", "_receipt_commit_map"),
                 ("workspace", "workspace", "workspace.receipt-context", "_target_commit_evidence"),
                 ("workspace", "workspace", "workspace.receipt-browse", "_read_receipt_state"),
-                ("boss", "boss", "boss.epic-finalization", "_epic_finalization_blocker"),
                 ("board", "board", "board.write", "write_doc"),
                 ("epic-team", "epic", "epic.activate-owner", "activate_epic_on_worktree"),
             )

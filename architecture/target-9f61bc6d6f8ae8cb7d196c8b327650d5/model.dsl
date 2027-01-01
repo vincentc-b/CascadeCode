@@ -1860,7 +1860,7 @@ code_boss_repair_postcheck_gate = element "_current_open_review_postcheck_matche
     }
 }
 
-code_boss_finish_epic = element "_finish_epic_completion_result" "Function" "Uses the original review for automatic and requested closeout. Resumes verified receipts without a new forge lookup. Offline promotion carries the terminal plan into local trunk before retirement." {
+code_boss_finish_epic = element "_finish_epic_completion_result" "Function" "Routes published Epics directly to their original review. Checks child readiness before publication or local promotion." {
     properties {
         "cascade.semanticId" "element.code.boss.finish-epic"
         "cascade.parent" "element.component.boss"
@@ -1869,7 +1869,7 @@ code_boss_finish_epic = element "_finish_epic_completion_result" "Function" "Use
     }
 }
 
-code_boss_finish_retirement = element "_finish_epic_retirement" "Function" "For remote delivery, emits completion first. Attempts a safe local fast-forward and retires the checkout only when safe. Local maintenance can be deferred." {
+code_boss_finish_retirement = element "_finish_epic_retirement" "Function" "Retries safe local fast-forward and worktree retirement for completed Epics with retained checkouts. Never reopens delivery." {
     properties {
         "cascade.semanticId" "element.code.boss.finish-retirement"
         "cascade.parent" "element.component.boss"
@@ -2534,7 +2534,7 @@ code_dashboard_delivery_projection = element "_post_merge_delivery_projection" "
     }
 }
 
-code_dashboard_epic_delivery_projection = element "epic_review_snapshot_to_dict" "Function" "Projects verified remote delivery independently of post-merge CI and checkout sync. Legacy receipts without a landed source still require their original evidence." {
+code_dashboard_epic_delivery_projection = element "epic_review_snapshot_to_dict" "Function" "Shows a completed Epic from the merged review receipt independently of CI and local checkout diagnostics." {
     properties {
         "cascade.semanticId" "element.code.dashboard.epic-delivery-projection"
         "cascade.parent" "element.component.dashboard"
@@ -3646,7 +3646,7 @@ code_boss_publication_checkpoint_matches = element "_publication_checkpoint_matc
     }
 }
 
-code_boss_child_repair_gate = element "_unverified_child_repair_blocker" "Function" "Refuse Epic closeout and retirement while a current child repair lacks independent verification." {
+code_boss_child_repair_gate = element "_unverified_child_repair_blocker" "Function" "Checks child repairs before Epic publication and destructive checkout retirement." {
     properties {
         "cascade.semanticId" "element.code.boss.child-repair-gate"
         "cascade.parent" "element.component.boss"
@@ -4709,7 +4709,7 @@ boss_task_to_publication_checkpoint = code_boss_task_publication_recorded -> cod
 }
 
 
-code_boss_epic_to_child_repair_gate = code_boss_epic -> code_boss_child_repair_gate "Fences terminal child repairs before Epic closeout" {
+code_boss_epic_to_child_repair_gate = code_boss_finish_epic -> code_boss_child_repair_gate "Check repairs before publication or local promotion" {
     properties {
         "cascade.semanticId" "relationship.code-boss-epic-to-child-repair-gate"
     }
@@ -7169,7 +7169,7 @@ code_watchdog_review_interval = element "review_poll_interval" "Function" "Pendi
     }
 }
 
-code_watchdog_wake_selected_review = element "wake_selected_review" "Function" "Checks registered route and generation before handing a merge observation to Boss independently of poll deadlines." {
+code_watchdog_wake_selected_review = element "wake_selected_review" "Function" "Checks the registered review and routes its observed merge to the owning controller. Epic completion skips Feature reconciliation." {
     properties {
         "cascade.semanticId" "element.code.watchdog.wake-selected-review"
         "cascade.parent" "element.component.watchdog"
@@ -7301,7 +7301,7 @@ code_watchdog_submit_guarded_merge = element "submit_guarded_merge" "Function" "
     }
 }
 
-code_watchdog_review_snapshot = element "merge_request_snapshot" "Function" "Normalize original review identity, exact head pair, actual accepted merge identity, authoritative required-check policy/results and human review evidence through fixed CLI arguments. Resolve bounded GitHub commit lists against the authoritative PR head. Use confirmed branch heads for Feature conflict repair. Keep a differing GitHub PR base as a diagnostic and withhold CI credit. Distinguish paired push and PR jobs by Actions workflow and suite. Skip merge-commit check reads for Feature integration." {
+code_watchdog_review_snapshot = element "merge_request_snapshot" "Function" "Read the original review URL, state and branches for Epic closeout. Full health observations also resolve exact heads, mandatory checks, feedback and merge diagnostics." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-snapshot"
         "cascade.parent" "element.component.watchdog"
@@ -8009,21 +8009,12 @@ code_teams_history_refusal = element "TerminalHistoryRefusal" "Dataclass" "Carry
     }
 }
 
-code_boss_merged_epic = element "_merged_epic_review_landed" "Function" "Verifies the original merge, first-parent history, child dispositions and completed plan on remote trunk. Records Epic delivery independently of post-merge checks and local checkout cleanup." {
+code_boss_merged_epic = element "_complete_registered_epic" "Function" "Consumes the registered review. Delivers EpicCompleted once from its durable merged receipt before attempting local maintenance." {
     properties {
         "cascade.semanticId" "element.code.boss.merged-epic"
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/boss/epic_complete.py"
-        "cascade.sourceSymbol" "_merged_epic_review_landed"
-    }
-}
-
-code_boss_epic_finalization = element "_epic_finalization_blocker" "Function" "Rechecks legacy local acceptance after retirement. A verified landed-source receipt bypasses this path." {
-    properties {
-        "cascade.semanticId" "element.code.boss.epic-finalization"
-        "cascade.parent" "element.component.boss"
-        "cascade.sourcePath" "cascade/boss/epic_complete.py"
-        "cascade.sourceSymbol" "_epic_finalization_blocker"
+        "cascade.sourceSymbol" "_complete_registered_epic"
     }
 }
 
@@ -8147,30 +8138,6 @@ code_boss_close_to_publish = code_boss_finish_epic -> code_boss_publish_epic "Pr
     }
 }
 
-code_boss_landed_to_inspection = code_boss_merged_epic -> code_workspace_inspect_trunk "Checks the local checkout on explicit recovery" {
-    properties {
-        "cascade.semanticId" "relationship.code-boss-landed-to-inspection"
-    }
-}
-
-code_boss_close_to_finalization = code_boss_finish_retirement -> code_boss_epic_finalization "Rechecks legacy receipts after checkout retirement" {
-    properties {
-        "cascade.semanticId" "relationship.code-boss-close-to-finalization"
-    }
-}
-
-code_boss_finalization_to_inspection = code_boss_epic_finalization -> code_workspace_inspect_trunk "Requires unchanged accepted target and checkout receipt" {
-    properties {
-        "cascade.semanticId" "relationship.code-boss-finalization-to-inspection"
-    }
-}
-
-code_boss_finalization_to_history = code_boss_epic_finalization -> code_workspace_closeout_history "Rechecks physical board fingerprint without trunk mutation" {
-    properties {
-        "cascade.semanticId" "relationship.code-boss-finalization-to-history"
-    }
-}
-
 code_teams_publish_to_board_scan = code_teams_candidate_validate -> code_teams_board_scan "Refuses malformed physical candidate documents before checks" {
     properties {
         "cascade.semanticId" "relationship.code.teams.publish-board-scan"
@@ -8231,12 +8198,6 @@ code_boss_epic_to_landed = code_boss_finish_epic -> code_boss_merged_epic "Check
     }
 }
 
-code_boss_landed_to_workspace = code_boss_merged_epic -> code_workspace_pinned_trunk "Pins the fetched target for the exact merge proof" {
-    properties {
-        "cascade.semanticId" "relationship.code.boss.landed-workspace"
-    }
-}
-
 code_workspace_create_to_history = code_workspace_create -> code_workspace_checkout_history "Requires exact checkout and canonical board admission before preparation or registration" {
     properties {
         "cascade.semanticId" "relationship.code.workspace.create-history"
@@ -8294,24 +8255,6 @@ code_workspace_operator_sync_to_result = code_workspace_operator_sync -> code_wo
 code_workspace_fast_forward_to_operator_sync = code_workspace_fast_forward -> code_workspace_operator_sync "Delegates safe clean-trunk synchronization and preserves compatibility errors" {
     properties {
         "cascade.semanticId" "relationship.code.workspace.fast-forward-operator-sync"
-    }
-}
-
-code_boss_landed_to_history = code_boss_merged_epic -> code_workspace_closeout_history "Rechecks the accepted merge first-parent history before consuming the Epic document" {
-    properties {
-        "cascade.semanticId" "relationship.code.boss.landed-history"
-    }
-}
-
-code_boss_landed_to_operator_sync = code_boss_merged_epic -> code_workspace_operator_sync "Synchronizes on explicit local recovery only" {
-    properties {
-        "cascade.semanticId" "relationship.code.boss.landed-operator-sync"
-    }
-}
-
-code_boss_landed_to_epic_snapshot_write = code_boss_merged_epic -> code_boss_epic_snapshot_write "Persists verified completion before notification and local maintenance" {
-    properties {
-        "cascade.semanticId" "relationship.code.boss.landed-epic-snapshot-write"
     }
 }
 
@@ -8853,7 +8796,7 @@ code_watchdog_conflict_to_task_capture = code_watchdog_epic_conflict -> code_tas
     }
 }
 
-code_epic_owned_resolution = element "Epic: publish_review_resolution" "Function" "Registered owner publishes exact local resolution; Boss independently matches its settled receipt before accepted closure." {
+code_epic_owned_resolution = element "Epic: publish_review_resolution" "Function" "The registered owner publishes the resolution for review on the original Epic branch." {
     properties {
         "cascade.semanticId" "element.code.epic.owned-resolution"
         "cascade.parent" "element.component.epic-team"
@@ -8925,16 +8868,7 @@ code_teams_publication_to_owner_authority = code_teams_publication -> code_teams
     }
 }
 
-code_boss_epic_resolution_receipt = element "_epic_resolution_publication_matches" "Function" "Matches original Epic resolution action and settled exact candidate receipt to accepted source." {
-    properties {
-        "cascade.semanticId" "element.code.boss.epic-resolution-receipt"
-        "cascade.parent" "element.component.boss"
-        "cascade.sourcePath" "cascade/boss/epic_complete.py"
-        "cascade.sourceSymbol" "_epic_resolution_publication_matches"
-    }
-}
-
-code_boss_epic_refresh = element "refresh_epic_review_snapshot" "Function" "Refreshes the original review for remote verification. Preserves an already verified landed-source receipt." {
+code_boss_epic_refresh = element "refresh_epic_review_snapshot" "Function" "Accepts only a forge merge on the registered URL and original branches. Atomically records completion. Reuses verified receipts after restart." {
     properties {
         "cascade.semanticId" "element.code.boss.epic-refresh"
         "cascade.parent" "element.component.boss"
@@ -8943,27 +8877,15 @@ code_boss_epic_refresh = element "refresh_epic_review_snapshot" "Function" "Refr
     }
 }
 
-code_boss_landed_to_resolution_receipt = code_boss_merged_epic -> code_boss_epic_resolution_receipt "Matches settled publication for original review" {
+code_boss_landed_to_epic_snapshot_write = code_boss_epic_refresh -> code_boss_epic_snapshot_write "Persist the merge before notification and maintenance" {
     properties {
-        "cascade.semanticId" "relationship.code.boss.landed-resolution-receipt"
+        "cascade.semanticId" "relationship.code.boss.landed-epic-snapshot-write"
     }
 }
 
-code_boss_epic_to_refresh = code_boss_finish_epic -> code_boss_epic_refresh "Refreshes the original review without creating another" {
+code_boss_epic_to_refresh = code_boss_merged_epic -> code_boss_epic_refresh "Consume the supplied observation or read the original review" {
     properties {
         "cascade.semanticId" "relationship.code.boss.epic-refresh"
-    }
-}
-
-code_workspace_retirement_to_epic_refresh = code_workspace_descendant_proof -> code_boss_epic_refresh "Refreshes legacy evidence without a landed source" {
-    properties {
-        "cascade.semanticId" "relationship.code.workspace.retirement-epic-refresh"
-    }
-}
-
-code_workspace_retirement_to_epic_landed = code_workspace_descendant_proof -> code_boss_merged_epic "Requires the accepted merge locally before retirement. Rechecks legacy receipts independently" {
-    properties {
-        "cascade.semanticId" "relationship.code.workspace.retirement-epic-landed"
     }
 }
 
@@ -10555,15 +10477,6 @@ code_workspace_checkout_apply = element "_apply_authorized" "Function" "Reopen p
     }
 }
 
-code_boss_current_epic_acceptance = element "_current_accepted_epic_review" "Function" "Recheck the original route, outer merge SHA, nested source identity, target and exact merge checks after synchronization or retirement." {
-    properties {
-        "cascade.semanticId" "element.code.boss.current-epic-acceptance"
-        "cascade.parent" "element.component.boss"
-        "cascade.sourcePath" "cascade/boss/epic_complete.py"
-        "cascade.sourceSymbol" "_current_accepted_epic_review"
-    }
-}
-
 code_boss_trunk_preflight_to_code_workspace_checkout_reconcile = code_boss_trunk_preflight -> code_workspace_checkout_reconcile "Rejoin a legacy local checkout decision" {
     properties {
         "cascade.semanticId" "relationship.code-boss-trunk-preflight-to-code-workspace-checkout-reconcile"
@@ -10585,18 +10498,6 @@ code_workspace_checkout_reconcile_to_code_workspace_checkout_apply = code_worksp
 code_workspace_checkout_apply_to_code_workspace_checkout_rehearse = code_workspace_checkout_apply -> code_workspace_checkout_rehearse "Repeat the exact private rehearsal before writing or settling" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-checkout-apply-to-code-workspace-checkout-rehearse"
-    }
-}
-
-code_boss_merged_epic_to_code_boss_current_epic_acceptance = code_boss_merged_epic -> code_boss_current_epic_acceptance "Recheck accepted evidence for explicit local checkout recovery" {
-    properties {
-        "cascade.semanticId" "relationship.code-boss-merged-epic-to-code-boss-current-epic-acceptance"
-    }
-}
-
-code_boss_epic_finalization_to_code_boss_current_epic_acceptance = code_boss_epic_finalization -> code_boss_current_epic_acceptance "Recheck accepted merge and CI after retirement" {
-    properties {
-        "cascade.semanticId" "relationship.code-boss-epic-finalization-to-code-boss-current-epic-acceptance"
     }
 }
 
@@ -10627,7 +10528,7 @@ code_workspace_checkout_answer_replay = element "replay_checkout_decision" "Func
     }
 }
 
-code_workspace_checkout_gate_receipt = element "record_checkout_gate" "Function" "Records independent preflight or Boss acceptance against the exact local application receipt." {
+code_workspace_checkout_gate_receipt = element "record_checkout_gate" "Function" "Records independent readback for a preflight or an explicitly authorized local checkout application." {
     properties {
         "cascade.semanticId" "element.code.workspace.checkout-gate-receipt"
         "cascade.parent" "element.component.workspace"
@@ -10687,21 +10588,27 @@ code_workspace_checkout_answer_replay_to_code_boss_trunk_preflight = code_worksp
     }
 }
 
-code_workspace_checkout_answer_replay_to_code_boss_merged_epic = code_workspace_checkout_answer_replay -> code_boss_merged_epic "Re-enters the accepted review gate after fresh forge observation" {
+code_workspace_checkout_answer_replay_to_code_boss_merged_epic = code_workspace_checkout_answer_replay -> code_boss_finish_epic "Resume closeout from the original review" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-checkout-answer-replay-to-code-boss-merged-epic"
+    }
+}
+
+code_workspace_checkout_answer_to_sync = code_workspace_checkout_answer_replay -> code_workspace_operator_sync "Apply the authorized local checkout choice at the bound target" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-answer-to-sync"
+    }
+}
+
+code_workspace_checkout_answer_to_receipt = code_workspace_checkout_answer_replay -> code_workspace_checkout_gate_receipt "Record the result of explicit local recovery" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-checkout-answer-to-receipt"
     }
 }
 
 code_boss_trunk_preflight_to_code_workspace_checkout_gate_receipt = code_boss_trunk_preflight -> code_workspace_checkout_gate_receipt "Records exact preflight readback" {
     properties {
         "cascade.semanticId" "relationship.code-boss-trunk-preflight-to-code-workspace-checkout-gate-receipt"
-    }
-}
-
-code_boss_merged_epic_to_code_workspace_checkout_gate_receipt = code_boss_merged_epic -> code_workspace_checkout_gate_receipt "Records verified closure after persisted independent acceptance" {
-    properties {
-        "cascade.semanticId" "relationship.code-boss-merged-epic-to-code-workspace-checkout-gate-receipt"
     }
 }
 
@@ -10714,7 +10621,7 @@ code_watchdog_feature_retirement_dispatch = element "dispatch_feature" "Function
     }
 }
 
-code_boss_epic_child_gate = element "_epic_close_blocker" "Function" "Checks current projected obligations and requires an independent physical review proof." {
+code_boss_epic_child_gate = element "_epic_close_blocker" "Function" "Checks child delivery, physical plans and comments before publication or local promotion." {
     properties {
         "cascade.semanticId" "element.code.boss.epic-child-gate"
         "cascade.parent" "element.component.boss"
@@ -10768,7 +10675,7 @@ code_boss_feature_to_code_boss_feature_child_gate_retirement = code_boss_feature
     }
 }
 
-code_boss_epic_to_code_boss_epic_child_gate_retirement = code_boss_epic -> code_boss_epic_child_gate "Checks children before closeout" {
+code_boss_epic_to_code_boss_epic_child_gate_retirement = code_boss_finish_epic -> code_boss_epic_child_gate "Check children before publication or local promotion" {
     properties {
         "cascade.semanticId" "relationship.code-boss-epic-to-code-boss-epic-child-gate-retirement"
     }
@@ -11263,12 +11170,6 @@ code_boss_epic_review_children_to_code_workspace_physical_closeout_board = code_
     }
 }
 
-code_boss_merged_epic_to_code_boss_epic_review_children = code_boss_merged_epic -> code_boss_epic_review_children "Rechecks accepted source and merge revisions" {
-    properties {
-        "cascade.semanticId" "relationship.code-boss-merged-epic-to-code-boss-epic-review-children"
-    }
-}
-
 code_boss_cancelled_feature_proof_to_code_board_cancellation_closeout = code_boss_cancelled_feature_proof -> code_board_cancellation_closeout "Requires canonical cleanup and disposition" {
     properties {
         "cascade.semanticId" "relationship.code-boss-cancelled-feature-proof-to-code-board-cancellation-closeout"
@@ -11329,12 +11230,6 @@ code_boss_publish_to_epic_child_proof = code_boss_publish_epic -> code_boss_epic
 code_boss_publish_to_tracking_pin = code_boss_publish_epic -> code_boss_epic_tracking_pin "Retains the separate tracking commit for split review evidence" {
     properties {
         "cascade.semanticId" "relationship.code-boss-publish-to-tracking-pin"
-    }
-}
-
-code_boss_landed_to_tracking_pin = code_boss_merged_epic -> code_boss_epic_tracking_pin "Reuses the original pinned tracking commit" {
-    properties {
-        "cascade.semanticId" "relationship.code-boss-landed-to-tracking-pin"
     }
 }
 
@@ -13581,7 +13476,7 @@ code_watchdog_actionable_review_to_feature_refresh_repair_target = code_watchdog
     }
 }
 
-code_watchdog_recheck_to_wake = code_watchdog_review_health -> code_watchdog_wake_selected_review "Forwards a merged manual observation after evidence persistence" {
+code_watchdog_recheck_to_wake = code_watchdog_review_health -> code_watchdog_wake_selected_review "Forward merged Epic observations from Recheck or polling and selected Feature rechecks" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-recheck-to-wake"
     }
@@ -13617,13 +13512,13 @@ code_boss_request_to_finish_epic = code_boss_epic -> code_boss_finish_epic "Requ
     }
 }
 
-code_boss_finish_to_retirement = code_boss_finish_epic -> code_boss_finish_retirement "Resumes after persisting verified remote delivery" {
+code_boss_finish_to_retirement = code_boss_merged_epic -> code_boss_finish_retirement "Attempt maintenance after notification" {
     properties {
         "cascade.semanticId" "relationship.code-boss-finish-to-retirement"
     }
 }
 
-code_boss_retirement_to_emit = code_boss_finish_retirement -> code_boss_emit_epic "Emits once before remote delivery checkout maintenance" {
+code_boss_retirement_to_emit = code_boss_merged_epic -> code_boss_emit_epic "Emit once, recovering interrupted delivery on replay" {
     properties {
         "cascade.semanticId" "relationship.code-boss-retirement-to-emit"
     }
@@ -14074,6 +13969,18 @@ code_watchdog_request_review_merge_to_code_watchdog_submit_guarded_merge = code_
 code_watchdog_request_review_merge_to_code_watchdog_review_snapshot = code_watchdog_request_review_merge -> code_watchdog_review_snapshot "Compare current review facts" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-request-review-merge-to-code-watchdog-review-snapshot"
+    }
+}
+
+code_watchdog_merge_to_epic_completion = code_watchdog_request_review_merge -> code_watchdog_wake_selected_review "Deliver the confirmed guarded Epic merge" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-merge-to-epic-completion"
+    }
+}
+
+code_boss_epic_state_lookup = code_boss_epic_refresh -> code_watchdog_review_snapshot "Read only the published review state and route when needed" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-epic-state-lookup"
     }
 }
 

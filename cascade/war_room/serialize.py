@@ -1470,7 +1470,7 @@ def epic_review_snapshot_to_dict(snapshot: EpicReviewSnapshot) -> dict[str, Any]
         not malformed
         and (
             (accepted_sha and ci_merge and accepted_sha != ci_merge)
-            or (observed_target and remote_sha and observed_target != remote_sha)
+            or (not snapshot.verified_closure and observed_target and remote_sha and observed_target != remote_sha)
         )
     )
     incomplete_ci = post_merge.get("state") == "green" and not ci_evidence_complete
@@ -1595,7 +1595,7 @@ def epic_review_snapshot_to_dict(snapshot: EpicReviewSnapshot) -> dict[str, Any]
                 if delivery_unavailable
                 else "verified"
                 if snapshot.board_fingerprint
-                else "pending"
+                else "unavailable" if snapshot.verified_closure else "pending"
             ),
             "fingerprint": (
                 None
@@ -1613,7 +1613,7 @@ def epic_review_snapshot_to_dict(snapshot: EpicReviewSnapshot) -> dict[str, Any]
     if "inspection" in sync:
         inspection = trunk_inspection_projection(sync, target=snapshot.target_branch)
         inspection_stale = bool(stale or (
-            observed_target and inspection.get("remote_sha")
+            not snapshot.verified_closure and observed_target and inspection.get("remote_sha")
             and observed_target != inspection["remote_sha"]))
         if delivery_unavailable or inspection_stale or inspection["state"] == "unavailable":
             inspection = ({**inspection, "state": "stale"} if inspection_stale and inspection["state"] != "unavailable"
@@ -1636,8 +1636,9 @@ def epic_review_snapshot_to_dict(snapshot: EpicReviewSnapshot) -> dict[str, Any]
                 delivery["trunk_sync"][key] = inspection[key]
             if inspection["state"] == "blocked":
                 delivery["trunk_sync"]["state"] = "failed"
-    if snapshot.landed_source_sha and snapshot.verified_closure and verified_evidence:
+    if snapshot.verified_closure and verified_evidence:
         # CI and local checkout diagnostics cannot undo proven remote delivery.
+        delivery["accepted_merge"]["state"] = "accepted"
         delivery["verified_closure"] = {"state": "verified", "verified": True}
         delivery["next_prerequisite"] = None
         delivery["repair"]["prerequisite"] = None
@@ -1781,7 +1782,9 @@ def board_view_from_index(
         for meta in epic_metas:
             folder = column_folder_for_meta(meta, root=root)
             snapshot = epic_snapshots[meta.id]
-            if folder == "2_active" or (folder == "3_completed" and (
+            if snapshot and snapshot.verified_closure:
+                completed_epics.append(meta.id)
+            elif folder == "2_active" or (folder == "3_completed" and (
                 (snapshot is not None and snapshot.stage != "completed")
                 or (snapshot is None and staged_epics.get(meta.id, False))
             )):
@@ -1895,6 +1898,9 @@ def board_view_from_index(
         approval_revision = None
         key = _TIER_TO_VIEW_KEY[meta.tier]
         folder = column_folder_for_meta(meta, root=root)
+        snapshot = epic_snapshots.get(meta.id)
+        if snapshot and snapshot.verified_closure:
+            folder = "3_completed"
         item = work_meta_to_dict(
             meta,
             root=root,
@@ -2059,6 +2065,8 @@ def board_view_from_index(
             folder = "2_active"
             item["status"] = "active"
         if folder == "3_completed" and meta.tier == "epic":
+            if snapshot and snapshot.verified_closure:
+                item["status"] = "completed"
             item["team_phase"] = "closed"
         if folder == "2_active" and meta.tier in {"epic", "feature"}:
             owned = [child for child in children.get(meta.id, ()) if child.status != "cancelled"]

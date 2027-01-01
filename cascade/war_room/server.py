@@ -332,7 +332,10 @@ def assert_loopback_host(host: str) -> str:
 
 def _close_payload(epic_id: str, root: Path) -> dict[str, Any]:
     result = confirm_epic_complete_result(epic_id, "human", root=root)
-    review_state = _epic_complete_review_state(result)
+    from cascade.review import epic_review_snapshot
+
+    snapshot = epic_review_snapshot(epic_id, root=root) if result.review_url else None
+    review_state = epic_review_snapshot_to_dict(snapshot) if snapshot else _epic_complete_review_state(result)
     if result.ok:
         payload: dict[str, Any] = {"ok": True, "epic_id": epic_id}
         if review_state is not None:
