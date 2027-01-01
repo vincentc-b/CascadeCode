@@ -2,7 +2,7 @@
 id: feat_068_001
 title: Complete scoped operator actions from the ordinary local War Room
 tier: feature
-status: active
+status: completed
 parent: epic_068
 children:
 - task_068_001_001
