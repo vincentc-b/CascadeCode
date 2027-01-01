@@ -257,12 +257,14 @@ def test_public_mapping_commit_holds_fence_across_rewrite(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from cascade.war_room import chat_store
+    from cascade.war_room.recovery_milestones import append_committed_recovery_receipt
 
     root = make_repo(tmp_path, git=False)
     _board(root)
     receipt = _receipt(1)
-    publish_committed_transition(root, receipt, {"recovery_state": "waiting"})
-    stale_ack = _milestone_ack(root, receipt)
+    # Start with a committed message. The fast publisher may defer the append.
+    stale_ack = append_committed_recovery_receipt(root, receipt, {"recovery_state": "waiting"})
+    assert stale_ack["status"] == "committed"
     messages = [
         append_transcript_message(
             "feat_001", author="feature_lead", body=f"authored-{index}", root=root

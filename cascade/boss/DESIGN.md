@@ -22,10 +22,20 @@ and verify its parent and status in the Epic before notifying it or retiring the
 
 [Rollup](rollup.py) respects the final [Lead review](../feature/DESIGN.md#approval-evidence-and-readiness)
 on automated Features with a configured team. The merge hook can run before
-queue delivery. The existing cursor and checkpoint distinguish an unread
-merge or in-flight turn from a finished review. Once complete, Cascade can
+queue delivery. The queue cursor and checkpoint identify unread work and
+pending steps. An admitted Feature turn still owns the review even if the
+checkpoint has no next step and the Lead is checking readiness on its own
+thread. [The final review journey](../../tests/feature/test_graph.py) covers
+the handoff and release. Once complete, Cascade can
 synthesize closeout from the final children and publish without another role
 turn or approval record. Manual delivery retains its existing path.
+
+[Boss candidate selection](view.py) leaves retained Tasks under a Feature in
+`3_completed` to [orphan reporting](orphans.py). Neither a backlog Task nor
+a stale-parent retry should acquire the dispatch lock for a closed owner.
+A repair that reopens the Feature makes its children eligible for normal
+selection again. [Dispatch reconciliation](../../tests/test_approval_dispatch_integration.py)
+checks this transition without deleting historical documents.
 
 ### Scoped reconciliation and release checks
 

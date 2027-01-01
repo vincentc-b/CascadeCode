@@ -992,8 +992,9 @@ flowchart TD
 merge queue. The action records its validated pair separately from the scheduling
 entry. [`reconcile_feature_repair_delivery`](repair.py) joins the completed
 child's exact merge evidence to the same action and generation, including the
-reserved verifier when required. The lifecycle lock serializes receipt
-persistence and leaves completed child status intact even when publication is
+reserved verifier when required. Selection of the latest live generation and
+receipt updates share one locked read of the action ledger. The lifecycle
+lock serializes receipt persistence and leaves completed child status intact even when publication is
 pending. Missing or mismatched evidence leaves the action at its outstanding
 prerequisite.
 

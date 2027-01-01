@@ -1030,15 +1030,19 @@ def record_transcript_milestone(root: Path, ack: Mapping[str, Any]) -> None:
 
 
 def _source_rows(
-    root: Path, spec: tuple[str, str, str]
+    root: Path, spec: tuple[str, str, str], *, deadline: float
 ) -> Iterable[tuple[str, Mapping[str, Any]]]:
     _name, filename, collection = spec
     path = lifecycle_root(root) / ".cascade" / filename
-    if not path.exists():
-        return ()
-    if not stat.S_ISREG(path.stat().st_mode):
-        raise OSError(f"recovery source is not a regular file: {filename}")
-    loaded = json.loads(path.read_text(encoding="utf-8"))
+    # Only the file read needs to exclude lifecycle writes. JSON decoding
+    # and receipt replay operate on a detached snapshot of this ledger.
+    with task_lifecycle_read_lock(root=root, deadline=deadline):
+        if not path.exists():
+            return ()
+        if not stat.S_ISREG(path.stat().st_mode):
+            raise OSError(f"recovery source is not a regular file: {filename}")
+        raw = path.read_text(encoding="utf-8")
+    loaded = json.loads(raw)
     rows = loaded.get(collection, {}) if isinstance(loaded, Mapping) else {}
     return (
         tuple(
@@ -1141,81 +1145,85 @@ def _drain_recovery_progress(
             new_rows: list[tuple[Mapping[str, Any], Mapping[str, Any], bool]] = []
             replay_rows: list[tuple[Mapping[str, Any], Mapping[str, Any], bool]] = []
             live_refreshes: list[tuple[Mapping[str, Any], Mapping[str, Any]]] = []
-            with task_lifecycle_read_lock(root=repo, deadline=deadline):
-                for offset in range(len(_SOURCE_SPECS)):
-                    spec_index = (start_cursor + offset) % len(_SOURCE_SPECS)
-                    before = time.monotonic()
-                    try:
-                        snapshots = _source_rows(repo, _SOURCE_SPECS[spec_index])
-                    except (OSError, json.JSONDecodeError):
-                        source_complete = False
-                        continue
-                    source_load_seconds += time.monotonic() - before
-                    for row_key, snapshot in snapshots:
-                        receipts = tuple(_snapshot_receipts(snapshot))
-                        if not receipts:
-                            receipts = (
-                                _legacy_receipt(
-                                    _SOURCE_SPECS[spec_index], row_key, snapshot
-                                ),
-                            )
-                        for receipt_index, receipt in enumerate(receipts):
-                            if time.monotonic() >= deadline:
-                                source_complete = False
-                                break
-                            if not _valid_receipt(receipt):
-                                source_complete = False
-                                continue
-                            known = connection.execute(
-                                "SELECT 1 FROM receipts WHERE receipt_id = ?",
-                                (receipt["receipt_id"],),
-                            ).fetchone()
-                            if known is not None:
-                                mapped = connection.execute(
-                                    "SELECT 1 FROM transcript_milestones WHERE receipt_id = ?",
-                                    (receipt["receipt_id"],),
-                                ).fetchone()
-                                if receipt_index + 1 == len(receipts):
-                                    existing = connection.execute(
-                                        "SELECT state FROM entries WHERE entry_id = ?",
-                                        (_entry_id(receipt, snapshot),),
-                                    ).fetchone()
-                                    if existing is not None and (
-                                        existing["state"] in {"executing", "investigating"}
-                                        or (snapshot.get("kind") == "feature_repair"
-                                            and snapshot.get("owner_stage")
-                                            and snapshot.get("phase") in {
-                                                "parent_enabled", "review_pending", "integration_pending"
-                                            })
-                                    ):
-                                        live_refreshes.append((receipt, snapshot))
-                                    elif (
-                                        existing is not None
-                                        and existing["state"] == "requested_queued"
-                                        and snapshot.get("action_kind") == "integration_branch_update"
-                                        and snapshot.get("recovery_state") == "awaiting_owner_decision"
-                                        and _derive_entry(receipt, snapshot, now=_now())["state"]
-                                        == "waiting_blocked"
-                                    ):
-                                        # Rebuild a queued summary left by an older projection.
-                                        live_refreshes.append((receipt, snapshot))
-                                if mapped is not None:
-                                    continue
-                            detached = (
-                                json.loads(json.dumps(dict(receipt))),
-                                json.loads(json.dumps(dict(snapshot))),
-                                known is not None,
-                            )
-                            (replay_rows if known is not None else new_rows).append(
-                                detached
-                            )
+            for offset in range(len(_SOURCE_SPECS)):
+                spec_index = (start_cursor + offset) % len(_SOURCE_SPECS)
+                before = time.monotonic()
+                if before >= deadline:
+                    source_complete = False
+                    break
+                try:
+                    snapshots = _source_rows(repo, _SOURCE_SPECS[spec_index], deadline=deadline)
+                except TimeoutError:
+                    raise
+                except (OSError, json.JSONDecodeError):
+                    source_complete = False
+                    continue
+                source_load_seconds += time.monotonic() - before
+                for row_key, snapshot in snapshots:
+                    receipts = tuple(_snapshot_receipts(snapshot))
+                    if not receipts:
+                        receipts = (
+                            _legacy_receipt(
+                                _SOURCE_SPECS[spec_index], row_key, snapshot
+                            ),
+                        )
+                    for receipt_index, receipt in enumerate(receipts):
                         if time.monotonic() >= deadline:
                             source_complete = False
                             break
-                    cursor = (spec_index + 1) % len(_SOURCE_SPECS)
+                        if not _valid_receipt(receipt):
+                            source_complete = False
+                            continue
+                        known = connection.execute(
+                            "SELECT 1 FROM receipts WHERE receipt_id = ?",
+                            (receipt["receipt_id"],),
+                        ).fetchone()
+                        if known is not None:
+                            mapped = connection.execute(
+                                "SELECT 1 FROM transcript_milestones WHERE receipt_id = ?",
+                                (receipt["receipt_id"],),
+                            ).fetchone()
+                            if receipt_index + 1 == len(receipts):
+                                existing = connection.execute(
+                                    "SELECT state FROM entries WHERE entry_id = ?",
+                                    (_entry_id(receipt, snapshot),),
+                                ).fetchone()
+                                if existing is not None and (
+                                    existing["state"] in {"executing", "investigating"}
+                                    or (snapshot.get("kind") == "feature_repair"
+                                        and snapshot.get("owner_stage")
+                                        and snapshot.get("phase") in {
+                                            "parent_enabled", "review_pending", "integration_pending"
+                                        })
+                                ):
+                                    live_refreshes.append((receipt, snapshot))
+                                elif (
+                                    existing is not None
+                                    and existing["state"] == "requested_queued"
+                                    and snapshot.get("action_kind") == "integration_branch_update"
+                                    and snapshot.get("recovery_state") == "awaiting_owner_decision"
+                                    and _derive_entry(receipt, snapshot, now=_now())["state"]
+                                    == "waiting_blocked"
+                                ):
+                                    # Rebuild a queued summary left by an older projection.
+                                    live_refreshes.append((receipt, snapshot))
+                            if mapped is not None:
+                                continue
+                        detached = (
+                            json.loads(json.dumps(dict(receipt))),
+                            json.loads(json.dumps(dict(snapshot))),
+                            known is not None,
+                        )
+                        (replay_rows if known is not None else new_rows).append(
+                            detached
+                        )
                     if time.monotonic() >= deadline:
                         source_complete = False
                         break
+                cursor = (spec_index + 1) % len(_SOURCE_SPECS)
+                if time.monotonic() >= deadline:
+                    source_complete = False
+                    break
             replay_turn_row = connection.execute(
                 "SELECT value FROM meta WHERE key = 'milestone_replay_turn'"
             ).fetchone()

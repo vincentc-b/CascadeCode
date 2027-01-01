@@ -654,6 +654,37 @@ def test_generation_save_failure_replays_without_overwriting_acceptance(
     assert historical["accepted_merge_sha"] == "merge-zero"
 
 
+def _store_review_repair(
+    root: Path, *, review_url: str | None = "https://example.test/pulls/1", **delivery: object
+) -> None:
+    from cascade.task.action_recovery import _read_payload, _write_payload
+
+    # Publication and reconciliation must see the same admitted generation.
+    action_id = "feature_repair:feat_001:one"
+    action = {
+        "kind": "feature_repair",
+        "feature_id": "feat_001",
+        "phase": "review_pending",
+        "generation": 1,
+        "action_id": action_id,
+        **delivery,
+    }
+    if review_url is not None:
+        action.update(
+            repair_route="open_review",
+            review_generation=0,
+            review_url=review_url,
+            review_forge="github",
+            source_ref="feat/feat_001",
+            target_ref="epic/epic_001",
+            source_head="source-head",
+            target_head="target-head",
+        )
+    payload = _read_payload(root)
+    payload.setdefault("actions", {})[action_id] = action
+    _write_payload(root, payload)
+
+
 def _repair_publication_board(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
     add_doc(
@@ -680,21 +711,6 @@ def _repair_publication_board(root: Path, monkeypatch: pytest.MonkeyPatch) -> No
         lambda *_a, **_k: SimpleNamespace(remote_lease_sha=None),
     )
     monkeypatch.setattr(review, "push_branch", lambda *_a, **_k: None)
-    monkeypatch.setattr(
-        "cascade.feature.repair.current_feature_repair_record",
-        lambda *_a, **_k: {
-            "generation": 1,
-            "action_id": "feature_repair:feat_001:one",
-            "repair_route": "open_review",
-            "review_generation": 0,
-            "review_url": "https://example.test/pulls/1",
-            "review_forge": "github",
-            "source_ref": "feat/feat_001",
-            "target_ref": "epic/epic_001",
-            "source_head": "source-head",
-            "target_head": "target-head",
-        },
-    )
 
 
 def test_open_historical_review_is_refreshed_for_repair_generation(
@@ -702,6 +718,7 @@ def test_open_historical_review_is_refreshed_for_repair_generation(
 ) -> None:
     root = make_repo(tmp_path)
     _repair_publication_board(root, monkeypatch)
+    _store_review_repair(root)
     old = _projection("https://example.test/pulls/1")
     review._store_review_generation(root, "feat_001", old, generation=0, action_id=None)
     mr = review._record_to_mr(old)
@@ -755,16 +772,10 @@ def test_open_historical_review_is_refreshed_for_repair_generation(
 
     # Delivery may arrive after the original review was bound to the repair
     # generation. The same generation must still publish the validated child.
-    from cascade.feature.repair import current_feature_repair_record
-
-    repair = current_feature_repair_record("feat_001", root=root)
-    repair.update(
+    _store_review_repair(
+        root,
         reserved_task_id="task_001",
         final_validation={"deliverable_sha": review.head_sha(root)},
-    )
-    monkeypatch.setattr(
-        "cascade.feature.repair.current_feature_repair_record",
-        lambda *_a, **_k: repair,
     )
     with pytest.raises(GitError, match="exact_completed_task_delivery"):
         review.ensure_feature_review("feat_001", root=root)
@@ -787,21 +798,7 @@ def test_changed_review_source_head_is_refused_before_repair_publication(
         generation=1,
         action_id="feature_repair:feat_001:one",
     )
-    monkeypatch.setattr(
-        "cascade.feature.repair.current_feature_repair_record",
-        lambda *_a, **_k: {
-            "generation": 1,
-            "action_id": "feature_repair:feat_001:one",
-            "repair_route": "open_review",
-            "review_generation": 0,
-            "review_url": current["url"],
-            "review_forge": "github",
-            "source_ref": "feat/feat_001",
-            "target_ref": "epic/epic_001",
-            "source_head": "source-head",
-            "target_head": "target-head",
-        },
-    )
+    _store_review_repair(root, review_url=current["url"])
     monkeypatch.setattr(
         review,
         "merge_request_snapshot",
@@ -824,6 +821,7 @@ def test_changed_review_target_head_is_refused_before_repair_publication(
 ) -> None:
     root = make_repo(tmp_path)
     _repair_publication_board(root, monkeypatch)
+    _store_review_repair(root)
     current = _projection("https://example.test/pulls/1")
     review._store_review_generation(
         root, "feat_001", current, generation=0, action_id=None
@@ -857,21 +855,7 @@ def test_changed_original_review_identity_refuses_before_push(
     _repair_publication_board(root, monkeypatch)
     old = _projection("https://example.test/pulls/1")
     review._store_review_generation(root, "feat_001", old, generation=0, action_id=None)
-    monkeypatch.setattr(
-        "cascade.feature.repair.current_feature_repair_record",
-        lambda *_a, **_k: {
-            "generation": 1,
-            "action_id": "feature_repair:feat_001:one",
-            "repair_route": "open_review",
-            "review_generation": 0,
-            "review_url": "https://example.test/pulls/99",
-            "review_forge": "github",
-            "source_ref": "feat/feat_001",
-            "target_ref": "epic/epic_001",
-            "source_head": "source-head",
-            "target_head": "target-head",
-        },
-    )
+    _store_review_repair(root, review_url="https://example.test/pulls/99")
     monkeypatch.setattr(
         review,
         "push_branch",
@@ -887,6 +871,7 @@ def test_merged_original_review_refuses_scoped_repair_without_creating_follow_up
 ) -> None:
     root = make_repo(tmp_path)
     _repair_publication_board(root, monkeypatch)
+    _store_review_repair(root)
     old = _projection("https://example.test/pulls/1")
     review._store_review_generation(root, "feat_001", old, generation=0, action_id=None)
     old_mr = review._record_to_mr(old)
@@ -923,13 +908,7 @@ def test_follow_up_save_failure_recovers_same_remote_review(
 ) -> None:
     root = make_repo(tmp_path)
     _repair_publication_board(root, monkeypatch)
-    monkeypatch.setattr(
-        "cascade.feature.repair.current_feature_repair_record",
-        lambda *_a, **_k: {
-            "generation": 1,
-            "action_id": "feature_repair:feat_001:legacy",
-        },
-    )
+    _store_review_repair(root, review_url=None)
     old = _projection("https://example.test/pulls/1")
     review._store_review_generation(root, "feat_001", old, generation=0, action_id=None)
 

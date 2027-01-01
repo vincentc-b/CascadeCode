@@ -95,7 +95,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
                 "cascade.designPath" "cascade/watchdog/DESIGN.md"
             }
         }
-        boss_component = component "Boss" "Owns rollups, merge gates, review acceptance orchestration, and completion." "cascade.boss" {
+        boss_component = component "Boss" "Selects work, excluding Tasks under closed Features. Owns review acceptance, rollup after Lead review and completion." "cascade.boss" {
             properties {
                 "cascade.semanticId" "element.component.boss"
                 "cascade.designPath" "cascade/boss/DESIGN.md"
@@ -133,7 +133,7 @@ cascade = softwareSystem "Cascade" "Coordinates artifact-driven delivery in a Gi
             }
     }
 
-    delivery_tests = container "Delivery verification (test only)" "Runs affected tests and integration journeys on Feature PRs, full regression and browser tests on Epic PRs, and board and rollup checks after merge to main." "pytest + Git" {
+    delivery_tests = container "Delivery verification (test only)" "Feature PRs run affected tests including dispatch, repair publication and open review journeys. Recomputes scope on base changes. Epic PRs and PRs targeting main run the full suite. Merges to main run smoke tests." "pytest + Git" {
         properties {
             "cascade.semanticId" "element.container.delivery-tests"
         }
@@ -1731,7 +1731,7 @@ code_watchdog_publish = element "publish_audit_projection" "Function" "Publishes
     }
 }
 
-code_watchdog_progress_drain = element "drain_recovery_progress" "Function" "Fairly replays at most 100 retained receipts and 100 dirty aliases through one shared one-second lock and SQLite deadline." {
+code_watchdog_progress_drain = element "drain_recovery_progress" "Function" "Copies each ledger under the lifecycle lock, then decodes and replays outside it. Shares one second across lock waits and SQLite work for up to 100 receipts and 100 dirty aliases." {
     properties {
         "cascade.semanticId" "element.code.watchdog.progress-drain"
         "cascade.parent" "element.component.watchdog"
@@ -1836,7 +1836,7 @@ code_boss_epic_promote = element "promote_epic_to_trunk" "Function" "Promotes an
     }
 }
 
-code_boss_feature = element "try_complete_feature" "Function" "Checks child delivery, pending Lead review and independent repair verification. Local delivery integrates the terminal Feature record into the Epic before announcing completion." {
+code_boss_feature = element "try_complete_feature" "Function" "Checks child delivery, unread merge events, admitted Lead turns and independent repair verification. Local delivery integrates the terminal Feature record into the Epic before announcing completion." {
     properties {
         "cascade.semanticId" "element.code.boss.feature"
         "cascade.parent" "element.component.boss"
@@ -3772,6 +3772,24 @@ code_boss_delivery_execution_predicate = element "feature_delivery_satisfies_int
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/review.py"
         "cascade.sourceSymbol" "feature_delivery_satisfies_integration"
+    }
+}
+
+code_boss_candidate_view = element "compute_boss_view" "Function" "Omits retained Tasks under closed Features before dispatch and automatic retry. Reopening a Feature restores ordinary selection." {
+    properties {
+        "cascade.semanticId" "element.code.boss.candidate-view"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/view.py"
+        "cascade.sourceSymbol" "compute_boss_view"
+    }
+}
+
+code_boss_feature_handoff = element "_delivery_recovery_planning_pending" "Function" "Checks unread Task merges, the checkpoint and live ownership before closing an automated Feature." {
+    properties {
+        "cascade.semanticId" "element.code.boss.feature-handoff"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/rollup.py"
+        "cascade.sourceSymbol" "_delivery_recovery_planning_pending"
     }
 }
 
@@ -6495,7 +6513,7 @@ code_workspace_invoke = element "_invoke_role_turn" "Function" "Refreshes coding
     }
 }
 
-code_workspace_owner_live = element "graph_turn_owner_is_live" "Function" "Observes process-local unfinished queue work or a held graph lock; not attempt execution proof." {
+code_workspace_owner_live = element "graph_turn_owner_is_live" "Function" "Observes admitted turns, unfinished queue work and graph locks. Admission keeps a same-thread Lead review visible through turn exit." {
     properties {
         "cascade.semanticId" "element.code.workspace.owner.live"
         "cascade.parent" "element.component.workspace"
@@ -6510,6 +6528,24 @@ code_workspace_queue_kickoff = element "kickoff_graph_queue_event" "Function" "W
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/kickoff.py"
         "cascade.sourceSymbol" "kickoff_graph_queue_event"
+    }
+}
+
+code_boss_candidate_eligibility = code_boss_candidate_view -> code_boss_dependency_delivery_gate "Checks dependencies for eligible Task candidates" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-candidate-eligibility"
+    }
+}
+
+code_boss_feature_to_handoff = code_boss_feature -> code_boss_feature_handoff "Waits for the final review to finish" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-feature-to-handoff"
+    }
+}
+
+code_boss_feature_to_owner_live = code_boss_feature -> code_workspace_owner_live "Waits for the Lead to finish before Feature closeout" {
+    properties {
+        "cascade.semanticId" "relationship.code-boss-feature-to-owner-live"
     }
 }
 
@@ -12141,7 +12177,7 @@ code_task_completed_repair_delivery = element "completed_repair_delivery" "Funct
     }
 }
 
-code_feature_reconcile_delivery = element "reconcile_feature_repair_delivery" "Function" "Consumes durable delivery under the lifecycle lock and withholds readiness for absent or invalid required independent verification." {
+code_feature_reconcile_delivery = element "reconcile_feature_repair_delivery" "Function" "Selects the live repair and records delivery from one locked ledger snapshot. Requires valid independent verification when requested." {
     properties {
         "cascade.semanticId" "element.code.feature.reconcile-delivery"
         "cascade.parent" "element.component.feature-team"

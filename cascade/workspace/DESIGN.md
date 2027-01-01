@@ -661,8 +661,11 @@ queue work proves that an action executor is running.
 
 `DEC-WORKSPACE-TURN-EVIDENCE-001`: [kickoff.py](kickoff.py) serializes graph
 turns with process-local locks and queues. `graph_turn_owner_is_live` observes
-unfinished queue work or a held graph lock; it is conservative owner protection,
-not attempt-specific liveness. After lifecycle admission and graph-lock
+admitted turns, unfinished queue work and held graph locks. The existing
+[lifecycle gate](../epic/lifecycle_gate.py) counts admitted turns even when
+a caller on the owning thread can reacquire its reentrant graph lock. This
+keeps Feature closeout pending until the Lead exits. These signals protect
+the graph owner. Attempt-specific liveness still requires execution evidence. After lifecycle admission and graph-lock
 acquisition, `_run_kickoff` brackets the actual graph call with
 [begin/end live observations](../recovery_progress/live.py). An action-bound
 invocation token names the worker runtime generation, PID, boot and process-start
@@ -1268,8 +1271,12 @@ Authenticated planning publication persists the pinned intent and exact affected
 work hold before starting bounded rendering. The existing watchdog maintenance
 pass replays up to four pending or unreleased terminal publication operations per
 pass in fair order, even if their originating role has exited or the service
-restarted. Per-operation OS locks serialize agent discovery and supervisor
-replay without holding the lifecycle lock across rendering. Terminal success,
+restarted. The [reconciler](architecture_publication.py) reads the atomically
+replaced review store outside the lifecycle lock to find retained holds.
+The snapshot only nominates candidates. Discovery rechecks the operation
+under the lifecycle lock and only releases a matching hold. A concurrent
+publication remains eligible on the next pass. Per-operation OS locks
+serialize agent discovery and supervisor replay during rendering. Terminal success,
 failure and supersession are persisted before the matching hold is released;
 a restart repairs an interrupted release, without clearing a successor's hold
 or authorizing an unreviewed architecture tuple. Board polling remains read-only.

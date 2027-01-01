@@ -607,3 +607,19 @@ def test_sibling_snapshot_cannot_reopen_approval_for_an_active_feature(tmp_path,
     assert sum(e.type == "TaskDispatched" for e in read_events("task_001", 0, root=root)[0]) == 1
     assert ledger.read_bytes() == approved_bytes
     assert inherited.meta.path.read_bytes() == original
+
+
+def test_automatic_dispatch_leaves_orphans_until_the_feature_reopens(tmp_path, monkeypatch):
+    root = make_repo(tmp_path)
+    _enable_automation(root)
+    add_doc(root, id="epic_001", title="Epic", tier="epic", status="active")
+    add_doc(root, id="feat_001", title="Closed", tier="feature", parent="epic_001", status="completed")
+    add_doc(root, id="task_001", title="Retained", tier="task", parent="feat_001")
+    commit_board(root)
+    with monkeypatch.context() as check:
+        check.setattr("cascade.automation.dispatch_task", lambda *a, **kw: pytest.fail("orphan dispatched"))
+        reconcile_approval_dispatch(root)
+    assert read_doc("task_001", root=root).meta.status == "backlog"
+
+    move_doc("feat_001", "active", root=root)
+    assert compute_boss_view(root=root).dispatchable_tasks == ["task_001"]

@@ -1397,7 +1397,18 @@ proposed Feature merge against its first parent, including stacked reviews.
 Changes to automation, review health or persistence, Epic completion or
 completion reconciliation include [automatic closure tests](tests/lifecycle/README.md#automatic-epic-closure).
 These cover detection, a delayed forge response, restart and checkout preservation.
-Every PR into `main` and every Epic PR uses full pytest discovery. Only board
+Changes to Feature eligibility and stacking also run watchdog dispatch, approval
+and stacked dispatch scenarios. Changes to repair and review projections include
+the open reviews HTTP contract. Changes to Feature repair or review publication
+also run [review generation tests](tests/feature/test_review_generations.py)
+against the repair ledger. These cross-module checks belong to PR CI.
+Task validation keeps its affected-test scope.
+
+When GitHub reports a base change in a `pull_request` edit event, CI tests
+the new target even if the head stays the same. Retargeting a stacked PR
+to `main` therefore runs full discovery.
+A title or description edit alone skips the test jobs and leaves the required
+check untouched. Every PR into `main` and every Epic PR uses full pytest discovery. Only board
 parsing and completion rollup repeat on the product push. The [scope journey](tests/test_ci.py)
 uses real Git and pytest to show that an unrelated regression blocks the Epic
 while the affected Feature checks and the landed smoke tests stay green.

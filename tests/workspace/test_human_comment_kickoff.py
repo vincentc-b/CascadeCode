@@ -107,7 +107,6 @@ def _patch_run_role(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     )
     monkeypatch.setattr("cascade.watchdog.dispatch.get_provider_inventory", lambda: inventory)
     monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory", lambda: inventory)
-    monkeypatch.setattr("cascade.agent.adapter.run_role", _wrapped)
     monkeypatch.setattr("cascade.agent.planning_turn.run_role", _wrapped)
     return mock
 

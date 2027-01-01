@@ -177,7 +177,12 @@ already rendered change. Notifications carry no lifecycle authority.
 
 [applyBoardChanges](static/war_room.js) keeps the latest pending revision
 during an in-flight read and checks it again when the read settles. Busy
-responses preserve the old board and schedule a retry. The server limits
+responses preserve the old board and schedule a retry. Each shared lock
+acquisition during a board read has a half-second wait limit. If the lock is
+still busy, the server returns HTTP 503 with `Retry-After`. [Boss](../boss/view.py) skips automatic
+dispatch for retained Tasks under closed Features. [Recovery replay](../recovery_progress/publisher.py)
+releases the lifecycle lock before decoding and indexing each file, so the
+board can read during replay. The server limits
 streams to four of sixteen request slots. Only admitted streams bypass
 the ordinary request deadline. Socket writes remain bounded. A three-second
 keepalive checks for drain without recalculating board state. Hidden tabs

@@ -541,10 +541,12 @@ def reconcile_architecture_publications(root: Path, *, limit: int = _RECONCILE_L
     project = get_project_context() or ProjectContext.colocated(Path(root))
     if not (project.target.root / _LEDGER).is_file():
         return []
-    store = ArchitectureReviewStore(project)
+    # Holds only nominate terminal operations for replay. Read the atomically
+    # replaced review store outside the lock. Discovery rechecks the operation
+    # and clears only its own hold, even if a newer hold appeared meanwhile.
+    holds = set(ArchitectureReviewStore(project).acceptance_holds().values())
     with task_lifecycle_lock(root=project.target.root):
         ledger = _read_ledger(project)
-        holds = set(store.acceptance_holds().values())
         candidates = sorted(
             (
                 row for row in ledger["operations"].values()

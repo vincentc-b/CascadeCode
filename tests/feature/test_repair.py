@@ -848,6 +848,10 @@ def test_current_feature_repair_records_batch_preserves_highest_live_generation(
     assert len(calls) == 1
     assert result == {'feat_001': actions['b'], 'feat_002': actions['d']}
 
+    calls.clear()
+    assert repair.reconcile_feature_repair_delivery('feat_001', root=root) == actions['b']
+    assert len(calls) == 1
+
 
 def test_normalized_feedback_poll_reuses_durable_repair_generation(tmp_path, monkeypatch):
     import cascade.review_health as health

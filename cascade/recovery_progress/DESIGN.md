@@ -50,6 +50,13 @@ semantics.
   retain explicit lag and completeness when work remains. Filesystem reads,
   appends and fsyncs already admitted under the deadline are not interruptible
   and are measured separately from bounded lock waits.
+  During replay the [publisher](publisher.py) takes the lifecycle read lock
+  for one source file at a time and releases it after copying the file text.
+  JSON decoding, receipt matching and SQLite lookups run outside that lock.
+  Each source retains its own receipt identities and the pass shares one deadline.
+  A concurrent change remains eligible for the next replay. The
+  [HTTP concurrency test](../../tests/war_room/test_http_read.py) pauses
+  receipt processing and reads the focused board while replay is paused.
 
 ## Decisions and Rationale
 

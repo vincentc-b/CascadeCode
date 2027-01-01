@@ -9,7 +9,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from cascade.agent import run_role
 from cascade.agent.discovery.inventory import (
     InventoryFreshness,
     ProviderInventoryItem,
@@ -27,7 +26,6 @@ from cascade.watchdog import (
     append_event,
     dispatch_feature,
     dispatch_task,
-    register_boot_hook,
 )
 from cascade.watchdog.events import read_events
 from cascade.watchdog.hooks import clear_hooks
@@ -182,7 +180,6 @@ def _patch_run_role(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     async def _wrapped(turn):  # type: ignore[no-untyped-def]
         return await mock(turn)
 
-    monkeypatch.setattr("cascade.agent.adapter.run_role", _wrapped)
     monkeypatch.setattr("cascade.agent.planning_turn.run_role", _wrapped)
     monkeypatch.setattr("cascade.task.swe_turn.run_role", _wrapped)
     return mock
