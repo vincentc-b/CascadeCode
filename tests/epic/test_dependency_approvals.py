@@ -142,6 +142,26 @@ def test_batch_persists_independent_human_approvals_and_reloads(
     )
 
 
+def test_reviewed_batch_preserves_partial_approval_after_restart(
+    board: Path, target: EnvironmentIdentity
+) -> None:
+    python = dependency(target)
+    node = dependency(target, "dep_node")
+    write_entries(board, target, (python, node), expected_revision=0)
+    original, = approve(board)
+    assert read_installation_approvals("epic_001", root=board) == (original,)
+    selected = {
+        row.dependency_id: InstallationBinding.from_entry(row) for row in (node, python)
+    }
+    new, reused = approve_dependency_installations(
+        "epic_001", tuple(selected), root=board, approver=AuthenticatedHuman("local:operator"),
+        expected_manifest_revision=1, expected_bindings=selected,
+    )
+    assert reused == original
+    assert new.binding == selected["dep_node"]
+    assert read_installation_approvals("epic_001", root=board) == (original, new)
+
+
 def test_reviewed_batch_rejects_one_stale_binding_without_writing_any_approval(
     board: Path, target: EnvironmentIdentity
 ) -> None:

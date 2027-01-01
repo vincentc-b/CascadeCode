@@ -76,6 +76,16 @@
       : null;
   }
 
+  function sameBinding(left, right) {
+    if (left === right) return true;
+    if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+    return Array.isArray(left) === Array.isArray(right) &&
+      Object.keys(left).length === Object.keys(right).length &&
+      Object.keys(left).every(function (key) {
+        return Object.prototype.hasOwnProperty.call(right, key) && sameBinding(left[key], right[key]);
+      });
+  }
+
   function approvalReferences(projection) {
     var references = {};
     (projection.dependencies || []).forEach(function (row) {
@@ -313,7 +323,7 @@
       "Informational metadata only; not legal or security clearance.");
   }
 
-  function appendDependency(document, list, row, selected) {
+  function appendDependency(document, list, row, selected, choices, updateApproval) {
     var card = document.createElement("article");
     card.className = "dependency-review-entry dependency-review-entry-" + String(row.status || "blocked");
     var heading = document.createElement("div");
@@ -330,24 +340,9 @@
     );
     card.appendChild(heading);
 
-    if (approvalState !== "current" && row.status !== "ready") {
-      var choice = document.createElement("label");
-      choice.className = "dependency-review-select";
-      var checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.checked = true;
-      checkbox.value = row.dependency_id;
-      checkbox.addEventListener("change", function () {
-        if (checkbox.checked) selected[row.dependency_id] = row.binding;
-        else delete selected[row.dependency_id];
-      });
-      selected[row.dependency_id] = row.binding;
-      choice.appendChild(checkbox);
-      appendText(document, choice, "span", "", "Include in installation approval");
-      card.appendChild(choice);
-    }
-
-    if (row.evidence && row.evidence.state) {
+    if (row.status === "ready") {
+      appendText(document, card, "p", "dependency-review-guidance", "Verification: ready");
+    } else if (row.evidence && row.evidence.state) {
       appendText(document, card, "p", "dependency-review-warning", "Verification: " + stateLabel(row.evidence.state));
     }
     if (row.evidence && row.evidence.next_action) {
@@ -358,6 +353,25 @@
     appendText(document, bindingDetails, "summary", "dependency-review-detail-summary", "Exact installation binding");
     appendBinding(document, bindingDetails, row.binding || {});
     card.appendChild(bindingDetails);
+    if (approvalState !== "current" && row.status !== "ready") {
+      var choice = document.createElement("label");
+      choice.className = "dependency-review-select";
+      var checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = false;
+      checkbox.value = row.dependency_id;
+      checkbox.addEventListener("change", function () {
+        if (checkbox.checked) selected[row.dependency_id] = row.binding;
+        else delete selected[row.dependency_id];
+        updateApproval();
+      });
+      checkbox.setAttribute("aria-label", "Include " + row.dependency_id + " in installation approval");
+      choices.push(checkbox);
+      choice.appendChild(checkbox);
+      appendText(document, choice, "span", "", "Include in installation approval");
+      card.appendChild(choice);
+    }
+
     var context = document.createElement("dl");
     context.className = "dependency-review-fields";
     appendField(document, context, "Why needed", row.why_needed);
@@ -426,7 +440,8 @@
     var action = needsAction(projection);
     var empty = (review.state === "not_required" || review.state === "complete") &&
       !(review.packages || []).length && !review.total_packages && !review.omitted_count;
-    host.hidden = empty && !action;
+    var hasReceipts = (projection.dependencies || []).some(approvalReference);
+    host.hidden = empty && !action && !hasReceipts;
     if (host.hidden) {
       host.className = "";
       return { host: host, feedback: null, projection: projection };
@@ -456,7 +471,7 @@
     body.className = "dependency-review-body";
     host.appendChild(body);
 
-    if (!action) {
+    if (!action && !hasReceipts) {
       appendPackages(document, body, review);
       return { host: host, feedback: feedback, projection: projection };
     }
@@ -523,6 +538,21 @@
       var rendered = applyProjection(next);
       if (!rendered) return;
       var result = responseFeedback(rendered);
+      actions.forEach(function (action) {
+        if (!action.unconfirmed || next.epic_id !== projection.epic_id ||
+            !next.manifest || next.manifest.revision !== projection.manifest.revision) return;
+        var confirmed = action.unconfirmed.every(function (entry) {
+          return (next.dependencies || []).some(function (row) {
+            return row.dependency_id === entry.dependency_id && sameBinding(row.binding, entry.binding) &&
+              row.installation_approval && row.installation_approval.state === "current" && approvalReference(row);
+          });
+        });
+        if (confirmed) {
+          action.failed = false;
+          action.message = "Installation approval saved. " + (next.status === "ready"
+            ? "Dependencies verified." : "Remaining prerequisites need attention.");
+        }
+      });
       showResults(result);
       if (retainFocus) result.focus();
     }
@@ -530,6 +560,7 @@
     function reconcile() {
       // Neither manifest revision nor delivery order orders evidence within
       // a revision. Read canonical status after every overlapping POST settles.
+      choices.forEach(function (choice) { choice.disabled = true; });
       body.querySelectorAll("button").forEach(function (button) {
         button.disabled = true;
       });
@@ -555,7 +586,7 @@
       if (!isCurrent()) return;
       showResults(feedback);
       if (pendingCount) return;
-      if (actions.length > 1 || options.readReview) return reconcile();
+      if (actions.length > 1 || options.readReview || (approve && action.button === approve && !next)) return reconcile();
       if (next) finishProjection(next);
       else action.button.disabled = false;
     }
@@ -575,6 +606,9 @@
       showResults(feedback);
       if (document.activeElement === button) feedback.focus();
       button.disabled = true;
+      if (button === approve) {
+        choices.forEach(function (choice) { choice.disabled = true; });
+      }
       return Promise.resolve().then(function () { return post(path, payload); }).then(function (result) {
         var bodyResult = result && result.body ? result.body : result;
         if (submittedPingKey) retireRequestId(submittedPingKey, payload.request_id);
@@ -593,6 +627,10 @@
         var refusal = errorBody && errorBody.refusal;
         action.failed = true;
         action.message = (refusal && refusal.detail) || (error && error.message) || "Action refused";
+        if (approve && button === approve && !(errorBody && errorBody.dependency_status)) {
+          action.unconfirmed = payload.entries;
+          action.message += " Approval outcome uncertain. Check current approvals before selecting again.";
+        }
         return settleAction(action, errorBody && errorBody.dependency_status);
       });
     }
@@ -600,32 +638,41 @@
     appendBootstrap(document, body, projection, runAction);
 
     var selected = Object.create(null);
+    var approve;
+    var choices = [];
+    function updateApproval() {
+      approve.disabled = !Object.keys(selected).length || choices.some(function (choice) {
+        return choice.disabled;
+      });
+    }
     var dependencies = document.createElement("div");
     dependencies.className = "dependency-review-entries";
     (projection.dependencies || []).forEach(function (row) {
-      if (pendingDependency(row)) appendDependency(document, dependencies, row, selected);
+      if (pendingDependency(row) || approvalReference(row)) appendDependency(document, dependencies, row, selected, choices, updateApproval);
     });
-    if ((projection.dependencies || []).some(pendingDependency)) {
-      appendText(document, body, "h4", "dependency-review-subheading", "Outstanding prerequisites");
+    if (dependencies.children.length) {
+      appendText(document, body, "h4", "dependency-review-subheading", "Installation approvals and prerequisites");
+      appendText(document, body, "p", "dependency-review-guidance",
+        "Manifest revision " + projection.manifest.revision + " · Review each binding before selecting it.");
       body.appendChild(dependencies);
+    }
+
+    if (!action) {
+      appendPackages(document, body, review);
+      return { host: host, feedback: feedback, projection: projection };
     }
 
     var controls = document.createElement("div");
     controls.className = "dependency-review-controls";
     if (needsInstallationApproval(projection)) {
-      var approve = appendText(document, controls, "button", "dependency-review-action", "Approve selected installations");
+      approve = appendText(document, controls, "button", "dependency-review-action", "Approve selected installations");
       approve.type = "button";
+      updateApproval();
       approve.addEventListener("click", function () {
+        if (approve.disabled || !isCurrent()) return;
         var entries = Object.keys(selected).map(function (dependencyId) {
           return { dependency_id: dependencyId, binding: selected[dependencyId] };
         });
-        if (!entries.length) {
-          body.insertBefore(feedback, controls);
-          feedback.hidden = false;
-          feedback.classList.add("dependency-review-feedback-error");
-          feedback.textContent = "Select at least one dependency binding to approve.";
-          return;
-        }
         runAction(approve, "Approving installation and verifying dependencies…", "/api/approve_dependency_installations", {
           epic_id: projection.epic_id,
           manifest_revision: projection.manifest.revision,

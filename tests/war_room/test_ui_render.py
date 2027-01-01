@@ -930,9 +930,10 @@ def test_open_review_repair_journey_in_real_browser(ui_server):
             card.get_by_label("Stable repair request ID for feat_001").fill("review-fix:comment-7")
             card.get_by_label("Repair reason for feat_001").fill("Fix the failing check")
             card.get_by_role("button", name="Request repair").click()
-            playwright.expect(card).to_contain_text("Submitting authenticated repair request")
+            playwright.expect(card).to_contain_text("Submitting repair request")
             assert len(posts) == 1
             assert posts[0].request.method == "POST"
+            assert posts[0].request.post_data_json["approval_reference"] == "local:operator:feat_001"
             posts[0].fulfill(json={
                 "ok": True,
                 "admitted": True,

@@ -15,7 +15,6 @@ from typing import Iterator
 import pytest
 
 from cascade.war_room.server import serve
-from cascade.war_room.human_auth import LocalHumanIdentityVerifier, SESSION_COOKIE
 from cascade.board.context import set_project_context
 from cascade.review import record_feature_review_evidence
 from cascade.workspace.types import ProjectContext
@@ -33,10 +32,8 @@ def _get_json(url: str) -> tuple[int, dict]:
         return resp.status, json.loads(resp.read().decode())
 
 
-def _post_json(url: str, payload: dict, *, token: str | None = None) -> tuple[int, dict]:
+def _post_json(url: str, payload: dict) -> tuple[int, dict]:
     headers = {"Content-Type": "application/json"}
-    if token is not None:
-        headers["Cookie"] = f"{SESSION_COOKIE}={token}"
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
@@ -954,7 +951,7 @@ def _repair_body() -> dict:
     }
 
 
-def test_review_repair_post_authenticates_and_returns_adapter_result_unchanged(
+def test_review_repair_post_attributes_operator_and_returns_adapter_result_unchanged(
     tmp_path, monkeypatch
 ):
     root = make_repo(tmp_path, git=False)
@@ -980,13 +977,11 @@ def test_review_repair_post_authenticates_and_returns_adapter_result_unchanged(
         return expected
 
     monkeypatch.setattr("cascade.war_room.review_routes.request_feature_review_repair", request)
-    token = "review-action-token"
     port = _free_port()
     server = serve(
         root=root,
         host="127.0.0.1",
         port=port,
-        human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token),
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -994,7 +989,6 @@ def test_review_repair_post_authenticates_and_returns_adapter_result_unchanged(
         status, payload = _post_json(
             f"http://127.0.0.1:{port}/api/open-reviews/repair",
             _repair_body(),
-            token=token,
         )
     finally:
         server.shutdown()
@@ -1010,7 +1004,7 @@ def test_review_repair_post_authenticates_and_returns_adapter_result_unchanged(
     assert observed["observed_review_generation"] == 3
 
 
-def test_review_repair_post_rejects_unauthenticated_and_changed_envelopes(
+def test_review_repair_post_rejects_changed_envelopes(
     tmp_path, monkeypatch
 ):
     root = make_repo(tmp_path, git=False)
@@ -1020,33 +1014,28 @@ def test_review_repair_post_rejects_unauthenticated_and_changed_envelopes(
         "cascade.war_room.review_routes.request_feature_review_repair",
         lambda *_args, **_kwargs: pytest.fail("refused request must not reach adapter"),
     )
-    token = "review-action-token"
     port = _free_port()
     server = serve(
         root=root,
         host="127.0.0.1",
         port=port,
-        human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token),
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
         base = f"http://127.0.0.1:{port}/api/open-reviews/repair"
-        status, _payload = _post_json(base, _repair_body())
         changed = _repair_body()
         changed["requesting_parent_id"] = "epic_001"
-        changed_status, changed_payload = _post_json(base, changed, token=token)
+        changed_status, changed_payload = _post_json(base, changed)
         resume = base.removesuffix("repair") + "resume"
         body = {"feature_id": "feat_001", "action_id": "expired", "task_id": "task_001"}
-        assert _post_json(resume, body)[0] == HTTPStatus.UNAUTHORIZED
-        assert _post_json(resume, {**body, "paid_turns": 999}, token=token)[0] == HTTPStatus.BAD_REQUEST
-        assert _post_json(resume, body, token=token)[0] == HTTPStatus.CONFLICT
+        assert _post_json(resume, {**body, "paid_turns": 999})[0] == HTTPStatus.BAD_REQUEST
+        assert _post_json(resume, body)[0] == HTTPStatus.CONFLICT
     finally:
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
 
-    assert status == HTTPStatus.UNAUTHORIZED
     assert changed_status == HTTPStatus.BAD_REQUEST
     assert "unsupported review repair fields" in changed_payload["error"]
 
@@ -1189,7 +1178,7 @@ def test_periodic_projection_cadence_provenance_and_passive_refresh(war_room_ser
     assert counters == dict(forge=0, git=0, provider=0, write=0)
 
 
-def test_authenticated_recheck_shares_supervisor_and_coalesces(tmp_path, monkeypatch):
+def test_local_recheck_shares_supervisor_and_coalesces(tmp_path, monkeypatch):
     from cascade import review_health
     from concurrent.futures import ThreadPoolExecutor
 
@@ -1210,9 +1199,7 @@ def test_authenticated_recheck_shares_supervisor_and_coalesces(tmp_path, monkeyp
 
     monkeypatch.setattr(review_health, "detect_forge", lambda root: "github")
     monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
-    token = "recheck-auth-token"
-    server = serve(root=root, host="127.0.0.1", port=_free_port(),
-                   human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token))
+    server = serve(root=root, host="127.0.0.1", port=_free_port())
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{server.server_port}/api/open-reviews"
@@ -1220,22 +1207,21 @@ def test_authenticated_recheck_shares_supervisor_and_coalesces(tmp_path, monkeyp
         _, rows = _get_json(base)
         check = rows["reviews"][0]["periodic_check"]
         body = {"work_id": "feat_001", "recheck_token": check["recheck_token"]}
-        assert _post_json(base + "/recheck", body)[0] == 401
-        assert _post_json(base + "/recheck", {**body, "url": "https://other.test"}, token=token)[0] == 400
-        _, refused = _post_json(base + "/recheck", {**body, "work_id": "feat_002"}, token=token)
+        assert _post_json(base + "/recheck", {**body, "url": "https://other.test"})[0] == 400
+        _, refused = _post_json(base + "/recheck", {**body, "work_id": "feat_002"})
         assert refused["outcome"] == "refused"
         assert not observed
         with ThreadPoolExecutor(1) as pool:
-            first = pool.submit(_post_json, base + "/recheck", body, token=token)
+            first = pool.submit(_post_json, base + "/recheck", body)
             try:
                 assert entered.wait(10)
-                _, duplicate = _post_json(base + "/recheck", body, token=token)
+                _, duplicate = _post_json(base + "/recheck", body)
                 assert duplicate["wait_type"] == "coalesced"
                 assert review_health.reconcile_open_review_health(root) == []
             finally:
                 release.set()
             assert first.result()[1]["outcome"] == "waiting"
-        _, replay = _post_json(base + "/recheck", body, token=token)
+        _, replay = _post_json(base + "/recheck", body)
         assert replay["wait_type"] == "coalesced"
         assert observed == [record["url"]]
         _, rows = _get_json(base)
@@ -1404,9 +1390,7 @@ def test_guarded_merge(tmp_path, monkeypatch, forge, owner, scenario, expected):
             raise AssertionError("stock forge submission")
 
         monkeypatch.setattr(tracking, "submit_guarded_merge", unexpected_submission)
-    token = "merge-session"
-    server = serve(root=root, host="127.0.0.1", port=_free_port(),
-                   human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token))
+    server = serve(root=root, host="127.0.0.1", port=_free_port())
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{server.server_port}/api/open-reviews"
@@ -1422,12 +1406,11 @@ def test_guarded_merge(tmp_path, monkeypatch, forge, owner, scenario, expected):
             assert view["merge_supported"] is False
             assert view["periodic_check"]["recheck_token"] == row["periodic_check"]["recheck_token"]
         body = {"work_id": owner, "merge_token": row["merge_token"]}
-        assert _post_json(base + "/merge", body)[0] == 401
-        assert _post_json(base + "/merge", {**body, "url": "other"}, token=token)[0] == 400
-        assert _post_json(base + "/merge", {**body, "merge_token": "0" * 64}, token=token)[1]["disposition"] == "changed"
+        assert _post_json(base + "/merge", {**body, "url": "other"})[0] == 400
+        assert _post_json(base + "/merge", {**body, "merge_token": "0" * 64})[1]["disposition"] == "changed"
         assert not calls
         with ThreadPoolExecutor() as pool:
-            first = pool.submit(_post_json, base + "/merge", body, token=token)
+            first = pool.submit(_post_json, base + "/merge", body)
             if scenario in ("duplicate", "retarget"):
                 try:
                     assert entered.wait(5)
@@ -1435,7 +1418,7 @@ def test_guarded_merge(tmp_path, monkeypatch, forge, owner, scenario, expected):
                         with host_lock:
                             snapshot["target_branch"] = "other"
                     else:
-                        assert _post_json(base + "/merge", body, token=token)[1]["disposition"] == "uncertain"
+                        assert _post_json(base + "/merge", body)[1]["disposition"] == "uncertain"
                 finally:
                     release.set()
             code, result = first.result()
@@ -1450,13 +1433,12 @@ def test_guarded_merge(tmp_path, monkeypatch, forge, owner, scenario, expected):
             server.shutdown()
             server.server_close()
             thread.join(5)
-            server = serve(root=root, host="127.0.0.1", port=_free_port(),
-                           human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token))
+            server = serve(root=root, host="127.0.0.1", port=_free_port())
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             base = f"http://127.0.0.1:{server.server_port}/api/open-reviews"
             assert _get_json(base)[1]["reviews"][0]["merge_attempt"] == result
-            result = _post_json(base + "/merge", body, token=token)[1]
+            result = _post_json(base + "/merge", body)[1]
             if scenario == "before_dispatch":
                 assert observations == claims
                 assert not calls and not merged
@@ -1528,12 +1510,10 @@ def test_external_epic_recheck_from_card(tmp_path, monkeypatch):
 
     monkeypatch.setattr(review_health, "detect_forge", lambda root: "github")
     monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
-    token = "operator-session"
 
     def start_server():
         server = serve(
             root=root, host="127.0.0.1", port=_free_port(),
-            human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token),
         )
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -1544,23 +1524,26 @@ def test_external_epic_recheck_from_card(tmp_path, monkeypatch):
         with playwright.sync_playwright() as runtime:
             browser = runtime.chromium.launch()
             page = browser.new_page()
-            page.context.add_cookies([dict(name=SESSION_COOKIE, value=token, url=base)])
             panel = page.locator('.board-row[data-id="epic_001"] .card-review').first
             page.add_init_script("""(() => {
                 let boards = 0;
                 if (sessionStorage.held) return;
                 sessionStorage.held = "yes";
                 const original = window.fetch;
+                const held = new Promise(resolve => { window.releaseBoard = resolve });
                 window.fetch = async function(url, ...args) {
                     if (!String(url).includes('/api/board?') || ++boards < 2) return original(url, ...args);
-                    window.fetch = original;
+                    // Hold later refreshes too so a fast completion cannot hide
+                    // the card before the immediate recheck receipt is inspected.
+                    if (boards > 2) await held;
                     const response = await original(url, ...args);
-                    await new Promise(resolve => { window.releaseBoard = resolve });
+                    window.boardHeld = true;
+                    await held;
                     return response;
                 };
             })()""")
             page.goto(base)
-            page.wait_for_function("!!window.releaseBoard", timeout=8000)
+            page.wait_for_function("!!window.boardHeld", timeout=8000)
             playwright.expect(panel).to_be_visible(timeout=3000)
             playwright.expect(panel).to_contain_text("Last inspected destination: main")
             playwright.expect(page.locator('.board-row[data-id="epic_001"]').first.locator(f'a[href="{record["url"]}"]').first).to_have_attribute("href", record["url"])
@@ -1575,6 +1558,9 @@ def test_external_epic_recheck_from_card(tmp_path, monkeypatch):
             previous = panel.element_handle()
             page.evaluate("window.releaseBoard()")
             page.wait_for_function("node => !node.isConnected", arg=previous, timeout=8000)
+            completed = page.get_by_role("button", name="Toggle completed epics column")
+            if completed.get_attribute("aria-expanded") == "false":
+                completed.click()
             playwright.expect(panel).to_contain_text("Host merge confirmed")
             playwright.expect(panel).to_contain_text("completed")
             assert response.value.json()["outcome"] == "completed"
@@ -1594,7 +1580,6 @@ def test_external_epic_recheck_from_card(tmp_path, monkeypatch):
             server, thread, base = start_server()
             browser = runtime.chromium.launch()
             page = browser.new_page(viewport={"width": 390, "height": 844}, color_scheme="light")
-            page.context.add_cookies([dict(name=SESSION_COOKIE, value=token, url=base)])
             page.goto(base, wait_until="domcontentloaded")
             page.get_by_role("button", name="Toggle completed epics column").click()
             restored = page.locator('.board-row[data-id="epic_001"] .card-review').first
@@ -1657,9 +1642,7 @@ def test_feature_card_recovery(tmp_path, monkeypatch, scenario):
     monkeypatch.setattr(review, "get_integration_worktree", lambda *a, **kw: worktree)
     monkeypatch.setattr(review, "_sync_merged_target", lambda *a, **kw: sha)
     monkeypatch.setattr(review, "push_branch", lambda *a, **kw: None)
-    token = "local-session"
-    server = serve(root=root, host="127.0.0.1", port=_free_port(),
-                   human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token))
+    server = serve(root=root, host="127.0.0.1", port=_free_port())
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{server.server_port}"
@@ -1667,7 +1650,6 @@ def test_feature_card_recovery(tmp_path, monkeypatch, scenario):
         with playwright.sync_playwright() as runtime:
             browser = runtime.chromium.launch()
             page = browser.new_page()
-            page.context.add_cookies([dict(name=SESSION_COOKIE, value=token, url=base)])
             page.goto(base)
             row = page.locator('.board-row[data-id="feat_002"]').first
             panel = row.locator(".card-review")

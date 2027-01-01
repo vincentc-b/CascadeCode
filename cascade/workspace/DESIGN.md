@@ -665,7 +665,15 @@ admitted turns, unfinished queue work and held graph locks. The existing
 [lifecycle gate](../epic/lifecycle_gate.py) counts admitted turns even when
 a caller on the owning thread can reacquire its reentrant graph lock. This
 keeps Feature closeout pending until the Lead exits. These signals protect
-the graph owner. Attempt-specific liveness still requires execution evidence. After lifecycle admission and graph-lock
+the graph owner.
+
+For verified installation approvals, [submit_dependency_planning](kickoff.py)
+queues a replayable request. Under the graph lock, `_run_kickoff` skips an
+existing handoff receipt and writes one only when `_kickoff_turn` succeeds.
+Drain or process loss before pickup leaves the [Epic controller](../epic/dependency_resume.py)
+free to retry on approval replay.
+
+Attempt-specific liveness still requires execution evidence. After lifecycle admission and graph-lock
 acquisition, `_run_kickoff` brackets the actual graph call with
 [begin/end live observations](../recovery_progress/live.py). An action-bound
 invocation token names the worker runtime generation, PID, boot and process-start

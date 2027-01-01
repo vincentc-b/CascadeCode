@@ -99,12 +99,6 @@ from cascade.war_room.feature_attention_routes import (
     attention_projection,
     register_feature_attention_routes,
 )
-from cascade.war_room.human_auth import (
-    HumanIdentityVerifier,
-    LocalHumanIdentityVerifier,
-    SESSION_COOKIE,
-    load_or_create_local_human_verifier,
-)
 from cascade.war_room.dependency_routes import (
     BOOTSTRAP_REVIEW_PATH,
     INSTALLATION_APPROVAL_PATH,
@@ -383,8 +377,6 @@ class WarRoomHTTPServer(ThreadingHTTPServer):
         root: Path,
         listen_socket: socket.socket | None = None,
         draining: threading.Event | None = None,
-        authenticated_human: AuthenticatedHuman | None = None,
-        human_identity_verifier: HumanIdentityVerifier | None = None,
         dependency_executor: BoundedOperationExecutor | None = None,
         health_audit_request: Callable[[], bool | None] | None = None,
         admission_gate: object | None = None,
@@ -395,10 +387,6 @@ class WarRoomHTTPServer(ThreadingHTTPServer):
         else:
             assert_loopback_host(listen_socket.getsockname()[0])
         self.root = Path(root).resolve()
-        # Retained as a compatibility input, but deliberately never consulted
-        # for authority. A process-wide identity is not request authentication.
-        self.authenticated_human = authenticated_human
-        self.human_identity_verifier = human_identity_verifier
         self.dependency_executor = dependency_executor
         self.health_audit_request = health_audit_request
         self.admission_gate = admission_gate
@@ -808,9 +796,20 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             self._do_post()
 
     def _do_post(self) -> None:
+        origins = self.headers.get_all("Origin")
+        if origins:
+            host = self.headers.get("Host", "")
+            try:
+                hostname = urllib.parse.urlsplit("//" + host).hostname
+            except ValueError:
+                hostname = None
+            if hostname not in {"localhost", "127.0.0.1", "::1"} or origins != ["http://" + host]:
+                self.close_connection = True
+                self._json_response(HTTPStatus.FORBIDDEN, {"error": "foreign_origin"})
+                return
         path = self.path.split("?", 1)[0]
         gate = self.server.admission_gate
-        if gate is not None and path != "/api/local_human_session":
+        if gate is not None:
             try:
                 gate.require()
             except ProtocolPrerequisite as exc:
@@ -838,9 +837,6 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/architecture/snapshots":
             self._handle_architecture_snapshot_post(body)
             return
-        if path == "/api/local_human_session":
-            self._establish_local_human_session(body)
-            return
         if try_handle_amendment_post(self, body):
             return
         if try_handle_provider_post(self, body):
@@ -856,24 +852,9 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
             return
         routes[path](self, body)
 
-    def _establish_local_human_session(self, body: dict[str, Any]) -> None:
-        verifier = self.server.human_identity_verifier
-        if not isinstance(verifier, LocalHumanIdentityVerifier) or not verifier.accepts_token(
-            body.get("token")
-        ):
-            self._json_error(HTTPStatus.UNAUTHORIZED, "invalid local human session")
-            return
-        payload = b'{"ok":true}'
-        self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header(
-            "Set-Cookie",
-            f"{SESSION_COOKIE}={verifier.token}; Path=/; HttpOnly; SameSite=Strict",
-        )
-        self.send_header("Content-Length", str(len(payload)))
-        self.end_headers()
-        self.wfile.write(payload)
+    def local_operator(self) -> AuthenticatedHuman:
+        """Attribute explicit actions at the loopback-only listener boundary."""
+        return AuthenticatedHuman("local:operator")
 
     def do_PUT(self) -> None:
         self._method_not_allowed()
@@ -1948,13 +1929,7 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
                 payload["feature_attention"] = attention_projection(
                     read_feature_attention(self.server.root), board
                 )
-                verifier = self.server.human_identity_verifier
-                payload["feature_attention"]["can_acknowledge"] = bool(
-                    verifier and verifier.verify_request(
-                        method=self.command, path=self.path.split("?", 1)[0],
-                        headers=self.headers, client_address=self.client_address,
-                    )
-                )
+                payload["feature_attention"]["can_acknowledge"] = True
                 epic_rows = payload["epics"]["1_backlog"]
                 by_id = {row["id"]: row for row in epic_rows}
                 ranked_ids = set(epic_priority.epic_ids)
@@ -2696,8 +2671,6 @@ def serve(
     handler_class: type[WarRoomRequestHandler] = WarRoomRequestHandler,
     listen_socket: socket.socket | None = None,
     draining: threading.Event | None = None,
-    authenticated_human: AuthenticatedHuman | None = None,
-    human_identity_verifier: HumanIdentityVerifier | None = None,
     dependency_executor: BoundedOperationExecutor | None = None,
     health_audit_request: Callable[[], bool | None] | None = None,
     admission_gate: object | None = None,
@@ -2720,8 +2693,6 @@ def serve(
         root=root,
         listen_socket=listen_socket,
         draining=draining,
-        authenticated_human=authenticated_human,
-        human_identity_verifier=human_identity_verifier,
         dependency_executor=dependency_executor,
         health_audit_request=health_audit_request,
         admission_gate=admission_gate,
@@ -2731,24 +2702,22 @@ def serve(
 def main() -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Cascade War Room (read API)")
+    parser = argparse.ArgumentParser(description="Cascade War Room")
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     root = args.root.resolve()
-    verifier = load_or_create_local_human_verifier(root)
     from cascade.epic.local_dependency_executor import LocalBoundedDependencyExecutor
 
     server = serve(
         root=root,
         host=args.host,
         port=args.port,
-        human_identity_verifier=verifier,
         dependency_executor=LocalBoundedDependencyExecutor(root),
     )
     print(
-        f"War Room http://{args.host}:{args.port}/#human_token={verifier.token} "
+        f"War Room http://{args.host}:{args.port}/ "
         f"(root={server.root})"
     )
     server.serve_forever()

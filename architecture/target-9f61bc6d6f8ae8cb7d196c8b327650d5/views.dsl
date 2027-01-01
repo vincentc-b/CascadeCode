@@ -268,10 +268,10 @@ custom "cascade-war-room-http-code" {
     properties {
         "cascade.codeComponent" "element.component.war-room-http"
     }
-    include code_preview_dispatch code_http_plan_resource code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection code_http_attempt_evidence code_http_design code_http_review_resume
+    include code_preview_dispatch code_http_plan_resource code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_operator code_http_bootstrap code_http_audit code_http_attention code_http_review_get code_http_review_repair code_http_health code_http_health_projection code_http_attempt_evidence code_http_design code_http_review_resume
     include code_http_dependency_ping
     include code_http_json_response
-    include code_http_dependency_approval
+    include code_http_dependency_approval code_http_post_dispatch
     include code_http_handle_post_review_merge
     include code_http_review_recheck
     include code_http_team_recheck

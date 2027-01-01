@@ -246,6 +246,8 @@ Open **http://127.0.0.1:8765**. Use `--port` to select another port.
    Cascade checks for conflicts, review feedback and CI failures and sends them
    to the Feature team. Review the Epic's final PR into trunk.
 
+Open the printed loopback URL directly or forward its port over SSH and open the forwarded address. Anyone with access to this listener can act as the local operator. Keep the port private. Review the displayed scope before approving setup. Loading the board grants no approval.
+
 The highlighted bubble on each Epic and Feature shows its current stage.
 An idle team can still be monitoring a PR. Expand **Details** for the full
 path, blockers and evidence. **View plan** opens after Epic sign-off or
@@ -263,6 +265,13 @@ when accessing the loopback port over SSH forwarding. The
 describes the request scope, deadlines and failure behavior.
 
 ### Following work in the War Room
+
+Open the ordinary local War Room page directly or through an SSH local port
+forward. In **Review dependencies**, inspect the manifest revision and each
+exact installation binding, including cleanup. Select only the installations
+you authorize and click **Approve selected installations** once. Check current
+approvals and outstanding verification results before retrying. If the scope
+changes, review the refreshed bindings and select again.
 
 After a lifecycle action, the board requests the current state immediately.
 An open, visible tab also receives events when the local worker records a

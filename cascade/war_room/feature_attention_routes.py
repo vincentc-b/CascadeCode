@@ -1,4 +1,4 @@
-"""Read projection and authenticated acknowledgement for Feature attention."""
+"""Read projection and explicit acknowledgement for Feature attention."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Any
 
 from cascade.board.errors import BoardError, SchemaError
 from cascade.board.work_ids import parse_work_id_parts
-from cascade.epic.dependency_approvals import AuthenticatedHuman
 from cascade.feature_attention import (
     AttentionUnavailable,
     mark_feature_seen,
@@ -58,24 +57,7 @@ def handle_mark_seen(
         handler._json_error(HTTPStatus.BAD_REQUEST, "invalid feature_id")
         return
 
-    verifier = handler.server.human_identity_verifier
-    human = (
-        verifier.verify_request(
-            method=handler.command,
-            path=handler.path.split("?", 1)[0],
-            headers=handler.headers,
-            client_address=handler.client_address,
-        )
-        if verifier is not None
-        else None
-    )
-    if not isinstance(human, AuthenticatedHuman):
-        handler._json_error(
-            HTTPStatus.UNAUTHORIZED,
-            "Mark seen requires an authenticated local human",
-        )
-        return
-
+    human = handler.local_operator()
     try:
         board = merged_board(handler.server.root)
     except (BoardError, OSError) as exc:
