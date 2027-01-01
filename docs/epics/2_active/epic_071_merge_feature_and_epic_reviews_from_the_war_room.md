@@ -156,6 +156,11 @@ The first two Features can proceed independently. The card Feature consumes both
   Chose Apply the approved host fallback to both stock GitHub and GitLab adapters per feat_071_001 decision dec_003. For either adapter, the Feature and Epic cards must show the actual target, explain why Cascade cannot guarantee the inspected destination branch and commit, and link to the registered review. The operator can merge there and use Recheck now to see host confirmation while Cascade closeout is pending..
   Rationale: The submission team found no stock merge operation that binds both the destination ref and tip at submission. Simulator success demonstrates orchestration only. Epic closeout must identify production availability explicitly and cite delivered-revision evidence of refusal before mutation for both adapters and independent browser evidence for the operator fallback. Implementation and verification remain pending.
   Honors: Existing approved cross-module constraints and Feature breakdown. Preserve target protection, host policy and independent reconciliation..
+
+- `dec_004` · 2027-01-01 · Epic Architect · **Epic closeout**
+  Chose Accept temporary ambiguity after Feature Recheck only if independent browser verification shows the reconciled card identifies the review as closed without merge, retains the registered host review link, and Cascade records zero completions. Persistent misleading feedback blocks acceptance..
+  Rationale: On candidate 6ba10d96f the Feature team reports that Recheck returned HTTP 200 with waiting/review_observation_unavailable for a scripted closed review. Reconciliation then persisted observed_review_state=closed with zero completions. The persisted state alone does not establish what the operator sees.
+  Honors: Track the immediate response limitation for backend owner triage at Epic closeout. Existing task_071_003_002 owns the rendered check, restart recovery, isolation across cards and architecture evidence on the candidate revision..
 ## Amendment log
 
 _(none)_
