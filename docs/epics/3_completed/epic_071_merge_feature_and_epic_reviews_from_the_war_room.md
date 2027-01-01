@@ -2,7 +2,7 @@
 id: epic_071
 title: Merge Feature and Epic reviews from the War Room
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_071_001
