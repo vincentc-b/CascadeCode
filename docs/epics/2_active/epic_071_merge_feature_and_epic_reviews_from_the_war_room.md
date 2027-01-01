@@ -6,6 +6,7 @@ status: active
 parent: null
 children:
 - feat_071_001
+- feat_071_002
 depends_on: []
 owners:
 - epic_manager
@@ -126,6 +127,7 @@ The Epic Manager applied the archived Impeccable shape and Operate references to
 Use existing row controls, focus styling and text announcements. Independent verification covers desktop and narrow layouts, long targets, both system color preferences on the shipped board, keyboard activation, focus through refresh, and navigation away and back. The verifier tests the delivered revision and records dispositions for material findings.
 
 ## Feature breakdown
+- feat_071_002
 - feat_071_001
 
 The first two Features can proceed independently. The card Feature consumes both contracts.
