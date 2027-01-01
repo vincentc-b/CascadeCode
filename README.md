@@ -521,6 +521,25 @@ provisioned trust key, and restart it before retrying the canonical queued
 operation. A local Task merge, caller-supplied SHA, unsigned receipt, or healthy
 endpoint alone does not satisfy that prerequisite.
 
+### Merge and recheck a review
+
+On a Feature or Epic card, compare the source revision and destination branch
+and commit with the registered review. A stacked Feature may target another
+Feature. On GitHub and GitLab, open the review and verify the destination
+again before merging there. Cascade cannot guarantee that the destination
+stays fixed throughout submission on either host.
+
+Choose **Recheck now** on the same card after merging. This requests a fresh
+observation. If permissions are missing, sign in as an operator. If the head
+or target changed, inspect the refreshed card and host review. For a queued
+or unknown result, inspect the host and recheck before considering another
+submission. Reloading the board reads stored results without submitting again.
+
+**Host merge confirmed** records the host outcome. Follow the Cascade step,
+owner and next prerequisite for outstanding acceptance, integration into an
+upstream branch, checks or cleanup. A successful simulated **Merge** exercises
+the orchestration only. Both stock hosts require the host review.
+
 ## Keep documentation useful
 
 | Document | Purpose |

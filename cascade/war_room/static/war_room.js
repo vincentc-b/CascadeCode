@@ -1161,6 +1161,14 @@
     const focusedHref = focusedWork && active.getAttribute("href");
     reconcileFeatureAttention(view);
     lastBoardView = view;
+    for (const [id, state] of reviewActions) {
+      const identity = cardReview(findBoardItem(id))?.merge_identity;
+      if (!identity) reviewActions.delete(id);
+      else if (JSON.stringify(identity) !== state.key) {
+        reviewActions.set(id, { key: JSON.stringify(identity), pending: false,
+          message: "Review changed. Inspect the new revision and destination." });
+      }
+    }
     readyFeaturePlans = new Set(Object.values(view.features).flat().filter(featurePlanReady).map(item => item.id));
     reconcileLifecycleActions();
     updateAttentionStatus();
@@ -1292,6 +1300,9 @@
             candidate.getClientRects().length;
         });
         if (matches.length === 1) matches[0].focus({ preventScroll: true });
+        else if (active.dataset.reviewAction) {
+          replacementRow.querySelector('[data-review-action="recheck"]')?.focus({ preventScroll: true });
+        }
       }
       // A fresh projection may remove the focused action or work row.
       if (document.activeElement === document.body) {
@@ -2477,6 +2488,153 @@
     row.appendChild(details);
   }
 
+  const reviewActions = new Map();
+
+  function cardReview(item) {
+    return item?.implementation_review?.recovery || item?.review;
+  }
+
+  function appendReviewActions(row, actions, item) {
+    const review = cardReview(item);
+    const identity = review?.merge_identity;
+    if (!identity || identity.work_id !== item.id || identity.url !== review.url ||
+        !/^https?:\/\//i.test(identity.url) || review.draft || item.implementation_review?.draft) return;
+
+    if (item.implementation_review && item.implementation_review.review_url !== identity.url) return;
+    const key = JSON.stringify(identity);
+    let state = reviewActions.get(item.id);
+    if (state?.key !== key) {
+      state = { key, pending: false, message: "" };
+      reviewActions.set(item.id, state);
+    }
+    const panel = document.createElement("div");
+    panel.className = "card-review";
+    row.appendChild(panel);
+    function line(text) {
+      const node = document.createElement("div");
+      node.textContent = text;
+      panel.appendChild(node);
+      return node;
+    }
+    line("Last inspected destination: " + (identity.target_branch || "unknown") + " · " + (identity.target_head || "unknown"));
+    line("Source: " + (identity.source_branch || "unknown") + " · " + (identity.source_head || "unknown"));
+    const attempt = review.merge_attempt;
+    const merged = review.host_merged || attempt?.disposition === "confirmed" ||
+      item.implementation_review?.forge_state === "merged" ||
+      ["awaiting_integration", "awaiting_closeout", "merged"].includes(review.state);
+    if (merged) {
+      state.result = "confirmed";
+      if (review.closeout_step) state.step = review.closeout_step;
+    }
+    if (state.token !== review.merge_token) {
+      state.token = review.merge_token;
+      if (["changed", "refused"].includes(state.result)) state.result = null;
+    }
+    const outcome = state.result || attempt?.disposition;
+    const messages = {
+      confirmed: "Host merge confirmed.",
+      queued: "Host merge queued. Recheck now to see whether it landed.",
+      uncertain: "Host result unknown. Inspect the host review and recheck before retrying.",
+      changed: "Review changed. Recheck now and inspect the new head and destination.",
+      refused: "Merge refused. Check permissions, required checks and host policy.",
+      unsupported: "Merge on the host. Cascade cannot guarantee the inspected destination branch and commit throughout submission. Open the registered review to verify the current target.",
+    };
+    if (outcome) line(messages[outcome] || messages.uncertain);
+    if (review.state === "closed_unmerged") {
+      line("Review closed without merge. Ask the owner to restore the registered review.");
+    }
+    const complete = identity.source_head && identity.target_branch && identity.target_head;
+    if (!complete && outcome !== "confirmed") {
+      line("Revision unavailable. Inspect the host review and recheck now.");
+    }
+    if (outcome !== "confirmed" && !review.merge_supported && outcome !== "unsupported") {
+      line(messages.unsupported);
+    }
+    if (outcome === "confirmed") {
+      const epic = item.implementation_review;
+      const step = epic?.close_stage || review.closeout_step || review.delivery_status || review.state;
+      const currentStep = !merged || step === "implementation_review_pending" ?
+        state.step || "closeout pending" : step;
+      const owner = epic?.blocker?.owner || review.closeout_blocker?.owner || review.blocker_owner || review.post_merge_delivery?.repair?.owner ||
+        review.delivery?.accountable_owner || "boss";
+      const next = epic?.blocker?.prerequisite || review.closeout_blocker?.prerequisite ||
+        review.post_merge_delivery?.next_prerequisite ||
+        review.next_prerequisite;
+      line("Cascade: " + String(currentStep || "closeout pending").replaceAll("_", " ") +
+        " · Owner: " + owner + (next ? " · Next: " + String(next).replaceAll("_", " ") : ""));
+    }
+    const feedback = line(state.message);
+    feedback.setAttribute("role", "status");
+    const token = review.periodic_check?.recheck_token;
+    async function request(action) {
+      if (state.pending || cardReview(findBoardItem(item.id)) !== review) return;
+      state.pending = true;
+      state.message = action === "merge" ? "Submitting inspected review…" : "Checking host…";
+      renderBoard(lastBoardView);
+      try {
+        const payload = action === "merge" ? { merge_token: review.merge_token } : { recheck_token: token };
+        const { body } = await apiPost("/api/open-reviews/" + action, { work_id: item.id, ...payload });
+        if (reviewActions.get(item.id) !== state) return;
+        if (body[action === "merge" ? "work_id" : "owner_id"] !== item.id) {
+          state.message = "Review unavailable. Recheck the registered review.";
+          return;
+        }
+        if (action === "merge") {
+          if (state.result === "confirmed") {
+            state.message = "";
+            return;
+          }
+          const sameRoute = Object.keys(identity)
+            .every(field => body[field] === undefined || body[field] === identity[field]);
+          state.result = sameRoute ? body.disposition || "uncertain" : "changed";
+          state.step = "closeout pending";
+          state.message = "";
+        } else {
+          if (body.wait_type === "closeout_pending" || body.outcome === "completed") {
+            state.result = "confirmed";
+            state.step = body.reason || body.outcome;
+          }
+          const evidence = [body.outcome, body.reason, body.next_prerequisite].filter(Boolean);
+          state.message = "Recheck: " + evidence.join(" · ").replaceAll("_", " ");
+          if (body.reason?.includes("unavailable")) {
+            state.message = "Observation unavailable. Check host access and recheck now.";
+          }
+        }
+      } catch (error) {
+        state.message = [401, 403].includes(error.status) ?
+          "Permission denied. Sign in as an operator and recheck." :
+          "Result unknown. Inspect the host review and recheck now.";
+        if (action === "merge" && state.result !== "confirmed") {
+          state.result = [401, 403].includes(error.status) ? "refused" : "uncertain";
+        }
+      } finally {
+        state.pending = false;
+        if (reviewActions.get(item.id) === state) {
+          renderBoard(lastBoardView);
+          await refreshBoard({ refreshRelated: false });
+        }
+      }
+    }
+    function control(label, action) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.dataset.reviewAction = action;
+      button.setAttribute("aria-disabled", String(state.pending));
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        request(action);
+      });
+      actions.appendChild(button);
+    }
+    if (review.merge_supported && review.merge_token && complete && !outcome &&
+        review.state !== "closed_unmerged" && item.implementation_review?.forge_state !== "closed") {
+      control("Merge", "merge");
+    }
+    if (token) control("Recheck now", "recheck");
+    else if (!merged) line("Recheck unavailable. Refresh the board to get current review evidence.");
+  }
+
   function buildRow(item, tier, column) {
     const row = document.createElement("div");
     row.className = "board-row";
@@ -2643,6 +2801,7 @@
 
     const actions = document.createElement("div");
     actions.className = "board-row-actions";
+    if (tier === "features" || tier === "epics") appendReviewActions(row, actions, item);
 
     let lens = null;
     if (tier === "epics" || tier === "features") {

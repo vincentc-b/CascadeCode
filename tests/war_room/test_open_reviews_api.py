@@ -1327,7 +1327,7 @@ def test_guarded_merge(tmp_path, monkeypatch, forge, owner, scenario, expected):
         snapshot[scenario] = "c" * 40
     if scenario == "policy":
         snapshot["required_check_results"]["statuses"]["Recovery contract"] = "failed"
-    monkeypatch.setattr(tracking, "remote_url", lambda root: repo)
+    monkeypatch.setattr(tracking, "remote_url", lambda root, remote="origin": repo)
     def preflight(*args):
         inspected = snapshot.copy()
         if scenario == "stock":
@@ -1412,6 +1412,15 @@ def test_guarded_merge(tmp_path, monkeypatch, forge, owner, scenario, expected):
     base = f"http://127.0.0.1:{server.server_port}/api/open-reviews"
     try:
         row = _get_json(base)[1]["reviews"][0]
+        if scenario == "stock":
+            board = _get_json(base.replace("/open-reviews", "/board"))[1]
+            cards = [item for tier in ("features", "epics") for column in board[tier].values()
+                     for item in column if item["id"] == owner]
+            card = cards[0]
+            view = card["implementation_review"]["recovery"] if owner.startswith("epic") else card["review"]
+            assert view["merge_identity"] == row["merge_identity"]
+            assert view["merge_supported"] is False
+            assert view["periodic_check"]["recheck_token"] == row["periodic_check"]["recheck_token"]
         body = {"work_id": owner, "merge_token": row["merge_token"]}
         assert _post_json(base + "/merge", body)[0] == 401
         assert _post_json(base + "/merge", {**body, "url": "other"}, token=token)[0] == 400

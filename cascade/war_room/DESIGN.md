@@ -74,7 +74,7 @@ latest persisted observation. Use the review link and **Recheck now** for an
 unavailable merge or uncertain submission.
 
 The [review boundary](../DESIGN.md#operator-merge-and-delivery-confirmation)
-owns admission and recovery. Open Reviews projects `merge_identity`, `merge_token` and the
+owns admission and recovery. The board and Open Reviews share `merge_identity`, `merge_token` and the
 generation's `merge_attempt`. [`handle_post_review_merge`](review_routes.py)
 authenticates POST `/api/open-reviews/merge` with exactly `work_id` and
 `merge_token`. The response carries disposition, reason, registered URL and
@@ -88,6 +88,47 @@ authenticates explicit observation and [`feature_review_views`](../review.py)
 projects stored results. The [native HTTP and Dashboard Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 identify those entry points. [Open Reviews HTTP tests](../../tests/war_room/test_open_reviews_api.py)
 cover local identity and repeated rechecks.
+
+**DEC-WARROOM-MERGE-001**. The registered review generation owns durable
+outcomes; the card owns only transient request and focus state. Both stock
+hosts require the host review because their submission guards cannot bind the
+inspected destination throughout execution. Show that reason beside the actual
+destination and registered link. A host-confirmed merge remains visible while
+Cascade acceptance, stacked integration or cleanup is pending. Recheck remains
+available after an operator merges at the host. A late response belongs only to
+its original review generation and cannot regress a newer confirmed observation.
+
+The [buildRow](static/war_room.js) card entry point consumes
+[feature_review_views](../review.py), including its Epic recovery projection.
+[appendReviewActions](static/war_room.js) reads the Feature review or the Epic
+implementation review’s recovery entry. It displays both branch heads and
+uses the registered host capability to choose the submission path. The board
+replaces transient request state when the owner leaves scope or the inspected
+identity changes. A matching confirmation takes precedence over a delayed
+pending observation. A recheck can return a closeout wait before the board
+refresh finishes. [Card journeys](../../tests/war_room/test_review_cards.py)
+exercise keyboard access, reload and response ordering.
+The browser posts only the inspected token to the authenticated routes above;
+server observations and existing receipts restore the card after reload. The
+browser does not persist a separate delivery decision. The shared
+[reconciliation flow](../DESIGN.md#operator-merge-and-delivery-confirmation)
+owns failure and restart behavior.
+
+```mermaid
+flowchart TD
+    Card[Feature or Epic card] --> Inspect[Actual destination and registered host review]
+    Inspect --> Capability{Guarded submission available?}
+    Capability -->|No| Host[Explain destination limit and open host review]
+    Capability -->|Yes| Submit[Submit inspected token]
+    Host --> Recheck[Recheck now]
+    Submit -->|Changed| Inspect
+    Submit -->|Queued or unknown| Recheck
+    Submit -->|Confirmed| Result[Host confirmed; show Cascade step and blocker owner]
+    Recheck --> Observation[Read current registered generation]
+    Observation -->|Confirmed| Result
+    Observation -->|Pending| Inspect
+    Reload[Reload or return to card] --> Observation
+```
 
 ## Epic and Feature cards
 
