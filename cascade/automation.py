@@ -303,6 +303,36 @@ def poll_reviews(root: Path) -> None:
             continue
 
 
+def reconcile_unpublished_features(root: Path, *, feature_id: str | None = None) -> None:
+    """Finish local integration independently of the forge observation schedule."""
+    from cascade.completion_reconcile import reconcile_completion_with_prompts
+    from cascade.review import _load
+
+    board = merged_board(root)
+    candidates = {
+        meta.id for meta in board.by_id.values()
+        if meta.tier == "feature" and meta.status == "active"
+        and (feature_id is None or meta.id == feature_id)
+    }
+    if not candidates:
+        return
+    # Only nominate owners here. Rollup rechecks the whole inventory, live
+    # graph, human holds and publication backoff against the current checkout.
+    finished = set()
+    for child in board.by_id.values():
+        if child.tier != "task" or child.parent not in candidates:
+            continue
+        if child.status == "completed":
+            finished.add(child.parent)
+        elif child.status != "cancelled":
+            candidates.discard(child.parent)
+    candidates &= finished
+    if candidates:
+        candidates.difference_update(_load(root))
+    if candidates:
+        reconcile_completion_with_prompts(root=root, review_ids=candidates)
+
+
 def advance_work(root: Path) -> dict[str, list[str]]:
     """Start eligible feature plans and tasks in dependency order.
 
@@ -320,6 +350,7 @@ def advance_work(root: Path) -> dict[str, list[str]]:
     from cascade.task_rollup import retry_pending_task_merges
 
     retry_pending_task_merges(repo)
+    reconcile_unpublished_features(repo)
     poll_reviews(repo)
     # Completion may release dependencies in this same tick.
     released = reconcile_approval_dispatch(repo)

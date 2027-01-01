@@ -922,7 +922,11 @@ def test_feature_returns_feedback_then_replaces_rejected_task(lifecycle_scenario
     first = execution_view(task, root=root)["task_review"]["review_id"]
     with pytest.raises(ValueError, match="validated"):
         review_task(task, first, "accept", feature_id=feature, root=root)
+    original_run = get_task_run(task)
     review_task(task, first, "request_changes", "Fix the parser", feature_id=feature, root=root)
+    assert not reconcile_approval_dispatch(root)["tasks"]
+    assert get_task_run(task) is original_run
+    assert task_dispatched_count(task, root=root) == 1
     kickoff_graph_queue_event(task, root=root)
     messages = ensure_task_graph(task, root=root).get_state(task_config(task)).values["messages"]
     assert any(m.get("name") == "TaskChangesRequested" and "Fix the parser" in m["content"] for m in messages)
@@ -1415,3 +1419,56 @@ def test_replanned_delivery_waits_for_feature_when_unchanged(lifecycle_scenario,
     assert len(requests()) == 2
     assert updated["evidence"] != proposed["evidence"]
     assert not updated.get("needs_attention")
+
+
+def test_local_delivery_does_not_wait_for_unrelated_review(lifecycle_scenario, monkeypatch):
+    from types import SimpleNamespace
+
+    from cascade import automation
+    from cascade.feature.task_review import review_task
+    from cascade.task_rollup import retry_pending_task_merges
+    from tests.lifecycle.scenario import commit_task_run
+
+    root, ids = lifecycle_scenario.root, lifecycle_scenario.ids
+    task, feature = ids.task_gate, ids.feature_gate
+    install_scenario_review_recording(monkeypatch, lifecycle_scenario)
+    commit_task_run(task)
+    evidence = dict(task_id=task, deliverable_sha=_git(root, "rev-parse", f"task/{task}"),
+                    feature_base_sha=_git(root, "rev-parse", f"feat/{feature}"))
+    on_tests_finished(task, dict(exit_code=0, final_validation=evidence), root=root)
+    historical = review.EpicReviewSnapshot(
+        stage="completed", review_url="https://github.com/example/o/pull/1",
+        source_branch="epic/epic_999", target_branch="main", forge_state="merged",
+        generation=1, observation_identity="1" * 64, verified_closure=True,
+    )
+    assert review.persist_epic_review_snapshot("epic_999", historical, root=root)
+    now = 1000
+    monkeypatch.setattr(automation, "time", SimpleNamespace(monotonic=lambda: now))
+    monkeypatch.setattr("cascade.review_health.reconcile_open_review_health", Mock())
+    monkeypatch.setattr("cascade.watchdog.team_delivery.reconcile_team_delivery", Mock())
+    automation.poll_reviews(root)
+    assert not retry_pending_task_merges(root)
+    review_id = execution_view(task, root=root)["task_review"]["review_id"]
+    review_task(task, review_id, "accept", feature_id=feature, root=root)
+    with monkeypatch.context() as busy:
+        busy.setattr("cascade.workspace.kickoff.graph_turn_owner_is_live", lambda work: work == feature)
+        assert task in retry_pending_task_merges(root)
+        assert not review.review_record_for_feature(feature, root=root)
+    now += 10
+    advance_work(root)
+    assert review.review_record_for_feature(feature, root=root)
+
+
+def test_drain_dispatches_task_minted_in_feature_checkout(lifecycle_scenario):
+    from cascade.boss.orders import _handle_drain_requested
+    from cascade.workspace.integration_worktree import refresh_merged_board
+    from tests.support import add_doc, commit_board
+
+    root, feature = lifecycle_scenario.root, lifecycle_scenario.ids.feature_gate
+    checkout = integration_worktree_path("feature", feature, trunk=root)
+    add_doc(checkout, id="task_777", title="followup", tier="task", parent=feature)
+    commit_board(checkout, message="add followup")
+    refresh_merged_board(root)
+    _handle_drain_requested(dict(feature_id=feature), root)
+    assert task_dispatched_count("task_777", root=root) == 1
+    assert "task_777" not in reconcile_approval_dispatch(root)["tasks"]

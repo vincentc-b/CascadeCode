@@ -26,7 +26,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from cascade.board.context import resolve_root
-from cascade.board.store import list_board
+from cascade.workspace.integration_worktree import merged_board
 from cascade.boss.view import compute_boss_view
 from cascade.watchdog.dispatch import dispatch_feature, dispatch_task
 from cascade.watchdog.types import Event
@@ -64,12 +64,12 @@ def _handle_drain_requested(payload: dict[str, object], root: Path) -> None:
         return
 
     view = compute_boss_view(root=root)
-    board = list_board(root)
+    board = merged_board(root)
     with deferred_kickoffs():
         for task_id in view.dispatchable_tasks:
             meta = board.by_id.get(task_id)
             if meta is None or meta.parent != feature_id:
                 continue
-            result = dispatch_task(task_id, "boss", root=root)
+            result = dispatch_task(task_id, "boss", root=root, expected_parent=feature_id)
             if not result.ok and result.reason == "cap":
                 break

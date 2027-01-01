@@ -99,9 +99,9 @@ def test_drain_dispatches_only_feature_backlog_in_order(board: Path) -> None:
     dispatched: list[str] = []
     real_dispatch = dispatch_task
 
-    def record(task_id: str, by: str, *, root: Path | None = None, skills=None):
+    def record(task_id: str, by: str, *, root: Path | None = None, skills=None, expected_parent=None):
         dispatched.append(task_id)
-        return real_dispatch(task_id, by, root=root, skills=skills)
+        return real_dispatch(task_id, by, root=root, skills=skills, expected_parent=expected_parent)
 
     with patch("cascade.boss.orders.dispatch_task", side_effect=record):
         process_boss_queue(root=board, offset=0)
