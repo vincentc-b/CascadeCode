@@ -211,3 +211,20 @@ def test_epic_target_recheck_is_bounded_and_scoped(tmp_path, monkeypatch):
     assert due(46) == set()
     assert due(60) == {"epic_001"}
     assert due(75) == due(90) == set()
+
+
+def test_sparse_last_feature_prepares_only_its_parent(tmp_path, monkeypatch):
+    root = make_repo(tmp_path, git=False)
+    _enable_automation(root)
+    _feature_ready_to_complete(root)
+    add_doc(root, id="epic_002", title="Other", tier="epic", status="active")
+    monkeypatch.setattr("cascade.automation._due_reviews", lambda *_: {"feat_001"})
+    monkeypatch.setattr("cascade.watchdog.team_delivery.reconcile_team_delivery", lambda *a, **kw: None)
+    prepared = []
+    monkeypatch.setattr("cascade.completion_reconcile.try_complete_epic",
+                        lambda epic, **kw: prepared.append(epic))
+
+    poll_reviews(root)
+
+    assert read_doc("feat_001", root=root).meta.status == "completed"
+    assert prepared == ["epic_001"]

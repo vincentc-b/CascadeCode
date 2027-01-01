@@ -1283,6 +1283,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             target(semantic_id).click()
             assert symbol in page.locator("#architecture-target-detail").inner_text()
             if family in {"stack-recovery", "managed-stack", "validation-reuse", "lifecycle-delivery", "visual-context", "scoped-skills", "ui-audit", "original-review", "repair-continuation", "repair-history", "retained-repair-authority", "progressive-plan", "review-publication"} or component in {"element.component.agent", "element.component.watchdog"} or semantic_id in {
+                "element.code.http.handle-post-review-merge",
                 "element.code.http.operator-request", "element.code.dashboard.operator-detail",
                 "element.code.epic.role-receives-input", "element.code.board.supersession",
                 "element.code.epic.current-signoffs", "element.code.workspace.epic-approval-transition",
@@ -1445,6 +1446,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
         elif family == "child-closeout":
             nodes = (
                 ("watchdog", "watchdog", "watchdog.poll-reviews", "poll_reviews"),
+                ("watchdog", "watchdog", "watchdog.wake-selected-review", "wake_selected_review"),
                 ("boss", "boss", "boss.completion-sweep", "reconcile_completion"),
                 ("boss", "boss", "boss.finish-epic", "_finish_epic_completion_result"),
                 ("boss", "boss", "boss.merged-epic", "_merged_epic_review_landed"),
@@ -1560,6 +1562,10 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             )
         elif family == "mandatory-review":
             nodes = (
+                ("watchdog", "watchdog", "watchdog.submit-guarded-merge", "submit_guarded_merge"),
+                ("watchdog", "watchdog", "watchdog.conditional-merge-adapter", "conditional_merge_adapter"),
+                ("watchdog", "watchdog", "watchdog.persist-merge-attempt", "persist_merge_attempt"),
+                ("watchdog", "watchdog", "watchdog.request-review-merge", "request_review_merge"),
                 ("watchdog", "watchdog", "watchdog.mandatory-route", "_route_epic_mandatory"),
                 ("agent", "agent", "agent.mandatory-owner", "_mandatory_repair_turn"),
                 ("task-team", "task", "task.mandatory-child", "_mandatory_child_turn"),
@@ -1569,6 +1575,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("teams", "teams", "teams.epic-check-receipt", "record_epic_check_publication"),
             )
             war_room_nodes = (
+                ("war-room-http", "war-room-http", "http.handle-post-review-merge", "handle_post_review_merge"),
                 ("war-room-http", "war-room-http", "http.review-recheck", "handle_post_review_recheck"),
                 ("dashboard", "dashboard", "dashboard.periodic-ui", "appendPeriodicCheck"),
             )
