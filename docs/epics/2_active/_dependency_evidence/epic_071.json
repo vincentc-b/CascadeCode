@@ -1,0 +1,1624 @@
+{
+  "version": 1,
+  "epic_id": "epic_071",
+  "events": [
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_ea7912d9cb77fd916ab9c35849a5ab3b3462f95f6a5725430bebdb415160db83",
+      "dependency_id": "dep_python",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:567e5dced5a7f6a9fcf3f0fb123b84f7943aaaf2b6f1fef4d5216f362ce1e014",
+      "recipe_revision": "sha256:df93297330c18d91b2c3dfdff07bb779e87fc0318393b0e756dac5245894153d",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path(\"/opt/conda/bin/python3.12\").read_bytes()).hexdigest()==\"0fb93d1b94684f3524d4aff036cd377e0dc060a1847efd65b5e2a4885b14d612\"; import sys; assert sys.version_info[:3] == (3,12,8); print(\"python 3.12.8 verified\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:27.154991+00:00",
+      "selected_version": "3.12.8",
+      "integrity_reference": "sha256:0fb93d1b94684f3524d4aff036cd377e0dc060a1847efd65b5e2a4885b14d612",
+      "lock_references": [
+        "pyproject.toml",
+        "README.md"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_ea7912d9cb77fd916ab9c35849a5ab3b3462f95f6a5725430bebdb415160db83",
+      "dependency_id": "dep_python",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:567e5dced5a7f6a9fcf3f0fb123b84f7943aaaf2b6f1fef4d5216f362ce1e014",
+      "recipe_revision": "sha256:df93297330c18d91b2c3dfdff07bb779e87fc0318393b0e756dac5245894153d",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path(\"/opt/conda/bin/python3.12\").read_bytes()).hexdigest()==\"0fb93d1b94684f3524d4aff036cd377e0dc060a1847efd65b5e2a4885b14d612\"; import sys; assert sys.version_info[:3] == (3,12,8); print(\"python 3.12.8 verified\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:27.154991+00:00",
+      "completed_at": "2027-01-01T01:36:28.925629+00:00",
+      "result": "succeeded",
+      "redacted_output": "python 3.12.8 verified\n",
+      "selected_version": "3.12.8",
+      "integrity_reference": "sha256:0fb93d1b94684f3524d4aff036cd377e0dc060a1847efd65b5e2a4885b14d612",
+      "lock_references": [
+        "pyproject.toml",
+        "README.md"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_63b50bd73c0de1c911200b520e89a2073e12aa5e00992581188a6e964b7067d6",
+      "dependency_id": "dep_git",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3af7aa6e982323b7aadd2790429d67add593387ba2035b58083072f8019a4513",
+      "recipe_revision": "sha256:05bdc44ef98a2feed606c9f53fb0340ba01744d8f63998dde9a56ceb9b014a84",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path(\"/usr/bin/git\").read_bytes()).hexdigest()==\"458b56843576f70acf9c846d54098fdb64979a45b51921e952bcb38b8c8f013b\"; import subprocess; assert subprocess.check_output(['\\''/usr/bin/git'\\'','\\''--version'\\''],text=True).strip() == '\\''git version 2.34.1'\\''; print(\"git 2.34.1 verified\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:30.965201+00:00",
+      "selected_version": "2.34.1",
+      "integrity_reference": "sha256:458b56843576f70acf9c846d54098fdb64979a45b51921e952bcb38b8c8f013b",
+      "lock_references": [
+        "pyproject.toml",
+        "README.md"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_63b50bd73c0de1c911200b520e89a2073e12aa5e00992581188a6e964b7067d6",
+      "dependency_id": "dep_git",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3af7aa6e982323b7aadd2790429d67add593387ba2035b58083072f8019a4513",
+      "recipe_revision": "sha256:05bdc44ef98a2feed606c9f53fb0340ba01744d8f63998dde9a56ceb9b014a84",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path(\"/usr/bin/git\").read_bytes()).hexdigest()==\"458b56843576f70acf9c846d54098fdb64979a45b51921e952bcb38b8c8f013b\"; import subprocess; assert subprocess.check_output(['\\''/usr/bin/git'\\'','\\''--version'\\''],text=True).strip() == '\\''git version 2.34.1'\\''; print(\"git 2.34.1 verified\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:30.965201+00:00",
+      "completed_at": "2027-01-01T01:36:32.505041+00:00",
+      "result": "succeeded",
+      "redacted_output": "git 2.34.1 verified\n",
+      "selected_version": "2.34.1",
+      "integrity_reference": "sha256:458b56843576f70acf9c846d54098fdb64979a45b51921e952bcb38b8c8f013b",
+      "lock_references": [
+        "pyproject.toml",
+        "README.md"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_38e2be0fc9290af640eea40310129e20be2de557a9655b493239973c86661371",
+      "dependency_id": "dep_node",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3edd17d88d9233563902e4b3c45d98e8a8a5e87a77a8dedfcc236a604ee291e1",
+      "recipe_revision": "sha256:9dbb46ed781b597b467b5171f70f79723d1f0290accc9cb057c54a25d975f47b",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path(\"/usr/bin/node\").read_bytes()).hexdigest()==\"6295488653f0d93b0a157841746fef7e72cc4328cfb60c4bbe0ca2668a836ffd\"; import subprocess; assert subprocess.check_output(['\\''/usr/bin/node'\\'','\\''--version'\\''],text=True).strip() == '\\''v20.20.2'\\''; print(\"node 20.20.2 verified\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:34.097938+00:00",
+      "selected_version": "20.20.2",
+      "integrity_reference": "sha256:6295488653f0d93b0a157841746fef7e72cc4328cfb60c4bbe0ca2668a836ffd",
+      "lock_references": [
+        "pyproject.toml",
+        "README.md"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_38e2be0fc9290af640eea40310129e20be2de557a9655b493239973c86661371",
+      "dependency_id": "dep_node",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:3edd17d88d9233563902e4b3c45d98e8a8a5e87a77a8dedfcc236a604ee291e1",
+      "recipe_revision": "sha256:9dbb46ed781b597b467b5171f70f79723d1f0290accc9cb057c54a25d975f47b",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path(\"/usr/bin/node\").read_bytes()).hexdigest()==\"6295488653f0d93b0a157841746fef7e72cc4328cfb60c4bbe0ca2668a836ffd\"; import subprocess; assert subprocess.check_output(['\\''/usr/bin/node'\\'','\\''--version'\\''],text=True).strip() == '\\''v20.20.2'\\''; print(\"node 20.20.2 verified\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:34.097938+00:00",
+      "completed_at": "2027-01-01T01:36:36.861457+00:00",
+      "result": "succeeded",
+      "redacted_output": "node 20.20.2 verified\n",
+      "selected_version": "20.20.2",
+      "integrity_reference": "sha256:6295488653f0d93b0a157841746fef7e72cc4328cfb60c4bbe0ca2668a836ffd",
+      "lock_references": [
+        "pyproject.toml",
+        "README.md"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_66fe772cb67c6692d41ce2ab4f55177ea9cdd7ef82626f3edbe62bf2b711bb52",
+      "dependency_id": "dep_docker",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:06e35fede1aef865a9039321f313e5f0a13816f701f519222bb6b596ae6c58bc",
+      "recipe_revision": "sha256:ea1ac24858ad3e66cfd37c3aac2337d635c5ece73d9a3e9ce343608cb09df95c",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path(\"/usr/bin/docker\").read_bytes()).hexdigest()==\"acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49\"; import subprocess; assert '\\''Docker version 28.0.0,'\\'' in subprocess.check_output(['\\''/usr/bin/docker'\\'','\\''--version'\\''],text=True); print(\"docker 28.0.0 verified\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:38.230866+00:00",
+      "selected_version": "28.0.0",
+      "integrity_reference": "sha256:acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49",
+      "lock_references": [
+        "pyproject.toml",
+        "README.md"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_66fe772cb67c6692d41ce2ab4f55177ea9cdd7ef82626f3edbe62bf2b711bb52",
+      "dependency_id": "dep_docker",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:06e35fede1aef865a9039321f313e5f0a13816f701f519222bb6b596ae6c58bc",
+      "recipe_revision": "sha256:ea1ac24858ad3e66cfd37c3aac2337d635c5ece73d9a3e9ce343608cb09df95c",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path(\"/usr/bin/docker\").read_bytes()).hexdigest()==\"acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49\"; import subprocess; assert '\\''Docker version 28.0.0,'\\'' in subprocess.check_output(['\\''/usr/bin/docker'\\'','\\''--version'\\''],text=True); print(\"docker 28.0.0 verified\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:38.230866+00:00",
+      "completed_at": "2027-01-01T01:36:40.024716+00:00",
+      "result": "succeeded",
+      "redacted_output": "docker 28.0.0 verified\n",
+      "selected_version": "28.0.0",
+      "integrity_reference": "sha256:acf5bdfb16ed9d9bf16b34dd2dd58b5afdb7eb6a7f6d0effd813299224d97d49",
+      "lock_references": [
+        "pyproject.toml",
+        "README.md"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_bb86afdf05e9a03b30eebd5da792c527ce8fc6648e58df218b86bb971c7f5b6d",
+      "dependency_id": "dep_pyyaml",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:11782d96683e15abdd4bc646076088e3fea33da3f9239203d46be8948673f271",
+      "recipe_revision": "sha256:6d22252f6a8440dfe52f7b844c5927f9a366d92aedc2e5bab82854f9876fdab5",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as m,hashlib,pathlib; d=m.distribution(\"PyYAML\"); assert d.version==\"6.0.3\"; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()==\"a9c0ccbc49ef1a683ce5d972601d050cc0ebcc4ce6b4163fa574b7acdf8479a3\"; importlib.import_module(\"yaml\"); print(\"PyYAML 6.0.3 verified (installed RECORD digest)\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:41.696300+00:00",
+      "selected_version": "6.0.3",
+      "integrity_reference": "sha256:a9c0ccbc49ef1a683ce5d972601d050cc0ebcc4ce6b4163fa574b7acdf8479a3",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_bb86afdf05e9a03b30eebd5da792c527ce8fc6648e58df218b86bb971c7f5b6d",
+      "dependency_id": "dep_pyyaml",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:11782d96683e15abdd4bc646076088e3fea33da3f9239203d46be8948673f271",
+      "recipe_revision": "sha256:6d22252f6a8440dfe52f7b844c5927f9a366d92aedc2e5bab82854f9876fdab5",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as m,hashlib,pathlib; d=m.distribution(\"PyYAML\"); assert d.version==\"6.0.3\"; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()==\"a9c0ccbc49ef1a683ce5d972601d050cc0ebcc4ce6b4163fa574b7acdf8479a3\"; importlib.import_module(\"yaml\"); print(\"PyYAML 6.0.3 verified (installed RECORD digest)\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:41.696300+00:00",
+      "completed_at": "2027-01-01T01:36:43.202777+00:00",
+      "result": "succeeded",
+      "redacted_output": "PyYAML 6.0.3 verified (installed RECORD digest)\n",
+      "selected_version": "6.0.3",
+      "integrity_reference": "sha256:a9c0ccbc49ef1a683ce5d972601d050cc0ebcc4ce6b4163fa574b7acdf8479a3",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_fbe2b46bca5813615324cc40ea387ef212bb5a20387aa8c2de48af0cd1b100df",
+      "dependency_id": "dep_cursor_sdk",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:8cefa50cad9f45f06bd300e52921193ef438e8417c62679cc03331ca8eb74020",
+      "recipe_revision": "sha256:c7b7fdfeee07e0ae19f3f2f8f36e1e46e0ddd75d50e0f726b2cba5d0e622d55c",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as m,hashlib,pathlib; d=m.distribution(\"cursor-sdk\"); assert d.version==\"1.0.37\"; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()==\"53f3708c1b93b19aec199decdfae8e1cccc39490400aa37c7e41077199ee3e58\"; importlib.import_module(\"cursor_sdk\"); print(\"cursor-sdk 1.0.37 verified (installed RECORD digest)\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:44.522056+00:00",
+      "selected_version": "1.0.37",
+      "integrity_reference": "sha256:53f3708c1b93b19aec199decdfae8e1cccc39490400aa37c7e41077199ee3e58",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_fbe2b46bca5813615324cc40ea387ef212bb5a20387aa8c2de48af0cd1b100df",
+      "dependency_id": "dep_cursor_sdk",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:8cefa50cad9f45f06bd300e52921193ef438e8417c62679cc03331ca8eb74020",
+      "recipe_revision": "sha256:c7b7fdfeee07e0ae19f3f2f8f36e1e46e0ddd75d50e0f726b2cba5d0e622d55c",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as m,hashlib,pathlib; d=m.distribution(\"cursor-sdk\"); assert d.version==\"1.0.37\"; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()==\"53f3708c1b93b19aec199decdfae8e1cccc39490400aa37c7e41077199ee3e58\"; importlib.import_module(\"cursor_sdk\"); print(\"cursor-sdk 1.0.37 verified (installed RECORD digest)\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:44.522056+00:00",
+      "completed_at": "2027-01-01T01:36:45.721948+00:00",
+      "result": "succeeded",
+      "redacted_output": "cursor-sdk 1.0.37 verified (installed RECORD digest)\n",
+      "selected_version": "1.0.37",
+      "integrity_reference": "sha256:53f3708c1b93b19aec199decdfae8e1cccc39490400aa37c7e41077199ee3e58",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_c9576059d51ca86577bb24b1aea5fa52718cc30e04436c6585438e841dfefc82",
+      "dependency_id": "dep_langgraph",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:7db0db4e5e031675e366e9657cdd1ad1fcac558b13df78c7a05582d5f46d9c77",
+      "recipe_revision": "sha256:88c8490628952dc9b5eb4de0b793bf0563ea3edcaf7202da095fbfd730fb4aa8",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as m,hashlib,pathlib; d=m.distribution(\"langgraph\"); assert d.version==\"1.2.14\"; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()==\"dfbbc8fd4b15474b9cdd277be400d536977484117838952aadab92227e48a8ad\"; importlib.import_module(\"langgraph.graph\"); print(\"langgraph 1.2.14 verified (installed RECORD digest)\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:46.617524+00:00",
+      "selected_version": "1.2.14",
+      "integrity_reference": "sha256:dfbbc8fd4b15474b9cdd277be400d536977484117838952aadab92227e48a8ad",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_c9576059d51ca86577bb24b1aea5fa52718cc30e04436c6585438e841dfefc82",
+      "dependency_id": "dep_langgraph",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:7db0db4e5e031675e366e9657cdd1ad1fcac558b13df78c7a05582d5f46d9c77",
+      "recipe_revision": "sha256:88c8490628952dc9b5eb4de0b793bf0563ea3edcaf7202da095fbfd730fb4aa8",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as m,hashlib,pathlib; d=m.distribution(\"langgraph\"); assert d.version==\"1.2.14\"; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()==\"dfbbc8fd4b15474b9cdd277be400d536977484117838952aadab92227e48a8ad\"; importlib.import_module(\"langgraph.graph\"); print(\"langgraph 1.2.14 verified (installed RECORD digest)\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:46.617524+00:00",
+      "completed_at": "2027-01-01T01:36:48.968486+00:00",
+      "result": "succeeded",
+      "redacted_output": "langgraph 1.2.14 verified (installed RECORD digest)\n",
+      "selected_version": "1.2.14",
+      "integrity_reference": "sha256:dfbbc8fd4b15474b9cdd277be400d536977484117838952aadab92227e48a8ad",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_0c92447951104dadda0df7cbe0a31b854f8ea3c042da5ca940ced9eea5e12af5",
+      "dependency_id": "dep_langgraph_sqlite",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:9e68071cfebfaecaa112f1bd2b319cc0486ae7f28015e4740c632ba1ae9107df",
+      "recipe_revision": "sha256:97d948fa9f9178dd3dd2f0c3730ba27af8b029fc63bce14f6bc352e38809bf4e",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as m,hashlib,pathlib; d=m.distribution(\"langgraph-checkpoint-sqlite\"); assert d.version==\"3.1.1\"; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()==\"acc17a0f0a1faf300d72bc3c294519760f814191b113187a23dfd19a4dc76968\"; importlib.import_module(\"langgraph.checkpoint.sqlite\"); print(\"langgraph-checkpoint-sqlite 3.1.1 verified (installed RECORD digest)\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:49.871893+00:00",
+      "selected_version": "3.1.1",
+      "integrity_reference": "sha256:acc17a0f0a1faf300d72bc3c294519760f814191b113187a23dfd19a4dc76968",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_0c92447951104dadda0df7cbe0a31b854f8ea3c042da5ca940ced9eea5e12af5",
+      "dependency_id": "dep_langgraph_sqlite",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:9e68071cfebfaecaa112f1bd2b319cc0486ae7f28015e4740c632ba1ae9107df",
+      "recipe_revision": "sha256:97d948fa9f9178dd3dd2f0c3730ba27af8b029fc63bce14f6bc352e38809bf4e",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as m,hashlib,pathlib; d=m.distribution(\"langgraph-checkpoint-sqlite\"); assert d.version==\"3.1.1\"; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()==\"acc17a0f0a1faf300d72bc3c294519760f814191b113187a23dfd19a4dc76968\"; importlib.import_module(\"langgraph.checkpoint.sqlite\"); print(\"langgraph-checkpoint-sqlite 3.1.1 verified (installed RECORD digest)\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:49.871893+00:00",
+      "completed_at": "2027-01-01T01:36:51.191457+00:00",
+      "result": "succeeded",
+      "redacted_output": "langgraph-checkpoint-sqlite 3.1.1 verified (installed RECORD digest)\n",
+      "selected_version": "3.1.1",
+      "integrity_reference": "sha256:acc17a0f0a1faf300d72bc3c294519760f814191b113187a23dfd19a4dc76968",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_c49b79c2011f244af23a4407c19cb4c103cba19b1c3d563256dbfb930dbda277",
+      "dependency_id": "dep_pytest",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:7afb936ec64620b64df8f352d8a437360298f2d7d42b749acfb4305b4921d070",
+      "recipe_revision": "sha256:b4e6c4a879bb0b0a54484e4c71596fe26bd249b7f25a671a2866223ce75b7b6d",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as m,hashlib,pathlib; d=m.distribution(\"pytest\"); assert d.version==\"9.0.3\"; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()==\"b27302b307f7be9f789280d5a12892e035278b364767ffc5616aa816d092f8c7\"; importlib.import_module(\"pytest\"); print(\"pytest 9.0.3 verified (installed RECORD digest)\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:52.550567+00:00",
+      "selected_version": "9.0.3",
+      "integrity_reference": "sha256:b27302b307f7be9f789280d5a12892e035278b364767ffc5616aa816d092f8c7",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_c49b79c2011f244af23a4407c19cb4c103cba19b1c3d563256dbfb930dbda277",
+      "dependency_id": "dep_pytest",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:7afb936ec64620b64df8f352d8a437360298f2d7d42b749acfb4305b4921d070",
+      "recipe_revision": "sha256:b4e6c4a879bb0b0a54484e4c71596fe26bd249b7f25a671a2866223ce75b7b6d",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as m,hashlib,pathlib; d=m.distribution(\"pytest\"); assert d.version==\"9.0.3\"; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()==\"b27302b307f7be9f789280d5a12892e035278b364767ffc5616aa816d092f8c7\"; importlib.import_module(\"pytest\"); print(\"pytest 9.0.3 verified (installed RECORD digest)\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:52.550567+00:00",
+      "completed_at": "2027-01-01T01:36:53.652548+00:00",
+      "result": "succeeded",
+      "redacted_output": "pytest 9.0.3 verified (installed RECORD digest)\n",
+      "selected_version": "9.0.3",
+      "integrity_reference": "sha256:b27302b307f7be9f789280d5a12892e035278b364767ffc5616aa816d092f8c7",
+      "lock_references": [
+        "pyproject.toml"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_f37d71204e5fa2ab0f4303c9e17f27896cbcb0bda76e5fa93231d99be3837f09",
+      "dependency_id": "dep_playwright",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:177ecaf4fae697675bb6c06b8e77631922440b6fd4d1fc69cd63520eaad0a65f",
+      "recipe_revision": "sha256:586cbc794dffd594e7fe3b3d024794066f260c967be632ff35cd73a4f9e2d90b",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as m,hashlib,pathlib; d=m.distribution(\"playwright\"); assert d.version==\"1.64.0\"; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()==\"aea009c80cf13b128a140e13f21e819a37214dbd09179c62c2a130fbd34010e8\"; importlib.import_module(\"playwright.sync_api\"); print(\"playwright 1.64.0 verified (installed RECORD digest)\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:54.788584+00:00",
+      "selected_version": "1.64.0",
+      "integrity_reference": "sha256:aea009c80cf13b128a140e13f21e819a37214dbd09179c62c2a130fbd34010e8",
+      "lock_references": [
+        "pyproject.toml",
+        "tests/war_room/test_feature_attention_api.py"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_f37d71204e5fa2ab0f4303c9e17f27896cbcb0bda76e5fa93231d99be3837f09",
+      "dependency_id": "dep_playwright",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:177ecaf4fae697675bb6c06b8e77631922440b6fd4d1fc69cd63520eaad0a65f",
+      "recipe_revision": "sha256:586cbc794dffd594e7fe3b3d024794066f260c967be632ff35cd73a4f9e2d90b",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import importlib,importlib.metadata as m,hashlib,pathlib; d=m.distribution(\"playwright\"); assert d.version==\"1.64.0\"; assert hashlib.sha256((pathlib.Path(d._path)/\"RECORD\").read_bytes()).hexdigest()==\"aea009c80cf13b128a140e13f21e819a37214dbd09179c62c2a130fbd34010e8\"; importlib.import_module(\"playwright.sync_api\"); print(\"playwright 1.64.0 verified (installed RECORD digest)\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:54.788584+00:00",
+      "completed_at": "2027-01-01T01:36:56.890376+00:00",
+      "result": "succeeded",
+      "redacted_output": "playwright 1.64.0 verified (installed RECORD digest)\n",
+      "selected_version": "1.64.0",
+      "integrity_reference": "sha256:aea009c80cf13b128a140e13f21e819a37214dbd09179c62c2a130fbd34010e8",
+      "lock_references": [
+        "pyproject.toml",
+        "tests/war_room/test_feature_attention_api.py"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_e4c2b9edb53e6bcec88e55202c9f19db5fe5976041249f2dc2142eb6d8ba2515",
+      "dependency_id": "dep_chromium",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:69b6b460fdb0f99ad2a8668ea05165344fcff90cfed1eb2bc96c8f0a310b9d6e",
+      "recipe_revision": "sha256:35fa7b05f582a2ed6ba40aae56f88a3b9826cd9b691d3a1cc0b53256836db266",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; from playwright.sync_api import sync_playwright; assert hashlib.sha256(pathlib.Path(\"/home/ubuntu/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome\").read_bytes()).hexdigest()==\"377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025\"\nwith sync_playwright() as p:\n b=p.chromium.launch(headless=True); assert b.version==\"156.0.8078.4\"; b.close(); print(\"Chromium 156.0.8078.4 launches and closes\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:58.791844+00:00",
+      "selected_version": "156.0.8078.4",
+      "integrity_reference": "sha256:377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025",
+      "lock_references": [
+        "tests/war_room/test_feature_attention_api.py"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_e4c2b9edb53e6bcec88e55202c9f19db5fe5976041249f2dc2142eb6d8ba2515",
+      "dependency_id": "dep_chromium",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:69b6b460fdb0f99ad2a8668ea05165344fcff90cfed1eb2bc96c8f0a310b9d6e",
+      "recipe_revision": "sha256:35fa7b05f582a2ed6ba40aae56f88a3b9826cd9b691d3a1cc0b53256836db266",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; from playwright.sync_api import sync_playwright; assert hashlib.sha256(pathlib.Path(\"/home/ubuntu/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome\").read_bytes()).hexdigest()==\"377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025\"\nwith sync_playwright() as p:\n b=p.chromium.launch(headless=True); assert b.version==\"156.0.8078.4\"; b.close(); print(\"Chromium 156.0.8078.4 launches and closes\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:36:58.791844+00:00",
+      "completed_at": "2027-01-01T01:37:05.832757+00:00",
+      "result": "succeeded",
+      "redacted_output": "Chromium 156.0.8078.4 launches and closes\n",
+      "selected_version": "156.0.8078.4",
+      "integrity_reference": "sha256:377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025",
+      "lock_references": [
+        "tests/war_room/test_feature_attention_api.py"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_44420b1f9eed24c8ed80389c382c03a7d783207e6c16106f0ac48c1411f9c5bf",
+      "dependency_id": "dep_structurizr",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:c7612db681670c4b1495f5645644bb35aeb89abbb69069789ea8ae711f4e6050",
+      "recipe_revision": "sha256:50c1453c945e89bee340c65b46ad77b2d2eea72fa05a160d7e32c5c476574e5f",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import subprocess,json; im=\"structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c\"; rows=json.loads(subprocess.check_output([\"/usr/bin/docker\",\"image\",\"inspect\",im],text=True)); assert im in rows[0][\"RepoDigests\"]; print(im+\" available locally\")'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:37:07.606997+00:00",
+      "selected_version": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "integrity_reference": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "lock_references": [
+        "cascade/workspace/c4_render.py"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_44420b1f9eed24c8ed80389c382c03a7d783207e6c16106f0ac48c1411f9c5bf",
+      "dependency_id": "dep_structurizr",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:c7612db681670c4b1495f5645644bb35aeb89abbb69069789ea8ae711f4e6050",
+      "recipe_revision": "sha256:50c1453c945e89bee340c65b46ad77b2d2eea72fa05a160d7e32c5c476574e5f",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import subprocess,json; im=\"structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c\"; rows=json.loads(subprocess.check_output([\"/usr/bin/docker\",\"image\",\"inspect\",im],text=True)); assert im in rows[0][\"RepoDigests\"]; print(im+\" available locally\")'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:37:07.606997+00:00",
+      "completed_at": "2027-01-01T01:37:09.170445+00:00",
+      "result": "succeeded",
+      "redacted_output": "structurizr/structurizr@sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c available locally\n",
+      "selected_version": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "integrity_reference": "sha256:c89b54231c42da90484e6bf4e398f36a40123cb4b12c9d5f09c27eef3dc9644c",
+      "lock_references": [
+        "cascade/workspace/c4_render.py"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_d293b08c6e661ba98fe0a8709b07892e9da107684a730142c94923cac82fece4",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:8be0905350939b1a72e0bd2eab9d9de4a17679d7f33ee59782adcc42e6a9a82a",
+      "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:47ac7a859f84ab7446b787f5e1a7f383b6df68801b32f506542616b402379e8e",
+      "admitted_at": "2027-01-01T01:37:10.417966+00:00",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_d293b08c6e661ba98fe0a8709b07892e9da107684a730142c94923cac82fece4",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:8be0905350939b1a72e0bd2eab9d9de4a17679d7f33ee59782adcc42e6a9a82a",
+      "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:47ac7a859f84ab7446b787f5e1a7f383b6df68801b32f506542616b402379e8e",
+      "admitted_at": "2027-01-01T01:37:10.417966+00:00",
+      "completed_at": "2027-01-01T01:37:11.545108+00:00",
+      "result": "failed",
+      "redacted_output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/opt/conda/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz'\n",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_74ca8a0539b6d84bae555a3715a167efcd577d787aeb9548a0349f5359cc1805",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:61009732cffbf34ec3e0d5ec0847055c5fb95d32efbba107043175352f7d2e01",
+      "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51+engine'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:47ac7a859f84ab7446b787f5e1a7f383b6df68801b32f506542616b402379e8e",
+      "admitted_at": "2027-01-01T01:37:14.292242+00:00",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_74ca8a0539b6d84bae555a3715a167efcd577d787aeb9548a0349f5359cc1805",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:61009732cffbf34ec3e0d5ec0847055c5fb95d32efbba107043175352f7d2e01",
+      "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51+engine'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:47ac7a859f84ab7446b787f5e1a7f383b6df68801b32f506542616b402379e8e",
+      "admitted_at": "2027-01-01T01:37:14.292242+00:00",
+      "completed_at": "2027-01-01T01:37:15.592755+00:00",
+      "result": "failed",
+      "redacted_output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/opt/conda/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable'\n",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_c54cc4913731ccd95ea9e83e020250d93ff21e7204ffb00c2c7ebb5ccc3db972",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:1f36776cc1dd5eaaf7e1ea95b5973a6b388088c54c0aff92283a972d04ecae7f",
+      "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:37:43.933942+00:00",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_c54cc4913731ccd95ea9e83e020250d93ff21e7204ffb00c2c7ebb5ccc3db972",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:1f36776cc1dd5eaaf7e1ea95b5973a6b388088c54c0aff92283a972d04ecae7f",
+      "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:37:43.933942+00:00",
+      "completed_at": "2027-01-01T01:37:45.159675+00:00",
+      "result": "failed",
+      "redacted_output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/opt/conda/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz'\n",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_7c9cb126111b41add369df9a45a728cfed04cefd4a586ad62fc20b15806bb355",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+      "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51+engine'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:37:48.517385+00:00",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_7c9cb126111b41add369df9a45a728cfed04cefd4a586ad62fc20b15806bb355",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+      "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51+engine'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T01:37:48.517385+00:00",
+      "completed_at": "2027-01-01T01:37:49.797280+00:00",
+      "result": "failed",
+      "redacted_output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/opt/conda/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable'\n",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_68d5eafeca473cc8116d6a3bf6b94ea8e0ed75a2d4b8e89a772857960b4005a8",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:1f36776cc1dd5eaaf7e1ea95b5973a6b388088c54c0aff92283a972d04ecae7f",
+      "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T02:01:49.771866+00:00",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_68d5eafeca473cc8116d6a3bf6b94ea8e0ed75a2d4b8e89a772857960b4005a8",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:1f36776cc1dd5eaaf7e1ea95b5973a6b388088c54c0aff92283a972d04ecae7f",
+      "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T02:01:49.771866+00:00",
+      "completed_at": "2027-01-01T02:01:52.534513+00:00",
+      "result": "failed",
+      "redacted_output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/opt/conda/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz'\n",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_00d62481a6165d8e2eff16760a2e0374b3b2b5784e221834dc5065efd0bdf88c",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+      "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51+engine'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T02:01:54.733553+00:00",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_00d62481a6165d8e2eff16760a2e0374b3b2b5784e221834dc5065efd0bdf88c",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+      "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51+engine'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T02:01:54.733553+00:00",
+      "completed_at": "2027-01-01T02:01:56.086677+00:00",
+      "result": "failed",
+      "redacted_output": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/opt/conda/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable'\n",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_e1841a3f80661131c84ca5d5f5ed8ddb0fc23bf93c8238933a23f5213b5fc297",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+      "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib,urllib.request; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable\"); assert not p.exists(); p.parent.mkdir(parents=True,exist_ok=True); data=urllib.request.urlopen(\"https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.51/impeccable-linux-x64\",timeout=60).read(); assert hashlib.sha256(data).hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; p.write_bytes(data); p.chmod(0o755)'",
+      "operation_kind": "install",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T02:01:58.577577+00:00",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": "dep-approval-5ea38484-2cb7-4b97-af2c-7f67281c30bf",
+      "bootstrap_revision": 7,
+      "policy_revision": "dependency-policy-v1"
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_e1841a3f80661131c84ca5d5f5ed8ddb0fc23bf93c8238933a23f5213b5fc297",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+      "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib,urllib.request; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable\"); assert not p.exists(); p.parent.mkdir(parents=True,exist_ok=True); data=urllib.request.urlopen(\"https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.51/impeccable-linux-x64\",timeout=60).read(); assert hashlib.sha256(data).hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; p.write_bytes(data); p.chmod(0o755)'",
+      "operation_kind": "install",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T02:01:58.577577+00:00",
+      "completed_at": "2027-01-01T02:02:00.480775+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": "dep-approval-5ea38484-2cb7-4b97-af2c-7f67281c30bf",
+      "bootstrap_revision": 7,
+      "policy_revision": "dependency-policy-v1",
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_b9b418f0111f080a3d00ce13f271476d2c4eb9cfe05ceb16ffb90ca30dcae0fd",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+      "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51+engine'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T02:02:02.541151+00:00",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_b9b418f0111f080a3d00ce13f271476d2c4eb9cfe05ceb16ffb90ca30dcae0fd",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+      "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; import subprocess; r=subprocess.run([str(p),'\\''--version'\\''],capture_output=True,text=True,check=True); assert '\\''0.1.51+engine'\\'' in r.stdout'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T02:02:02.541151+00:00",
+      "completed_at": "2027-01-01T02:02:03.597104+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    },
+    {
+      "type": "admitted",
+      "attempt_id": "attempt_resume_f96a1c72a93adfe8b61e978b9352575fc19d1bfc1854c0d7a0e3c9dfccc382ae",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:1f36776cc1dd5eaaf7e1ea95b5973a6b388088c54c0aff92283a972d04ecae7f",
+      "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "target_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T02:03:10.814314+00:00",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_f96a1c72a93adfe8b61e978b9352575fc19d1bfc1854c0d7a0e3c9dfccc382ae",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:1f36776cc1dd5eaaf7e1ea95b5973a6b388088c54c0aff92283a972d04ecae7f",
+      "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T02:03:10.814314+00:00",
+      "completed_at": "2027-01-01T02:03:14.432401+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
+    }
+  ],
+  "snapshots": [
+    {
+      "snapshot_id": "evidence_80de7a823d3d49fba692a362db24f34e",
+      "manifest_revision": 2,
+      "created_at": "2027-01-01T02:09:00.534041+00:00",
+      "accepted": [
+        {
+          "dependency_id": "dep_python",
+          "attempt_id": "attempt_resume_ea7912d9cb77fd916ab9c35849a5ab3b3462f95f6a5725430bebdb415160db83",
+          "entry_revision": "sha256:567e5dced5a7f6a9fcf3f0fb123b84f7943aaaf2b6f1fef4d5216f362ce1e014",
+          "recipe_revision": "sha256:df93297330c18d91b2c3dfdff07bb779e87fc0318393b0e756dac5245894153d",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_git",
+          "attempt_id": "attempt_resume_63b50bd73c0de1c911200b520e89a2073e12aa5e00992581188a6e964b7067d6",
+          "entry_revision": "sha256:3af7aa6e982323b7aadd2790429d67add593387ba2035b58083072f8019a4513",
+          "recipe_revision": "sha256:05bdc44ef98a2feed606c9f53fb0340ba01744d8f63998dde9a56ceb9b014a84",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_node",
+          "attempt_id": "attempt_resume_38e2be0fc9290af640eea40310129e20be2de557a9655b493239973c86661371",
+          "entry_revision": "sha256:3edd17d88d9233563902e4b3c45d98e8a8a5e87a77a8dedfcc236a604ee291e1",
+          "recipe_revision": "sha256:9dbb46ed781b597b467b5171f70f79723d1f0290accc9cb057c54a25d975f47b",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_docker",
+          "attempt_id": "attempt_resume_66fe772cb67c6692d41ce2ab4f55177ea9cdd7ef82626f3edbe62bf2b711bb52",
+          "entry_revision": "sha256:06e35fede1aef865a9039321f313e5f0a13816f701f519222bb6b596ae6c58bc",
+          "recipe_revision": "sha256:ea1ac24858ad3e66cfd37c3aac2337d635c5ece73d9a3e9ce343608cb09df95c",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_pyyaml",
+          "attempt_id": "attempt_resume_bb86afdf05e9a03b30eebd5da792c527ce8fc6648e58df218b86bb971c7f5b6d",
+          "entry_revision": "sha256:11782d96683e15abdd4bc646076088e3fea33da3f9239203d46be8948673f271",
+          "recipe_revision": "sha256:6d22252f6a8440dfe52f7b844c5927f9a366d92aedc2e5bab82854f9876fdab5",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_cursor_sdk",
+          "attempt_id": "attempt_resume_fbe2b46bca5813615324cc40ea387ef212bb5a20387aa8c2de48af0cd1b100df",
+          "entry_revision": "sha256:8cefa50cad9f45f06bd300e52921193ef438e8417c62679cc03331ca8eb74020",
+          "recipe_revision": "sha256:c7b7fdfeee07e0ae19f3f2f8f36e1e46e0ddd75d50e0f726b2cba5d0e622d55c",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_langgraph",
+          "attempt_id": "attempt_resume_c9576059d51ca86577bb24b1aea5fa52718cc30e04436c6585438e841dfefc82",
+          "entry_revision": "sha256:7db0db4e5e031675e366e9657cdd1ad1fcac558b13df78c7a05582d5f46d9c77",
+          "recipe_revision": "sha256:88c8490628952dc9b5eb4de0b793bf0563ea3edcaf7202da095fbfd730fb4aa8",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_langgraph_sqlite",
+          "attempt_id": "attempt_resume_0c92447951104dadda0df7cbe0a31b854f8ea3c042da5ca940ced9eea5e12af5",
+          "entry_revision": "sha256:9e68071cfebfaecaa112f1bd2b319cc0486ae7f28015e4740c632ba1ae9107df",
+          "recipe_revision": "sha256:97d948fa9f9178dd3dd2f0c3730ba27af8b029fc63bce14f6bc352e38809bf4e",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_pytest",
+          "attempt_id": "attempt_resume_c49b79c2011f244af23a4407c19cb4c103cba19b1c3d563256dbfb930dbda277",
+          "entry_revision": "sha256:7afb936ec64620b64df8f352d8a437360298f2d7d42b749acfb4305b4921d070",
+          "recipe_revision": "sha256:b4e6c4a879bb0b0a54484e4c71596fe26bd249b7f25a671a2866223ce75b7b6d",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_playwright",
+          "attempt_id": "attempt_resume_f37d71204e5fa2ab0f4303c9e17f27896cbcb0bda76e5fa93231d99be3837f09",
+          "entry_revision": "sha256:177ecaf4fae697675bb6c06b8e77631922440b6fd4d1fc69cd63520eaad0a65f",
+          "recipe_revision": "sha256:586cbc794dffd594e7fe3b3d024794066f260c967be632ff35cd73a4f9e2d90b",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_chromium",
+          "attempt_id": "attempt_resume_e4c2b9edb53e6bcec88e55202c9f19db5fe5976041249f2dc2142eb6d8ba2515",
+          "entry_revision": "sha256:69b6b460fdb0f99ad2a8668ea05165344fcff90cfed1eb2bc96c8f0a310b9d6e",
+          "recipe_revision": "sha256:35fa7b05f582a2ed6ba40aae56f88a3b9826cd9b691d3a1cc0b53256836db266",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_structurizr",
+          "attempt_id": "attempt_resume_44420b1f9eed24c8ed80389c382c03a7d783207e6c16106f0ac48c1411f9c5bf",
+          "entry_revision": "sha256:c7612db681670c4b1495f5645644bb35aeb89abbb69069789ea8ae711f4e6050",
+          "recipe_revision": "sha256:50c1453c945e89bee340c65b46ad77b2d2eea72fa05a160d7e32c5c476574e5f",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_impeccable_skill",
+          "attempt_id": "attempt_resume_f96a1c72a93adfe8b61e978b9352575fc19d1bfc1854c0d7a0e3c9dfccc382ae",
+          "entry_revision": "sha256:1f36776cc1dd5eaaf7e1ea95b5973a6b388088c54c0aff92283a972d04ecae7f",
+          "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_impeccable_engine",
+          "attempt_id": "attempt_resume_b9b418f0111f080a3d00ce13f271476d2c4eb9cfe05ceb16ffb90ca30dcae0fd",
+          "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+          "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        }
+      ]
+    },
+    {
+      "snapshot_id": "evidence_a726b563ef1340d3abbb387faefe149f",
+      "manifest_revision": 2,
+      "created_at": "2027-01-01T02:13:55.237251+00:00",
+      "accepted": [
+        {
+          "dependency_id": "dep_python",
+          "attempt_id": "attempt_resume_ea7912d9cb77fd916ab9c35849a5ab3b3462f95f6a5725430bebdb415160db83",
+          "entry_revision": "sha256:567e5dced5a7f6a9fcf3f0fb123b84f7943aaaf2b6f1fef4d5216f362ce1e014",
+          "recipe_revision": "sha256:df93297330c18d91b2c3dfdff07bb779e87fc0318393b0e756dac5245894153d",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_git",
+          "attempt_id": "attempt_resume_63b50bd73c0de1c911200b520e89a2073e12aa5e00992581188a6e964b7067d6",
+          "entry_revision": "sha256:3af7aa6e982323b7aadd2790429d67add593387ba2035b58083072f8019a4513",
+          "recipe_revision": "sha256:05bdc44ef98a2feed606c9f53fb0340ba01744d8f63998dde9a56ceb9b014a84",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_node",
+          "attempt_id": "attempt_resume_38e2be0fc9290af640eea40310129e20be2de557a9655b493239973c86661371",
+          "entry_revision": "sha256:3edd17d88d9233563902e4b3c45d98e8a8a5e87a77a8dedfcc236a604ee291e1",
+          "recipe_revision": "sha256:9dbb46ed781b597b467b5171f70f79723d1f0290accc9cb057c54a25d975f47b",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_docker",
+          "attempt_id": "attempt_resume_66fe772cb67c6692d41ce2ab4f55177ea9cdd7ef82626f3edbe62bf2b711bb52",
+          "entry_revision": "sha256:06e35fede1aef865a9039321f313e5f0a13816f701f519222bb6b596ae6c58bc",
+          "recipe_revision": "sha256:ea1ac24858ad3e66cfd37c3aac2337d635c5ece73d9a3e9ce343608cb09df95c",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_pyyaml",
+          "attempt_id": "attempt_resume_bb86afdf05e9a03b30eebd5da792c527ce8fc6648e58df218b86bb971c7f5b6d",
+          "entry_revision": "sha256:11782d96683e15abdd4bc646076088e3fea33da3f9239203d46be8948673f271",
+          "recipe_revision": "sha256:6d22252f6a8440dfe52f7b844c5927f9a366d92aedc2e5bab82854f9876fdab5",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_cursor_sdk",
+          "attempt_id": "attempt_resume_fbe2b46bca5813615324cc40ea387ef212bb5a20387aa8c2de48af0cd1b100df",
+          "entry_revision": "sha256:8cefa50cad9f45f06bd300e52921193ef438e8417c62679cc03331ca8eb74020",
+          "recipe_revision": "sha256:c7b7fdfeee07e0ae19f3f2f8f36e1e46e0ddd75d50e0f726b2cba5d0e622d55c",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_langgraph",
+          "attempt_id": "attempt_resume_c9576059d51ca86577bb24b1aea5fa52718cc30e04436c6585438e841dfefc82",
+          "entry_revision": "sha256:7db0db4e5e031675e366e9657cdd1ad1fcac558b13df78c7a05582d5f46d9c77",
+          "recipe_revision": "sha256:88c8490628952dc9b5eb4de0b793bf0563ea3edcaf7202da095fbfd730fb4aa8",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_langgraph_sqlite",
+          "attempt_id": "attempt_resume_0c92447951104dadda0df7cbe0a31b854f8ea3c042da5ca940ced9eea5e12af5",
+          "entry_revision": "sha256:9e68071cfebfaecaa112f1bd2b319cc0486ae7f28015e4740c632ba1ae9107df",
+          "recipe_revision": "sha256:97d948fa9f9178dd3dd2f0c3730ba27af8b029fc63bce14f6bc352e38809bf4e",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_pytest",
+          "attempt_id": "attempt_resume_c49b79c2011f244af23a4407c19cb4c103cba19b1c3d563256dbfb930dbda277",
+          "entry_revision": "sha256:7afb936ec64620b64df8f352d8a437360298f2d7d42b749acfb4305b4921d070",
+          "recipe_revision": "sha256:b4e6c4a879bb0b0a54484e4c71596fe26bd249b7f25a671a2866223ce75b7b6d",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_playwright",
+          "attempt_id": "attempt_resume_f37d71204e5fa2ab0f4303c9e17f27896cbcb0bda76e5fa93231d99be3837f09",
+          "entry_revision": "sha256:177ecaf4fae697675bb6c06b8e77631922440b6fd4d1fc69cd63520eaad0a65f",
+          "recipe_revision": "sha256:586cbc794dffd594e7fe3b3d024794066f260c967be632ff35cd73a4f9e2d90b",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_chromium",
+          "attempt_id": "attempt_resume_e4c2b9edb53e6bcec88e55202c9f19db5fe5976041249f2dc2142eb6d8ba2515",
+          "entry_revision": "sha256:69b6b460fdb0f99ad2a8668ea05165344fcff90cfed1eb2bc96c8f0a310b9d6e",
+          "recipe_revision": "sha256:35fa7b05f582a2ed6ba40aae56f88a3b9826cd9b691d3a1cc0b53256836db266",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_structurizr",
+          "attempt_id": "attempt_resume_44420b1f9eed24c8ed80389c382c03a7d783207e6c16106f0ac48c1411f9c5bf",
+          "entry_revision": "sha256:c7612db681670c4b1495f5645644bb35aeb89abbb69069789ea8ae711f4e6050",
+          "recipe_revision": "sha256:50c1453c945e89bee340c65b46ad77b2d2eea72fa05a160d7e32c5c476574e5f",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_impeccable_skill",
+          "attempt_id": "attempt_resume_f96a1c72a93adfe8b61e978b9352575fc19d1bfc1854c0d7a0e3c9dfccc382ae",
+          "entry_revision": "sha256:1f36776cc1dd5eaaf7e1ea95b5973a6b388088c54c0aff92283a972d04ecae7f",
+          "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_impeccable_engine",
+          "attempt_id": "attempt_resume_b9b418f0111f080a3d00ce13f271476d2c4eb9cfe05ceb16ffb90ca30dcae0fd",
+          "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+          "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        }
+      ]
+    },
+    {
+      "snapshot_id": "evidence_1acc20ca759b4b9bb181e05690c2b18d",
+      "manifest_revision": 2,
+      "created_at": "2027-01-01T02:37:21.066321+00:00",
+      "accepted": [
+        {
+          "dependency_id": "dep_python",
+          "attempt_id": "attempt_resume_ea7912d9cb77fd916ab9c35849a5ab3b3462f95f6a5725430bebdb415160db83",
+          "entry_revision": "sha256:567e5dced5a7f6a9fcf3f0fb123b84f7943aaaf2b6f1fef4d5216f362ce1e014",
+          "recipe_revision": "sha256:df93297330c18d91b2c3dfdff07bb779e87fc0318393b0e756dac5245894153d",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_git",
+          "attempt_id": "attempt_resume_63b50bd73c0de1c911200b520e89a2073e12aa5e00992581188a6e964b7067d6",
+          "entry_revision": "sha256:3af7aa6e982323b7aadd2790429d67add593387ba2035b58083072f8019a4513",
+          "recipe_revision": "sha256:05bdc44ef98a2feed606c9f53fb0340ba01744d8f63998dde9a56ceb9b014a84",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_node",
+          "attempt_id": "attempt_resume_38e2be0fc9290af640eea40310129e20be2de557a9655b493239973c86661371",
+          "entry_revision": "sha256:3edd17d88d9233563902e4b3c45d98e8a8a5e87a77a8dedfcc236a604ee291e1",
+          "recipe_revision": "sha256:9dbb46ed781b597b467b5171f70f79723d1f0290accc9cb057c54a25d975f47b",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_docker",
+          "attempt_id": "attempt_resume_66fe772cb67c6692d41ce2ab4f55177ea9cdd7ef82626f3edbe62bf2b711bb52",
+          "entry_revision": "sha256:06e35fede1aef865a9039321f313e5f0a13816f701f519222bb6b596ae6c58bc",
+          "recipe_revision": "sha256:ea1ac24858ad3e66cfd37c3aac2337d635c5ece73d9a3e9ce343608cb09df95c",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_pyyaml",
+          "attempt_id": "attempt_resume_bb86afdf05e9a03b30eebd5da792c527ce8fc6648e58df218b86bb971c7f5b6d",
+          "entry_revision": "sha256:11782d96683e15abdd4bc646076088e3fea33da3f9239203d46be8948673f271",
+          "recipe_revision": "sha256:6d22252f6a8440dfe52f7b844c5927f9a366d92aedc2e5bab82854f9876fdab5",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_cursor_sdk",
+          "attempt_id": "attempt_resume_fbe2b46bca5813615324cc40ea387ef212bb5a20387aa8c2de48af0cd1b100df",
+          "entry_revision": "sha256:8cefa50cad9f45f06bd300e52921193ef438e8417c62679cc03331ca8eb74020",
+          "recipe_revision": "sha256:c7b7fdfeee07e0ae19f3f2f8f36e1e46e0ddd75d50e0f726b2cba5d0e622d55c",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_langgraph",
+          "attempt_id": "attempt_resume_c9576059d51ca86577bb24b1aea5fa52718cc30e04436c6585438e841dfefc82",
+          "entry_revision": "sha256:7db0db4e5e031675e366e9657cdd1ad1fcac558b13df78c7a05582d5f46d9c77",
+          "recipe_revision": "sha256:88c8490628952dc9b5eb4de0b793bf0563ea3edcaf7202da095fbfd730fb4aa8",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_langgraph_sqlite",
+          "attempt_id": "attempt_resume_0c92447951104dadda0df7cbe0a31b854f8ea3c042da5ca940ced9eea5e12af5",
+          "entry_revision": "sha256:9e68071cfebfaecaa112f1bd2b319cc0486ae7f28015e4740c632ba1ae9107df",
+          "recipe_revision": "sha256:97d948fa9f9178dd3dd2f0c3730ba27af8b029fc63bce14f6bc352e38809bf4e",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_pytest",
+          "attempt_id": "attempt_resume_c49b79c2011f244af23a4407c19cb4c103cba19b1c3d563256dbfb930dbda277",
+          "entry_revision": "sha256:7afb936ec64620b64df8f352d8a437360298f2d7d42b749acfb4305b4921d070",
+          "recipe_revision": "sha256:b4e6c4a879bb0b0a54484e4c71596fe26bd249b7f25a671a2866223ce75b7b6d",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_playwright",
+          "attempt_id": "attempt_resume_f37d71204e5fa2ab0f4303c9e17f27896cbcb0bda76e5fa93231d99be3837f09",
+          "entry_revision": "sha256:177ecaf4fae697675bb6c06b8e77631922440b6fd4d1fc69cd63520eaad0a65f",
+          "recipe_revision": "sha256:586cbc794dffd594e7fe3b3d024794066f260c967be632ff35cd73a4f9e2d90b",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_chromium",
+          "attempt_id": "attempt_resume_e4c2b9edb53e6bcec88e55202c9f19db5fe5976041249f2dc2142eb6d8ba2515",
+          "entry_revision": "sha256:69b6b460fdb0f99ad2a8668ea05165344fcff90cfed1eb2bc96c8f0a310b9d6e",
+          "recipe_revision": "sha256:35fa7b05f582a2ed6ba40aae56f88a3b9826cd9b691d3a1cc0b53256836db266",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_structurizr",
+          "attempt_id": "attempt_resume_44420b1f9eed24c8ed80389c382c03a7d783207e6c16106f0ac48c1411f9c5bf",
+          "entry_revision": "sha256:c7612db681670c4b1495f5645644bb35aeb89abbb69069789ea8ae711f4e6050",
+          "recipe_revision": "sha256:50c1453c945e89bee340c65b46ad77b2d2eea72fa05a160d7e32c5c476574e5f",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_impeccable_skill",
+          "attempt_id": "attempt_resume_f96a1c72a93adfe8b61e978b9352575fc19d1bfc1854c0d7a0e3c9dfccc382ae",
+          "entry_revision": "sha256:1f36776cc1dd5eaaf7e1ea95b5973a6b388088c54c0aff92283a972d04ecae7f",
+          "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_impeccable_engine",
+          "attempt_id": "attempt_resume_b9b418f0111f080a3d00ce13f271476d2c4eb9cfe05ceb16ffb90ca30dcae0fd",
+          "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+          "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        }
+      ]
+    },
+    {
+      "snapshot_id": "evidence_287c7294e489420ebaef2606e81ce8c8",
+      "manifest_revision": 2,
+      "created_at": "2027-01-01T02:40:31.127455+00:00",
+      "accepted": [
+        {
+          "dependency_id": "dep_python",
+          "attempt_id": "attempt_resume_ea7912d9cb77fd916ab9c35849a5ab3b3462f95f6a5725430bebdb415160db83",
+          "entry_revision": "sha256:567e5dced5a7f6a9fcf3f0fb123b84f7943aaaf2b6f1fef4d5216f362ce1e014",
+          "recipe_revision": "sha256:df93297330c18d91b2c3dfdff07bb779e87fc0318393b0e756dac5245894153d",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_git",
+          "attempt_id": "attempt_resume_63b50bd73c0de1c911200b520e89a2073e12aa5e00992581188a6e964b7067d6",
+          "entry_revision": "sha256:3af7aa6e982323b7aadd2790429d67add593387ba2035b58083072f8019a4513",
+          "recipe_revision": "sha256:05bdc44ef98a2feed606c9f53fb0340ba01744d8f63998dde9a56ceb9b014a84",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_node",
+          "attempt_id": "attempt_resume_38e2be0fc9290af640eea40310129e20be2de557a9655b493239973c86661371",
+          "entry_revision": "sha256:3edd17d88d9233563902e4b3c45d98e8a8a5e87a77a8dedfcc236a604ee291e1",
+          "recipe_revision": "sha256:9dbb46ed781b597b467b5171f70f79723d1f0290accc9cb057c54a25d975f47b",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_docker",
+          "attempt_id": "attempt_resume_66fe772cb67c6692d41ce2ab4f55177ea9cdd7ef82626f3edbe62bf2b711bb52",
+          "entry_revision": "sha256:06e35fede1aef865a9039321f313e5f0a13816f701f519222bb6b596ae6c58bc",
+          "recipe_revision": "sha256:ea1ac24858ad3e66cfd37c3aac2337d635c5ece73d9a3e9ce343608cb09df95c",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_pyyaml",
+          "attempt_id": "attempt_resume_bb86afdf05e9a03b30eebd5da792c527ce8fc6648e58df218b86bb971c7f5b6d",
+          "entry_revision": "sha256:11782d96683e15abdd4bc646076088e3fea33da3f9239203d46be8948673f271",
+          "recipe_revision": "sha256:6d22252f6a8440dfe52f7b844c5927f9a366d92aedc2e5bab82854f9876fdab5",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_cursor_sdk",
+          "attempt_id": "attempt_resume_fbe2b46bca5813615324cc40ea387ef212bb5a20387aa8c2de48af0cd1b100df",
+          "entry_revision": "sha256:8cefa50cad9f45f06bd300e52921193ef438e8417c62679cc03331ca8eb74020",
+          "recipe_revision": "sha256:c7b7fdfeee07e0ae19f3f2f8f36e1e46e0ddd75d50e0f726b2cba5d0e622d55c",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_langgraph",
+          "attempt_id": "attempt_resume_c9576059d51ca86577bb24b1aea5fa52718cc30e04436c6585438e841dfefc82",
+          "entry_revision": "sha256:7db0db4e5e031675e366e9657cdd1ad1fcac558b13df78c7a05582d5f46d9c77",
+          "recipe_revision": "sha256:88c8490628952dc9b5eb4de0b793bf0563ea3edcaf7202da095fbfd730fb4aa8",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_langgraph_sqlite",
+          "attempt_id": "attempt_resume_0c92447951104dadda0df7cbe0a31b854f8ea3c042da5ca940ced9eea5e12af5",
+          "entry_revision": "sha256:9e68071cfebfaecaa112f1bd2b319cc0486ae7f28015e4740c632ba1ae9107df",
+          "recipe_revision": "sha256:97d948fa9f9178dd3dd2f0c3730ba27af8b029fc63bce14f6bc352e38809bf4e",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_pytest",
+          "attempt_id": "attempt_resume_c49b79c2011f244af23a4407c19cb4c103cba19b1c3d563256dbfb930dbda277",
+          "entry_revision": "sha256:7afb936ec64620b64df8f352d8a437360298f2d7d42b749acfb4305b4921d070",
+          "recipe_revision": "sha256:b4e6c4a879bb0b0a54484e4c71596fe26bd249b7f25a671a2866223ce75b7b6d",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_playwright",
+          "attempt_id": "attempt_resume_f37d71204e5fa2ab0f4303c9e17f27896cbcb0bda76e5fa93231d99be3837f09",
+          "entry_revision": "sha256:177ecaf4fae697675bb6c06b8e77631922440b6fd4d1fc69cd63520eaad0a65f",
+          "recipe_revision": "sha256:586cbc794dffd594e7fe3b3d024794066f260c967be632ff35cd73a4f9e2d90b",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_chromium",
+          "attempt_id": "attempt_resume_e4c2b9edb53e6bcec88e55202c9f19db5fe5976041249f2dc2142eb6d8ba2515",
+          "entry_revision": "sha256:69b6b460fdb0f99ad2a8668ea05165344fcff90cfed1eb2bc96c8f0a310b9d6e",
+          "recipe_revision": "sha256:35fa7b05f582a2ed6ba40aae56f88a3b9826cd9b691d3a1cc0b53256836db266",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_structurizr",
+          "attempt_id": "attempt_resume_44420b1f9eed24c8ed80389c382c03a7d783207e6c16106f0ac48c1411f9c5bf",
+          "entry_revision": "sha256:c7612db681670c4b1495f5645644bb35aeb89abbb69069789ea8ae711f4e6050",
+          "recipe_revision": "sha256:50c1453c945e89bee340c65b46ad77b2d2eea72fa05a160d7e32c5c476574e5f",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_impeccable_skill",
+          "attempt_id": "attempt_resume_f96a1c72a93adfe8b61e978b9352575fc19d1bfc1854c0d7a0e3c9dfccc382ae",
+          "entry_revision": "sha256:1f36776cc1dd5eaaf7e1ea95b5973a6b388088c54c0aff92283a972d04ecae7f",
+          "recipe_revision": "sha256:5a9d131b8027ff646219e16d4bbf573f17240af48643a1b3bcbe7dbfe8860532",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        },
+        {
+          "dependency_id": "dep_impeccable_engine",
+          "attempt_id": "attempt_resume_b9b418f0111f080a3d00ce13f271476d2c4eb9cfe05ceb16ffb90ca30dcae0fd",
+          "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+          "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+          "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955"
+        }
+      ]
+    }
+  ]
+}

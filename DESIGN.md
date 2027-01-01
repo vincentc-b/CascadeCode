@@ -203,6 +203,15 @@ Callers verify observation provenance and compare the two sides.
 The component's native `cascade-delivery-code` view binds these test entry
 points to their source declarations; the test fixture grants no production
 approval or independent review authority.
+The [Epic card browser test](tests/war_room/test_open_reviews_api.py)
+`test_external_epic_recheck_from_card` holds a board read across a scripted
+host merge. The authenticated recheck wakes the selected owner. Chromium
+checks pending closeout before and after release and reads confirmation
+from the local registry on reload. The fixture has no live submission role.
+In the same test boundary, `test_feature_card_recovery` checks the registered
+destination against a scripted host. Local Git ancestry distinguishes the
+final Epic target from a predecessor. Registry receipts and FeatureCompleted
+events distinguish integration from an unmerged closure across reconciliation.
 
 Verification locations: [dispatch](tests/watchdog/test_dispatch.py),
 [execution ledger](tests/task/test_execution.py),

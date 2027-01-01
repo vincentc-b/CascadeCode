@@ -654,3 +654,15 @@ publication receipt before admitting closure. Missing resolution request identit
 for a registered Epic action refuses closure rather than treating it as an
 ordinary review. Retirement requires the accepted merge in local history and independent
 checkout and descendant proofs. Legacy receipts require a fresh review check.
+
+In cascade-boss-code, [reconcile_completion](../completion_reconcile.py) scopes selected observations to their owner. Feature delivery requires a current completion receipt and FeatureCompleted event before dependent admission and parent preparation. Replay checks durable evidence again so interrupted follow-up can run through normal dispatch gates. Epic verification uses the supplied observation under the lifecycle lock and checks landed history and CI before event recovery.
+
+```mermaid
+flowchart LR
+  Observation --> Verification
+  Verification -->|integration pending| Retry
+  Retry --> Verification
+  Verification --> Receipt --> Event --> Followup
+```
+
+During a sparse scheduled pass, [reconcile_completion](../completion_reconcile.py) checks the parent of each newly completed Feature so the last delivery can start Epic review preparation before the Epic has a registered route. Manual observations require verified delivery before waking the parent.
