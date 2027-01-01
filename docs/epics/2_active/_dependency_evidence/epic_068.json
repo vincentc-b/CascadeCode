@@ -1047,6 +1047,42 @@
       "approval_reference": null,
       "bootstrap_revision": null,
       "policy_revision": null
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_dcb3e0a234efa59f802bf02aca4431cc9672273c48972981c4d183b4674a5e7c",
+      "dependency_id": "dep_impeccable_skill",
+      "manifest_revision": 1,
+      "entry_revision": "sha256:9ceb275f0a5f441ef6fd46493eed0ae75fa11a5ed4c76f37883bfbdd92497fc4",
+      "recipe_revision": "sha256:c4e9ef757902fde13f9118fdb4ac9f8ba3b7490a75247000257ea7f1028de662",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_068/.cascade/dependencies/epic_068/impeccable-source.tar.gz\"); assert hashlib.file_digest(p.open('\\''rb'\\''),'\\''sha256'\\'').hexdigest()==\"58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73\"; import tarfile; t=tarfile.open(p); prefix='\\''impeccable-cd6468b3fa292d0c1625ebf275e0221d14858b77/'\\''; assert t.extractfile(prefix+'\\''ENGINE_VERSION'\\'').read().strip()==b'\\''0.1.51'\\''; assert b'\\''version: 4.13.16'\\'' in t.extractfile(prefix+'\\''.agents/skills/impeccable/SKILL.md'\\'').read()'",
+      "operation_kind": "read_only",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T20:43:39.606290+00:00",
+      "completed_at": "2027-01-01T20:43:42.538407+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "4.13.16",
+      "integrity_reference": "sha256:58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77"
+      ],
+      "approval_reference": null,
+      "bootstrap_revision": null,
+      "policy_revision": null,
+      "authority_current": true
     }
   ],
   "snapshots": []
