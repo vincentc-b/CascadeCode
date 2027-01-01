@@ -63,30 +63,53 @@ Submitting a brief creates `cascade/brief/epic_NNN`, commits the new backlog Epi
 When automation is enabled, `cascade up` polls the configured remote product trunk every `automation.poll_seconds` (default 15 seconds), fetches through normal Git operations, and atomically refreshes a read-only backlog snapshot under `.cascade/backlog_snapshot` without checking out, merging, or resetting the operator trunk. The War Room **Pull main** button uses the same refresh path. Newly merged remote briefs appear in the supervisor board from that snapshot; epic activation cuts integration branches from the fetched revision recorded in snapshot provenance. Refresh failure retains the last valid snapshot. This path never pushes `main`, `master`, a Feature branch, or any other branch. When automation is disabled, **Pull main** keeps the prior behavior: fetch plus fast-forward on the checked-out product trunk only, refusing a non-trunk checkout or non-fast-forward update.
 
 ```mermaid
-flowchart LR
-  FORM[Create brief] --> BRANCH[brief branch + commit]
+flowchart TD
+  FORM[Create brief] --> BRANCH[Commit brief on its branch]
   BRANCH --> MR[Brief MR]
-  MR -->|human merges| POLL[War Room pulls trunk]
+  MR -->|Human merges| POLL[War Room pulls trunk]
   POLL --> BACKLOG[Epic backlog]
-  BACKLOG -->|human activates| EPIC[Epic Team plans]
-  EPIC -->|approve Epic or individual Features| FEATURES[Dispatch eligible Features]
-  FEATURES --> TASKS[Feature team plans Tasks]
-  TASKS --> SWE[Implement and test]
-  SWE -->|tested change or failed attempt| REVIEW{Architect reviews Task}
-  REVIEW -->|ambiguous assignment| CLARIFY[Feature team clarifies same Task between turns]
-  CLARIFY --> REVIEW
-  REVIEW -->|specific changes within allowance| SWE
-  REVIEW -->|original allowance spent| SUCCESSOR[One replacement with revised instructions]
+  BACKLOG -->|Human activates| EPIC[Epic team plans and signs off]
+  EPIC --> APPROVE[Approve plan or individual Features]
+  APPROVE --> FEATURES[Dispatch eligible Features]
+  FEATURES --> PLAN[Feature team plans Tasks]
+  PLAN --> TASKS[Dispatch eligible Tasks]
+  TASKS --> SWE[Implement and validate]
+  SWE --> REVIEW{Architect reviews Task}
+  REVIEW -->|Changes requested| CORRECT[Resume same Task with feedback]
+  CORRECT --> SWE
+  REVIEW -->|Original revision limit reached| SUCCESSOR[One replacement with revised instructions]
   SUCCESSOR --> SWE
-  REVIEW -->|new approach for existing replacement| SWE
-  REVIEW -->|accept current tested change| COMMITS[Integrate on Feature branch]
-  COMMITS -->|all Tasks finished| LEAD{Lead reviews integrated Feature}
-  LEAD -->|corrective Task needed| TASKS
-  LEAD -->|ready| DRAFT[Cascade prepares and monitors Feature PR]
-  DRAFT -->|conflict, CI failure or feedback| TEAM[Feature team resolves issue]
-  TEAM --> DRAFT
-  DRAFT -->|current acceptance and intended Epic integration proved| CLOSE[Feature closes and Epic continues]
+  REVIEW -->|Replan existing replacement| CORRECT
+  REVIEW -->|Accepted| MERGE[Merge validated Task into Feature]
+  MERGE --> ALLTASKS{All Tasks complete?}
+  ALLTASKS -->|No| TASKS
+  ALLTASKS -->|Yes| LEAD{Lead reviews integrated Feature}
+  LEAD -->|Additional work| FIX[Mint corrective Task on integrated code]
+  FIX --> TASKS
+  LEAD -->|Satisfied| PR[Publish Feature PR]
+  PR -->|Conflict, CI failure or feedback| TEAM[Feature team resolves issue]
+  TEAM --> PR
+  PR -->|Accepted and integrated into Epic| DONE[Feature complete]
+  DONE --> ALLFEATURES{All Features complete?}
+  ALLFEATURES -->|No| FEATURES
+  ALLFEATURES -->|Yes| EPICPR[Publish Epic PR]
+  EPICPR -->|War Room or external merge| CONFIRM[Confirm registered PR merged]
+  CONFIRM --> CLOSE[Close Epic]
 ```
+
+**Corrections preserve work.** Before merge, the Architect returns concrete
+feedback to the same Task, checkout and checkpoint. The SWE amends the change
+and validates it again. The [revision policy](cascade/task/DESIGN.md#feature-review)
+allows two ordinary revisions by default, one optional focused correction
+and at most one replacement. A replacement can be replanned with a different
+approach. Repeating unchanged evidence after replanning pauses automatic review.
+After merge, the Feature Lead can add a corrective Task based on the integrated
+code. Completed Tasks stay complete.
+
+The two completion decisions apply to each owner independently. Ready siblings
+can already be running. A handoff wakes the relevant owner and the normal
+dispatcher checks dependencies and capacity. A periodic local pass recovers
+missed work without waiting for the next remote review poll.
 
 At activation the operator confirms a provider, role-specific models and
 reasoning, and a team Flex setting. The [activation transaction](cascade/watchdog/dispatch.py)
@@ -680,7 +703,10 @@ Planning teams write specs and never move their own children. The human starts a
 | Mint Feature into `1_backlog` | yes | no | yes | no |
 | Mint Task into `1_backlog` | yes | no | no | yes |
 
-Planning teams still cannot move their own children into `2_active`. They mint complete plans into backlog. The watchdog is the single transition authority: after an epic is activated, it dispatches the next dependency-ready Feature, then dispatches that Feature's ready Tasks up to `task_parallelism`. Only one Feature plan per Epic runs at once so its output and questions can be incorporated into the Epic context before the next plan starts.
+Planning teams mint child plans in backlog. The watchdog dispatches eligible
+approved Features and starts ready Tasks up to `task_parallelism`. Serial
+delivery waits for sibling integration. Stacked delivery may start a Feature
+from an eligible open predecessor.
 
 Human dispatch routes remain recovery controls for blocked work. They are not part of the normal flow.
 
@@ -897,7 +923,7 @@ A single process watches the board directories (fs events or a short poll).
 | Eligible Task appears in backlog | Start implementation when dependencies are complete and an implementation slot is available. |
 | Validated Task or failed attempt | Ask the Feature Architect to review the exact proposal or redirect the attempt. A failed attempt cannot be accepted. |
 | `TaskChangesRequested` | Resume the same Task with feedback. A replacement instead starts with a new Task plan. |
-| Accepted Task | Integrate the validated change, move the Task to `3_completed` and enqueue `TaskMerged`. |
+| Accepted Task | Compare both Git heads with the accepted pair, integrate, move the Task to `3_completed` and deliver one replayable `TaskMerged` to its Feature. |
 | All child Tasks finished | Route the integrated change to the Lead. If no new work is needed, prepare the PR and monitor conflicts, CI and feedback. |
 | Feature MR merged | Complete Feature locally and enqueue `FeatureCompleted` to its Epic |
 | All child Features of an Epic completed | Reconcile Epic readiness and prepare the Epic review when eligible. |
@@ -922,7 +948,11 @@ Dependencies live on the plan, not in the watchdog's head:
 
 - Feature and Task frontmatter: `depends_on: [id, …]`
 - Repeated in the body's breakdown / Depends-on section
-- A node is dispatchable only when every listed ID is in `3_completed`
+- Epic dependencies follow the verified merge of the registered Epic PR. A
+  completed document staged for publication in the Epic checkout cannot release
+  work. Offline promotion to trunk still counts.
+- Task dependencies require completion. Feature dependencies follow the
+  integration or stacking rules below.
 - The Boss may sequence work; it may not invent edges that are not on the `.md`
 
 Lifecycle dependency readiness does not establish delivery. Integration-required

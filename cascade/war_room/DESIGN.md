@@ -157,7 +157,15 @@ Feature's portion of that reviewable Epic plan. Once authorized, a Feature's
 Readiness links respect the same availability. Enable **Approve plan** only
 with positive readiness. A refused Feature eligibility disables approval.
 Approval from the written scope requires that scope to be reviewable.
-Offer **Close epic** only after planning and child completion. Pending closeout has its own retry action. A draft or a URL
+When a child needs architecture review context, **Review and approve plan**
+opens the plan viewer so approval includes the evidence shown to the operator.
+An interrupted bulk approval reports which independently approved Features
+can start and which remain. Retrying preserves valid approvals.
+In automated projects the Task card shows review progress and leaves merging
+to the controller. Manual projects retain **Merge task**.
+An open Feature PR does not count toward Epic completion, even if its branch
+already contains a completed document. Offer **Close epic** only after
+planning and child integration. Pending closeout has its own retry action. A draft or a URL
 alone cannot enable an implementation review link.
 
 **DEC-WARROOM-CARD-001**. [buildRow](static/war_room.js) renders the current

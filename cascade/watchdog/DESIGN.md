@@ -558,6 +558,17 @@ audit evidence. [config.py](config.py) validates these independent settings;
 automatic investigations. This is a repository operational choice, not a
 requirement for responsive architecture rendering.
 
+## Local follow-ups
+
+[Graph handoffs](../workspace/kickoff.py) coalesce completed Lead turns and
+wait for graph ownership to release. The ordinary [dispatcher](../automation.py)
+can start a new corrective Task. The local completion pass rechecks unpublished
+Features with finished children using the same rollup rules and publication
+backoff. It also runs on the regular work tick after restart. Remote review
+deadlines apply to registered PRs. A Boss drain reads the merged inventory
+and dispatches with the requested parent, including Tasks minted in a
+Feature checkout. See the [lifecycle scenarios](../../tests/lifecycle/test_approval_to_rollup_scenario.py).
+
 ## Open-review observation
 
 **REQ-WATCHDOG-CONFLICT-001** The owning Feature team must hear about an

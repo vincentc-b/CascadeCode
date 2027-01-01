@@ -743,8 +743,10 @@ and conflicts can still return to the team.
 **DEC-FEATURE-REVIEW-003**. The [queue](../workspace/kickoff.py) consumes
 activation, minting and intermediate merge receipts without calling a model.
 The [graph](graph.py) routes `TaskReviewRequested` directly to the Architect
-and coalesces final merges into a single Lead turn. Keep the last merge
-in its original queue position so the Lead sees a later repair request.
+and coalesces final merges into a single Lead turn. Ordinary team notes in
+the same batch remain context for the final merge. A later authorized repair
+keeps priority. Once the Lead releases the graph, the supervisor checks for
+corrective Tasks and retries local publication.
 If the Lead has already created the reserved repair Task, the handoff ends
 that planning turn. The Architect receives the child's delivery or actual
 failure through the usual review event. A refusal before SWE launch spends
