@@ -279,6 +279,36 @@ merge. Recovery uses the registered route and generation and existing delivery
 receipts. The [War Room](war_room/DESIGN.md#review-actions-and-closeout-feedback)
 owns the operator interaction.
 
+[request_review_merge](review.py) compares the inspected owner, registered URL
+and number, forge, generation, both branches and both commits against the live
+snapshot. Feature delivery must still await the published review. Epic delivery
+also waits for its child reviews. Mandatory checks, review health and applicable
+exact-result receipts gate the claim. Under the registry write lock,
+`persist_merge_attempt` compares the current row and atomically writes
+`.cascade/merge-attempts/<identity digest>.json`. The digest excludes polling
+revisions so fresh evidence cannot authorize a second submission. Publication
+and observation writes leave peer receipts intact. Host calls run outside the
+lock. A crash even before dispatch leaves an uncertain claim.
+
+[conditional_merge_adapter](tracking.py) returns no capability for GitHub or
+GitLab because their source SHA guards leave the destination mutable. Eligible
+requests return unsupported with the review link before claiming an attempt.
+An executable path or echoed receipt cannot establish destination protection.
+[submit_guarded_merge](tracking.py) requires a built-in host operation that
+atomically checks the source head, destination ref and tip and preserves host
+policy through execution. Existing unresolved claims remain pending until
+regular review evidence collection observes a matching accepted identity.
+The controller reads
+the merge SHA and route as observation evidence and retains its acceptance gates.
+
+The [native views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+connect cascade-supervisor-components to cascade-watchdog-code and
+cascade-war-room-components to cascade-war-room-http-code.
+[Guarded HTTP scenarios](../tests/war_room/test_open_reviews_api.py) exercise
+origin selection and unsupported hosts. A test-only atomic host simulator covers
+concurrency, retargeting and interrupted submission.
+
+
 ```mermaid
 flowchart TD
     Action[Authenticated merge for displayed revision] --> Check{Current route, heads and policy?}
@@ -1802,3 +1832,5 @@ sequenceDiagram
 ## Stack publication recovery
 
 The [Feature publisher](feature/DESIGN.md#stack-publication-recovery) binds [Task validation](task/DESIGN.md#stack-publication-recovery) to Git recovery refs. [Watchdog](watchdog/DESIGN.md#stack-publication-recovery) observes the registered checkout while the review owner retains push authority.
+
+The producer calls [wake_selected_review](automation.py) with the owner ID, registered row captured before observation (including generation) and normalized host snapshot with URL and both branches. Registry equality fences superseded responses. Only merged observations enter [completion](completion_reconcile.py).

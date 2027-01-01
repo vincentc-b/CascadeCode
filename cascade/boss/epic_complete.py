@@ -249,7 +249,8 @@ def try_complete_epic(epic_id: WorkId, *, root: Path | None = None) -> bool:
 
 
 def try_complete_epic_result(
-    epic_id: WorkId, *, root: Path | None = None
+    epic_id: WorkId, *, root: Path | None = None,
+    observed_review: tuple[dict[str, object], dict[str, object]] | None = None,
 ) -> EpicCompleteResult:
     """Reconcile one Epic while retaining its durable publication result."""
 
@@ -261,7 +262,7 @@ def try_complete_epic_result(
     from cascade.workspace.integration_worktree import locate_trunk
 
     with task_lifecycle_lock(root=locate_trunk(resolve_root(root))):
-        return _finish_epic_completion_result(epic_id, root=root)
+        return _finish_epic_completion_result(epic_id, root=root, observed_review=observed_review)
 
 
 def confirm_epic_complete(
@@ -338,7 +339,8 @@ def _finish_epic_completion(epic_id: WorkId, *, root: Path | None = None) -> boo
 
 
 def _finish_epic_completion_result(
-    epic_id: WorkId, *, root: Path | None = None
+    epic_id: WorkId, *, root: Path | None = None,
+    observed_review: tuple[dict[str, object], dict[str, object]] | None = None,
 ) -> EpicCompleteResult:
     repo = resolve_root(root)
     from cascade.workspace.integration_worktree import get_integration_worktree, locate_trunk, refresh_merged_board
@@ -356,6 +358,12 @@ def _finish_epic_completion_result(
     if receipt and receipt.stage == "completed" and receipt.verified_closure and receipt.landed_source_sha:
         return _finish_epic_retirement(epic_id, repo, receipt)
     observation = {}
+    if observed_review:
+        from cascade.review import _load
+        expected, live = observed_review
+        if _load(locate_trunk(repo)).get(epic_id) != expected:
+            return EpicCompleteResult(ok=False, reason="pending_epic_review")
+        observation.update(live)
     intent = _close_request_path(locate_trunk(repo), epic_id)
     if intent.exists() and epic_meta.status == "active":
         children = _child_feature_ids(epic_id, board)

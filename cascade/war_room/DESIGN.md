@@ -74,7 +74,16 @@ latest persisted observation. Use the review link and **Recheck now** for an
 unavailable merge or uncertain submission.
 
 The [review boundary](../DESIGN.md#operator-merge-and-delivery-confirmation)
-owns admission and recovery. [`handle_post_review_recheck`](review_routes.py)
+owns admission and recovery. Open Reviews projects `merge_identity`, `merge_token` and the
+generation's `merge_attempt`. [`handle_post_review_merge`](review_routes.py)
+authenticates POST `/api/open-reviews/merge` with exactly `work_id` and
+`merge_token`. The response carries disposition, reason, registered URL and
+route facts when available. Stock GitHub and GitLab return `unsupported` with
+`open_host_review_destination_guard_unavailable` and the target captured at
+preflight. The host review link lets the operator inspect subsequent retargets.
+Changed heads require refresh. Only confirmed
+supplies a host merge SHA. Queued and uncertain keep observation available.
+[`handle_post_review_recheck`](review_routes.py)
 authenticates explicit observation and [`feature_review_views`](../review.py)
 projects stored results. The [native HTTP and Dashboard Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 identify those entry points. [Open Reviews HTTP tests](../../tests/war_room/test_open_reviews_api.py)
@@ -2505,3 +2514,5 @@ Verification uses the [bounded attempt projection tests](../../tests/war_room/te
 for in-flight, failed, retried, historical and sessionless evidence, focused and
 full board reads, one-ledger-read behavior, response bounds and exact-identity
 detail states.
+
+Read the stored [review projection](../review.py) for Feature state, closeout_step and blocker_owner. Boss owns pending verification. Epic forge_state, stage and blocker.owner come from the registered Epic snapshot. Card reads use local evidence only.

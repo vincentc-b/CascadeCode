@@ -46,6 +46,7 @@ _OPTIONAL_REPAIR_FIELDS = frozenset(
 def register_review_routes(handler_cls: type[WarRoomRequestHandler]) -> None:
     handler_cls.register_get_route("/api/open-reviews", handle_get_open_reviews)
     handler_cls.register_post_route(REVIEW_REPAIR_PATH, handle_post_review_repair)
+    handler_cls.register_post_route("/api/open-reviews/merge", handle_post_review_merge)
     handler_cls.register_post_route(REVIEW_RECHECK_PATH, handle_post_review_recheck)
     handler_cls.register_post_route("/api/open-reviews/resume", handle_post_review_resume)
 
@@ -89,6 +90,24 @@ def handle_get_open_reviews(handler: WarRoomRequestHandler) -> None:
     if truncated:
         payload["truncated"] = True
     handler._json_response(HTTPStatus.OK, payload)
+
+
+def handle_post_review_merge(handler: WarRoomRequestHandler, body: dict[str, object]) -> None:
+    from cascade.review import request_review_merge
+
+    if _authenticated_human(handler) is None:
+        return
+    owner, token = body.get("work_id"), body.get("merge_token")
+    if (set(body) != {"work_id", "merge_token"}
+            or not isinstance(owner, str) or not _REVIEW_ID.fullmatch(owner)
+            or not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{64}", token)):
+        handler._json_error(HTTPStatus.BAD_REQUEST, "Provide one registered owner and merge token.")
+        return
+    try:
+        result = request_review_merge(handler.server.root, owner, token)
+    except Exception:
+        result = {"work_id": owner, "disposition": "uncertain", "reason": "refresh_host_observation"}
+    handler._json_response(HTTPStatus.OK, result)
 
 
 def handle_post_review_recheck(handler: WarRoomRequestHandler, body: dict[str, object]) -> None:
