@@ -83,7 +83,26 @@ When [Feature 69.4](https://github.com/vincentc-b/CascadeCode/pull/401) merged a
 
 ## Macro-architecture
 
-To be developed by the Epic Manager and Epic Architect after activation.
+The card identifies one registered review by owner and displayed revision. The authenticated HTTP action resolves the repository, review number, head, target ref and target head from server-owned state, compares a fresh host observation, and checks current Cascade delivery prerequisites. The adapter uses the configured operator credential, repository merge method and native host checks. A changed route or revision returns the new facts for inspection. Recheck remains an observation-only request. Only an explicit Merge can submit to the host.
+
+Persist a submission identity and unresolved outcome against the registered generation before host I/O. Concurrent requests join that attempt. Do not hold a lifecycle lock while waiting on the host. A timeout, queue admission or interrupted write is recovered by observing the same review. Require authoritative resolution of an outstanding request before re-enabling submission. Keep a confirmed host outcome visible while closeout is pending, including across reloads or late board responses.
+
+A confirmed observation from either operator action wakes the existing review controller for the selected owner. Reuse its accepted observation subject to the current generation. Scope stack rechecks to affected routes, dispatch to eligible dependents and Epic preparation to the owning parent. A merge into a predecessor still requires upstream integration. Boss applies existing acceptance, history and CI gates and emits the normal lifecycle events. Sparse scheduled observation and restart drain outstanding work with the same idempotent reconciliation. Board reads consume stored evidence without contacting the host.
+
+### Diagram impact inventory
+
+Architecture proposal commit `21d6211440e758173863b17696edb9e2cae5f321`. The source is `architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/{workspace.dsl,model.dsl,views.dsl,workspace.contract.json}`. The shared contract is [REQ-REVIEW-MERGE-001 and DEC-REVIEW-MERGE-001](../../../cascade/DESIGN.md#operator-merge-and-delivery-confirmation). The card contract is [REQ-WARROOM-MERGE-001](../../../cascade/war_room/DESIGN.md#review-actions-and-closeout-feedback).
+
+| Level and views | Owner, proposed change and delivery evidence |
+|---|---|
+| `cascade-landscape`, `cascade-context` | Epic Architecture shows the operator’s existing host-side merge path and the Git forge’s decision authority. The same operator, repository and host serve both entry points. Verify both journeys against a scripted host. |
+| `cascade-containers`, `cascade-war-room-components`, `cascade-supervisor-components` | Epic Architecture updates the Service-to-forge and HTTP-to-Watchdog responsibilities. War Room calls the service in process. The review registry and event stream retain their roles. No webhook or separately deployed worker. Verify the HTTP origin, host-submission owner and selected controller wake. |
+| `cascade-war-room-http-code`, `cascade-watchdog-code` | **Guard host submission** Task owns the authenticated merge handler beside `handle_post_review_recheck`, the submission entry alongside `tracking.merge_request_snapshot`, and an exact-generation attempt in the review registry. Add the implemented Function/Method nodes and edges to the contract and owning views. The proposal anchors the existing `review_recheck_token` comparison. Verify real pinned source links and stale/duplicate/unauthorized requests against both adapter fixtures. |
+| `cascade-watchdog-code`, `cascade-boss-code`, `cascade-team-components` | **Wake selected review and reconcile delivery** Task owns the targeted entry shared with `automation.poll_reviews`, `reconcile_completion_with_prompts`, affected stack reconciliation and canonical dispatch. Reconcile code nodes and edges to actual symbols. Keep existing Boss, team and approval owners. Trace one direct merge, a stacked landing and a replay from durable evidence. |
+| `cascade-dashboard-code`, `cascade-war-room-http-code` | **Show merge and closeout on cards** Task owns `buildRow`, `feature_review_views`, the Epic projection and the shared action result. Extend native nodes/links as the projection and action change. Delay the full board response during the browser journey, navigate away and return, and verify the displayed generation, focus and outcomes. |
+| `cascade-delivery-components`, `cascade-delivery-code` and behavior | **Independently verify the operator journey** Task extends the existing scripted delivery boundary with the real browser, routes, controller and local repository. Link the resulting scenario entry point and update the two owning designs and diagrams against the final implementation. Check context → container → component → Code, Level up, deep-link restore and pinned source. Measure warm navigation and confirm bounded artifact reuse. |
+
+**Planning evidence.** Reviewed the shared review contract, the War Room recheck and card interfaces, Watchdog review observation, Boss completion, the C4 model and its contract. Traced current authenticated recheck to health observation and periodic selection to completion reconciliation. The completion sweep can consider unregistered owners even with a review ID filter. The controller Task must demonstrate a targeted wake without unrelated submissions, host queries or dispatch. Validated 27 C4 views, the new function anchor and all links in the two design additions. Three focused baseline tests passed for authenticated recheck coalescing, periodic completion wiring and bounded Epic target recheck. Implementation journeys and UI evidence remain assigned work.
 
 ## Cross-module constraints
 
@@ -95,15 +114,19 @@ Webhook delivery can later wake the same controller for long-running installatio
 
 ## Core dependencies
 
-To be identified during epic planning.
+Manifest revision 2 records twelve verified prerequisites. The UI adapter requires the epic-local Impeccable 4.13.16 archive and Linux x86-64 engine 0.1.51. Both await per-entry human installation approval in Dependencies. Complete the pinned shape and Operate context review after verification. Package review reports incomplete acquisition. Its prerequisite reader accepts public Python index bindings, while this manifest also describes host files, a container image and pinned downloads. Keep that limitation visible independently of installation evidence.
 
 ## Feature breakdown
 
-The Epic Team will create and sequence feature plans here.
+Proposed work packages for Manager sequencing after bootstrap:
+
+1. **Submit the inspected review.** The Guard host submission Task owns adapter capability, authenticated admission, durable pending state and bounded results. Exercise both adapters including head movement, a concurrent retarget, host policy refusal, queued/unknown, unsupported configuration, duplicate POST and restart. A fresh preflight alone cannot prevent a retarget between read and submission. Require a safe host/configuration contract for the destination or retain the host action.
+2. **Reconcile an observed merge immediately.** The Wake selected review and reconcile delivery Task owns the controller handoff, replay and downstream effects. It can start from an external merge with Recheck now independently of submission. Hold the periodic clock back and prove the parent, dependent and stacked follow-ups by events and registry state. Preserve the existing background host request budget.
+3. **Operate and verify the review from the cards.** Depends on both backend contracts. Assign the Show merge and closeout on cards Task and a separate Independently verify the operator journey Task with `skills/ui-design/SKILL.md`. Use `PRODUCT.md`, `cascade/war_room/UI-DESIGN.md` and the existing board styles. In Operate mode the review link and actual target are readable before submission. Keep a keyboard-operable recheck and announce queued, changed, unknown, blocked, merged and closeout states in text in both themes and at narrow width. Update operator guidance. Run the three journeys in the success criteria with scripted host responses, including loss of a successful response and a delayed full-board refresh. Replayed events must leave one submission and one set of effects.
 
 ## Open questions
 
-- Which merge methods and queue states can each configured adapter support safely with the operator’s existing credentials?
+- Host capability requires evidence from the selected repository and adapter. Both hosts document a source-head precondition. The Guard host submission Task must identify how target identity, permitted method, queue admission and the existing delivery proof are preserved, including during a concurrent retarget. Return the specific limitation and host link for unsupported combinations. Acknowledged queue or auto-merge requests remain pending until a subsequent observation confirms the merge. [GitHub merge API](https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request), [GitHub CLI queue behavior](https://cli.github.com/manual/gh_pr_merge), [GitLab merge API](https://docs.gitlab.com/api/merge_requests/#merge-a-merge-request).
 
 ## Decision log
 
