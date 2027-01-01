@@ -102,9 +102,13 @@ The Epic Team will create and sequence feature plans here.
 
 ## Verification plan for the Dependencies panel
 
-Start in a fresh browser on the ordinary War Room page with a blocked Epic and two deterministic dependency fixtures. Inspect both bindings, select one, and submit once. Trace the selected binding through persisted approval, bounded setup, verification and resumed planning. Check that the unselected binding has no approval. Observe pending, accepted and failed states in the panel, including keyboard access to the selection and its result.
+Use two fresh-browser cases on the ordinary War Room page. In the first, two required installations are missing and neither has prior approval. Inspect both bindings, select one and submit once. Verify that exactly that binding gains a durable approval, receives bounded setup and passes verification. The panel must still show the other installation as blocked, with no approval or setup for it. Planning stays paused.
+
+In the second case, only one required installation is missing and all other prerequisites are ready. Start before the operator's click and follow the production browser and HTTP path through persisted approval, setup, verification and the next planning turn. Observe the controller dispatch and the panel update without sending a retry or a planning ping. Exercise keyboard selection and the pending, accepted and failed states with the appropriate fixtures.
 
 Change the manifest after selection and before submission. Verify that the panel identifies the stale selection and allows review of the current binding. After a lost acknowledgement or server restart, reopen the panel and reconcile it with the durable record. Repeating the action must not duplicate setup. Use a separate failure fixture to check that retrying verification cannot authorize an installation.
+
+Baseline review: [Epic bootstrap design](../../../cascade/epic/DESIGN.md#software-dependency-verification-and-bootstrap) and [War Room retry contract](../../../cascade/war_room/DESIGN.md#software-dependency-retry). The existing `resume_dependency_bootstrap` controller inspects blocked entries, reconciles interrupted attempts and dispatches planning when bootstrap is ready. The [controller tests](../../../tests/epic/test_dependency_resume.py) and [HTTP action tests](../../../tests/war_room/test_dependency_actions_api.py) passed (8 tests). The planned browser and SSH-forwarded journeys still need delivery evidence.
 
 ## Decision log
 
