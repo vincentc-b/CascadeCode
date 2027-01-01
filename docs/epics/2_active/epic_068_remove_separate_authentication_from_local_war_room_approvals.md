@@ -83,7 +83,19 @@ The regression case is Epic 067. On 2026-12-21 the operator selected both pinned
 
 ## Macro-architecture
 
-To be developed by the Epic Manager and Epic Architect after activation.
+The browser displays the canonical projection. The loopback HTTP handler receives the reviewed action and passes it to the owning service for current-scope validation and durable attribution. The Epic controller owns setup, verification, reconciliation after interruption and the decision to resume planning. See [local operator authority](../../../cascade/war_room/DESIGN.md#local-operator-authority) and [bootstrap lifecycle](../../../cascade/epic/DESIGN.md#software-dependency-verification-and-bootstrap).
+
+### Diagram impact inventory
+
+| Views | Owner and verification |
+| --- | --- |
+| `cascade-landscape`, `cascade-context`, `cascade-containers` | The operator, SSH transport, loopback server, stores and external providers keep their existing boundaries. Review both standalone and launcher-owned listeners. |
+| `cascade-war-room-components` | Dashboard owns selection and HTTP owns admission. The same components serve all local actions. Trace the Dependencies panel into HTTP and back to the canonical projection. |
+| `cascade-war-room-http-code` | The Feature’s local operator admission Task owns the handler, `serve`, all session-verifier consumers and retired identity nodes. Reconcile source metadata, relationships and contract against delivered symbols. Cover installation, bootstrap, retry, decisions, repair/recheck, audit and acknowledgement. |
+| `cascade-dashboard-code`, `cascade-epic-code` | The UI Task owns `renderInto` and action availability. The controller retains `resume_dependency_bootstrap`, persisted attempts and dispatch. Trace partial approval, the final blocker and recovery through actual controller entry. |
+| Behavior and navigation | Independent verification follows context → container → component → Code, pinned source, Level up and restored deep link. Check removed symbols, warm reuse and render bounds. Record findings on the exact candidate. |
+
+Proposal commit `298973855` updates the War Room design and Structurizr model and views. Source-contract validation and whitespace checks passed. The Epic dependency design continues to own reconciliation and dispatch. Candidate rendering, browser navigation, SSH-forwarded acceptance and independent verification are outstanding.
 
 ## Cross-module constraints
 
@@ -96,11 +108,11 @@ Manifest revision 1 covers 14 prerequisites. All have current verification evide
 ## Feature breakdown
 - feat_068_001
 
-The Epic Team will create and sequence feature plans here.
+One Feature owns all four success criteria across the ordinary page, operator actions and controller recovery. Its UI implementation and independent verification Tasks require the scoped UI-design skill. Verify the delivered candidate on desktop and narrow viewports with keyboard focus, visible selection, pending feedback and actionable refusals.
 
 ## Open questions
 
-- Owner decision pending. May the ordinary loopback or SSH-forwarded page support one explicit approval while the server verifies operator authority before persisting the decision? This would revise success criterion 2 and the cross-module constraint. Dependency revalidation resolves installation readiness only.
+Resolved by the epic owner in `dec_001`. Access through the existing loopback-only War Room, including the normal SSH-forwarded page, is sufficient authority for now. Each decision requires an explicit action on the exact reviewed scope and is attributed to the local operator.
 
 ## Verification plan for the Dependencies panel
 
