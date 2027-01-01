@@ -90,7 +90,7 @@ Use the existing local loopback/SSH-forwarded deployment model. Reuse canonical 
 
 ## Core dependencies
 
-To be identified during epic planning.
+Manifest revision 1 covers 14 prerequisites. All have current verification evidence, including the two approved Impeccable artifacts. Bootstrap revision 6 is ready. Package review reports incomplete acquisition evidence for an unsupported source. The readiness projection lists no dependency blockers.
 
 ## Feature breakdown
 
@@ -98,7 +98,13 @@ The Epic Team will create and sequence feature plans here.
 
 ## Open questions
 
-- Which implementation risks should be resolved before the first feature starts?
+- Owner decision pending. May the ordinary loopback or SSH-forwarded page support one explicit approval while the server verifies operator authority before persisting the decision? This would revise success criterion 2 and the cross-module constraint. Dependency revalidation resolves installation readiness only.
+
+## Verification plan for the Dependencies panel
+
+Start in a fresh browser on the ordinary War Room page with a blocked Epic and two deterministic dependency fixtures. Inspect both bindings, select one, and submit once. Trace the selected binding through persisted approval, bounded setup, verification and resumed planning. Check that the unselected binding has no approval. Observe pending, accepted and failed states in the panel, including keyboard access to the selection and its result.
+
+Change the manifest after selection and before submission. Verify that the panel identifies the stale selection and allows review of the current binding. After a lost acknowledgement or server restart, reopen the panel and reconcile it with the durable record. Repeating the action must not duplicate setup. Use a separate failure fixture to check that retrying verification cannot authorize an installation.
 
 ## Decision log
 
