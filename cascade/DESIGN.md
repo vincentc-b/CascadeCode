@@ -279,6 +279,12 @@ merge. Recovery uses the registered route and generation and existing delivery
 receipts. The [War Room](war_room/DESIGN.md#review-actions-and-closeout-feedback)
 owns the operator interaction.
 
+[feature_review_views](review.py) joins the registered generation with its
+merge receipt and host capability for both card tiers and Open Reviews.
+A review observation can confirm a host merge even when the operator submitted
+it outside Cascade. Delivery evidence and the accountable owner still come
+from the Feature delivery or Epic close projection.
+
 [request_review_merge](review.py) compares the inspected owner, registered URL
 and number, forge, generation, both branches and both commits against the live
 snapshot. Feature delivery must still await the published review. Epic delivery

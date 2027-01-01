@@ -323,6 +323,7 @@ def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, mark
     ("cascade/review_rebase.py", "inspect_owned_merge"),
     ("cascade/feature/registry.py", "supersede_task"),
     ("cascade/board/supersession.py", "admit_child_supersession"),
+    ("tests/war_room/test_open_reviews_api.py", "test_feature_card_recovery"),
     ("cascade/cancellation_feedback.py", "record_parent_cancellation_feedback"),
     ("cascade/cancellation_feedback.py", "choose_cancellation_disposition"),
     ("cascade/cli.py", "_run_cancellation_command"),

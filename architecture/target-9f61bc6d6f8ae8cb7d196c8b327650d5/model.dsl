@@ -2471,6 +2471,15 @@ code_dashboard_review_activity = element "appendReviewActivity" "Function" "Show
     }
 }
 
+code_dashboard_review_controls = element "appendReviewActions" "Function" "Shows the inspected destination and host capability, binds operator actions to the registered generation and retains confirmation while Cascade reconciles." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.review-controls"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "appendReviewActions"
+    }
+}
+
 code_dashboard_card = element "buildRow" "Function" "Renders stage bubbles, team activity and expandable evidence. Distinguishes queued reviews, missing decisions after a reminder, Architect Task review, Lead integration review, test runs and PR preparation. Shows session tool results, check duration and revision activity. Enables plan and review actions from current sign-off, Task progress and publication evidence." {
     properties {
         "cascade.semanticId" "element.code.dashboard.card"
@@ -2498,7 +2507,7 @@ code_dashboard_epic_snapshots = element "epic_review_snapshots" "Function" "Deco
     }
 }
 
-code_dashboard_review_projection = element "feature_review_views" "Function" "Builds shared Feature and Epic board, room, and open-review projections with original identity, accountable owners, delivery phase, row-capped CI/feedback evidence, and typed prerequisites. Reports exhausted repair budgets separately from CI freshness." {
+code_dashboard_review_projection = element "feature_review_views" "Function" "Projects inspected merge tokens, host support and generation receipts for Feature and Epic board, room, and open-review projections with original identity, accountable owners, delivery phase, row-capped CI/feedback evidence, and typed prerequisites. Reports exhausted repair budgets separately from CI freshness." {
     properties {
         "cascade.semanticId" "element.code.dashboard.review-projection"
         "cascade.parent" "element.component.dashboard"
@@ -3026,6 +3035,24 @@ code_delivery_test = element "test_lifecycle_approval_to_rollup_system_scenario"
         "cascade.parent" "element.component.delivery-scenario"
         "cascade.sourcePath" "tests/lifecycle/test_approval_to_rollup_scenario.py"
         "cascade.sourceSymbol" "test_lifecycle_approval_to_rollup_system_scenario"
+    }
+}
+
+code_delivery_recheck = element "test_external_epic_recheck_from_card" "Function" "Uses Chromium and the loopback operator server to observe a scripted external merge with a stale board in flight." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.recheck"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/war_room/test_open_reviews_api.py"
+        "cascade.sourceSymbol" "test_external_epic_recheck_from_card"
+    }
+}
+
+code_delivery_feature_recovery = element "test_feature_card_recovery" "Function" "Checks stacked acceptance, final integration and unmerged closure through the Feature card and local reconciliation." {
+    properties {
+        "cascade.semanticId" "element.code.delivery.feature-recovery"
+        "cascade.parent" "element.component.delivery-scenario"
+        "cascade.sourcePath" "tests/war_room/test_open_reviews_api.py"
+        "cascade.sourceSymbol" "test_feature_card_recovery"
     }
 }
 
@@ -8904,7 +8931,7 @@ code_feature_resume_repair = element "resume_exhausted_repair" "Function" "Check
     }
 }
 
-code_http_handle_post_review_merge = element "handle_post_review_merge" "Function" "Authenticate one operator and accept only a registered owner and inspected token." {
+code_http_handle_post_review_merge = element "handle_post_review_merge" "Function" "Authenticate a card submission and accept only a registered owner and inspected merge token. Return host disposition separately from closeout; unsupported stock hosts expose the registered link and destination-guard reason." {
     properties {
         "cascade.semanticId" "element.code.http.handle-post-review-merge"
         "cascade.parent" "element.component.war-room-http"
@@ -8913,7 +8940,7 @@ code_http_handle_post_review_merge = element "handle_post_review_merge" "Functio
     }
 }
 
-code_http_review_recheck = element "handle_post_review_recheck" "Function" "Authenticates one deterministic recheck of a displayed review or team obligation identity." {
+code_http_review_recheck = element "handle_post_review_recheck" "Function" "Authenticates a scoped card or Open Reviews observation. Returns the owner, wait type and prerequisite independently of board refresh." {
     properties {
         "cascade.semanticId" "element.code.http.review-recheck"
         "cascade.parent" "element.component.war-room-http"
@@ -10759,6 +10786,30 @@ agent_events_review = code_agent_events -> code_agent_register "Updates test tim
 dashboard_reads_review = code_dashboard_board_columns -> code_agent_register "Matches Task reviews and integration reviews to live turns" {
     properties {
         "cascade.semanticId" "relationship.dashboard-reads-review"
+    }
+}
+
+dashboard_review_controls_request = code_dashboard_card -> code_dashboard_review_controls "Renders registered review controls" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-review-controls-request"
+    }
+}
+
+dashboard_review_projection_request = code_dashboard_review_controls -> code_dashboard_review_projection "Reads registered identity and durable receipts" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-review-projection-request"
+    }
+}
+
+dashboard_review_merge_request = code_dashboard_review_controls -> code_http_handle_post_review_merge "Submits the inspected merge token when guarded" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-review-merge-request"
+    }
+}
+
+dashboard_review_recheck_request = code_dashboard_review_controls -> code_http_review_recheck "Observes the displayed review with its scoped token" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-review-recheck-request"
     }
 }
 
@@ -13768,5 +13819,17 @@ code_watchdog_request_review_merge_to_code_watchdog_submit_guarded_merge = code_
 code_watchdog_request_review_merge_to_code_watchdog_review_snapshot = code_watchdog_request_review_merge -> code_watchdog_review_snapshot "Compare current review facts" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-request-review-merge-to-code-watchdog-review-snapshot"
+    }
+}
+
+code_delivery_recheck_to_code_http_review_recheck = code_delivery_recheck -> code_http_review_recheck "Requests observation through authenticated HTTP" {
+    properties {
+        "cascade.semanticId" "relationship.code-delivery-recheck-to-code-http-review-recheck"
+    }
+}
+
+code_delivery_feature_recovery_to_code_http_review_recheck = code_delivery_feature_recovery -> code_http_review_recheck "Requests observation through authenticated HTTP" {
+    properties {
+        "cascade.semanticId" "relationship.code-delivery-feature-recovery-to-code-http-review-recheck"
     }
 }

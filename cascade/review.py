@@ -743,10 +743,6 @@ def list_open_reviews(*, root: Path, limit: int | None = None) -> list[OpenRevie
         projection = projections.get(feature_id) or {}
         if is_epic:
             url = str(projection.get("url") or "")
-        identity = _merge_identity(feature_id, record)
-        projection["merge_identity"] = identity
-        projection["merge_token"] = _merge_token(identity, record)
-        projection["merge_attempt"] = _merge_attempt(_merge_path(trunk, identity)) or None
         rows.append(
             OpenReview(
                 id=feature_id,
@@ -4424,6 +4420,30 @@ def feature_review_views(
             if pending
             else None
         )
+    from cascade import tracking
+
+    # Bind both consumers to the same registered route, including stacked targets.
+    for owner, projection in views.items():
+        record = state.get(owner)
+        if not projection or not record or not record.get("url") or record["url"] != projection.get("url"):
+            continue
+        identity = _merge_identity(owner, record)
+        projection["merge_identity"] = identity
+        projection["merge_token"] = _merge_token(identity, record)
+        try:
+            receipt = _merge_attempt(_merge_path(trunk, identity))
+        except (OSError, ValueError):
+            # Losing the receipt cannot authorize another submission.
+            receipt = {"disposition": "uncertain"}
+        if receipt and (not isinstance(receipt, dict) or any(
+            receipt.get(key) != value for key, value in identity.items()
+        )):
+            receipt = {"disposition": "uncertain"}
+        projection["merge_attempt"] = receipt or None
+        projection["merge_supported"] = (
+            tracking.conditional_merge_adapter(record.get("forge")) is not None
+        )
+        projection["host_merged"] = record.get("observed_review_state") == "merged"
     return views
 
 
