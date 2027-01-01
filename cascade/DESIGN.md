@@ -578,7 +578,10 @@ flowchart TD
     Board -->|malformed / duplicate| Preserve
     Board -->|valid| History[Prove pinned accepted terminal history]
     History -->|changed or unavailable| Preserve
-    History -->|valid| Receipt{Exact durable receipt?}
+    History -->|valid| Task{Accepted Feature Task for a mandatory check?}
+    Task -->|yes| Delivered[Bind delivery and exact candidate fingerprint]
+    Delivered --> Recheck
+    Task -->|no| Receipt{Exact local validation receipt?}
     Receipt -->|matching green| Recheck[Refresh every material and authority field]
     Receipt -->|deterministic red| Preserve
     Receipt -->|absent or changed| Budget[Reserve cumulative allowance under live claim]
@@ -588,10 +591,11 @@ flowchart TD
     Settle -->|red / timeout / interrupted| Preserve
     Settle -->|green| Recheck
     Recheck -->|match| Authority[Refresh registered owner and original remote heads]
-    Authority -->|current| Push[Lease-publish tested SHA]
+    Authority -->|current| Push[Checkpoint and push the candidate under lease]
     Authority -->|changed| Preserve
     Recheck -->|drift| Preserve
-    Push --> Proof[Bind exact candidate proof to review generation]
+    Push --> Proof[Match observed head and bind proof to review generation]
+    Proof -->|mandatory check| Fresh[Watchdog requires a distinct passing run on this head]
     Proof --> Accept{Fresh actual forge merge identity?}
     Accept -->|missing / changed| Preserve
     Accept -->|complete| Verify[Re-match receipt in independent postcheck]

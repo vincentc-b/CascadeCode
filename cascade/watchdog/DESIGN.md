@@ -776,8 +776,14 @@ uses a fresh persisted observation after exact publication. For Epic,
 [`reconcile_epic_check_publication`](incident_postcheck.py) joins the matching
 validator receipt and observed remote pair to
 [`record_epic_check_publication`](../review.py), a compare-and-set generation
-advance that preserves the previous pins. Feature uses the scoped publication
-receipt naming its current repair generation. The restoration receipt binds the
+advance that preserves the previous pins. For Features,
+[`matching_exact_result_receipt`](../review.py) matches the current
+generation to the same [publication proof](../feature/DESIGN.md#delivered-repair-and-publication-recovery)
+used at acceptance. An accepted mandatory-check Task uses the original
+push checkpoint. Other repairs use the settled local validation receipt.
+Neither can substitute for a fresh success on the forge.
+
+The restoration receipt binds the
 original mandatory name, producer, distinct run identity, unchanged policy and
 exact published source/target. It requires explicit actual success or passed
 evidence from the fresh run in both the observed and persisted results, including

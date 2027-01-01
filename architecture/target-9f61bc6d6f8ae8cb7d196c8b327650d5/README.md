@@ -33,6 +33,7 @@ explains the test boundary, expected transitions and failure cases.
 | Why is approval current while publication is pending? | `cascade-dashboard-code`, `cascade-workspace-code` | [Shared scope checks and separate review evidence](../../cascade/war_room/DESIGN.md#refresh-latency-and-coherent-read-projections) |
 | Why does a card highlight this stage or disable a plan or review action? | `cascade-dashboard-code` | [Epic and Feature cards](../../cascade/war_room/DESIGN.md#epic-and-feature-cards) |
 | When can a dependent Feature start after a card moves? | `cascade-watchdog-code` | [Stack coverage and relocation evidence](../../cascade/watchdog/DESIGN.md#dependent-feature-retries) |
+| Can an accepted CI repair publish after the budget runs out? | `cascade-feature-code`, `cascade-boss-code`, `cascade-watchdog-code` | [Delivery and push recovery](../../cascade/feature/DESIGN.md#delivered-repair-and-publication-recovery) and [fresh check evidence](../../cascade/watchdog/DESIGN.md#owner-handoff-restart-and-verification) |
 | How often does Cascade check open PRs? | `cascade-watchdog-code` | [Review schedule](../../cascade/watchdog/DESIGN.md#open-review-observation) |
 | Why did an approved Task remain in backlog? | `cascade-watchdog-code`, `cascade-board-code`, `cascade-workspace-code` | [Admission and checkout refusal](../../cascade/watchdog/DESIGN.md#task-planning-evidence-recovery) and [card classification](../../cascade/board/DESIGN.md#lifecycle-mutation-owner-interface) |
 

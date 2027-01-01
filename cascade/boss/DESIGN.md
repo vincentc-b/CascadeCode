@@ -190,8 +190,12 @@ cover folded history and cancellation proof readback.
 
 For an active Feature awaiting independent repair verification, Boss releases
 the lifecycle lock before [publication](../feature/publication_status.py)
-runs validation. The publisher rechecks the exact candidate and remote
-lease before updating the PR. Other teams can dispatch during validation.
+inspects the exact candidate and board history. For an
+[accepted mandatory-check Task](../feature/DESIGN.md#delivered-repair-and-publication-recovery),
+the delivery and leased push checkpoint provide publication evidence.
+Other scoped repairs still require the local validator. The publisher
+rechecks the review generation, scope and remote heads under the lock
+before a push. A checkpoint alone cannot prove a successful check or merge.
 The [repair journey](../../tests/test_late_repair_convergence.py) exercises
 this path through closeout reconciliation.
 

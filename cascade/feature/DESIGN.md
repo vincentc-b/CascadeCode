@@ -401,9 +401,9 @@ The [Watchdog check restoration receipt](../watchdog/DESIGN.md#owner-handoff-res
 does not mark the Feature verified or permit it to retire before the ordinary
 delivery postcheck.
 
-Delivery of the reserved repair Task authorizes entry into exact scoped
-publication, not completion. The normal review poller delegates to that
-publisher only after delivery evidence exists and the Feature owner is idle.
+The normal review poller resumes publication once the reserved repair Task
+has current delivery evidence and the Feature owner is idle. Completion
+still requires independent verification.
 Binding the original review to a repair generation before the child delivers
 does not establish candidate publication. The poller must resume the scoped
 publisher after delivery on that same generation until its exact candidate
@@ -985,9 +985,16 @@ flowchart TD
     Reconcile -->|Task delivery| Tail[Verify historical prefix and exact completed merges]
     Reconcile -->|Owner delivery| Proof[Check board history and exact source and target]
     Tail --> Proof
-    Proof -->|current and green| Publisher[Resume original review on bound generation]
-    Proof -->|stale or red| Hold[Retain work and outstanding prerequisite]
-    Publisher --> Acceptance[Independent review and check verification]
+    Proof -->|current| Kind{Accepted mandatory-check Task?}
+    Proof -->|stale| Hold[Retain work and outstanding prerequisite]
+    Kind -->|yes| Publisher[Recheck scope, policy and remote heads]
+    Kind -->|no| Validate[Obtain exact local validation receipt]
+    Validate -->|green| Publisher
+    Validate -->|unavailable or failed| Hold
+    Publisher -->|changed| Hold
+    Publisher -->|current| Push[Record checkpoint and push under lease]
+    Push --> Match[Match observed source to the publication proof]
+    Match --> Acceptance[Independent review and check verification]
 ```
 
 [Task rollup](../task_rollup.py) calls
@@ -1092,8 +1099,19 @@ publication on that generation. After interruption, the publisher rechecks
 the retained history, verifier delivery, approval scope and check policy.
 It reuses the accepted Task checkpoint for a mandatory-check repair or the
 settled validation receipt for other repairs. The original forge review and
-advertised refs must agree before it records the candidate. The owner repair tool and supervisor use this same
-path. The [shared publication safeguards](../DESIGN.md#review-publication-safeguards)
+advertised refs must agree before it records the candidate.
+
+If the forge still reports the previous head after the push, the publisher
+waits for the candidate to appear. On replay,
+[`_task_publication_recorded`](../review.py) checks the delivery and
+candidate fingerprint against the original action. The checkpoint must
+match both branch names, the old source, the target and the new source.
+A missing or mismatched checkpoint cannot authorize a second push or
+prove publication. A later repair can reuse that matched receipt to
+recover its published Task history.
+
+The owner repair tool and supervisor use this same path.
+The [shared publication safeguards](../DESIGN.md#review-publication-safeguards)
 describe the source lease and refusal behavior. [`mark_feature_repair_publication`](repair.py) joins
 the observed candidate proof to its original action and records the verifying
 stage. Watchdog checks forge restoration separately from Task acceptance and

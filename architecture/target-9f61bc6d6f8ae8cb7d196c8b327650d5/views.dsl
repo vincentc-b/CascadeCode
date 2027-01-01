@@ -242,7 +242,7 @@ custom "cascade-boss-code" {
     include code_boss_feature_child_gate
     include code_boss_review_replacement_proof
     include code_boss_epic_review_children code_boss_epic_tracking_pin
-    include code_boss_poll_feature_reviews
+    include code_boss_poll_feature_reviews code_boss_task_publication_recorded code_boss_publication_checkpoint_matches
     include code_boss_finish_epic code_boss_finish_retirement code_boss_emit_epic
     include code_boss_completion_sweep code_boss_stacked_acceptance code_boss_emit_completion code_boss_release code_boss_merged_route
     autoLayout lr
