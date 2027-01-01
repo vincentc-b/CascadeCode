@@ -2,7 +2,7 @@
 id: feat_071_001
 title: Submit the inspected review
 tier: feature
-status: active
+status: completed
 parent: epic_071
 children:
 - task_071_001_001
