@@ -2,7 +2,7 @@
 id: feat_071_003
 title: Operate and verify the review from the cards
 tier: feature
-status: active
+status: completed
 parent: epic_071
 children:
 - task_071_003_001
