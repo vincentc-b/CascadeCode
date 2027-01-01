@@ -5484,6 +5484,15 @@ code_task_generation = element "admit_review_publication_generation" "Function" 
     }
 }
 
+code_task_observed_publication = element "record_observed_review_publication" "Function" "Persist witnessed delivery on the original action even when the interrupted attempt already returned to its owner." {
+    properties {
+        "cascade.semanticId" "element.code.task.observed-publication"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/action_recovery.py"
+        "cascade.sourceSymbol" "record_observed_review_publication"
+    }
+}
+
 code_cli_launcher = element "run_launcher_loop" "Function" "Capture the boot offer, supervise safe-path worker startup, and separate deterministic protocol refusal from crash retry." {
     properties {
         "cascade.semanticId" "element.code.cli.launcher"
@@ -12831,6 +12840,12 @@ code_teams_publication_to_code_teams_resolution_ready = code_teams_publication -
 code_teams_publication_to_code_teams_publication_reconcile = code_teams_publication -> code_teams_publication_reconcile "Checks an interrupted source effect before retry" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-code-teams-publication-reconcile"
+    }
+}
+
+teams_reconcile_to_task_observed_publication = code_teams_publication_reconcile -> code_task_observed_publication "Persist completion after matching remote heads and receipt" {
+    properties {
+        "cascade.semanticId" "relationship.teams-reconcile-to-task-observed-publication"
     }
 }
 

@@ -559,7 +559,7 @@ def test_publication_rechecks_effective_scoped_validation_policy(tmp_path: Path,
     assert _git(root, "rev-parse", "origin/feat/feat_035_001") == rebased.source_head
 
 @pytest.mark.parametrize("kind", ["epic", "feature"])
-@pytest.mark.parametrize("interrupted", [False, "validated", "published"])
+@pytest.mark.parametrize("interrupted", [False, "validated", "published", "owner_exited"])
 def test_owned_resolution_conflict_and_restart(tmp_path, kind, interrupted, monkeypatch):
     from datetime import datetime, timezone
     from cascade.board import read_doc, write_doc
@@ -723,9 +723,15 @@ def test_owned_resolution_conflict_and_restart(tmp_path, kind, interrupted, monk
         before = load_action(action.action_id, root=root)
         assert before["recovery_state"] == "running"
         budget = read_incident_budget(action.action_id, root=root)
+        if interrupted == "owner_exited":
+            from cascade.task.action_recovery import reconcile_abandoned_review_publications
+
+            assert reconcile_abandoned_review_publications(root=root) == 1
+            assert load_action(action.action_id, root=root)["recovery_state"] == "awaiting_owner_decision"
         observed = owner_call()
         assert observed["recovery_state"] == "completed", observed
-        if interrupted == "published":
+        assert load_action(action.action_id, root=root)["recovery_state"] == "completed"
+        if interrupted in {"published", "owner_exited"}:
             assert observed["reason"] == "remote_publication_observed", observed
             assert observed["published_head"] == resolved
         assert load_action(action.action_id, root=root)["attempt_count"] == (
