@@ -8348,6 +8348,15 @@ dashboard_board_columns_to_return_snapshot = code_dashboard_board_columns -> cod
     }
 }
 
+code_epic_installation_approvals = element "approve_dependency_installations" "Function" "Compare the selected bindings and manifest revision under the dependency-state lock, then journal each approved installation." {
+    properties {
+        "cascade.semanticId" "element.code.epic.installation-approvals"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_approvals.py"
+        "cascade.sourceSymbol" "approve_dependency_installations"
+    }
+}
+
 code_epic_dependency_resume = element "resume_dependency_bootstrap" "Function" "Serialize inspection, separately authorized setup and verification; resume planning only on current ready evidence." {
     properties {
         "cascade.semanticId" "element.code.epic.dependency-resume"
@@ -8402,7 +8411,7 @@ code_http_dependency_ping = element "handle_ping_team" "Function" "Authenticate 
     }
 }
 
-code_http_dependency_approval = element "handle_installation_approval" "Function" "Record only the selected current installation bindings. Continue bounded verification against durable approval state." {
+code_http_dependency_approval = element "handle_installation_approval" "Function" "Request the selected installation approvals, resume verification and request a planning turn when the returned projection is ready." {
     properties {
         "cascade.semanticId" "element.code.http.dependency-approval"
         "cascade.parent" "element.component.war-room-http"
@@ -8450,6 +8459,12 @@ rel_dashboard_dependency_approval = code_dashboard_dependency_retry -> code_http
 rel_http_dependency_ping_resume = code_http_dependency_ping -> code_epic_dependency_resume "Revalidates current manifest" {
     properties {
         "cascade.semanticId" "relationship.rel-http-dependency-ping-resume"
+    }
+}
+
+rel_http_journal_approvals = code_http_dependency_approval -> code_epic_installation_approvals "Submits the selected bindings and reviewed revision before resuming verification" {
+    properties {
+        "cascade.semanticId" "relationship.http-journal-approvals"
     }
 }
 

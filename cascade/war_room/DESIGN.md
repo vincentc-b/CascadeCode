@@ -2171,34 +2171,39 @@ The board and plan viewer use the same written-plan eligibility and pending-sign
 Planning chat retains the team’s request for missing dependency information. Historical checkpoint errors for an incomplete declaration display the Dependencies prerequisite on replay. Provider failures display bounded diagnostics.
 
 
-## Software dependency retry
+## Local operator authority
 
-### Local operator authority
+**DEC-WARROOM-LOCAL-001**. Access through the loopback War Room, including its SSH-forwarded page, establishes local operator authority. The server attributes consent to the local operator. Each operator decision requires an explicit action on the displayed scope. A page load or a read-only check grants no consent. Agent tool permissions and external service credentials have their own owners.
 
-`DEC-WARROOM-LOCAL-001` scopes operator authority to access through the loopback War Room, including its SSH-forwarded page. Opening the page reads current state. The operator grants consent by submitting the displayed scope. The server attributes the decision to the local operator. Agent tools retain their role restrictions, and external service calls use their own credentials.
-
-[WarRoomRequestHandler and serve](server.py) own HTTP entry and listener configuration. [Dependency action handlers](dependency_routes.py) validate the submitted binding or bootstrap scope against current state before recording consent. [The Epic controller](../epic/dependency_resume.py) owns bounded execution, interrupted-attempt reconciliation and planning continuation. The panel reloads the durable projection after a lost response. These responsibilities are visible in the [HTTP, dashboard and Epic Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
+[`serve` and `WarRoomHTTPServer`](server.py) check the bound address for standalone and launcher-owned listeners. [`renderInto`](static/dependency_review_ui.js) submits the selected bindings and manifest revision. [`handle_installation_approval`](dependency_routes.py) delegates the comparison and journal append to [`approve_dependency_installations`](../epic/dependency_approvals.py), which holds the dependency-state lock across both. The [Epic controller](../epic/DESIGN.md#software-dependency-verification-and-bootstrap) owns setup, verification and reconciliation of interrupted attempts. On the installation path it returns readiness to HTTP. The handler requests a planning turn through [`kickoff_turn`](../workspace/kickoff.py) when all prerequisites are ready.
 
 ```mermaid
 sequenceDiagram
     actor Operator
     participant Panel
     participant HTTP as War Room HTTP
-    participant Epic as Epic dependency state and controller
-    Operator->>Panel: Inspect and approve selected installations
+    participant Epic as Epic dependency services
+    participant Queue as Planning dispatcher
+    Operator->>Panel: Approve selected installations
     Panel->>HTTP: Submit reviewed bindings and revision
-    HTTP->>Epic: Compare current scope and persist approval
+    HTTP->>Epic: Compare scope under lock
     alt Scope changed
-        Epic-->>Panel: Refusal and current scope for review via HTTP
-    else Approval recorded
-        Epic->>Epic: Reconcile attempts and verify selected installations
-        Epic-->>Panel: Current blockers or ready status via HTTP
+        Epic-->>HTTP: Stale selection
+        HTTP-->>Panel: Refusal and current review state
+    else Scope current
+        Epic->>Epic: Append selected approvals
+        HTTP->>Epic: Resume bounded verification
+        Epic-->>HTTP: Current blockers or ready
         opt All prerequisites ready
-            Epic->>Epic: Dispatch planning
+            HTTP->>Queue: Request planning turn
         end
+        HTTP-->>Panel: Approvals and continuation outcome
     end
 ```
 
+If continuation fails after the append, the response identifies the saved approval and the verification failure. After a lost response, the panel reads the durable projection. On a resumed attempt the controller inspects the target before repeating setup. Follow the HTTP and dashboard components to `cascade-war-room-http-code` and `cascade-dashboard-code`, or the Epic team to `cascade-epic-code`, in the [C4 views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
+
+## Software dependency retry
 
 `REQ-WARROOM-DEPENDENCY-001`: The dependency panel presents the canonical
 software-check outcome separately from installation approval. A completed

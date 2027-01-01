@@ -36,7 +36,7 @@ custom "cascade-epic-code" {
     include code_epic_architect_receipt
     include code_epic_return_snapshot code_epic_recover code_epic_supervise code_epic_message_team code_epic_require_feature_recipient code_epic_resolution_admit code_epic_review_repair_request code_epic_unexecuted_disposition code_epic_mismatch_route code_epic_prepare_checkout
     include code_epic_role_receives_input
-    include code_epic_dependency_resume
+    include code_epic_installation_approvals code_epic_dependency_resume
     include code_epic_dependency_runner
     include code_epic_dependency_environment
     include code_epic_dependency_executor
