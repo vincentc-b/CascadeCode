@@ -392,3 +392,57 @@ def _expectation_kwargs(row: tuple[str, dict[str, Any]]) -> dict[str, Any]:
         "disabled_reason": expected["disabled_reason"],
         "signed_roles": expected["signed_roles"],
     }
+
+
+def test_missing_features_return_planning_instructions_before_sign_off(planning_board):
+    from cascade.agent.mcp_stdio import _handle_message
+    from cascade.agent.mcp_wrappers import ToolEffectCollector
+    from cascade.epic.dependency_evidence import read_dependency_evidence_snapshots
+    from cascade.epic.mint import mint_feature
+    from cascade.epic.planning_signoffs import read_plan_sign_offs
+    from tests.war_room.test_dispatch_routes import _activation_payload
+
+    root, base = planning_board
+    epic_id = "epic_001"
+    # Leave the other Epic's Feature in place. Only direct child records count.
+    read_doc("feat_001", root=root).meta.path.unlink()
+    commit_board(root, "Start with a written breakdown only")
+    _post(base, "/api/activate_epic", _activation_payload(root))
+    declare_no_dependencies(epic_id, root=root)
+    original = _assert_readiness(
+        base, epic_id, status="planning", can_approve=False,
+        disabled_reason="missing_feature_plans", signed_roles=set(),
+    )
+    assert original
+    for role in ("epic_manager", "epic_architect"):
+        response = _handle_message(
+            {"id": 1, "method": "tools/call", "params": {
+                "name": "sign_off_plan", "arguments": {"plan_revision": original},
+            }},
+            "epic", epic_id, root, ["sign_off_plan"], ToolEffectCollector(), role=role,
+        )
+        result = response["result"]
+        assert result["isError"]
+        text = result["content"][0]["text"]
+        assert all(word in text for word in ("missing_feature_plans", "list_children", "mint_feature", "read_doc"))
+    assert _post_conflict(base, "/api/sign_off_epic_plan", {
+        "id": epic_id, "role": "epic_manager", "plan_revision": original,
+    }) == HTTPStatus.CONFLICT
+    assert not read_plan_sign_offs(epic_id, root=root)
+    assert not read_dependency_evidence_snapshots(epic_id, root=root)
+
+    child = mint_feature("Deliver the planned scope", epic_id=epic_id, root=root)
+    revision = _assert_readiness(
+        base, epic_id, status="planning", can_approve=False,
+        disabled_reason="missing_epic_manager_sign_off", signed_roles=set(),
+    )
+    assert revision and revision != original
+    for role in ("epic_manager", "epic_architect"):
+        _sign_off_api(base, epic_id=epic_id, role=role, plan_revision=revision)
+    _assert_readiness(
+        base, epic_id, status="ready_for_review", can_approve=True,
+        disabled_reason=None, signed_roles={"epic_manager", "epic_architect"},
+    )
+    assert not epic_plan_approved(epic_id, root=root)
+    _, approved = _post(base, "/api/approve_epic_plan", {"id": epic_id})
+    assert approved["features"] == [child]

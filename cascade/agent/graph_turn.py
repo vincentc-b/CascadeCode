@@ -770,6 +770,10 @@ def _append_planning_tool_directive(
         parts.append(
             "For CommentPosted events, call read_comment with the comment_id to get the "
             "full comment body; event blocks are selected plan text, not the comment body. "
+            "Before publishing architecture or signing off, call list_children and "
+            "check that every planned Feature has a board record. Use mint_feature "
+            "for each missing Feature in dependency order, including its scope and "
+            "acceptance criteria in body_stub. Minting changes the Epic revision. "
             "When the current epic plan is complete and you have reviewed its final "
             "revision, call read_doc for the epic and then sign_off_plan with its sha. "
             "Sign off only for your own role, after all requested changes and open "

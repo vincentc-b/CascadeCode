@@ -142,6 +142,7 @@ def test_readiness_and_sign_off_observe_dependency_completed_during_planning(
         status="active",
         depends_on=["epic_001"],
     )
+    add_doc(root, id="feat_002_001", title="Child", tier="feature", parent="epic_002")
     stale = merged_board(root)
     declare_no_dependencies("epic_002", root=root)
     revision = canonical_plan_revision("epic_002", root=root)
@@ -201,6 +202,7 @@ def test_synthetic_sign_off_succeeds_then_refuses_stale_success(
 ) -> None:
     scenario = synthetic_dependency_lifecycle
     root = scenario.root
+    add_doc(root, id="feat_034_001", title="Child", tier="feature", parent=scenario.owner_id)
     revision = canonical_plan_revision(scenario.owner_id, root=root)
     assert revision is not None
     signed = sign_off_epic_plan(

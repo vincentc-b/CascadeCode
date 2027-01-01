@@ -18,7 +18,7 @@ from cascade.comments.slug import section_slug
 from cascade.board.gitutil import commit_paths, has_git, last_commit_touching
 from cascade.board.lock import process_lock
 from cascade.board.store import read_doc
-from cascade.board.types import WorkMeta
+from cascade.board.types import BoardIndex, WorkMeta
 from cascade.planning_action_dependencies import require_action_dependencies
 from cascade.workspace.doc_root import resolve_doc_worktree
 from cascade.workspace.integration_worktree import locate_trunk, merged_board
@@ -31,6 +31,12 @@ REQUIRED_PLANNING_ROLES: frozenset[PlanningRole] = frozenset(
 )
 
 OPEN_QUESTIONS_SECTION = section_slug("Open questions")
+
+MISSING_FEATURE_PLANS = "missing_feature_plans"
+FEATURE_PLAN_GUIDANCE = (
+    "The Epic team must create the planned Features before sign-off. "
+    "A written breakdown alone does not create Feature records."
+)
 
 _SIDECAR_DIR = Path("docs") / "epics" / "2_active" / "_planning_signoffs"
 _SCHEMA_VERSION = 2
@@ -280,6 +286,14 @@ def unresolved_canonical_open_questions(epic_id: str, *, root: Path) -> tuple[st
     return tuple(hits)
 
 
+def epic_feature_plan_ids(epic_id: str, board: BoardIndex) -> list[str]:
+    """Use the same direct child records for sign-off, readiness and approval."""
+    return sorted(
+        meta.id for meta in board.by_id.values()
+        if meta.tier == "feature" and meta.parent == epic_id and meta.status != "cancelled"
+    )
+
+
 def sign_off_epic_plan(
     epic_id: str,
     role: PlanningRole,
@@ -347,6 +361,14 @@ def sign_off_epic_plan(
             unit = require_planning_architecture(epic_id, root=repo, plan_revision=canonical)
         except WorkspaceError as exc:
             raise PlanSignOffError(str(exc)) from exc
+        assert dependency_evidence.board is not None
+        if not epic_feature_plan_ids(epic_id, dependency_evidence.board):
+            raise PlanSignOffError(
+                f"{MISSING_FEATURE_PLANS} ({epic_id}). {FEATURE_PLAN_GUIDANCE} "
+                "Call list_children, then mint_feature for each missing Feature with its "
+                "scope and dependencies. Read the updated Epic with read_doc, refresh "
+                "architecture evidence and sign off on the new revision."
+            )
         architecture_review_unit_id = unit.review_unit_id if unit else None
         existing_valid = current_valid_sign_offs(
             epic_id, root=repo, plan_revision=canonical,
