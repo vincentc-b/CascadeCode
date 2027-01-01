@@ -45,6 +45,7 @@ const context = {
   OPEN_STATUSES: { backlog: true },
   branchSyncHelpers: () => null,
   appendLifecycleActionFeedback() {},
+  appendReviewActions() {},
   lifecycleActionButton(_item, _path, label, _pending, _confirmed, disabledReason) {
     return context.actionButton(label, null, disabledReason);
   },
