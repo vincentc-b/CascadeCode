@@ -1236,3 +1236,27 @@ def test_github_stale_pr_base_requires_stable_branch_before_following_route(
     assert _native_route_matches(record, snapshot) == (second_target == "b" * 40)
     result = tracking.reconcile_review_observation(snapshot, record, intended_target=mr.target_branch)
     assert result["review_health"] == {"state": "transient_outage", "reason": expected}
+
+
+@pytest.mark.parametrize("error, missing", [("gh: Branch not found (HTTP 404)", True),
+                                            ("gh: timed out", False)])
+def test_merged_stack_distinguishes_deleted_base_from_lookup_error(tmp_path, error, missing):
+    mr = tracking.MergeRequest("https://github.com/example/project/pull/12", "12", "github",
+                               "feat/feat_001", "feat/feat_002", False)
+    transport = _github_evidence_runner(mr, policy={"contexts": ["tests"]}, checks=[])
+
+    def runner(args, root):
+        if "/branches/" in args[-1] and "/protection/" not in args[-1]:
+            return subprocess.CompletedProcess(args, 1, "", error)
+        response = transport(args, root)
+        if args[:3] == ["gh", "pr", "view"]:
+            data = json.loads(response.stdout)
+            data.update(state="MERGED", mergeCommit={"oid": "c" * 40})
+            response.stdout = json.dumps(data)
+        return response
+
+    observed = tracking.merge_request_snapshot(tmp_path, mr, runner=runner)
+    assert observed.get("target_branch_missing", False) is missing
+    assert observed["accepted_merge_identity"] == {
+        "available": False, "reason": "accepted_observed_target_head_unavailable",
+    }

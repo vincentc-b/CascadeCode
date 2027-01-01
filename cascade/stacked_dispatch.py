@@ -170,6 +170,27 @@ def direct_feature_predecessors(meta: WorkMeta, board: BoardIndex) -> list[str]:
     return preds
 
 
+def registered_stack_route(
+    feature: WorkMeta, predecessor_id: str, record: dict[str, object], *, root: Path,
+) -> bool:
+    """A publication stack can order independent siblings after both started."""
+    if predecessor_id in feature.depends_on:
+        return True
+    from cascade.review import _git_ancestor
+
+    saved = _dispatch_record(locate_trunk(root), feature.id) or {}
+    target = integration_branch("feature", predecessor_id)
+    base = saved.get("publication_base")
+    return bool(
+        feature.id != predecessor_id
+        and saved.get("predecessor_id") == predecessor_id
+        and saved.get("base_branch") == target == record.get("target_branch")
+        and record.get("source_branch") == integration_branch("feature", feature.id)
+        and base == record.get("target_head")
+        and _git_ancestor(root, base, record.get("source_head"))
+    )
+
+
 def feature_dependency_ready(meta: WorkMeta, board: BoardIndex, *, root: Path) -> bool:
     return evaluate_dependencies(meta, root=root, board=board).satisfied
 
@@ -346,21 +367,27 @@ def plan_feature_dispatch(
             detail=f"Feature team must verify original predecessor branches for {feature_id}: {open_bases}",
         )
     stack_heads = ()
+    checkout_sha: str | None = None
     if stacked and len(preds) > 1 and open_bases:
         # Multiple declarations may describe one existing stack (A -> B,
         # C depends on A and B). Only select a head that actually contains all
         # required work; dependency declarations alone are not Git evidence.
+        from cascade.review import review_record_for_feature
+
+        reviews = {pred: review_record_for_feature(pred, root=root) for pred in open_bases}
         heads: dict[str, str] = {}
         covering = _covering_predecessor(
-            open_bases, observed=heads, board=board,
+            open_bases, observed=heads, board=board, reviews=reviews,
             epic_branch=integration_branch("epic", epic_id),
             require_epic=len(open_bases) < len(bases),
             root=root,
         )
         if covering is not None:
+            # Fork at the proven commit, never the private tail of that branch.
+            checkout_sha = _published_head(reviews[covering], open_bases[covering])
             open_bases = {covering: open_bases[covering]}
         else:
-            stack_heads = _parallel_stack_heads(open_bases, epic_id, board, root=root)
+            stack_heads = _parallel_stack_heads(open_bases, epic_id, board, reviews, root=root)
             if not stack_heads:
                 observed = ", ".join(f"{name} {sha or 'unavailable'}" for name, sha in sorted(heads.items()))
                 return FeatureDispatchPlan(
@@ -382,6 +409,7 @@ def plan_feature_dispatch(
 
     return FeatureDispatchPlan(
         ok=True,
+        checkout_sha=checkout_sha,
         selection=FeatureDispatchSelection(
             feature_id=feature_id,
             base_branch=base_branch,
@@ -436,13 +464,21 @@ def _before_feature_relocations(
         head = log[0]
 
 
+def _published_head(record: dict[str, object] | None, branch: str) -> str | None:
+    if (not record or record.get("closed") or not record.get("url")
+            or record.get("source_branch") != branch):
+        return None
+    sha = record.get("source_head")
+    return sha if isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", sha) else None
+
+
 def _covering_predecessor(
     branches: dict[str, str], *, epic_branch: str, require_epic: bool, root: Path,
     observed: dict[str, str] | None = None, board: BoardIndex | None = None,
+    reviews: dict[str, dict[str, object] | None] | None = None,
 ) -> str | None:
-    """Prove one local review head includes every required predecessor head."""
+    """Prove coverage from published commits while retaining local heads for race checks."""
     repo = locate_trunk(root)
-
 
     def git(*args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -466,12 +502,26 @@ def _covering_predecessor(
             observed.update(heads)
         if not all(heads.values()) or len(set(branches.values())) != len(branches):
             return None
+        # Completion and private notes can diverge after publication. Only
+        # legacy stacks without any pins may rely on local branch ancestry.
+        pinned = reviews is not None and any(
+            (reviews.get(pred) or {}).get("source_head") is not None for pred in branches
+        )
+        if pinned and reviews is not None:
+            for pred, name in branches.items():
+                row = reviews.get(pred) or {}
+                sha = _published_head(row, name)
+                if (not sha or row.get("observed_review_state") == "merged"
+                        or (board and board.by_id[pred].parent != epic_branch.removeprefix("epic/"))
+                        or git("merge-base", "--is-ancestor", sha, heads[name]).returncode):
+                    return None
+                heads[name] = sha
         # Git returns the minimal set of heads unreachable from any other.
         # Only one independent head can cover the entire declared stack.
         independent = git("merge-base", "--independent", *heads.values())
         if independent.returncode:
             return None
-        if len(independent.stdout.split()) > 1 and board is not None:
+        if not pinned and len(independent.stdout.split()) > 1 and board is not None:
             # Activation moves a sibling card out of its old checkout after
             # the next branch was cut. Keep the actual branch for dispatch.
             for name in branches.values():
@@ -487,10 +537,10 @@ def _covering_predecessor(
 
 
 def _parallel_stack_heads(
-    branches: dict[str, str], epic_id: str, board: BoardIndex, *, root: Path,
+    branches: dict[str, str], epic_id: str, board: BoardIndex,
+    reviews: dict[str, dict[str, object] | None], *, root: Path,
 ) -> tuple[tuple[str, str], ...]:
     """Use published commits, excluding private work above each review."""
-    from cascade.review import review_record_for_feature
 
     repo = locate_trunk(root)
     epic = integration_branch("epic", epic_id)
@@ -501,11 +551,8 @@ def _parallel_stack_heads(
         ).strip()
         pins = [(epic, base)]
         for pred, branch in sorted(branches.items()):
-            record = review_record_for_feature(pred, root=repo) or {}
-            sha = record.get("source_head")
-            if (board.by_id[pred].parent != epic_id or record.get("closed")
-                    or record.get("source_branch") != branch or not record.get("url")
-                    or not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", sha)):
+            sha = _published_head(reviews.get(pred), branch)
+            if board.by_id[pred].parent != epic_id or not sha:
                 return ()
             if subprocess.run(
                 ["git", "merge-base", "--is-ancestor", sha, f"refs/heads/{branch}"],
@@ -573,6 +620,8 @@ def ensure_feature_dispatch_selection(
             # worktree's base after an interrupted activation.
             if get_integration_worktree(root, "feature", feature_id) is not None:
                 return FeatureDispatchPlan(ok=False, reason="stale_dispatch_selection")
+        if plan.checkout_sha and plan_feature_dispatch(feature_id, meta, board, root=root) != plan:
+            return FeatureDispatchPlan(ok=False, reason="stale_dispatch_selection")
         if plan.selection.stack_heads:
             plan = _combine_stack_heads(plan, root=root)
             if not plan.ok:
