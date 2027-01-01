@@ -67,6 +67,7 @@ accepted_selection:
   inventory_identity: sha256:46f4f3c62f2dd0edee602e94027326f2fb33e146bc379fd8b06ddc16086ffd06
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:7420458aecc01e5efa48f3eef71334e96db3e7ce5d80c3953fb68ef6459f3d3d
+plan_approved_at: '2027-01-01T02:42:23.718875+00:00'
 ---
 # Merge Feature and Epic reviews from the War Room
 
