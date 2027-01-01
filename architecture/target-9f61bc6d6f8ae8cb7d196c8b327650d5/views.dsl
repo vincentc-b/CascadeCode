@@ -239,14 +239,15 @@ custom "cascade-boss-code" {
     include code_boss_completion_delta code_boss_candidate_view code_boss_feature_handoff
     include code_boss_stacked_target
     include code_boss_observe_review_state code_boss_review_generation code_boss_review_pending code_boss_accept_generation code_boss_scoped_candidate code_boss_child_repair_gate
-    include code_boss_lifecycle_source_equivalence
+    include code_boss_lifecycle_source_equivalence code_boss_registered_stack_advance
+    include code_boss_finalize_merged_review code_boss_stack_completion_matches
     include code_boss_current_epic_acceptance
     include code_boss_epic_child_gate
     include code_boss_cancelled_feature_proof
     include code_boss_feature_child_gate
     include code_boss_review_replacement_proof
     include code_boss_epic_review_children code_boss_epic_tracking_pin
-    include code_boss_poll_feature_reviews
+    include code_boss_poll_feature_reviews code_boss_task_publication_recorded code_boss_publication_checkpoint_matches
     include code_boss_finish_epic code_boss_finish_retirement code_boss_emit_epic
     include code_boss_completion_sweep code_boss_stacked_acceptance code_boss_emit_completion code_boss_release code_boss_merged_route
     autoLayout lr

@@ -33,6 +33,7 @@ explains the test boundary, expected transitions and failure cases.
 | Why is approval current while publication is pending? | `cascade-dashboard-code`, `cascade-workspace-code` | [Shared scope checks and separate review evidence](../../cascade/war_room/DESIGN.md#refresh-latency-and-coherent-read-projections) |
 | Why does a card highlight this stage or disable a plan or review action? | `cascade-dashboard-code` | [Epic and Feature cards](../../cascade/war_room/DESIGN.md#epic-and-feature-cards) |
 | When can a dependent Feature start after a card moves? | `cascade-watchdog-code` | [Stack coverage and relocation evidence](../../cascade/watchdog/DESIGN.md#dependent-feature-retries) |
+| Can an accepted CI repair publish after the budget runs out? | `cascade-feature-code`, `cascade-boss-code`, `cascade-watchdog-code` | [Delivery and push recovery](../../cascade/feature/DESIGN.md#delivered-repair-and-publication-recovery) and [fresh check evidence](../../cascade/watchdog/DESIGN.md#owner-handoff-restart-and-verification) |
 | How often does Cascade check open PRs? | `cascade-watchdog-code` | [Review schedule](../../cascade/watchdog/DESIGN.md#open-review-observation) |
 | Why did an approved Task remain in backlog? | `cascade-watchdog-code`, `cascade-board-code`, `cascade-workspace-code` | [Admission and checkout refusal](../../cascade/watchdog/DESIGN.md#task-planning-evidence-recovery) and [card classification](../../cascade/board/DESIGN.md#lifecycle-mutation-owner-interface) |
 
@@ -161,6 +162,10 @@ prerequisite. Its review targets the Epic.
 Follow `prepare_feature_publication` to `_exclude_predecessor_notes` and
 `adopt_feature_publication` for [stacked PR publication](../../cascade/feature/DESIGN.md#stacked-publication-history).
 The Boss view links the advertised predecessor check to the publisher.
+For [stacked closeout](../../cascade/boss/DESIGN.md#stacked-review-closeout),
+follow `_reconcile_stacked_acceptance` in `cascade-boss-code`. The acceptance
+path checks the sibling merge. The finalization path checks whether an active
+Epic card can receive the local completion move.
 For [Feature approval](../../cascade/DESIGN.md#feature-approval-authority),
 follow `approve_feature` to `_set_feature_approved` in `cascade-approval-code`.
 In Workspace, follow `merged_board` to `_meta_preference`. The selected

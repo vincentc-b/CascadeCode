@@ -243,6 +243,10 @@ board can show “Merged · verification pending” even when the forge reports 
 different source head from the one recorded at publication. Open reviews,
 reviews closed without merge, and merges awaiting upstream integration keep
 the staged Feature in Active. Only verified delivery releases dependent work.
+If both stacked reviews merge between polls, Cascade can recover a deleted
+branch tip from the predecessor review. [Stacked closeout](cascade/boss/DESIGN.md#stacked-review-closeout)
+checks the registered sibling merge and Epic ancestry before carrying an
+exact local completion move onto an unchanged Epic card.
 When the source advanced outside Cascade, the original generation and pins stay
 immutable while a bounded append-only observation records the actual merged
 source, merge/first-parent/tree identities and reachability evidence. This is
@@ -271,7 +275,11 @@ reads do not rewrite the registry or action ledger. A green source check and a m
 establish the later target integration's CI or the operator checkout's sync
 state. A scoped repair can publish before it is verified, but only through the
 exact candidate gate and an atomic publication receipt naming the repair action
-and generation. Neither a merged PR nor a completed board document releases
+and generation. For a [mandatory-check repair](cascade/feature/DESIGN.md#delivered-repair-and-publication-recovery),
+a Feature team can publish an accepted Task after its work budget runs out.
+The publisher verifies the candidate and board history, then relies on a fresh
+forge run to establish check restoration. New work still needs an allowance.
+Neither a merged PR nor a completed board document releases
 Feature or Epic closeout and retirement while that repair remains unverified.
 Without a
 recognized/authenticated forge CLI, Cascade retains the local merge path for

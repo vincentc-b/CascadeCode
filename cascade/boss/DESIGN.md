@@ -190,8 +190,12 @@ cover folded history and cancellation proof readback.
 
 For an active Feature awaiting independent repair verification, Boss releases
 the lifecycle lock before [publication](../feature/publication_status.py)
-runs validation. The publisher rechecks the exact candidate and remote
-lease before updating the PR. Other teams can dispatch during validation.
+inspects the exact candidate and board history. For an
+[accepted mandatory-check Task](../feature/DESIGN.md#delivered-repair-and-publication-recovery),
+the delivery and leased push checkpoint provide publication evidence.
+Other scoped repairs still require the local validator. The publisher
+rechecks the review generation, scope and remote heads under the lock
+before a push. A checkpoint alone cannot prove a successful check or merge.
 The [repair journey](../../tests/test_late_repair_convergence.py) exercises
 this path through closeout reconciliation.
 
@@ -325,8 +329,12 @@ and the repair ledger confirms no active repair. Missing evidence, dirty
 documents and ledger read errors keep the review eligible. Explicit requests
 and supplied observations bypass this filter. It writes no acceptance state.
 
-The stacked acceptance path in [review.py](../review.py)
-records the original review identity and accepted source and merge SHAs.
+### Stacked review closeout
+
+In a stack, the child PR targets another Feature branch in the same Epic. That
+Feature is the predecessor, even when the plan lets both Features start
+independently. [Stack reconciliation](../review.py) checks the registered
+route and records the original review identity, source and merge commits.
 A review merged into a predecessor Feature can remain pending until the
 intended Epic target contains the child merge. For a squash of the predecessor,
 the predecessor's accepted source must contain the child merge and its accepted
@@ -353,9 +361,34 @@ native target move only for the original PR identity and source; it cannot
 rewrite the original acceptance pins. `_reconcile_stacked_acceptance` consumes
 the accepted merge and intended Epic route. Closed stacked rows replay the
 original and predecessor observations through the same Git and CI checks.
-An active or missing canonical Feature on the Epic leaves
-`complete_canonical_feature` in the registry. Only its lifecycle owner can
-supply that terminal document. [`stacked_release_current`](../review.py) binds
+
+When both PRs merge between polls, the forge can delete the predecessor
+branch before Boss observes the child merge. The predecessor's forge receipt
+can supply the missing tip if its source is the exact child merge, that
+commit is an ancestor of the predecessor merge, and the observed Epic head
+contains that merge. This lets Boss record the child receipt before the
+predecessor finishes closeout. The child waits at `verify_stack_predecessor`
+until predecessor acceptance is proven. A conflicting live tip still blocks
+reconciliation. Boss never recreates the deleted branch.
+
+For a generation-zero parent targeting the Epic, the
+[registered sibling check](../review.py) can explain the changed source
+when the forge allows operator delivery. It requires an ordinary child
+generation on the same forge, the original predecessor tip as the first
+parent, the published sibling source as the second and a merge tree identical
+to the sibling tree. Extra edits, repair generations and required reviews
+retain their existing approval checks. Watchdog repeats this proof during
+[the independent postcheck](../watchdog/DESIGN.md#open-review-observation).
+
+Once integration is proven, `_finalize_merged_review_record` reads the Epic
+card. If it is still active, `_stack_completion_matches` requires the Epic
+copy to match the published card and the registered Feature checkout to
+contain only the exact move to `3_completed` and status change. Boss can
+then commit and push that move to the Epic. A missing card or an unproven
+move leaves `complete_canonical_feature` pending. An already completed
+card needs no additional commit.
+
+[`stacked_release_current`](../review.py) binds
 the receipt to the generation, accepted source, merge and parent.
 [`_emit_feature_completed`](rollup.py) compares the observed row under the
 registry lock inside the lifecycle fence and checks the intended Epic feed
@@ -369,9 +402,21 @@ forge acceptance.
 flowchart TD
     Review[Fresh original review and generation] --> Pins{Source, merge and route pins agree?}
     Pins -->|no or unavailable| Wait[Retain typed prerequisite]
-    Pins -->|yes| Git{Git objects and local/remote Epic ancestry agree?}
+    Pins -->|yes| Tip{Predecessor tip available?}
+    Tip -->|deleted| Receipt{Exact tip proven by predecessor receipt?}
+    Receipt -->|no| Wait
+    Receipt -->|yes| Child[Record child merge]
+    Tip -->|verified| Child
+    Tip -->|unknown or conflicting| Wait
+    Child --> Git{Predecessor accepted and Epic integration proven?}
     Git -->|no| Wait
-    Git -->|yes| Fence[Recheck generation, heads and canonical completion]
+    Git -->|yes| Card{Epic card completed?}
+    Card -->|active| Move{Exact local move and unchanged Epic card?}
+    Card -->|missing| Wait
+    Move -->|no| Wait
+    Move -->|yes| Push[Commit and push completion to the Epic]
+    Push --> Fence[Recheck generation, heads and canonical completion]
+    Card -->|yes| Fence
     Fence -->|changed or incomplete| Wait
     Fence -->|current| Release[Record completion once for intended Epic]
     Wait --> Review
@@ -380,6 +425,8 @@ flowchart TD
 The native [Boss Code view](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 links [`_merged_review_record`](../review.py),
 [`_reconcile_stacked_acceptance`](../review.py),
+[`_registered_stack_advance`](../review.py),
+[`_stack_completion_matches`](../review.py),
 [`current_feature_obligation`](rollup.py) and
 [`_child_feature_satisfies_closeout`](epic_complete.py). The
 [stacked recovery tests](../../tests/test_stacked_review_recovery.py) and

@@ -776,8 +776,14 @@ uses a fresh persisted observation after exact publication. For Epic,
 [`reconcile_epic_check_publication`](incident_postcheck.py) joins the matching
 validator receipt and observed remote pair to
 [`record_epic_check_publication`](../review.py), a compare-and-set generation
-advance that preserves the previous pins. Feature uses the scoped publication
-receipt naming its current repair generation. The restoration receipt binds the
+advance that preserves the previous pins. For Features,
+[`matching_exact_result_receipt`](../review.py) matches the current
+generation to the same [publication proof](../feature/DESIGN.md#delivered-repair-and-publication-recovery)
+used at acceptance. An accepted mandatory-check Task uses the original
+push checkpoint. Other repairs use the settled local validation receipt.
+Neither can substitute for a fresh success on the forge.
+
+The restoration receipt binds the
 original mandatory name, producer, distinct run identity, unchanged policy and
 exact published source/target. It requires explicit actual success or passed
 evidence from the fresh run in both the observed and persisted results, including
@@ -1004,7 +1010,10 @@ With an active repair it retains the generation and owner fence before
 verification. With an externally advanced
 original review and no active repair, `_recheck_original_review_acceptance`
 re-reads the merge first parent, tree and target reachability through the saved
-external-source row and re-matches the exact validation receipt. A
+external-source row and checks the applicable candidate proof. For a
+[registered sibling merge](../boss/DESIGN.md#stacked-review-closeout), it
+repeats the same approval and Git checks as Boss. A changed tree or missing
+sibling receipt cannot establish that exception. A
 `superseded_unexecuted` action is not active repair authority and is never marked
 verified; its existence neither satisfies nor replaces this original-review
 postcheck. Polling and GET projections remain
