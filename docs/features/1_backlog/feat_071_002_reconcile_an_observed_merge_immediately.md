@@ -52,44 +52,48 @@ epic_071
 
 ## Scope
 
-## Outcome
 A confirmed host merge wakes the existing controller for the selected Feature or Epic immediately, including when an operator uses Recheck now after merging externally. Board reads use stored evidence.
 
-## Scope and acceptance
-The Wake selected review and reconcile delivery Task owns the handoff from a generation-matched observation to completion reconciliation. Exercise the real controller with the periodic clock held back. Verify a stacked landing still requires upstream integration, affected stacks are rechecked, eligible dependents wake, the last Feature starts Epic review preparation and an Epic merge triggers normal Boss closeout. Preserve history, CI and acceptance gates. A closed unmerged review cannot trigger delivery. Replay after restart and repeated observations must leave one set of downstream effects. Verify unrelated owners incur no host queries or dispatch and sparse background checks stay within their existing request budget.
+## Acceptance criteria
 
-## Architecture and verification plan
-### Diagram impact inventory
-Trace the targeted entry shared with automation.poll_reviews through reconcile_completion_with_prompts, stack reconciliation and dispatch. Reconcile cascade-watchdog-code, cascade-boss-code and cascade-team-components against actual source and shared REQ-REVIEW-MERGE-001. Use scripted external merges to exercise this independently of direct submission. Expose host confirmation, closeout progress and blocker ownership to the card Feature.
+The Wake selected review and reconcile delivery Task owns the handoff from a generation-matched observation to completion reconciliation. Exercise the real controller with the periodic clock held back. Verify a stacked landing still requires upstream integration, affected stacks are rechecked, eligible dependents wake, the last Feature starts Epic review preparation and an Epic merge triggers normal Boss closeout. Preserve history, CI and acceptance gates. A closed unmerged review cannot trigger delivery. Replay after restart and repeated observations must leave one set of downstream effects. Verify unrelated owners incur no host queries or dispatch and sparse background checks stay within their existing request budget.
 
 ## Data structures
 
-TBD.
+Carry the registered owner, route, generation and normalized host observation into reconciliation. Persist host disposition independently of the delivery receipt, current closeout step and blocker owner. Existing receipts and dispatch state identify which downstream actions have already completed.
 
 ## API contracts
 
-TBD.
+A confirmed observation from Merge or Recheck wakes the existing controller for that owner and generation. Scheduled recovery enters the same reconciliation path. Reject superseded evidence. Return stored progress to the card projection while follow-up runs. Board reads must incur zero host requests.
 
 ## Logic flow
 
 ```mermaid
 flowchart TD
-  A[Start] --> B[End]
+  A[Merge, recheck or scheduled observation] --> B{Current generation and confirmed?}
+  B -->|No| C[Retain observation for scoped recovery]
+  B -->|Yes| D[Wake selected review controller]
+  D --> E{Delivery gates satisfied?}
+  E -->|No| F[Expose pending step and responsible owner]
+  E -->|Yes| G[Boss records delivery receipt]
+  G --> H[Run eligible Feature or Epic follow-up]
+  I[Restart or repeated observation] --> D
 ```
 
 ## Architecture and verification plan
 
 ### Diagram impact inventory
+Trace the targeted entry shared with automation.poll_reviews through reconcile_completion_with_prompts, stack reconciliation and dispatch. Reconcile cascade-watchdog-code, cascade-boss-code and cascade-team-components against actual source and shared REQ-REVIEW-MERGE-001. Use scripted external merges to exercise this independently of direct submission. Expose host confirmation, closeout progress and blocker ownership to the card Feature.
 
-_(Feature Architect records affected views, design owners and verification here.)_
+The Epic proposal covers the landscape, context and container boundaries. This Feature uses the existing operator, Git host, service and review registry. Verify component responsibilities and source links against the delivered revision and reconcile the shared [review design](../../../cascade/DESIGN.md#operator-merge-and-delivery-confirmation) and [card design](../../../cascade/war_room/DESIGN.md#review-actions-and-closeout-feedback) with the implementation.
 
 ## Task breakdown
 
-_(empty — Feature Team mints tasks after dispatch)_
+**Wake selected review and reconcile delivery** owns the targeted controller entry, Boss handoff, stack repair and eligible dispatch. Start before the observation with periodic polling held back. Assert selected-owner effects from emitted events and receipts, then replay after restart and count host calls and downstream effects. Provide the progress and blocker contract to the card team.
 
 ## Risks & upward questions
 
-None.
+A completion sweep can touch unrelated reviews. Include an unrelated registered owner and an unregistered candidate when checking the targeted wake.
 
 ## Decision log
 
