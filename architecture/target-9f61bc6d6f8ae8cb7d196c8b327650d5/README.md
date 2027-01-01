@@ -27,6 +27,7 @@ explains the test boundary, expected transitions and failure cases.
 
 | Operator question | View keys | Behavioral contract |
 | --- | --- | --- |
+| When can an Epic reuse a UI tool without another installation? | `cascade-epic-code`, `cascade-workspace-code` | [Verification and setup policy](../../cascade/epic/DESIGN.md#software-dependency-verification-and-bootstrap) and [project tool selection](../../cascade/workspace/DESIGN.md#advisory-ui-verification) |
 | Who owes the next planning turn after a signature or restart? | `cascade-epic-code`, `cascade-workspace-code` | [Role handoff](../../cascade/epic/DESIGN.md#periodic-delivery-handoff) and [checkpoint recovery](../../cascade/workspace/DESIGN.md#queue-eligibility-and-restart) |
 | How do plan changes, Task review and replacement work? | `cascade-epic-code`, `cascade-feature-code` | [Template hierarchy](../../cascade/epic/DESIGN.md#feature-plan-template) and [Feature phases and review](../../cascade/feature/DESIGN.md#approval-evidence-and-readiness) |
 | Which Tasks change when I replace a Feature’s SWE model? | `cascade-dashboard-code`, `cascade-agent-code`, `cascade-approval-code` | [Selection scope and recovery](../../cascade/DESIGN.md#provider-selection-recovery) and [approval feedback](../../cascade/war_room/DESIGN.md#provider-recovery-and-approval-feedback) |

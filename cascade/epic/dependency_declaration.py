@@ -91,7 +91,7 @@ def authoring_context(epic_id: str, *, root: Path) -> dict:
     project = get_project_context()
     execution_root = project.target.root if project is not None else locate_trunk(root)
     observed = local_environment_identity(execution_root).to_dict()
-    return {
+    context = {
         "state": "declared" if manifest else "declaration_required",
         "expected_revision": manifest.revision if manifest else 0,
         "observed_local_environment": observed,
@@ -110,6 +110,28 @@ def authoring_context(epic_id: str, *, root: Path) -> dict:
             "For expected_verification_result use a literal substring emitted by the check, or success if the command itself asserts the expected result. "
             "Only declare feasibility_proof_references for separate required proofs, not ordinary package metadata checks; leave both feasibility lists empty when none are required. "
             "Pinned package closure acquisition runs before verification. Unsupported targets, dynamic metadata or unavailable wheels leave incomplete evidence. Re-author with the current revision to retry; explicit review_request selects pinned inputs and context. "
+            "Reading repository skill instructions needs no software installation. "
+            "Declare external tools only when the work actually requires them. "
             "Existing-installation verification requires no approval. Installation still requires separate current human authority."
         ),
     }
+    if manifest is None and (observed["platform"], observed["architecture"]) == ("linux", "x86_64"):
+        from cascade.workspace.ui_audit import ADAPTER_VERSION, planning_tool_paths
+
+        paths = planning_tool_paths(execution_root)
+        if paths:
+            archive, engine = paths
+            context["ui_toolchain"] = {
+                "adapter_version": ADAPTER_VERSION,
+                "archive": str(archive),
+                "engine": str(engine),
+                "instructions": (
+                    "Use the repository UI guide for planning. These are optional destinations "
+                    "for matching Impeccable pins when the work requires upstream guidance or "
+                    "native checks. Use project-local scope and these paths across Epics. "
+                    "Verify each required file against its pin before use. Refuse symlinks and "
+                    "mismatches. Only approved setup may create missing files, without overwriting "
+                    "existing ones. Retain shared files at Epic cleanup."
+                ),
+            }
+    return context

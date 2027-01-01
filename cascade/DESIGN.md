@@ -45,6 +45,9 @@ The [Epic review companion](epic/DESIGN.md#resolved-dependency-review-evidence)
 uses the existing repository boundary for pinned baseline/proposed evidence.
 The dashboard consumes its bounded status projection without running the resolver;
 review rows remain informational and independent of canonical setup actions.
+For UI work, [Workspace](workspace/DESIGN.md#advisory-ui-verification) resolves
+project tool paths. The Epic team chooses which tools to declare and checks
+them in the target environment.
 
 Verification references live with each owning design; unavailable evidence does
 not establish a successful lifecycle transition.

@@ -2,7 +2,7 @@
 name: ui-design
 description: Scoped UI planning, implementation and verification using approved Impeccable guidance and explicit Cascade visual context.
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Scoped UI design
@@ -20,9 +20,23 @@ delivery tools. Preserve incumbent product truth, behavior and visual identity
 during refinement. A change of direction, shared-system scope or parent contract
 needs the owning team's normal approval.
 
+## Planning from repository guidance
+
+Plan ordinary UI changes from this guide, the approved brief, the existing
+surface, PRODUCT.md and the applicable UI-DESIGN.md. Identify the user, job,
+entry point and intended outcome. Walk through the primary flow, including
+loading, empty, error and recovery states. Define observable acceptance
+criteria for keyboard use, focus, relevant viewports and visual consistency.
+Record which checks need real rendered evidence.
+
+Reading this guide alone requires no external software. Declare the archive
+when the work requires upstream playbooks. Declare both pins for the native
+audit. Keep all required implementation and verification checks in the plan.
+Do not claim upstream guidance or native evidence from this guide alone.
+
 ## Version and approved inputs
 
-Adapter version 1.0.0 integrates Impeccable skill **4.13.16** from
+Adapter version 1.1.0 integrates Impeccable skill **4.13.16** from
 [upstream commit cd6468b3fa292d0c1625ebf275e0221d14858b77](https://github.com/pbakaus/impeccable/tree/cd6468b3fa292d0c1625ebf275e0221d14858b77)
 and native Linux x86-64 engine **0.1.51**.
 
@@ -31,10 +45,14 @@ and native Linux x86-64 engine **0.1.51**.
 | `impeccable-source.tar.gz` | `58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73` |
 | `impeccable` executable | `0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8` |
 
-Use the registered, previously verified dependency location for the admitted
-work. In CascadeCode these are the Epic-local artifacts identified by the
-approved dependency manifest revision 1 and verification evidence. Retain the
-recorded informational package-review acquisition limitation. Confirm
+Honor existing manifest locations, including Epic-local files. For new
+Linux x86-64 declarations use the project-local paths in `ui_toolchain` under
+the product trunk's `.cascade/tools/impeccable/4.13.16-0.1.51-linux-x86_64/`.
+Each Epic verifies its required files independently. Request approval for
+missing files through the normal manifest workflow. Refuse symlinked paths
+and unexpected contents. Publish verified downloads without replacing
+existing files. Retain shared files when cleaning up an Epic. Preserve
+informational package-review limitations. Before a native audit confirm
 both digests and archive metadata (`ENGINE_VERSION` and the skill's
 `metadata.version`), and check the verified executable's `--version`
 (0.1.51+engine). Read the archive in place. A matching version string alone
@@ -62,7 +80,7 @@ consistent density, visible feedback and efficient completion of the user's task
 
 | Scope | Read and apply the actual upstream reference files |
 |---|---|
-| Plan a flow or new surface | `shape.md` for discovery and a confirmed brief. Reuse approved decisions and route unresolved material choices through planning. For authorized new visual work, also use `new-work.md` with the applicable `new-work-world.md` or `new-work-comp.md`. Existing surfaces inherit their established visual system. |
+| Upstream design discovery | Use `shape.md` for discovery and a confirmed brief. Reuse approved decisions and route unresolved material choices through planning. For authorized new visual work, also use `new-work.md` with the applicable `new-work-world.md` or `new-work-comp.md`. Existing surfaces inherit their established visual system. |
 | Review the experience | `critique.md` and `critique-rubric.md` for cognitive load, usability heuristics, hierarchy, specificity and severity. |
 | Examine technical quality | `audit.md` for accessibility, performance, responsive behavior, theming and anti-patterns (use `audit.native.md` for native platforms). Retain measurable findings and their limits. |
 | Refine a scoped interface | `polish.md` for system consistency and shipping quality. Choose `layout.md`, `clarify.md`, `harden.md` or `adapt.md` (native variant where applicable) for the actual problem. Read `craft-floor.md` immediately before UI edits. |

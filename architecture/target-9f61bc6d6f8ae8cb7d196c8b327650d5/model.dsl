@@ -5276,6 +5276,12 @@ watchdog_uses_boss = watchdog_component -> boss_component "Reconciles due review
     }
 }
 
+epic_uses_workspace_tools = epic_team -> workspace_component "Requests project tool paths for planning" {
+    properties {
+        "cascade.semanticId" "relationship.epic-uses-workspace-tools"
+    }
+}
+
 epic_uses_workspace_queue = epic_team -> workspace_component "Schedules durable repair input after admission and defers to a live graph owner" {
     properties {
         "cascade.semanticId" "relationship.epic-uses-workspace-queue"
@@ -8357,6 +8363,15 @@ code_epic_dependency_resume = element "resume_dependency_bootstrap" "Function" "
     }
 }
 
+code_epic_setup_policy = element "_require_policy_allows" "Function" "Checks declared scope, destination and operation against execution policy independently of approval." {
+    properties {
+        "cascade.semanticId" "element.code.epic.setup-policy"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_evidence.py"
+        "cascade.sourceSymbol" "_require_policy_allows"
+    }
+}
+
 code_epic_dependency_runner = element "run_dependency_operation" "Function" "Bind read-only checks to the selected version and evidence digest; enforce immutable installation integrity and independent authority for mutation." {
     properties {
         "cascade.semanticId" "element.code.epic.dependency-runner"
@@ -8426,6 +8441,12 @@ rel_epic_dependency_resume_runner = code_epic_dependency_resume -> code_epic_dep
 rel_epic_dependency_environment_executor = code_epic_dependency_environment -> code_epic_dependency_executor "Selects matching bounded local executor" {
     properties {
         "cascade.semanticId" "relationship.rel-epic-dependency-environment-executor"
+    }
+}
+
+epic_runner_checks_setup_policy = code_epic_dependency_runner -> code_epic_setup_policy "Enforces policy through mutation admission and dispatch" {
+    properties {
+        "cascade.semanticId" "relationship.epic-runner-checks-setup-policy"
     }
 }
 
@@ -8811,7 +8832,7 @@ rel_dashboard_dependency_retry_to_dashboard_review_visibility = code_dashboard_d
     }
 }
 
-code_epic_review_context = element "authoring_context" "Function" "Describes automatic acquisition and re-authoring limitations for the owning role." {
+code_epic_review_context = element "authoring_context" "Function" "Supplies the execution target, package review guidance and optional project tool paths for new declarations." {
     properties {
         "cascade.semanticId" "element.code.epic.review-context"
         "cascade.parent" "element.component.epic-team"
@@ -11782,7 +11803,25 @@ workspace_kickoff_invoke = code_workspace_kickoff_live -> code_workspace_invoke 
     }
 }
 
-code_workspace_ui_audit_main = element "ui_audit.main" "Function" "Parses explicit CLI scope and installs a SIGTERM interruption handler." {
+code_workspace_plan_tools = element "planning_tool_paths" "Function" "Offers optional paths when the project guide matches the adapter version and both pins." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.plan-tools"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/ui_audit.py"
+        "cascade.sourceSymbol" "planning_tool_paths"
+    }
+}
+
+code_workspace_project_tools = element "project_tool_paths" "Function" "Resolves versioned archive and engine paths under the product trunk and rejects symlinks." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.project-tools"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/ui_audit.py"
+        "cascade.sourceSymbol" "project_tool_paths"
+    }
+}
+
+code_workspace_ui_audit_main = element "ui_audit.main" "Function" "Selects explicit files or versioned project tools for a scoped audit and handles interruption." {
     properties {
         "cascade.semanticId" "element.code.workspace.ui-audit-main"
         "cascade.parent" "element.component.workspace"
@@ -11815,6 +11854,24 @@ code_workspace_ui_audit_bounded = element "run_bounded_command" "Function" "Uses
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/ui_audit.py"
         "cascade.sourceSymbol" "run_bounded_command"
+    }
+}
+
+epic_context_plan_tools = code_epic_review_context -> code_workspace_plan_tools "Requests optional Linux x86-64 locations before declaration" {
+    properties {
+        "cascade.semanticId" "relationship.epic-context-plan-tools"
+    }
+}
+
+workspace_plan_project_tools = code_workspace_plan_tools -> code_workspace_project_tools "Resolves destinations for matching guidance" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-plan-project-tools"
+    }
+}
+
+workspace_audit_project_tools = code_workspace_ui_audit_main -> code_workspace_project_tools "Resolves project files on explicit request" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-audit-project-tools"
     }
 }
 

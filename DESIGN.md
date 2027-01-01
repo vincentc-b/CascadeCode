@@ -152,7 +152,12 @@ The overview is informational, not installation authority. Read-only verificatio
 
 The [Epic software dependency contract](cascade/epic/DESIGN.md#software-dependency-verification-and-bootstrap) owns verified dependency evidence and setup authority; its [resolved review companion](cascade/epic/DESIGN.md#resolved-dependency-review-evidence) retains the pinned baseline and proposed closure independently of installation; the [War Room dependency contract](cascade/war_room/DESIGN.md#software-dependency-retry) owns presentation and action delivery. When an Epic planning role finishes with an outstanding software dependency declaration, the War Room preserves its explanation and points the operator to Dependencies. Provider failures produce a separate, bounded diagnostic.
 
-Verification locations: [Epic dependency tests](tests/epic/) and [War Room dependency review and action tests](tests/war_room/test_dependency_review_ui.py) / [HTTP actions](tests/war_room/test_dependency_actions_api.py). Delivery evidence must establish the resolved delta, metadata, empty/incomplete presentation and exact approval boundary together.
+Reading a repository playbook requires no software setup. When UI work requires
+external tools, [Workspace](cascade/workspace/DESIGN.md#advisory-ui-verification)
+can suggest shared project paths. Each Epic verifies its own declared inputs.
+Reusing a file never transfers permission to install or replace it.
+
+The [Epic dependency tests](tests/epic/), [War Room dependency review tests](tests/war_room/test_dependency_review_ui.py) and [HTTP actions](tests/war_room/test_dependency_actions_api.py) cover the resolved delta, metadata, empty and incomplete presentation, and exact approval boundary.
 
 ### Feature delivery and automation
 

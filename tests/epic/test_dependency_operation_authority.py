@@ -259,6 +259,8 @@ def test_stale_admission_is_denied_before_provider_dispatch(
     ("operation", "scope", "denial"),
     (
         ("install tool", "system /usr/local/bin", "system mutation"),
+        ("install tool", "global skill installation", "system mutation"),
+        ("install tool --global", "project-local tools", "system mutation"),
         ("sudo install tool into .tools", "project-local .tools", "sudo"),
         ("set tool as the default runtime", "project-local .tools", "default"),
         (
@@ -293,6 +295,20 @@ def test_current_policy_fails_closed_before_unsafe_mutation_admission(
             bootstrap_revision=bootstrap_revision,
         )
     assert read_dependency_check_history("epic_001", root=board) == ()
+
+
+@pytest.mark.parametrize("destination", ["/usr/local/bin/tool", "global tools"])
+def test_local_disclaimer_cannot_override_destination(board, environment, destination):
+    entry = replace(dependency(environment), install_destination=destination,
+                    install_scope="epic-local source archive; no provider hooks or global skill installation")
+    revision = prepare(board, environment, entry)
+    with pytest.raises(DependencyEvidenceError, match="system mutation"):
+        admit_dependency_check(
+            "epic_001", entry.dependency_id, root=board,
+            operation_kind=CheckOperationKind.INSTALL,
+            exact_operation=entry.operation, approval_reference=approve(board),
+            bootstrap_revision=revision,
+        )
 
 
 def test_read_only_discovery_needs_neither_bootstrap_revision_nor_approval(
