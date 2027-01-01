@@ -19,6 +19,7 @@ from cascade.board.lock import process_lock
 from cascade.board.store import read_doc, write_doc
 from cascade.board.types import WorkMeta
 from cascade.epic.plan_readiness import require_epic_plan_ready_for_approval
+from cascade.epic.planning_signoffs import FEATURE_PLAN_GUIDANCE, epic_feature_plan_ids
 from cascade.planning_action_dependencies import (
     require_action_dependencies,
     require_feature_approval_dependencies,
@@ -201,26 +202,18 @@ def approve_epic_plan(
         epic = board.by_id.get(epic_id)
         if epic is None or epic.tier != "epic" or epic.path.parent.name != "2_active":
             raise ValueError("epic plan can only be approved while its team is active")
-        children = sorted(
-            meta.id
-            for meta in board.by_id.values()
-            if meta.tier == "feature" and meta.parent == epic_id
-        )
+        children = epic_feature_plan_ids(epic_id, board)
         if not children:
-            raise ValueError("epic plan has no feature plans to approve yet")
+            raise ValueError(f"Epic plan has no feature plans to approve yet. {FEATURE_PLAN_GUIDANCE}")
         evidence = require_action_dependencies(epic_id, root=repo)
         assert evidence.board is not None
         board = evidence.board
         epic = board.by_id.get(epic_id)
         if epic is None or epic.tier != "epic" or epic.path.parent.name != "2_active":
             raise ValueError("epic plan can only be approved while its team is active")
-        children = sorted(
-            meta.id
-            for meta in board.by_id.values()
-            if meta.tier == "feature" and meta.parent == epic_id
-        )
+        children = epic_feature_plan_ids(epic_id, board)
         if not children:
-            raise ValueError("epic plan has no feature plans to approve yet")
+            raise ValueError(f"Epic plan has no feature plans to approve yet. {FEATURE_PLAN_GUIDANCE}")
         with merged_board_snapshot(repo, board):
             if epic is not None and epic.plan_approved_at is None:
                 require_epic_plan_ready_for_approval(epic_id, root=repo, board=board)

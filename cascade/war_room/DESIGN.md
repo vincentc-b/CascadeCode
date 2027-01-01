@@ -2193,9 +2193,13 @@ entry points, including the board serializer and distinct package and canonical
 action rendering collaborators. Verification: [browser retry scenarios](../../tests/war_room/dependency_review_ui_cases.mjs)
 and [dependency HTTP actions](../../tests/war_room/test_dependency_actions_api.py).
 
-The board insertion in [war_room.js](static/war_room.js) calls
-`appendPanel`; the overview insertion in [plan_viewer.js](static/plan_viewer.js)
-calls `renderInto`. Both use [the shared renderer](static/dependency_review_ui.js):
+An active Epic card in [war_room.js](static/war_room.js) shows **Review
+dependencies** when the shared `needsInstallationApproval` check finds an
+outstanding prerequisite without current approval. The button opens Details
+and focuses the existing `appendPanel` region even while View plan is disabled.
+Only **Approve selected installations** submits the selected bindings.
+The [plan viewer](static/plan_viewer.js) calls `renderInto`. Both surfaces
+use [the shared renderer](static/dependency_review_ui.js), where
 `appendPackages` renders only the projected delta, including version changes,
 attribution, licence and dataset facts, source, distribution hashes and security
 evidence. Unknown and not-assessed metadata are distinct from evidenced none.

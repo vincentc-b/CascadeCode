@@ -212,6 +212,7 @@ def test_distinct_environments_feasibility_and_selective_invalidation(
     )
     assert compute_dependency_readiness("epic_001", root=root).ready
 
+    mint_feature("Child", epic_id="epic_001", root=root)
     revision = canonical_plan_revision("epic_001", root=root)
     assert revision is not None
     sign_off_epic_plan("epic_001", "epic_manager", revision, root=root)

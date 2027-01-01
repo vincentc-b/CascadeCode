@@ -1121,7 +1121,7 @@ def reconcile_managed_stack(
                 branches[dep] = branch
         covering = _covering_predecessor(
             branches, epic_branch=epic, require_epic=len(branches) < len(records) - 1,
-            root=trunk, observed=heads,
+            root=trunk, observed=heads, reviews=records,
         )
         if heads.get(source) != source_sha:
             return refuse("heads_changed", "refresh the selected predecessor head")

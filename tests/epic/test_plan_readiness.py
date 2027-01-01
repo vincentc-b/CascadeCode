@@ -168,6 +168,32 @@ def test_both_sign_offs_enable_approval_and_read_model(board: Path) -> None:
     assert epic_plan_approved("epic_001", root=board)
 
 
+@pytest.mark.parametrize("cancelled", [False, True])
+def test_signed_plan_losing_last_feature_returns_to_planning(board, cancelled):
+    from cascade.epic.plan_readiness import project_epic_plan_readiness
+    from cascade.workspace.integration_worktree import merged_board, merged_board_snapshot
+
+    revision = sign_off_both_planning_roles("epic_001", root=board)
+    stale = merged_board(board)
+    read_doc("feat_001", root=board).meta.path.unlink()
+    if cancelled:
+        add_doc(board, id="feat_001", title="Child", tier="feature",
+                parent="epic_001", status="cancelled")
+    commit_board(board, "Remove last approvable Feature")
+    with merged_board_snapshot(board, stale):
+        assert project_epic_plan_readiness("epic_001", root=board, board=stale).can_approve_plan
+        current = compute_epic_plan_readiness("epic_001", root=board, board=stale)
+        assert current.status == "planning"
+        assert current.approve_disabled_reason == "missing_feature_plans"
+        assert not current.can_approve_plan
+        assert set(current.sign_offs) == {"epic_manager", "epic_architect"}
+        assert [b.code for b in current.blockers] == ["missing_feature_plans"]
+        with pytest.raises(PlanSignOffError, match="missing_feature_plans"):
+            sign_off_epic_plan("epic_001", "epic_manager", revision, root=board)
+        with pytest.raises(ValueError, match="no feature plans"):
+            approve_epic_plan("epic_001", root=board)
+
+
 def test_unavailable_plan_pin_identifies_role_and_recovery(board: Path) -> None:
     missing = "f" * 40
     record_plan_sign_off("epic_001", "epic_manager", missing, root=board)

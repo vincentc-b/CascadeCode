@@ -1267,6 +1267,9 @@ def _add_github_review_evidence(
     target_head = _head_from_branch_payload(branch)
     if target_head:
         out["target_revision"] = target_head
+    elif (out.get("state") == "merged" and target_branch.startswith("feat/")
+          and "HTTP 404" in (branch_error or "")):
+        out["target_branch_missing"] = True
     policy_payload, policy_error, policy_code = _run_json(
         runner,
         [

@@ -6227,6 +6227,8 @@ def _reconcile_stacked_acceptance(
     trunk: Path,
 ) -> bool:
     """Acknowledge a merged child review without confusing it with Epic delivery."""
+    from cascade.stacked_dispatch import registered_stack_route
+
     target = str(record.get("target_branch") or "")
     if not target.startswith("feat/"):
         return False
@@ -6247,7 +6249,7 @@ def _reconcile_stacked_acceptance(
         not feature
         or feature.tier != "feature"
         or not feature.parent
-        or predecessor_id not in feature.depends_on
+        or not registered_stack_route(feature, predecessor_id, record, root=trunk)
     ):
         _set_acceptance_wait(trunk, feature_id, record, "restore_original_epic_route")
         return False
@@ -6268,6 +6270,19 @@ def _reconcile_stacked_acceptance(
     }
     from cascade.workspace.branch_synchronization import stack_objects_current
 
+    # GitHub may delete the intermediate branch before the first poll.
+    # Only the accepted parent PR can attest its final source in that case.
+    # Require that exact source to be this child merge, never a local tip.
+    if (snapshot.get("target_branch_missing") is True
+            and snapshot.get("target_revision") is None
+            and snapshot.get("accepted_merge_identity") == {
+                "available": False, "reason": "accepted_observed_target_head_unavailable",
+            }
+            and predecessor.get("accepted_source_head") == merge_sha
+            and _review_target_epic(predecessor) == feature.parent
+            and _proven_acceptance(predecessor, trunk)):
+        snapshot = {**snapshot, "target_revision": merge_sha}
+        del snapshot["accepted_merge_identity"]  # Validate the original PR fields below.
     identity = _exact_accepted_observation(record, snapshot, trunk)
     if (
         identity is None or source != record.get("source_head")

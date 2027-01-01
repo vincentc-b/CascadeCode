@@ -2785,20 +2785,6 @@
       row.appendChild(branch);
     }
 
-    if (tier === "epics" && column === "2_active") {
-      appendEpicReturnFeedback(info, item.return_to_backlog);
-      if (item.software_dependency_status && DependencyReviewUi) {
-        DependencyReviewUi.appendPanel(document, info, item.software_dependency_status, {
-          onProjection: function (projection) {
-            item.software_dependency_status = projection;
-            if (projection.planning_readiness) {
-              item.plan_readiness = projection.planning_readiness;
-            }
-          },
-        });
-      }
-    }
-
     const actions = document.createElement("div");
     actions.className = "board-row-actions";
     if (tier === "features" || tier === "epics") appendReviewActions(row, actions, item);
@@ -2815,6 +2801,31 @@
         (epic ? boardFocus?.selected_epic_id : boardFocus?.selected_feature_id) === item.id
       ));
       actions.appendChild(lens);
+    }
+
+    if (tier === "epics" && column === "2_active") {
+      appendEpicReturnFeedback(info, item.return_to_backlog);
+      if (item.software_dependency_status && DependencyReviewUi) {
+        const review = actionButton("Review dependencies", async function () {
+          info.open = true;
+          host.focus({ preventScroll: true });
+          host.scrollIntoView({ block: "start" });
+        });
+        const { host } = DependencyReviewUi.appendPanel(document, info, item.software_dependency_status, {
+          onProjection: function (projection) {
+            review.hidden = !DependencyReviewUi.needsInstallationApproval(projection);
+            item.software_dependency_status = projection;
+            if (projection.planning_readiness) {
+              item.plan_readiness = projection.planning_readiness;
+            }
+          },
+        });
+        host.id = "dependency-review-" + item.id;
+        host.tabIndex = -1;
+        review.setAttribute("aria-controls", host.id);
+        review.hidden = !DependencyReviewUi.needsInstallationApproval(item.software_dependency_status);
+        actions.appendChild(review);
+      }
     }
 
     if (tier === "features" && column === "1_backlog" && backlogPriorityUi) {

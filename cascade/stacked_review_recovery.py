@@ -52,12 +52,17 @@ def classify_stacked_review_integration_gap(
     if not predecessor_id:
         return None
 
-    feature = merged_board(trunk).by_id.get(feature_id)
+    from cascade.stacked_dispatch import registered_stack_route
+
+    board = merged_board(trunk)
+    feature = board.by_id.get(feature_id)
+    predecessor = board.by_id.get(predecessor_id)
     if (
         feature is None
         or feature.tier != "feature"
         or not feature.parent
-        or predecessor_id not in feature.depends_on
+        or predecessor is None or predecessor.parent != feature.parent
+        or not registered_stack_route(feature, predecessor_id, record, root=trunk)
     ):
         return None
 
