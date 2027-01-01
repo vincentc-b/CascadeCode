@@ -186,3 +186,39 @@ def test_finished_swe_requests_review_before_next_watchdog_tick(tmp_path, monkey
     events, _ = read_events("feat_001", 0, root=root)
     assert sum(event.type == "TaskReviewRequested" for event in events) == 1
     assert not (feature.path / "implementation.py").exists()
+
+
+def test_automated_merge_requires_architect_acceptance(tmp_path):
+    from cascade.boss.merge import merge_task_branch
+
+    root, feature, _ = _delivery(tmp_path, gate="clean")
+    _validate(root)
+    before = _git(feature.path, "rev-parse", "HEAD")
+    assert merge_task_branch("task_001", root=root).reason == "task_review_required"
+    assert _git(feature.path, "rev-parse", "HEAD") == before
+    _accept_delivery(root)
+    assert retry_pending_task_merges(root) == ["task_001"]
+
+
+@pytest.mark.parametrize("advanced", ["task", "feature"])
+def test_commit_after_approval_check_requires_revalidation(tmp_path, monkeypatch, advanced):
+    from cascade.boss import merge
+
+    root, feature, task = _delivery(tmp_path, gate="clean")
+    _validate(root)
+    _accept_delivery(root)
+    original = merge.merge_task_branch
+
+    def advance(task_id, *, root):
+        path = task.path if advanced == "task" else feature.path
+        (path / "late.py").write_text("new_work = True\n")
+        _git(path, "add", "late.py")
+        _git(path, "commit", "-m", "Concurrent change")
+        return original(task_id, root=root)
+
+    monkeypatch.setattr(merge, "merge_task_branch", advance)
+    assert retry_pending_task_merges(root) == []
+    assert read_doc("task_001", root=root).meta.status == "active"
+    assert not (feature.path / "implementation.py").exists()
+    events, _ = read_events("task_001", 0, root=root)
+    assert sum(e.type == "TaskValidationRetryRequested" for e in events) == 1

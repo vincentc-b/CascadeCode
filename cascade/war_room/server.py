@@ -1330,6 +1330,14 @@ class WarRoomRequestHandler(BaseHTTPRequestHandler):
         task_id = self._require_work_id(body)
         if task_id is None:
             return
+        from cascade.watchdog.config import read_automation_config
+
+        if read_automation_config(self.server.root).enabled:
+            self._json_response(HTTPStatus.CONFLICT, {
+                "ok": False, "reason": "automatic_task_delivery",
+                "message": "The controller merges validated Tasks after Feature Architect acceptance.",
+            })
+            return
         result = merge_task_branch(task_id, root=self.server.root)
         if not result.ok:
             status = sync_failure_http_status(result.reason)

@@ -1813,6 +1813,9 @@ def board_view_from_index(
         task.id for feature in metas if feature.tier == "feature" and feature.status == "active"
         for task in children.get(feature.id, ()) if task.status == "active"
     }
+    from cascade.watchdog.config import read_automation_config
+
+    automatic_delivery = bool(visible_tasks) and read_automation_config(root).enabled
     executions = execution_views(visible_tasks | active_tasks, root=root)
     reviewing = {key for key, run in executions.items() if run and run.get("phase") == "reviewing"}
     turns = live_turns()
@@ -1918,6 +1921,7 @@ def board_view_from_index(
         if meta.tier == "task":
             # Recovery evaluates the complete in-memory snapshot above.  Only
             # the bounded, allowlisted evidence crosses the board API boundary.
+            item["automatic_delivery"] = automatic_delivery
             item["execution"] = project_attempt_evidence(executions.get(meta.id))
         item.update(team_views.get(meta.id, {}))
         if meta.tier == "task" and meta.depends_on and meta.status in {"backlog", "ready_to_plan", "blocked"}:

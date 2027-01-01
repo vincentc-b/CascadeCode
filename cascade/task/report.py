@@ -56,7 +56,12 @@ def mark_awaiting_merge(task_id: str, task_run: TaskRun, *, root: Path) -> None:
             target = f"feat/{task.meta.parent}"
     except Exception:
         pass
-    body_parts = [f"Branch {branch} is ready to merge into {target}."]
+    from cascade.watchdog.config import read_automation_config
+
+    body_parts = [
+        f"Branch {branch} is ready for Feature Architect review."
+        if read_automation_config(repo).enabled else f"Branch {branch} is ready to merge into {target}."
+    ]
     if summary:
         body_parts.append(summary)
     body = "\n\n".join(body_parts)

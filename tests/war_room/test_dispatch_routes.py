@@ -1100,3 +1100,18 @@ def test_interrupted_local_feature_close_retries_terminal_delivery(merge_rollup_
     reconcile_completion_with_prompts(root=root)
     assert merged_board_readonly(root).by_id["feat_001"].status == "completed"
     assert sum(e.type == "FeatureCompleted" for e in read_events("epic_001", 0, root=root)[0]) == 1
+
+
+def test_automated_tasks_cannot_be_merged_from_the_card(merge_server):
+    from cascade.war_room.serialize import board_view_from_index
+    from cascade.workspace.integration_worktree import merged_board
+
+    base, root = merge_server
+    with (root / "cascade.toml").open("a") as config:
+        config.write("\n[automation]\nenabled = true\n")
+    view = board_view_from_index(merged_board(root), root=root)
+    assert view["tasks"]["2_active"][0]["automatic_delivery"]
+    code, body = _post_expect_error(f"{base}/api/merge_task_branch", {"id": "task_001"})
+    assert code == HTTPStatus.CONFLICT
+    assert body["reason"] == "automatic_task_delivery"
+    assert read_doc("task_001", root=root).meta.status == "active"

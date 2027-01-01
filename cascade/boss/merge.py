@@ -145,11 +145,30 @@ def _merge_task_branch(task_id: str, *, root: Path) -> MergeResult:
     pre_merge_sha = head_sha(merge_root) if merge_root is not None else None
     worktree_clean = _worktree_clean(merge_root) if merge_root is not None else False
 
+    from cascade.watchdog.config import read_automation_config
+    from cascade.workspace.branch_synchronization import BranchSyncUpdateResult
+
+    def check_acceptance(_checkout: Path, source: str, target: str) -> BranchSyncUpdateResult | None:
+        from cascade.task.execution import execution_view
+        from cascade.task_rollup import matches_validated_pair, pending_task_merges, queued_delivery_evidence
+
+        evidence = queued_delivery_evidence(task_id, root=trunk)
+        review = (execution_view(task_id, root=trunk) or {}).get("task_review") or {}
+        if (not evidence or task_id not in pending_task_merges(trunk)
+                or review.get("decision") != "accept" or review.get("feature_id") != feature_id
+                or review.get("evidence") != evidence):
+            return BranchSyncUpdateResult(ok=False, reason="task_review_required")
+        if not matches_validated_pair(task_id, evidence, source, target, root=trunk):
+            return BranchSyncUpdateResult(ok=False, reason="delivery_heads_moved")
+        return None
+
+    automated = read_automation_config(trunk).enabled
     sync = merge_lifecycle_source(
         feature_id,
         branch,
         source_work_id=task_id,
         root=trunk,
+        candidate_guard=check_acceptance if automated else None,
     )
     if not sync.ok:
         return _merge_result_from_sync(

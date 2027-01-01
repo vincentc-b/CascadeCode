@@ -385,7 +385,13 @@ def delivery_evidence_is_current(
     heads = _merge_head_pair(task_id, resolve_root(root))
     if heads is None or task_worktree_has_changes(task_id, root=root):
         return False
-    source, target = heads
+    return matches_validated_pair(task_id, evidence, *heads, root=root)
+
+
+def matches_validated_pair(
+    task_id: str, evidence: dict[str, str], source: str, target: str, *, root: Path
+) -> bool:
+    """Compare the actual Git candidate to the pair the Architect reviewed."""
     original = evidence.get("deliverable_sha")
     if not isinstance(original, str) or evidence != {
         "task_id": task_id, "deliverable_sha": original, "feature_base_sha": target,
@@ -837,6 +843,11 @@ def _resume_queued_merge(task_id: str, root: Path) -> ActionResult:
         return ActionResult(metadata=metadata)
 
     reason = result.reason or "merge_refused"
+    if reason in {"delivery_heads_moved", "source_changed", "target_changed"}:
+        evidence = queued_delivery_evidence(task_id, root=root)
+        if evidence:
+            _request_delivery_revalidation(task_id, evidence, root)
+        return ActionResult("failed", "transient_retry", metadata)
     if reason == "source_dirty":
         # A writer can arrive after the queue's preflight. Preserve the later
         # edits and return to the original Task instead of terminally blocking.

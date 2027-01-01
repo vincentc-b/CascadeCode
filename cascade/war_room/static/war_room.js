@@ -2977,10 +2977,12 @@
       const retryable = recovery.action === "retry" &&
         recovery.terminal_blocker && recovery.terminal_blocker.retryable === true;
       if (column === "2_active") {
-        actions.appendChild(actionButton("Merge task", function () {
-          return mergeTask(item.id, row);
-        }, item.execution && !["awaiting_merge", "merge_blocked"].includes(item.execution.phase)
-          ? "Wait for Task delivery and Feature review." : null));
+        if (!item.automatic_delivery) {
+          actions.appendChild(actionButton("Merge task", function () {
+            return mergeTask(item.id, row);
+          }, item.execution && !["awaiting_merge", "merge_blocked"].includes(item.execution.phase)
+            ? "Wait for Task delivery and Feature review." : null));
+        }
         if (retryable) {
           const retry = actionButton("Retry execution", function () {
             return retryTask(item.id);
@@ -3411,13 +3413,17 @@
         "Merge refused: " + (blocker.reason || "unknown reason");
       const recovery = blocker.reason === "branch_conflict" ?
         "Resolve the Task branch against its Feature branch, then retry Merge task." :
-        "Check the merge refusal, then retry Merge task.";
+        (item.automatic_delivery ? "Resolve the blocker so the controller can retry." :
+          "Check the merge refusal, then retry Merge task.");
       return {
         kind: "blocked", label: "Merge blocked", detail: detail,
         title: detail + ". " + recovery,
       };
     }
     if (runtime === "awaiting_merge") {
+      if (item.automatic_delivery && execution.task_review?.decision !== "accept") {
+        return {kind: "queued", label: "Awaiting review", title: "Validated. Waiting for the Feature Architect."};
+      }
       const wait = (item.recovery || {}).delivery_wait;
       if (wait === "feature_checkout_dirty") {
         return {kind: "blocked", label: "Merge paused", detail: "Local edits in " + item.parent + " prevent integration.", title: "Feature checkout has local changes."};

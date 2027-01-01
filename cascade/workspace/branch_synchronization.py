@@ -998,6 +998,7 @@ def merge_lifecycle_source(
     *,
     source_work_id: str | None = None,
     root: Path | None = None,
+    candidate_guard: Callable[[Path, str, str], BranchSyncUpdateResult | None] | None = None,
 ) -> BranchSyncUpdateResult:
     """Merge ``source_branch`` into the integration checkout for ``checkout_work_id``."""
 
@@ -1054,6 +1055,7 @@ def merge_lifecycle_source(
             owner_work_id=checkout_work_id,
             owner_tier=meta.tier,
             owner_parent=meta.parent,
+            candidate_guard=candidate_guard,
         )
 
 
