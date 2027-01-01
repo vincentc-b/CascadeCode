@@ -54,47 +54,52 @@ epic_071
 
 ## Scope
 
-## Outcome
 On a Feature or Epic card an operator can inspect the review and actual target, choose Merge or Recheck now, and see host confirmation while Cascade closeout is still pending. Show the current step and blocker owner even if the full board refresh is delayed.
 
-## Scope and acceptance
+## Acceptance criteria
+
 Assign Show merge and closeout on cards and a separate Independently verify the operator journey Task. Mint both with skills: ["skills/ui-design/SKILL.md"], verify persisted metadata and mirrored Skills sections, and sequence verification against the delivered implementation revision. Use Operate guidance, PRODUCT.md, cascade/war_room/UI-DESIGN.md and existing row controls and tokens. Keep long stacked targets readable and changed destinations available for inspection. Announce queued, unknown, blocked, changed, merged and closeout states in text. Preserve keyboard focus and recheck access during updates and prevent stale responses from regressing confirmed outcomes. Update operator guidance.
 
+## Data structures
+
+Each row consumes its registered review identity and generation, displayed head and destination, capability and review link. Render host disposition separately from Cascade's step and blocker owner. Bind transient request and focus state to the current row. Restore durable outcomes from the server on reload.
+
+## API contracts
+
+Merge sends the inspected token to the authenticated action. Recheck now requests an observation for that review. Apply an action response only to its matching row and generation. Reconcile late board responses with newer observed progress. A changed destination requires inspection before submission, and an unresolved submission keeps the host link and recheck available.
+
+## Logic flow
+
+```mermaid
+flowchart TD
+  A[Open Feature or Epic card] --> B[Inspect linked review and actual target]
+  B --> C[Merge or Recheck now]
+  C --> D{Action result}
+  D -->|Changed| B
+  D -->|Blocked, queued or uncertain| E[Show reason, host link and recheck]
+  D -->|Confirmed| F[Show merged and current closeout step]
+  F --> G[Show delivery or remaining blocker]
+  H[Return to card or reload] --> A
+```
+
 ## Architecture and verification plan
+
 ### Diagram impact inventory
 Trace buildRow, feature_review_views, the Epic projection and shared HTTP result through cascade-dashboard-code and cascade-war-room-http-code. Reconcile cascade-delivery-components and cascade-delivery-code with the independent scripted scenario. Update the owning cascade/DESIGN.md and cascade/war_room/DESIGN.md against actual behavior. Verify pinned sources, Code navigation, Level up, deep-link restoration and warm artifact reuse per the Epic inventory.
 
 ### Independent evidence
 Drive the real browser, routes and controller with a scripted host and local repository, keeping scheduled polling held back. Cover a stacked Feature, last Feature and Epic, external merge, changed revision/target, policy refusal, queue admission, lost successful response and delayed board refresh. Check events and persisted effects without fixed sleeps or live merges. Verify desktop and narrow layouts, both system color preferences, keyboard activation, navigation away and back, reload and recovery. Record the tested revision, rendered evidence and dispositions for material findings.
 
-## Data structures
-
-TBD.
-
-## API contracts
-
-TBD.
-
-## Logic flow
-
-```mermaid
-flowchart TD
-  A[Start] --> B[End]
-```
-
-## Architecture and verification plan
-
-### Diagram impact inventory
-
-_(Feature Architect records affected views, design owners and verification here.)_
+The Epic proposal covers the landscape, context and container boundaries. This Feature uses the existing operator, Git host, service and review registry. Verify component responsibilities and source links against the delivered revision and reconcile the shared [review design](../../../cascade/DESIGN.md#operator-merge-and-delivery-confirmation) and [card design](../../../cascade/war_room/DESIGN.md#review-actions-and-closeout-feedback) with the implementation.
 
 ## Task breakdown
 
-_(empty — Feature Team mints tasks after dispatch)_
+1. **Show merge and closeout on cards** integrates both backend Features, updates the existing row controls, projections, status announcements and operator guidance, and delivers a candidate revision.
+2. **Independently verify the operator journey** depends on that candidate. Drive the browser, HTTP routes and controller using scripted host outcomes. Record the candidate SHA, rendered evidence, observed events and a disposition for each material finding. The Feature team assigns the scoped UI skill to both Tasks at mint time.
 
 ## Risks & upward questions
 
-None.
+A late board refresh can hide a successful merge. Hold a stale response until confirmation is visible and verify the row retains the newer result.
 
 ## Decision log
 
