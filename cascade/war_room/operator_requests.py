@@ -14,7 +14,6 @@ from cascade.task.operator_decisions import (
     bounded_text,
     operator_decision_view,
 )
-from cascade.war_room.review_routes import _authenticated_human
 from cascade.war_room.team_checks import (
     OPERATOR_LEDGER_LIMIT,
     _bounded_json,
@@ -154,10 +153,8 @@ def handle_get_operator_request(handler: WarRoomRequestHandler) -> None:
 
 
 def handle_post_operator_answer(handler: WarRoomRequestHandler, body: dict) -> None:
-    """Authenticate this submission and pass the displayed binding to Workspace."""
-    human = _authenticated_human(handler, action="answer submission")
-    if human is None:
-        return
+    """Attribute this submission to the local operator and pass the displayed binding to Workspace."""
+    human = handler.local_operator()
     fields = {"action_id": 512, "request_id": 81, "generation": 128, "evidence_ref": 512}
     if (set(body) != fields.keys() | {"answer"}
             or not all(bounded_text(body[key], limit) for key, limit in fields.items())

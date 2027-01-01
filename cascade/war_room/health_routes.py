@@ -6,7 +6,6 @@ from http import HTTPStatus
 from typing import TYPE_CHECKING
 from urllib.parse import parse_qsl, urlparse
 
-from cascade.epic.dependency_approvals import AuthenticatedHuman
 from cascade.war_room.audit_status import health_audit_status
 from cascade.workspace.supervisor_readiness import supervisor_health_http_payload
 
@@ -120,27 +119,10 @@ def _page_request(section: str, query: str):
 def handle_post_health_audit(
     handler: WarRoomRequestHandler, body: dict[str, object]
 ) -> None:
-    """Admit an authenticated manual audit without granting repair authority."""
+    """Admit a local manual audit without granting repair authority."""
 
     if body:
         handler._json_error(HTTPStatus.BAD_REQUEST, "manual audit accepts no body")
-        return
-    verifier = handler.server.human_identity_verifier
-    human = (
-        verifier.verify_request(
-            method=handler.command,
-            path=handler.path.split("?", 1)[0],
-            headers=handler.headers,
-            client_address=handler.client_address,
-        )
-        if verifier is not None
-        else None
-    )
-    if not isinstance(human, AuthenticatedHuman):
-        handler._json_error(
-            HTTPStatus.UNAUTHORIZED,
-            "manual audit requires an authenticated local human",
-        )
         return
     request = handler.server.health_audit_request
     if request is None:

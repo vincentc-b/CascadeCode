@@ -36,8 +36,8 @@ operator decision needed for another paid turn. The independent check keeps
 its own outcome and freshness, including when the target branch has moved.
 For a refused SWE launch the operator can choose **Extend and resume**
 in Open reviews. [POST /api/open-reviews/resume](review_routes.py) accepts
-only the displayed Feature, action and Task identifiers under local human
-authentication. The [Feature service](../feature/repair.py) grants up to three
+only the displayed Feature, action and Task identifiers from the local
+operator. The [Feature service](../feature/repair.py) grants up to three
 additional paid turns and 45 minutes of model time with a 90-minute execution
 window from the grant, subject to incident maxima. Prior spend remains in the
 ledger. A stale failure requires a recheck. The [browser journey](../../tests/war_room/test_ui_render.py)
@@ -76,7 +76,7 @@ unavailable merge or uncertain submission.
 The [review boundary](../DESIGN.md#operator-merge-and-delivery-confirmation)
 owns admission and recovery. The board and Open Reviews share `merge_identity`, `merge_token` and the
 generation's `merge_attempt`. [`handle_post_review_merge`](review_routes.py)
-authenticates POST `/api/open-reviews/merge` with exactly `work_id` and
+handles POST `/api/open-reviews/merge` with exactly `work_id` and
 `merge_token`. The response carries disposition, reason, registered URL and
 route facts when available. Stock GitHub and GitLab return `unsupported` with
 `open_host_review_destination_guard_unavailable` and the target captured at
@@ -84,7 +84,7 @@ preflight. The host review link lets the operator inspect subsequent retargets.
 Changed heads require refresh. Only confirmed
 supplies a host merge SHA. Queued and uncertain keep observation available.
 [`handle_post_review_recheck`](review_routes.py)
-authenticates explicit observation and [`feature_review_views`](../review.py)
+admits explicit observation and [`feature_review_views`](../review.py)
 projects stored results. The [native HTTP and Dashboard Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 identify those entry points. [Open Reviews HTTP tests](../../tests/war_room/test_open_reviews_api.py)
 cover local identity and repeated rechecks.
@@ -109,7 +109,7 @@ identity changes. A matching confirmation takes precedence over a delayed
 pending observation. A recheck can return a closeout wait before the board
 refresh finishes. [Card journeys](../../tests/war_room/test_review_cards.py)
 exercise keyboard access, reload and response ordering.
-The browser posts only the inspected token to the authenticated routes above;
+The browser posts only the inspected token to the loopback routes above;
 server observations and existing receipts restore the card after reload. The
 browser does not persist a separate delivery decision. The shared
 [reconciliation flow](../DESIGN.md#operator-merge-and-delivery-confirmation)
@@ -419,7 +419,7 @@ The [transaction tests](../../tests/watchdog/test_activation_selection_transacti
 cover persistence-before-event, stale and malformed fingerprints, capability
 refusal with no side effects, and exact retry idempotence.
 
-Purpose: expose the loopback operator UI/API for status, approvals, chat attachment, review, recovery, and diagnostics. Interfaces are `serve`, route modules, serializers/views, authenticated human actions, and static/template assets covered by this owner. Owns `REQ-WARROOM-001` (operator actions are explicit) and `DEC-WARROOM-001` (the UI projects canonical services rather than owning state).
+Purpose: expose the loopback operator UI/API for status, approvals, chat attachment, review, recovery, and diagnostics. Interfaces are `serve`, route modules, serializers/views, explicit operator actions, and static/template assets covered by this owner. Owns `REQ-WARROOM-001` (operator actions are explicit) and `DEC-WARROOM-001` (the UI projects canonical services rather than owning state).
 
 Evidence: source and test references are linked from the integrated C4 exploration, source inspection, brief-authoring, and activation-confirmation sections below.
 
@@ -452,7 +452,7 @@ truncated into another identity or inferred green. The open-review endpoint
 returns at most one hundred rows and marks an omitted tail as `truncated`.
 
 `REQ-WARROOM-REVIEW-003`: `POST /api/open-reviews/repair` accepts only a
-request-scoped authenticated local human and one complete, bounded repair
+local operator and one complete, bounded repair
 envelope. The envelope binds a stable request ID, reason and JSON evidence to
 the exact original review URL, forge, source/target refs and observed heads and
 generation. Its response keeps admission, acknowledgement, live-owner join,
@@ -513,7 +513,7 @@ authority or write evidence for this check. The existing delivery integration
 projection retains its separate proof semantics.
 
 `REQ-WARROOM-CHECK-002`: [handle_post_review_recheck](review_routes.py) accepts
-`POST /api/open-reviews/recheck` from the request-scoped authenticated local
+`POST /api/open-reviews/recheck` from the local
 human with only a stable Epic/Feature ID and the displayed observation revision
 token. For owner obligations without an open review, see the [team projection](#stored-team-delivery-and-operator-trunk-evidence). The token is not authorization; it fences repeated submissions against
 the current original review identity and observation revision. Unknown, closed,
@@ -526,7 +526,7 @@ admission. Durable repair admission, generation deduplication, budget, backoff,
 approval and publication gates remain with the existing supervisor and owner;
 the HTTP result reports observation/coordination, never accepted delivery.
 The [native HTTP and Dashboard Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
-link the authenticated recheck route, persisted projection, and
+link the local recheck route, persisted projection, and
 [open-review pane](static/open_reviews_pane.js) evidence display.
 
 ```mermaid
@@ -655,7 +655,7 @@ not fetch Git, query a forge, validate CI, start a provider, scan an unbounded
 ledger or mutate lifecycle state.
 
 `DEC-WARROOM-REVIEW-002`: [`handle_post_review_repair`](review_routes.py)
-authenticates through the request verifier, validates the closed HTTP envelope,
+derives the local operator from the loopback listener, validates the closed HTTP envelope,
 and delegates once to
 [`request_feature_review_repair`](../team_supervision.py). The route does not
 create a launcher, ledger, replacement review or browser authority. Board and
@@ -671,7 +671,7 @@ and [views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl
 represent this path in `cascade-war-room-components` and
 `cascade-dashboard-code` as router → open-review handler → shared review
 projection → canonical Feature repair or exact Epic recovery projection. `cascade-war-room-http-code` connects
-the authenticated repair handler to the existing operator verifier and durable
+the local repair handler to the existing operator verifier and durable
 team-supervision adapter.
 
 ```mermaid
@@ -712,14 +712,13 @@ sequenceDiagram
     participant UI as Open-review pane
     participant G as Read-only open-review GET
     participant P as Authenticated repair POST
-    participant V as Request verifier
     participant A as Durable repair adapter
     H->>UI: Submit stable ID and reason
     UI->>P: Exact review identity and bounded evidence
-    P->>V: Verify this request
-    alt Unauthenticated or malformed
+    P->>P: Apply work admission and validate fields
+    alt Admission closed or malformed
         P-->>UI: Typed HTTP refusal; no adapter call
-    else Authenticated
+    else Admitted
         P->>A: AuthenticatedHuman and complete request
         A-->>P: Admission, acknowledgement, execution, refusal, verification, next prerequisite
         P-->>UI: Preserve typed result
@@ -731,7 +730,7 @@ sequenceDiagram
 Verification: [open-review API tests](../../tests/war_room/test_open_reviews_api.py)
 cover current repair evidence, missing evidence, completed/open legacy rows,
 split product/tracking roots, shared board/room shapes, and read-only lifecycle
-files, authenticated delegation, malformed and unauthenticated refusal.
+files, local delegation, malformed request refusal.
 [Board UI coverage](../../tests/war_room/test_ui_render.py) preserves the active
 awaiting-review lane and the merged attention section for a completed Feature and drives a real Chromium action
 through pending, failed, admitted, executing, approval-wait and verified
@@ -772,7 +771,7 @@ operator changes. Remote acceptance, merge CI, local synchronization and
 physical board/closure remain separate evidence; a successful remote merge
 does not authorize a local rewrite. A sync receipt alone cannot prove remote delivery.
 
-`DEC-WARROOM-CHECK-002`: Reuse the authenticated POST
+`DEC-WARROOM-CHECK-002`: Reuse the local POST
 `/api/open-reviews/recheck` ([handle_post_review_recheck](review_routes.py)).
 The only inputs are one work ID and one current displayed token. A namespaced team token
 binds the complete stored observation revision (including its timestamp), not a browser repair scope.
@@ -1637,7 +1636,7 @@ pending or truncated, never inferred as health.
 [bounded projection reader](#bounded-health-audit-projection-reads)
 at the resolved product repository root. They do not inspect recovery ledgers,
 canonical board/worktrees, Git, providers, or schedule audit/recovery work.
-`POST /api/health/audit` remains the authenticated manual admission route.
+`POST /api/health/audit` remains the local manual admission route.
 Repository identity, freshness and read-budget failures are visible as pending or
 unknown status. The shared boundary is owned by
 [the package design](../DESIGN.md#health-audit-read-boundary).
@@ -1704,8 +1703,7 @@ fail-closed gates, not alternate authorization paths.
 
 `REQ-WARROOM-ATTENTION-001`: New-feature markers and collapsed-epic counts remain
 separate from lifecycle and activation summaries. Viewing or rendering a feature
-never acknowledges it. The board offers **Dismiss New badge** only to authenticated sessions. This workspace-shared acknowledgement requires the request-scoped
-human verifier, records actor/time, and does not approve, dispatch, edit plans or
+never acknowledges it. The board offers **Dismiss New badge** on the loopback page. This workspace-shared acknowledgement records actor/time, and does not approve, dispatch, edit plans or
 clear blockers. Keyboard navigation, contrast and screen-reader labels support
 both markers and actions.
 
@@ -2173,9 +2171,11 @@ Planning chat retains the team’s request for missing dependency information. H
 
 ## Local operator authority
 
+[WarRoomRequestHandler.local_operator](server.py) supplies `local:operator` for dependency actions, repair and resume, answers and acknowledgements. Manual audit, merge and recheck use listener admission and their own operation policies. The identifier describes the access boundary and carries no claim about an individual account.
+
 **DEC-WARROOM-LOCAL-001**. Access through the loopback War Room, including its SSH-forwarded page, establishes local operator authority. The server attributes consent to the local operator. Each operator decision requires an explicit action on the displayed scope. A page load or a read-only check grants no consent. Agent tool permissions and external service credentials have their own owners.
 
-[`serve` and `WarRoomHTTPServer`](server.py) check the bound address for standalone and launcher-owned listeners. [`renderInto`](static/dependency_review_ui.js) submits the selected bindings and manifest revision. [`handle_installation_approval`](dependency_routes.py) delegates the comparison and journal append to [`approve_dependency_installations`](../epic/dependency_approvals.py), which holds the dependency-state lock across both. The [Epic controller](../epic/DESIGN.md#software-dependency-verification-and-bootstrap) owns setup, verification and reconciliation of interrupted attempts. On the installation path it returns readiness to HTTP. The handler requests a planning turn through [`kickoff_turn`](../workspace/kickoff.py) when all prerequisites are ready.
+[`serve` and `WarRoomHTTPServer`](server.py) check the bound address for standalone and launcher-owned listeners. [`WarRoomRequestHandler.do_POST`](server.py) defers kickoffs around `_do_post`. Before dispatch, a supplied Origin must match the local HTTP Host including the browser-facing port so SSH forwarding can use a different port. A closed work admission gate returns HTTP 503 before action dispatch. The selected route owns validation of the operation and its current scope. [`renderInto`](static/dependency_review_ui.js) submits the selected bindings and manifest revision. [`handle_installation_approval`](dependency_routes.py) delegates the comparison and journal append to [`approve_dependency_installations`](../epic/dependency_approvals.py), which holds the dependency-state lock across both. The [Epic controller](../epic/DESIGN.md#software-dependency-verification-and-bootstrap) owns setup, verification and reconciliation of interrupted attempts. The controller requests planning when verification is complete and readiness is current. HTTP returns the handoff outcome with the approval.
 
 ```mermaid
 sequenceDiagram
@@ -2191,17 +2191,18 @@ sequenceDiagram
         Epic-->>HTTP: Stale selection
         HTTP-->>Panel: Refusal and current review state
     else Scope current
-        Epic->>Epic: Append selected approvals
+        Epic->>Epic: Reuse matching approvals and append missing selections
         HTTP->>Epic: Resume bounded verification
-        Epic-->>HTTP: Current blockers or ready
-        opt All prerequisites ready
-            HTTP->>Queue: Request planning turn
+        opt Ready and graph handoff receipt absent
+            Epic->>Queue: Request planning turn
+            Queue->>Queue: Check receipt under graph lock and record successful handoff
         end
+        Epic-->>HTTP: Current blockers or ready and submission outcome
         HTTP-->>Panel: Approvals and continuation outcome
     end
 ```
 
-If continuation fails after the append, the response identifies the saved approval and the verification failure. After a lost response, the panel reads the durable projection. On a resumed attempt the controller inspects the target before repeating setup. Follow the HTTP and dashboard components to `cascade-war-room-http-code` and `cascade-dashboard-code`, or the Epic team to `cascade-epic-code`, in the [C4 views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
+A queued request reports `planning_resumed=false`. Drain at admission returns `retry_required` with verification still ready. Replaying the same selection retries an unconfirmed handoff. If continuation fails after the append, the response identifies the saved approval and the verification failure. After a lost response, the panel reads the durable projection. On a resumed attempt the controller inspects the target before repeating setup. Follow the HTTP and dashboard components to `cascade-war-room-http-code` and `cascade-dashboard-code`, or the Epic team to `cascade-epic-code`, in the [C4 views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
 
 ## Software dependency retry
 
@@ -2306,8 +2307,7 @@ projection, including any exact planning receipt that explains a transition to
 human approval. Missing or stale verification evidence remains explicit. The
 raw answer and principal stay in the ledger.
 
-The [answer POST](operator_requests.py) authenticates each request through the
-local human verifier and delegates the displayed action, request, generation,
+The [answer POST](operator_requests.py) attributes each answer to the local operator and delegates the displayed action, request, generation,
 evidence reference and choice or bounded text to
 [Workspace](../workspace/DESIGN.md#operator-decision-delivery). Workspace owns the save, owner admission
 and stable queue identity. A stale binding or conflicting answer produces a
@@ -2332,10 +2332,10 @@ accepted-review gate readback after exact-merge CI, physical history and local
 trunk convergence. An older decision shows its recorded outcome. The
 [Workspace checkout handoff](../workspace/DESIGN.md#checkout-generation-handoff)
 owns freshness and recovery. The [real-Git HTTP journey](../../tests/workspace/test_operator_checkout_application.py)
-exercises the authenticated answer, lost queue acknowledgement and stale target
+exercises the local operator answer, lost queue acknowledgement and stale target
 without a browser-triggered write on GET.
 
-[handle_post_review_recheck](review_routes.py) authenticates an observation
+[handle_post_review_recheck](review_routes.py) admits an observation
 request. [recheck_team_delivery](team_checks.py) compares the stored token
 under the lifecycle lock and asks Watchdog to reconcile with admission disabled.
 A stale token returns `team_observation_changed_refresh`. The recheck contract
@@ -2351,7 +2351,7 @@ sequenceDiagram
     UI->>HTTP: Read board and open exact decision
     HTTP->>Workspace: Read owner, action and request
     Workspace-->>UI: Stored decision and outcome
-    UI->>HTTP: Explicit authenticated answer and displayed binding
+    UI->>HTTP: Explicit local operator answer and displayed binding
     HTTP->>Workspace: Validate and save
     alt Stale evidence or conflicting answer
         Workspace-->>UI: Typed refusal
@@ -2389,7 +2389,7 @@ displays the bound cleanup and replacement evidence with the operator request
 generation. The [exact request route](operator_requests.py) rechecks the
 displayed evidence without repairing records or publishing a new request.
 
-The existing authenticated answer route passes the displayed request, generation,
+The existing local operator answer route passes the displayed request, generation,
 evidence reference and choice to [submit_operator_answer](../workspace/operator_decisions.py).
 Workspace saves one matching answer, and Board applies it through the
 [canonical cancellation disposition](../cancellation_feedback.py). A saved
@@ -2400,7 +2400,7 @@ of cleanup and replacement acceptance.
 The [native Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
 `cascade-war-room-http-code` and `cascade-dashboard-code` link the read, answer and
 presentation sources. The [HTTP journey](../../tests/war_room/test_operator_request_journey.py)
-checks passive readback, authentication, generation refusal and answer replay.
+checks passive readback, local attribution, generation refusal and answer replay.
 
 ## Visual specification
 

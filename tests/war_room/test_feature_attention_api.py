@@ -1,4 +1,4 @@
-"""Feature-attention board projection and authenticated acknowledgement API."""
+"""Feature-attention board projection and explicit acknowledgement API."""
 
 from __future__ import annotations
 
@@ -18,11 +18,9 @@ import pytest
 import cascade.feature_attention as attention_store
 from cascade.board.store import write_doc
 from cascade.feature_attention import feature_attention_paths
-from cascade.war_room.human_auth import LocalHumanIdentityVerifier
 from cascade.war_room.server import serve
 from tests.support import add_doc, make_repo
 
-TOKEN = "feature-attention-test-token"
 
 
 def _free_port() -> int:
@@ -37,7 +35,6 @@ def _server(root: Path) -> Iterator[str]:
         root=root,
         host="127.0.0.1",
         port=_free_port(),
-        human_identity_verifier=LocalHumanIdentityVerifier("local:operator", TOKEN),
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -57,8 +54,6 @@ def _get(base: str) -> tuple[int, dict]:
 def _post(
     base: str,
     body: object,
-    *,
-    authenticated: bool = False,
 ) -> tuple[int, dict]:
     request = urllib.request.Request(
         base + "/api/feature_attention/mark_seen",
@@ -66,7 +61,6 @@ def _post(
         data=json.dumps(body).encode(),
         headers={
             "Content-Type": "application/json",
-            **({"Authorization": f"Bearer {TOKEN}"} if authenticated else {}),
         },
     )
     try:
@@ -108,20 +102,18 @@ def test_board_projection_and_mark_seen_are_explicit_durable_and_idempotent(
         assert attention["epic_new_counts"] == {"epic_001": 2}
         assert attention["features"]["feat_001_001"]["new"] is True
 
-        assert _post(base, {"feature_id": "feat_001_001"})[0] == HTTPStatus.UNAUTHORIZED
-        assert _post(base, {"feature_id": "not-an-id"}, authenticated=True)[0] == HTTPStatus.BAD_REQUEST
+        assert _post(base, {"feature_id": "not-an-id"})[0] == HTTPStatus.BAD_REQUEST
         assert _post(
             base,
             {"feature_id": "feat_001_001", "extra": True},
-            authenticated=True,
         )[0] == HTTPStatus.BAD_REQUEST
-        assert _post(base, {"feature_id": "feat_001_999"}, authenticated=True)[0] == HTTPStatus.NOT_FOUND
+        assert _post(base, {"feature_id": "feat_001_999"})[0] == HTTPStatus.NOT_FOUND
 
         first_status, first = _post(
-            base, {"feature_id": "feat_001_001"}, authenticated=True
+            base, {"feature_id": "feat_001_001"}
         )
         repeat_status, repeat = _post(
-            base, {"feature_id": "feat_001_001"}, authenticated=True
+            base, {"feature_id": "feat_001_001"}
         )
         assert first_status == repeat_status == HTTPStatus.OK
         assert first["revision"] == repeat["revision"] == 2
@@ -163,7 +155,7 @@ def test_concurrent_acknowledgements_return_monotonic_revisions(tmp_path: Path) 
 
         def acknowledge(feature_id: str) -> None:
             barrier.wait()
-            results.append(_post(base, {"feature_id": feature_id}, authenticated=True))
+            results.append(_post(base, {"feature_id": feature_id}))
 
         threads = [
             threading.Thread(target=acknowledge, args=(f"feat_001_{index:03d}",))
@@ -197,7 +189,7 @@ def test_missing_initialized_ledger_is_exposed_and_write_fails_closed(
         feature_attention_paths(root).ledger.unlink()
         _, board = _get(base)
         assert board["feature_attention"] == {
-            "can_acknowledge": False,
+            "can_acknowledge": True,
             "schema_version": 1,
             "state": "unavailable",
             "revision": None,
@@ -206,7 +198,7 @@ def test_missing_initialized_ledger_is_exposed_and_write_fails_closed(
             "reason": "ledger_missing_after_initialization",
         }
         status, _ = _post(
-            base, {"feature_id": "feat_001_001"}, authenticated=True
+            base, {"feature_id": "feat_001_001"}
         )
         assert status == HTTPStatus.SERVICE_UNAVAILABLE
         assert not feature_attention_paths(root).ledger.exists()
@@ -236,7 +228,7 @@ def test_storage_failure_reports_503_without_acknowledging(
 
         monkeypatch.setattr(attention_store, "_atomic_json", fail_attention_write)
         status, _ = _post(
-            base, {"feature_id": "feat_001_001"}, authenticated=True
+            base, {"feature_id": "feat_001_001"}
         )
         assert status == HTTPStatus.SERVICE_UNAVAILABLE
         assert ledger_path.read_bytes() == original
@@ -293,7 +285,7 @@ def test_corrective_features_attention_browser_journey_survives_stale_poll_and_r
                 assert stale_board["features"]["3_completed"][0]["id"] == "feat_001_001"
 
                 page = browser.new_page(viewport={"width": 1600, "height": 1000})
-                page.goto(base + "/#human_token=" + TOKEN, wait_until="domcontentloaded")
+                page.goto(base, wait_until="domcontentloaded")
                 aggregate = page.get_by_role(
                     "button", name="Reveal 2 New features in epic_001"
                 )

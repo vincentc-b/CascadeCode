@@ -246,6 +246,8 @@ Open **http://127.0.0.1:8765**. Use `--port` to select another port.
    Cascade checks for conflicts, review feedback and CI failures and sends them
    to the Feature team. Review the Epic's final PR into trunk.
 
+Open the printed loopback URL directly or forward its port over SSH and open the forwarded address. Anyone with access to this listener can act as the local operator. Keep the port private. Review the displayed scope before approving setup. Loading the board grants no approval.
+
 The highlighted bubble on each Epic and Feature shows its current stage.
 An idle team can still be monitoring a PR. Expand **Details** for the full
 path, blockers and evidence. **View plan** opens after Epic sign-off or

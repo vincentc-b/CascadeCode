@@ -11,20 +11,17 @@ import pytest
 from cascade.review import EpicCloseBlocker, EpicReviewSnapshot, persist_epic_review_snapshot
 from cascade.task.action_recovery import _path
 from cascade.watchdog.team_delivery import reconcile_owner_delivery
-from cascade.war_room.human_auth import LocalHumanIdentityVerifier
 from cascade.war_room.server import serve
 from cascade.workspace.branch_synchronization import inspect_operator_trunk
 from tests.support import add_doc, commit_board, make_repo
 from tests.watchdog.test_team_delivery_check import delivery
 from tests.war_room.test_open_reviews_api import _free_port, _get_json, _post_json
 
-AUTH = "team-recheck-session"
 
 
 @contextmanager
 def server_for(root):
-    server = serve(root=root, host="127.0.0.1", port=_free_port(),
-                   human_identity_verifier=LocalHumanIdentityVerifier("local:operator", AUTH))
+    server = serve(root=root, host="127.0.0.1", port=_free_port())
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
@@ -100,21 +97,20 @@ def test_team_recheck_auth_and_concurrent_generation(delivery, monkeypatch):
         url = base + "/api/open-reviews/recheck"
         token = _row(base, owner)["periodic_check"]["recheck_token"]
         body = {"work_id": owner, "recheck_token": token}
-        assert _post_json(url, body)[0] == 401
-        assert _post_json(url, {**body, "scope": "arbitrary"}, token=AUTH)[0] == 400
-        assert _post_json(url, {**body, "recheck_token": "team:" + "f" * 64}, token=AUTH)[1]["outcome"] == "refused"
-        assert _post_json(url, {**body, "work_id": "epic_999"}, token=AUTH)[1]["outcome"] == "refused"
+        assert _post_json(url, {**body, "scope": "arbitrary"})[0] == 400
+        assert _post_json(url, {**body, "recheck_token": "team:" + "f" * 64})[1]["outcome"] == "refused"
+        assert _post_json(url, {**body, "work_id": "epic_999"})[1]["outcome"] == "refused"
         assert not calls
         with ThreadPoolExecutor(2) as pool:
-            first = pool.submit(_post_json, url, body, token=AUTH)
+            first = pool.submit(_post_json, url, body)
             assert entered.wait(10)
-            second = pool.submit(_post_json, url, body, token=AUTH)
+            second = pool.submit(_post_json, url, body)
             release.set()
             assert first.result()[1]["outcome"] == "actionable_failure"
             assert second.result()[1]["outcome"] == "refused"
         assert len(calls) == 1
         assert _row(base, owner)["periodic_check"]["recheck_token"] != token
-        assert _post_json(url, body, token=AUTH)[1]["outcome"] == "refused"
+        assert _post_json(url, body)[1]["outcome"] == "refused"
         assert len(calls) == 1
 
 

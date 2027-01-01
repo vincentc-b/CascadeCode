@@ -33,7 +33,7 @@ from cascade.workspace.integration_worktree import create_integration_worktree, 
 from cascade.workspace.kickoff import _commit_classified_queue_batch, _graph_lock
 from tests.agent.test_provider_recovery_contract import _Credential
 from tests.support import add_doc, commit_board, make_repo
-from tests.war_room.test_team_delivery_ui import AUTH, _row, server_for
+from tests.war_room.test_team_delivery_ui import _row, server_for
 from tests.war_room.test_open_reviews_api import _post_json
 from tests.workspace.test_closeout_workspace import _git
 from tests.workspace.test_reconciliation_receipts import _receipt
@@ -161,7 +161,7 @@ def test_real_receipt_gates_metered_owner_and_independent_postcheck(tmp_path, mo
         token = row["recheck_token"]
         assert _row(url, owner)["periodic_check"]["recheck_token"] == token
         result = _post_json(url + "/api/open-reviews/recheck",
-                            {"work_id": owner, "recheck_token": token}, token=AUTH)
+                            {"work_id": owner, "recheck_token": token})
         assert result[1]["outcome"] == "actionable_failure"
         assert not calls
         assert filter_team_delivery_events(owner, events, root=root) == events

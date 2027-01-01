@@ -199,7 +199,7 @@ comparison's before/after **type** field. [Structurizr element syntax](https://d
 | Class | Concrete class declaration | [`C4RenderScheduler`](../../cascade/workspace/c4_scheduler.py) |
 | Dataclass | Python class decorated with `@dataclass` | [`BoardIndex`](../../cascade/board/types.py) |
 | TypedDict | Python class declaring the keys and value types of a dictionary | [`EpicGraphState`](../../cascade/epic/state.py) |
-| Interface | A structural contract declared with Python's `Protocol` | [`HumanIdentityVerifier`](../../cascade/war_room/human_auth.py) |
+| Interface | A structural contract declared with Python's `Protocol` | [`BoundedOperationExecutor`](../../cascade/epic/dependency_runner.py) |
 
 Each code view declares `cascade.codeComponent` with the owning component's
 semantic ID. Code elements declare `cascade.parent` with the same component ID,

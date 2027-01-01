@@ -6,7 +6,6 @@ from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, Mapping
 
 from cascade.epic.dependency_approvals import (
-    AuthenticatedHuman,
     DependencyApprovalError,
     approve_dependency_installations,
 )
@@ -51,19 +50,19 @@ def register_dependency_routes(handler_cls: type[WarRoomRequestHandler]) -> None
 def handle_bootstrap_review(
     handler: WarRoomRequestHandler, body: dict[str, Any]
 ) -> None:
-    epic_id = _epic_id(body)
-    human = _authenticated_human(handler, epic_id)
-    if epic_id is None or human is None:
+    epic_id = _epic_id(handler, body)
+    if epic_id is None:
         return
+    human = handler.local_operator()
     expected_revision = body.get("bootstrap_revision")
     fingerprint = body.get("scope_fingerprint")
     if (
-        isinstance(expected_revision, bool)
+        set(body) != {"epic_id", "bootstrap_revision", "scope_fingerprint", "scope"}
+        or isinstance(expected_revision, bool)
         or not isinstance(expected_revision, int)
         or expected_revision < 1
         or not isinstance(fingerprint, str)
         or not fingerprint
-        or "scope" not in body
     ):
         _refuse(
             handler,
@@ -77,6 +76,10 @@ def handle_bootstrap_review(
         reviewed_scope = BootstrapScope.from_dict(body["scope"])
     except (DependencyBootstrapError, InvalidDependencyManifest) as exc:
         _refuse(handler, HTTPStatus.BAD_REQUEST, "invalid_bootstrap_scope", str(exc), epic_id)
+        return
+
+    if body["scope"] != reviewed_scope.to_dict():
+        _refuse(handler, HTTPStatus.BAD_REQUEST, "invalid_bootstrap_scope", "complete scope required", epic_id)
         return
 
     try:
@@ -130,14 +133,15 @@ def handle_bootstrap_review(
 def handle_installation_approval(
     handler: WarRoomRequestHandler, body: dict[str, Any]
 ) -> None:
-    epic_id = _epic_id(body)
-    human = _authenticated_human(handler, epic_id)
-    if epic_id is None or human is None:
+    epic_id = _epic_id(handler, body)
+    if epic_id is None:
         return
+    human = handler.local_operator()
     revision = body.get("manifest_revision")
     rows = body.get("entries")
     if (
-        isinstance(revision, bool)
+        set(body) != {"epic_id", "manifest_revision", "entries"}
+        or isinstance(revision, bool)
         or not isinstance(revision, int)
         or revision < 1
         or not isinstance(rows, list)
@@ -194,17 +198,10 @@ def handle_installation_approval(
             approval_references={row.binding.dependency_id: row.approval_id for row in approvals},
             requester=human,
             coordinate_planning=False,
+            reclaim_running=True,  # The Epic operation lock excludes live setup.
+            request_handoff=True,
         )
         continuation = result.to_dict()
-        if result.ready:
-            from cascade.workspace.kickoff import kickoff_turn
-            from cascade.workspace.types import KickoffReason
-            kickoff_turn(KickoffReason(
-                kind="human_message", work_id=epic_id, by=human.subject,
-                root=handler.server.root,
-                message={"role": "human", "content": "Approved dependency setup was verified; continue planning."},
-            ))
-            continuation["planning_resumed"] = True
     except Exception as exc:
         # Approval is already durable. Report continuation failure separately
         # so the UI does not imply either successful validation or lost approval.
@@ -217,14 +214,18 @@ def handle_installation_approval(
 
 
 def handle_ping_team(handler: WarRoomRequestHandler, body: dict[str, Any]) -> None:
-    epic_id = _epic_id(body)
-    human = _authenticated_human(handler, epic_id)
-    if epic_id is None or human is None:
+    epic_id = _epic_id(handler, body)
+    if epic_id is None:
         return
+    human = handler.local_operator()
     request_id = body.get("request_id")
     references = body.get("approval_references", {})
-    if not isinstance(request_id, str) or not request_id.strip():
-        _refuse(handler, HTTPStatus.BAD_REQUEST, "invalid_ping", "request_id is required", epic_id)
+    if (
+        set(body) - {"epic_id", "request_id", "approval_references"}
+        or not isinstance(request_id, str)
+        or not request_id.strip()
+    ):
+        _refuse(handler, HTTPStatus.BAD_REQUEST, "invalid_ping", "expected epic_id, request_id and optional approval_references", epic_id)
         return
     if not isinstance(references, Mapping) or any(
         not isinstance(key, str) or not isinstance(value, str)
@@ -270,6 +271,8 @@ def _reviewed_binding(raw: object) -> InstallationBinding:
         )
     dependency_id = raw.get("dependency_id")
     binding = InstallationBinding.from_dict(raw.get("binding"))
+    if raw["binding"] != binding.to_dict():
+        raise DependencyApprovalError("the complete current installation binding is required")
     if dependency_id != binding.dependency_id:
         raise DependencyApprovalError(
             "entry dependency_id does not match its installation binding"
@@ -277,42 +280,12 @@ def _reviewed_binding(raw: object) -> InstallationBinding:
     return binding
 
 
-def _epic_id(body: Mapping[str, object]) -> str | None:
+def _epic_id(handler: WarRoomRequestHandler, body: Mapping[str, object]) -> str | None:
     value = body.get("epic_id")
-    return value if isinstance(value, str) and value.strip() else None
-
-
-def _authenticated_human(
-    handler: WarRoomRequestHandler, epic_id: str | None
-) -> AuthenticatedHuman | None:
-    if epic_id is None:
-        _refuse(
-            handler,
-            HTTPStatus.BAD_REQUEST,
-            "invalid_epic",
-            "epic_id is required",
-            None,
-        )
-        return None
-    verifier = handler.server.human_identity_verifier
-    human = None
-    if verifier is not None:
-        human = verifier.verify_request(
-            method=handler.command,
-            path=handler.path.split("?", 1)[0],
-            headers=handler.headers,
-            client_address=handler.client_address,
-        )
-    if not isinstance(human, AuthenticatedHuman):
-        _refuse(
-            handler,
-            HTTPStatus.UNAUTHORIZED,
-            "human_authentication_required",
-            "Open the authenticated War Room launch URL on this forwarded address to establish your human session, then retry. The plain SSH-forwarded URL does not authorize installation.",
-            epic_id,
-        )
-        return None
-    return human
+    if isinstance(value, str) and value.strip():
+        return value
+    _refuse(handler, HTTPStatus.BAD_REQUEST, "invalid_epic", "epic_id is required", None)
+    return None
 
 
 def _accepted(
