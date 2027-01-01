@@ -774,7 +774,8 @@ that interface without introducing a second scheduler or incident ledger.
 An acknowledgement records that the owner entered a turn. If the same
 failure remains current and the Epic is still awaiting an owner decision,
 [`_remind_idle_epic_owner`](../review_health.py) can queue one reminder
-after five minutes without progress. The delay starts at the latest action
+after five minutes without progress. It requires a settled operation and a
+single original inquiry in the event history. The delay starts at the latest action
 update, acknowledgement or operation settlement. A live owner, unsettled
 operation, pending human decision or inactive budget prevents the reminder.
 The lifecycle lock and existing event history prevent repeated polls or a
@@ -895,11 +896,20 @@ flowchart TD
     Identity -->|Feature| Repair[Join one Feature repair generation]
     Classify -->|Epic conflict or mandatory red| EpicPair[Prove owner, trunk route and exact heads]
     EpicPair -->|stale or unavailable| Wait
-    EpicPair -->|clean owned source| EpicAction[Admit one resolution action; queue Epic review_rebase]
-    EpicAction --> Queue[Durable owner event]
+    EpicPair -->|clean owned source| EpicAction[Admit or join the original resolution action]
+    EpicAction -->|first inquiry| Queue[Durable owner event]
+    EpicAction -->|same mandatory failure| Idle{Acknowledged and idle for five minutes?}
+    Idle -->|no| Wait
+    Idle -->|yes| Reminder{Budget active, operations settled, no live owner or human decision, no previous reminder?}
+    Reminder -->|no| Wait
+    Reminder -->|yes| Once[Queue one reminder on the same action and budget]
+    Once --> Queue
     Repair --> Queue
     Queue --> Checkpoint[Eligible cursor and checkpoint replay]
-    Checkpoint --> Fresh{Current actionable observation for mandatory repair?}
+    Checkpoint -->|ordinary inquiry| Fresh{Current actionable observation for mandatory repair?}
+    Checkpoint -->|reminder| Decision{Still awaiting owner with no human decision?}
+    Decision -->|no| Wait
+    Decision -->|yes| Fresh
     Fresh -->|expired or unavailable| Wait
     Fresh -->|fresh matching material or non-mandatory repair| Budget[Task incident allowance and execution gates]
     Budget -->|refused| Wait
@@ -916,7 +926,6 @@ flowchart TD
     Classify -->|pending, missing, stale, unknown, approval or transient| Wait[Typed wait; no provider]
     Pending --> Snapshot
     Classify -->|current green| Human[Human-controlled original review merge]
-    Classify -->|same actionable material| Queue
 ```
 
 Green observation does not merge a review or prove intended-target integration.

@@ -95,7 +95,7 @@ custom "cascade-task-code" {
     include code_task_mandatory_child
     include code_task_decision
     include code_task_resolution
-    include code_task_operator_request
+    include code_task_operator_request code_task_current_operator_request
     include code_task_operator_answer
     include code_task_operator_read
     include code_task_load_playbooks

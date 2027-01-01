@@ -10153,6 +10153,15 @@ code_task_operator_request = element "record_operator_request" "Function" "Seria
     }
 }
 
+code_task_current_operator_request = element "has_current_operator_request" "Function" "Check for a current human decision request on the incident before queueing or starting an idle reminder." {
+    properties {
+        "cascade.semanticId" "element.code.task.current-operator-request"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/operator_decisions.py"
+        "cascade.sourceSymbol" "has_current_operator_request"
+    }
+}
+
 code_task_operator_answer = element "record_operator_answer" "Function" "Compares displayed generation and evidence and stores one immutable answer." {
     properties {
         "cascade.semanticId" "element.code.task.operator-answer"
@@ -12972,6 +12981,42 @@ code_teams_publication_to_code_teams_publication_reconcile = code_teams_publicat
 teams_reconcile_to_task_observed_publication = code_teams_publication_reconcile -> code_task_observed_publication "Persist completion after matching remote heads and receipt" {
     properties {
         "cascade.semanticId" "relationship.teams-reconcile-to-task-observed-publication"
+    }
+}
+
+epic_wiring_to_message_team = code_epic_wiring -> code_epic_message_team "Register direct family messages" {
+    properties {
+        "cascade.semanticId" "relationship.epic-wiring-to-message-team"
+    }
+}
+
+epic_wiring_to_supervise_child = code_epic_wiring -> code_epic_supervise "Register child inspection and recovery" {
+    properties {
+        "cascade.semanticId" "relationship.epic-wiring-to-supervise-child"
+    }
+}
+
+agent_planning_to_mandatory_owner = code_agent_planning -> code_agent_mandatory_owner "Bind repair instructions to the admitted turn" {
+    properties {
+        "cascade.semanticId" "relationship.agent-planning-to-mandatory-owner"
+    }
+}
+
+watchdog_reminder_to_current_operator_request = code_watchdog_idle_reminder -> code_task_current_operator_request "Defer to a human decision before queueing" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-reminder-to-current-operator-request"
+    }
+}
+
+agent_owner_to_current_operator_request = code_agent_mandatory_owner -> code_task_current_operator_request "Recheck before starting the reminder" {
+    properties {
+        "cascade.semanticId" "relationship.agent-owner-to-current-operator-request"
+    }
+}
+
+task_observed_publication_to_finalize = code_task_observed_publication -> code_task_finalize "Settle a running attempt after its owner exits" {
+    properties {
+        "cascade.semanticId" "relationship.task-observed-publication-to-finalize"
     }
 }
 
