@@ -3631,7 +3631,7 @@ code_boss_accepted_identity = element "_actual_accepted_merge_identity" "Functio
     }
 }
 
-code_boss_accept_generation = element "_accept_current_review_generation" "Function" "Resolve the candidate, accepted Feature merge and applicable closeout policy, then distinguish byte-exact lifecycle-only source moves from changed implementation before the atomic generation fence." {
+code_boss_accept_generation = element "_accept_current_review_generation" "Function" "Check the exact merge, current generation and required approvals. Distinguish lifecycle moves and registered sibling merges from unexplained edits." {
     properties {
         "cascade.semanticId" "element.code.boss.accept-generation"
         "cascade.parent" "element.component.boss"
@@ -3694,7 +3694,7 @@ code_boss_completion_sweep = element "reconcile_completion" "Function" "Reconcil
     }
 }
 
-code_boss_release = element "stacked_release_current" "Function" "Joins the original generation, source, merge and exact CI with the intended Epic anchor." {
+code_boss_release = element "stacked_release_current" "Function" "Recheck the accepted generation, original merge, predecessor and Epic integration before emitting Feature completion." {
     properties {
         "cascade.semanticId" "element.code.boss.release"
         "cascade.parent" "element.component.boss"
@@ -3712,12 +3712,39 @@ code_boss_emit_completion = element "_emit_feature_completed" "Function" "Serial
     }
 }
 
-code_boss_stacked_acceptance = element "_reconcile_stacked_acceptance" "Function" "Records the original stacked review acceptance and requires integration proof on the intended Epic target before finalization." {
+code_boss_stacked_acceptance = element "_reconcile_stacked_acceptance" "Function" "Recover a deleted predecessor tip from its forge receipt. Hold the child until parent acceptance and Epic integration are proven." {
     properties {
         "cascade.semanticId" "element.code.boss.stacked-acceptance"
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/review.py"
         "cascade.sourceSymbol" "_reconcile_stacked_acceptance"
+    }
+}
+
+code_boss_registered_stack_advance = element "_registered_stack_advance" "Function" "Match a registered sibling merge to the original parent and published sibling commits in order. Require the entire sibling tree to survive unchanged." {
+    properties {
+        "cascade.semanticId" "element.code.boss.registered-stack-advance"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_registered_stack_advance"
+    }
+}
+
+code_boss_finalize_merged_review = element "_finalize_merged_review_record" "Function" "Synchronize the accepted target and check repair evidence. Require the completed Feature card on the Epic before rollup." {
+    properties {
+        "cascade.semanticId" "element.code.boss.finalize-merged-review"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_finalize_merged_review_record"
+    }
+}
+
+code_boss_stack_completion_matches = element "_stack_completion_matches" "Function" "Compare the active Epic card with the published card and verify the exact local completion move before copying it to the Epic." {
+    properties {
+        "cascade.semanticId" "element.code.boss.stack-completion-matches"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "_stack_completion_matches"
     }
 }
 
@@ -4507,6 +4534,42 @@ code_boss_completion_sweep_reviews = code_boss_completion_sweep -> code_boss_rec
 code_boss_reconcile_stacked = code_boss_reconcile -> code_boss_stacked_acceptance "Reconciles acceptance into a predecessor Feature" {
     properties {
         "cascade.semanticId" "relationship.code-boss-reconcile-stacked"
+    }
+}
+
+boss_accept_registered_stack = code_boss_accept_generation -> code_boss_registered_stack_advance "Check the sibling merge when operator delivery is allowed" {
+    properties {
+        "cascade.semanticId" "relationship.boss-accept-registered-stack"
+    }
+}
+
+watchdog_check_registered_stack = code_watchdog_original_acceptance -> code_boss_registered_stack_advance "Recheck the same sibling merge during independent verification" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-check-registered-stack"
+    }
+}
+
+boss_stack_to_finalization = code_boss_stacked_acceptance -> code_boss_finalize_merged_review "Finalize on the owning Epic after integration" {
+    properties {
+        "cascade.semanticId" "relationship.boss-stack-to-finalization"
+    }
+}
+
+boss_finalize_to_card = code_boss_finalize_merged_review -> code_boss_stack_completion_matches "Check an active stacked card before completing it" {
+    properties {
+        "cascade.semanticId" "relationship.boss-finalize-to-card"
+    }
+}
+
+boss_card_to_completion_delta = code_boss_stack_completion_matches -> code_boss_completion_delta "Require a status and path change only" {
+    properties {
+        "cascade.semanticId" "relationship.boss-card-to-completion-delta"
+    }
+}
+
+boss_finalize_to_rollup = code_boss_finalize_merged_review -> code_boss_feature "Pass the accepted generation and completed card to rollup" {
+    properties {
+        "cascade.semanticId" "relationship.boss-finalize-to-rollup"
     }
 }
 

@@ -1552,7 +1552,8 @@ after canonical Feature completion and intended-Epic integration are proven;
 evidence. This keeps a locally lagging completion document from becoming an
 unverified acceptance shortcut.
 
-If both reviews merge before polling, the parent's forge receipt can establish
+If both [stacked reviews](boss/DESIGN.md#stacked-review-closeout) merge
+before polling, the parent's forge receipt can establish
 the deleted branch tip before parent closeout. On a route allowing operator
 delivery, a registered sibling merge accounts for an advanced parent source
 only when both published parents and the child's entire tree match. Required

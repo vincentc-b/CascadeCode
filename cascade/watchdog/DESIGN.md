@@ -1004,7 +1004,10 @@ With an active repair it retains the generation and owner fence before
 verification. With an externally advanced
 original review and no active repair, `_recheck_original_review_acceptance`
 re-reads the merge first parent, tree and target reachability through the saved
-external-source row and re-matches the exact validation receipt. A
+external-source row and checks the applicable candidate proof. For a
+[registered sibling merge](../boss/DESIGN.md#stacked-review-closeout), it
+repeats the same approval and Git checks as Boss. A changed tree or missing
+sibling receipt cannot establish that exception. A
 `superseded_unexecuted` action is not active repair authority and is never marked
 verified; its existence neither satisfies nor replaces this original-review
 postcheck. Polling and GET projections remain
