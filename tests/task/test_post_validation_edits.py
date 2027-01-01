@@ -186,3 +186,71 @@ def test_finished_swe_requests_review_before_next_watchdog_tick(tmp_path, monkey
     events, _ = read_events("feat_001", 0, root=root)
     assert sum(event.type == "TaskReviewRequested" for event in events) == 1
     assert not (feature.path / "implementation.py").exists()
+
+
+def test_automated_merge_requires_architect_acceptance(tmp_path):
+    from cascade.boss.merge import merge_task_branch
+
+    root, feature, _ = _delivery(tmp_path, gate="clean")
+    _validate(root)
+    before = _git(feature.path, "rev-parse", "HEAD")
+    assert merge_task_branch("task_001", root=root).reason == "task_review_required"
+    assert _git(feature.path, "rev-parse", "HEAD") == before
+    _accept_delivery(root)
+    assert retry_pending_task_merges(root) == ["task_001"]
+
+
+@pytest.mark.parametrize("advanced", ["task", "feature"])
+def test_commit_after_approval_check_requires_revalidation(tmp_path, monkeypatch, advanced):
+    from cascade.boss import merge
+
+    root, feature, task = _delivery(tmp_path, gate="clean")
+    _validate(root)
+    _accept_delivery(root)
+    original = merge.merge_task_branch
+
+    def advance(task_id, *, root):
+        path = task.path if advanced == "task" else feature.path
+        (path / "late.py").write_text("new_work = True\n")
+        _git(path, "add", "late.py")
+        _git(path, "commit", "-m", "Concurrent change")
+        return original(task_id, root=root)
+
+    monkeypatch.setattr(merge, "merge_task_branch", advance)
+    assert retry_pending_task_merges(root) == []
+    assert read_doc("task_001", root=root).meta.status == "active"
+    assert not (feature.path / "implementation.py").exists()
+    events, _ = read_events("task_001", 0, root=root)
+    assert sum(e.type == "TaskValidationRetryRequested" for e in events) == 1
+
+
+@pytest.mark.parametrize("written", [False, True])
+def test_interrupted_parent_notification_replays_only_the_handoff(tmp_path, monkeypatch, written):
+    from cascade.boss import merge
+    from cascade.boss.rollup import _ready_for_closeout
+    from cascade.workspace.integration_worktree import merged_board
+
+    root, feature, _ = _delivery(tmp_path, gate="clean")
+    _validate(root)
+    _accept_delivery(root)
+    append = merge.append_event
+
+    def interrupt(owner, event, **kwargs):
+        if event.type != "TaskMerged" or written:
+            append(owner, event, **kwargs)
+        if event.type == "TaskMerged":
+            raise OSError("interrupted")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(merge, "append_event", interrupt)
+        assert retry_pending_task_merges(root) == ["task_001"]
+    head = _git(feature.path, "rev-parse", "HEAD")
+    action_id = "task_001:queued_merge"
+    payload = load_action(action_id, root=root)["pending_task_handoff"]
+    assert not _ready_for_closeout("feat_001", merged_board(root), root)
+    for _ in range(2):
+        assert not retry_pending_task_merges(root)
+    assert "pending_task_handoff" not in load_action(action_id, root=root)
+    assert _git(feature.path, "rev-parse", "HEAD") == head
+    events, _ = read_events("feat_001", 0, root=root)
+    assert [e.payload for e in events if e.type == "TaskMerged"] == [payload]

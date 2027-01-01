@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from cascade.board.context import resolve_root
-from cascade.dependency_evaluation import evaluate_dependencies
 from cascade.workspace.integration_worktree import merged_board
 from cascade.board.types import BoardIndex, WorkMeta, WorkId
 from cascade.watchdog.config import task_parallelism
@@ -22,15 +21,19 @@ class BossView:
     failed_tasks: list[WorkId]
 
 
-def compute_boss_view(*, root: Path | None = None) -> BossView:
+def compute_boss_view(
+    *, root: Path | None = None, board: BoardIndex | None = None, feature_id: str | None = None,
+) -> BossView:
     """Inspect candidates without dispatching or resolving Git ancestry.
 
     Canonical dispatch proves and selects the current base for each candidate.
     """
 
     repo = resolve_root(root)
-    board = merged_board(repo)
-    from cascade.watchdog.dispatch import _active_task_count
+    from cascade.watchdog.dispatch import _active_task_count, dependencies_met
+
+    if board is None:
+        board = merged_board(repo)
 
     active = _active_task_count(board, root=repo)
     cap = task_parallelism(repo)
@@ -45,6 +48,8 @@ def compute_boss_view(*, root: Path | None = None) -> BossView:
 
     for work_id in sorted(board.by_id):
         meta = board.by_id[work_id]
+        if feature_id is not None and (meta.tier != "task" or meta.parent != feature_id):
+            continue
         if meta.tier == "feature" and _backlog_open(meta) and meta.parent:
             approval_state, _ = approval_evidence(meta, root=repo)
             readiness = compute_feature_readiness(
@@ -64,7 +69,7 @@ def compute_boss_view(*, root: Path | None = None) -> BossView:
             elif (
                 _backlog_open(meta)
                 and meta.parent
-                and _deps_met(board, meta, root=repo)
+                and dependencies_met(board, meta, root=repo)
                 and not _parent_cancellation_gated(board, meta)
                 and not at_cap
             ):
@@ -90,26 +95,4 @@ def _parent_cancellation_gated(board: BoardIndex, meta: WorkMeta) -> bool:
         return False
     return any(
         item.disposition is None for item in parent.cancellation_feedback
-    )
-
-
-def _deps_met(board: BoardIndex, meta: WorkMeta, *, root: Path) -> bool:
-    if not evaluate_dependencies(meta, root=root, board=board).satisfied:
-        return False
-    feature_ids = [
-        dep_id
-        for dep_id in meta.depends_on
-        if board.by_id[dep_id].tier == "feature"
-    ]
-    if not feature_ids:
-        return True
-    from cascade.review import (
-        feature_delivery_satisfies_integration,
-        feature_delivery_views,
-    )
-
-    deliveries = feature_delivery_views(feature_ids, root=root)
-    return all(
-        feature_delivery_satisfies_integration(deliveries[feature_id])
-        for feature_id in feature_ids
     )

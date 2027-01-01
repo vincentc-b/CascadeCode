@@ -75,20 +75,28 @@ def evaluate_dependencies(
     if not dependency_ids:
         return DependencyEvaluation(dependencies=(), outcome="satisfied")
 
-    if board is None:
-        try:
+    try:
+        if board is None:
             board = merged_board(resolve_tracking_root(root))
-        except Exception:
-            rows = tuple(
-                _unavailable(dep_id, "dependency_source_unavailable")
-                for dep_id in dependency_ids
-            )
-            return DependencyEvaluation(
-                dependencies=rows,
-                outcome="dependency_status_unavailable",
-            )
+        epics = [dep for key in dependency_ids if (dep := board.by_id.get(key)) and dep.tier == "epic"]
+        statuses = {}
+        if epics:
+            from cascade.review import epic_close_documents_staged, epic_delivery_status, epic_review_snapshots
 
-    rows = tuple(_evaluate_one(dep_id, board) for dep_id in dependency_ids)
+            tracking = resolve_tracking_root(root)
+            snapshots = epic_review_snapshots([epic.id for epic in epics], root=tracking)
+            staged = epic_close_documents_staged(epics, root=tracking)
+            statuses = {
+                epic.id: epic_delivery_status(epic, snapshots[epic.id], staged=staged.get(epic.id, False))
+                for epic in epics
+            }
+    except Exception:
+        return DependencyEvaluation(
+            dependencies=tuple(_unavailable(key, "dependency_source_unavailable") for key in dependency_ids),
+            outcome="dependency_status_unavailable",
+        )
+
+    rows = tuple(_evaluate_one(dep_id, board, statuses.get(dep_id)) for dep_id in dependency_ids)
     # Repair keeps the Feature document active until the PR merges. Once
     # the repaired commit is published, stacked dependents can use it.
     if meta.tier == "feature" and meta.parent and any(
@@ -133,35 +141,24 @@ def _repair_published(feature_id: str, *, root: Path) -> bool:
     )
 
 
-def _evaluate_one(work_id: str, board: BoardIndex) -> DependencyStatus:
+def _evaluate_one(work_id: str, board: BoardIndex, delivery: WorkStatus | None = None) -> DependencyStatus:
     meta = board.by_id.get(work_id)
     if meta is None:
         return _unavailable(work_id, "dependency_not_found")
 
     column = meta.path.parent.name
-    if column != legal_folder(meta.status):
-        reason: DependencyReason = "dependency_status_column_mismatch"
-    elif meta.status == "completed" and column == "3_completed":
-        return DependencyStatus(
-            work_id=work_id,
-            tier=meta.tier,
-            status=meta.status,
-            column=column,
-            outcome="satisfied",
-            reason=None,
-        )
-    elif meta.status == "cancelled":
-        reason = "dependency_cancelled"
+    status = meta.status
+    if column != legal_folder(status):
+        reason: DependencyReason | None = "dependency_status_column_mismatch"
     else:
-        reason = "dependency_incomplete"
-
+        status = delivery or status
+        column = legal_folder(status)
+        reason = None if status == "completed" else (
+            "dependency_cancelled" if status == "cancelled" else "dependency_incomplete"
+        )
     return DependencyStatus(
-        work_id=work_id,
-        tier=meta.tier,
-        status=meta.status,
-        column=column,
-        outcome="dependency_unmet",
-        reason=reason,
+        work_id=work_id, tier=meta.tier, status=status, column=column,
+        outcome="dependency_unmet" if reason else "satisfied", reason=reason,
     )
 
 

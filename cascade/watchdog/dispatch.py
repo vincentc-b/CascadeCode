@@ -299,7 +299,7 @@ def _activate_epic(
             or not _unstarted_epic(work_id, root)
         ):
             return _existing_activation_refusal()
-    if not _deps_met(board, meta, root=root):
+    if not dependencies_met(board, meta, root=root):
         return _fail("unmet_deps")
     snapshot_candidate = None
     if accepted_selection is not None:
@@ -753,11 +753,11 @@ def _dispatch_task(
     if meta.status == "blocked":
         from cascade.task.execution import execution_view
         from cascade.feature.recovery import recovery_status
-        from cascade.task_rollup import pending_task_merges, queued_delivery_evidence
+        from cascade.task_rollup import pending_delivery_evidence
 
         execution = execution_view(work_id, root=root) or {}
 
-        if work_id in pending_task_merges(root) and queued_delivery_evidence(work_id, root=root):
+        if pending_delivery_evidence(work_id, root=root):
             return _fail(
                 "bad_state",
                 detail=f"{meta.parent}: reconcile queued delivery for {work_id} before retrying execution",
@@ -1118,7 +1118,7 @@ def _place_task_active(
             commit_paths(source_root, [previous], f"docs: relocate {work_id}")
 
 
-def _deps_met(board: BoardIndex, meta: WorkMeta, *, root: Path) -> bool:
+def dependencies_met(board: BoardIndex, meta: WorkMeta, *, root: Path) -> bool:
     if not evaluate_dependencies(meta, root=root, board=board).satisfied:
         return False
     return not _dependency_review_pending(board, meta, root=root)
@@ -1141,7 +1141,7 @@ def _dependency_review_pending(
         feature_delivery_views,
     )
 
-    deliveries = feature_delivery_views(feature_ids, root=root)
+    deliveries = feature_delivery_views(feature_ids, root=root, board_snapshot=board)
     return any(
         not feature_delivery_satisfies_integration(deliveries[feature_id])
         for feature_id in feature_ids

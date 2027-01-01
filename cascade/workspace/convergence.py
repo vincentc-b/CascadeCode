@@ -309,13 +309,14 @@ def _task_blocker(
 ) -> str | None:
     if dispatchable:
         return None
-    from cascade.boss.view import _backlog_open, _deps_met
+    from cascade.boss.view import _backlog_open
+    from cascade.watchdog.dispatch import dependencies_met
 
     if not _backlog_open(meta):
         return "not_in_backlog"
     if not meta.parent:
         return "orphan"
-    if not _deps_met(board, meta, root=root):
+    if not dependencies_met(board, meta, root=root):
         return "unmet_deps"
     if slots_free <= 0:
         return "at_cap"

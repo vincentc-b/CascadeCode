@@ -228,13 +228,12 @@ def feature_turn_events(feature_id: str, events: list[Event], *, root: Path) -> 
         event for event in events
         if event is merged or event.type not in {"TasksMinted", "TaskActivated", "TaskMerged"}
     ]
-    # A coordination note in the same batch is context for the repair.
-    # Keep the original authorization as the Lead's actionable input.
+    # Keep notes as context. The last merge or repair is the Lead's action.
     for i in range(len(staged) - 1, -1, -1):
         event = staged[i]
         if event.type == "TeamMessage":
             continue
-        if event.type in {"FeatureRepairAuthorized", "FeatureStackConflict"}:
+        if event.type in {"TaskMerged", "FeatureRepairAuthorized", "FeatureStackConflict"}:
             staged.append(staged.pop(i))
         elif (event.type == "BranchActionRecoveryRequested"
               and event.payload.get("action_kind") == "feature_repair"):

@@ -127,14 +127,10 @@ def approve_feature(
     from cascade.task.lifecycle_lock import task_lifecycle_lock
 
     with task_lifecycle_lock(root=repo):
-        board = merged_board(repo)
-        meta = board.by_id.get(feature_id)
-        if meta is None or meta.tier != "feature":
-            raise ValueError("feature approval requires a feature on the board")
         evidence = require_feature_approval_dependencies(feature_id, root=repo)
         assert evidence.board is not None
         with merged_board_snapshot(repo, evidence.board):
-            current = evidence.board.by_id.get(feature_id)
+            current = evidence.owner
             if current is None or current.tier != "feature":
                 raise ValueError("feature approval requires a feature on the board")
             if _feature_needs_approval(current, root=repo):
@@ -198,68 +194,56 @@ def approve_epic_plan(
 ) -> dict[str, object]:
     repo = resolve_root(root)
     with process_lock:
-        board = merged_board(repo)
-        epic = board.by_id.get(epic_id)
-        if epic is None or epic.tier != "epic" or epic.path.parent.name != "2_active":
-            raise ValueError("epic plan can only be approved while its team is active")
-        children = epic_feature_plan_ids(epic_id, board)
-        if not children:
-            raise ValueError(f"Epic plan has no feature plans to approve yet. {FEATURE_PLAN_GUIDANCE}")
         evidence = require_action_dependencies(epic_id, root=repo)
         assert evidence.board is not None
         board = evidence.board
-        epic = board.by_id.get(epic_id)
+        epic = evidence.owner
         if epic is None or epic.tier != "epic" or epic.path.parent.name != "2_active":
             raise ValueError("epic plan can only be approved while its team is active")
         children = epic_feature_plan_ids(epic_id, board)
         if not children:
             raise ValueError(f"Epic plan has no feature plans to approve yet. {FEATURE_PLAN_GUIDANCE}")
         with merged_board_snapshot(repo, board):
-            if epic is not None and epic.plan_approved_at is None:
-                require_epic_plan_ready_for_approval(epic_id, root=repo, board=board)
-                approval_children = tuple(board.by_id[item] for item in children)
-            else:
-                # Repeated approval covers new children and changed open plans,
-                # but does not reopen already dispatched features.
-                approval_children = tuple(
-                    board.by_id[item]
-                    for item in children
-                    if _feature_needs_approval(board.by_id[item], root=repo)
-                )
-            approval_scope = tuple(
-                item
-                for child in approval_children
-                for item in (
-                    child,
-                    *_approval_tasks(board.by_id.values(), child.id),
-                )
-            )
-            _require_approval_selections(
-                approval_scope,
-                root=repo,
-                inventory=inventory,
-                action="epic_plan_approval",
-            )
+            from cascade.board.errors import BoardError
+            from cascade.epic.change_dispositions import require_corrective_feature_ready_for_approval
             from cascade.lifecycle_review_gate import require_lifecycle_review_gate
+            from cascade.workspace.errors import WorkspaceError
 
-            for feature_id in children:
-                if _feature_needs_approval(board.by_id[feature_id], root=repo):
-                    from cascade.epic.change_dispositions import (
-                        require_corrective_feature_ready_for_approval,
-                    )
+            first_approval = epic.plan_approved_at is None
+            if first_approval:
+                require_epic_plan_ready_for_approval(epic_id, root=repo, board=board)
+            pending = [key for key in children if _feature_needs_approval(board.by_id[key], root=repo)]
+            # After the first plan approval only changed or new scope needs preflight.
+            scope_ids = children if first_approval else pending
+            scope = []
+            for key in scope_ids:
+                scope.append(board.by_id[key])
+                scope.extend(_approval_tasks(board.by_id.values(), key))
+            _require_approval_selections(
+                scope, root=repo, inventory=inventory, action="epic_plan_approval",
+            )
+            for feature_id in pending:
+                require_corrective_feature_ready_for_approval(feature_id, root=repo)
+                require_lifecycle_review_gate(
+                    feature_id, "approval", root=repo, approval_context=review_context,
+                )
 
-                    require_corrective_feature_ready_for_approval(feature_id, root=repo)
-                    require_lifecycle_review_gate(
-                        feature_id,
-                        "approval",
-                        root=repo,
-                        approval_context=review_context,
-                    )
-            for feature_id in children:
-                _set_feature_approved(feature_id, root=repo)
-            # The epic timestamp durably indicates that the whole plan was approved.
-            # Write it only after every child to avoid a partially approved plan.
-            epic_newly = _set_epic_plan_approved(epic_id, root=repo)
+            # Each child approval is independently valid. Only stamp the Epic last.
+            saved = set(children).difference(pending)
+            try:
+                for feature_id in pending:
+                    _set_feature_approved(feature_id, root=repo)
+                    saved.add(feature_id)
+                epic_newly = _set_epic_plan_approved(epic_id, root=repo)
+            except (BoardError, WorkspaceError, OSError, ValueError, RuntimeError) as exc:
+                if not saved:
+                    raise
+                remaining = [key for key in pending if key not in saved]
+                raise ValueError(
+                    f"Plan approval interrupted. Approved Features may start ({', '.join(sorted(saved))}). "
+                    f"Remaining Features ({', '.join(remaining) or 'none'}). "
+                    "Retry approval to finish the Epic plan."
+                ) from exc
 
     if epic_newly:
         for dest in (epic_id, "war_room"):
@@ -495,21 +479,8 @@ def _add_feature_approval_contract(
     board = merged_board(root)
     meta = board.by_id.get(feature_id)
     if meta is None or meta.tier != "feature":
-        # The write succeeded but its canonical readback is unavailable. Never
-        # infer approval from the timestamp that was held before dispatch.
-        result.update(
-            {
-                "approval_result": "unknown",
-                "approval_state": "unknown",
-                "execution_state": "unknown",
-                "approval_explanation": {
-                    "code": "approval_readback_unavailable",
-                    "message": "Approval was written but canonical readback is unavailable.",
-                },
-                "affected_work_ids": [feature_id],
-            }
-        )
-        return
+        # The caller handles missing and unreadable receipts identically.
+        raise LookupError(f"Unable to read approved Feature {feature_id}")
     evidence_state, _revision = approval_evidence(meta, root=root)
     readiness = compute_feature_readiness(
         feature_id,
@@ -520,16 +491,15 @@ def _add_feature_approval_contract(
     approval_state = "approved" if readiness and readiness.approved else (
         evidence_state if meta.approved_at is not None else "unapproved"
     )
-    folder = meta.path.parent.name
-    execution_state = (
-        "admitted"
-        if folder == "2_active"
-        else "completed"
-        if folder == "3_completed"
-        else "waiting"
-        if folder == "1_backlog"
-        else "unknown"
-    )
+    execution_state = {
+        "1_backlog": "waiting", "2_active": "admitted", "3_completed": "completed",
+    }.get(meta.path.parent.name, "unknown")
+    if approval_state != "approved":
+        code, message = "approval_evidence_unavailable", "Canonical approval evidence is unavailable."
+    elif execution_state == "waiting":
+        code, message = "approval_saved_waiting", "Approval is current. Execution is waiting on dispatch."
+    else:
+        code, message = "approval_current", "Approval is current."
     affected: list[str] = [feature_id]
     if readiness is not None and readiness.explanation is not None:
         for reason in readiness.explanation.reasons:
@@ -539,22 +509,7 @@ def _add_feature_approval_contract(
             "approval_result": "approved" if approval_state == "approved" else "unknown",
             "approval_state": approval_state,
             "execution_state": execution_state,
-            "approval_explanation": {
-                "code": (
-                    "approval_saved_waiting"
-                    if approval_state == "approved" and execution_state == "waiting"
-                    else "approval_current"
-                    if approval_state == "approved"
-                    else "approval_evidence_unavailable"
-                ),
-                "message": (
-                    "Approval is current; execution is waiting on independent dispatch gates."
-                    if approval_state == "approved" and execution_state == "waiting"
-                    else "Approval is current."
-                    if approval_state == "approved"
-                    else "Canonical approval evidence is unavailable."
-                ),
-            },
+            "approval_explanation": {"code": code, "message": message},
             "affected_work_ids": list(dict.fromkeys(affected)),
         }
     )

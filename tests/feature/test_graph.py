@@ -257,9 +257,12 @@ def test_queue_routes_technical_reviews_and_one_final_integration(tmp_path, monk
     def ready():
         return _rollup_gates_pass(feature, "## Closeout\n\nDone.\n", list_board(root), root)
 
-    def emit(kind, task):
+    def emit(kind, task, *, note=False):
         append_event(feature, Event(type=kind, ts=datetime.now(timezone.utc),
                                     dest=feature, payload={"task_id": task}), root=root)
+        if note:
+            append_event(feature, Event(type="TeamMessage", ts=datetime.now(timezone.utc),
+                                        dest=feature, payload={"message": "FYI"}), root=root)
         assert not ready()
         assert kickoff_graph_queue_event(feature, root=root)
         assert not kickoff_graph_queue_event(feature, root=root)
@@ -275,9 +278,23 @@ def test_queue_routes_technical_reviews_and_one_final_integration(tmp_path, monk
     emit("TaskMerged", tasks[0])
     assert calls == ["feature_architect"]
     move_doc(tasks[1], "completed", root=root)
-    emit("TaskMerged", tasks[1])
+    emit("TaskMerged", tasks[1], note=True)
     assert calls == ["feature_architect", "feature_lead"]
     assert ready()
+
+    from cascade.workspace.kickoff import deliver_planning_handoffs
+    releases = []
+    monkeypatch.setattr("cascade.boss.orders.dispatch_feature_tasks",
+                        lambda owner, root: releases.append(("dispatch", owner)))
+    monkeypatch.setattr("cascade.completion_reconcile.reconcile_completion_with_prompts",
+                        lambda root, review_ids: releases.append(("completion", review_ids)))
+    with monkeypatch.context() as busy:
+        busy.setattr("cascade.workspace.kickoff.graph_turn_owner_is_live", lambda owner: True)
+        deliver_planning_handoffs(root)
+        assert not releases
+    deliver_planning_handoffs(root)
+    deliver_planning_handoffs(root)
+    assert releases == [("dispatch", feature), ("completion", {feature})]
 
     # Even with a settled checkpoint, an admitted Lead can still add work.
     from cascade.workspace.kickoff import kickoff_turn

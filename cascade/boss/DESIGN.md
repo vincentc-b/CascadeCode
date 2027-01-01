@@ -20,6 +20,17 @@ and verify its parent and status in the Epic before notifying it or retiring the
 
 ## Delivery and closeout
 
+[Task delivery](../task_rollup.py) distinguishes a queued validation from
+a historical receipt. Review, retry admission and merge use the same pending
+evidence lookup. [Task merge](merge.py) checks the Architect decision and accepted validation
+pair against the actual Git candidate under the lifecycle lock. The existing
+equivalent-commit rule still applies. Changed heads return to validation.
+Before marking the Task complete, automated delivery saves the merge identity
+on the queued action. [Recovery](../task_rollup.py) checks the parent queue
+under the same lock and appends a missing `TaskMerged` before clearing the
+pending identity. A lost acknowledgement cannot duplicate the event. Rollup
+waits for this handoff. A toast has no effect on delivery.
+
 [Rollup](rollup.py) respects the final [Lead review](../feature/DESIGN.md#approval-evidence-and-readiness)
 on automated Features with a configured team. The merge hook can run before
 queue delivery. The queue cursor and checkpoint identify unread work and

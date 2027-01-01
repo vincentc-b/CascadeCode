@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from cascade.amendments.types import Amendment
+from cascade.board.paths import legal_folder
 from cascade.board.types import BoardIndex, WorkDoc, WorkMeta
 from cascade.comments.types import Comment
 from cascade.feature.briefing import BriefingPack
@@ -1751,6 +1752,7 @@ def board_view_from_index(
         feature_delivery_satisfies_integration,
         feature_delivery_views,
         feature_review_views,
+        epic_delivery_status,
         epic_review_snapshots,
     )
     from cascade.agent.turn_registry import live_turns
@@ -1768,6 +1770,10 @@ def board_view_from_index(
     epic_metas = [meta for meta in all_metas if meta.tier == "epic"]
     epic_snapshots = epic_review_snapshots([meta.id for meta in epic_metas], root=root)
     staged_epics = epic_close_documents_staged(epic_metas, root=root)
+    epic_statuses = {
+        meta.id: epic_delivery_status(meta, epic_snapshots[meta.id], staged=staged_epics.get(meta.id, False))
+        for meta in epic_metas
+    }
     from cascade.war_room.completed_epics import (
         bound_completed_epic_rows,
         completed_epics_board_settings,
@@ -1776,23 +1782,12 @@ def board_view_from_index(
     settings = completed_epics_board_settings(root)
     limit = int(settings["completed_epic_display_limit"])
     metas = all_metas
+    epic_columns = {key: legal_folder(status) for key, status in epic_statuses.items()}
+    active_epics = {key for key, column in epic_columns.items() if column == "2_active"}
     if focused:
-        active_epics = set()
-        completed_epics = []
-        for meta in epic_metas:
-            folder = column_folder_for_meta(meta, root=root)
-            snapshot = epic_snapshots[meta.id]
-            if snapshot and snapshot.verified_closure:
-                completed_epics.append(meta.id)
-            elif folder == "2_active" or (folder == "3_completed" and (
-                (snapshot is not None and snapshot.stage != "completed")
-                or (snapshot is None and staged_epics.get(meta.id, False))
-            )):
-                active_epics.add(meta.id)
-            elif folder == "3_completed":
-                completed_epics.append(meta.id)
+        completed_epics = [key for key, column in epic_columns.items() if column == "3_completed"]
         visible_epics = active_epics | set(bound_completed_epic_rows(completed_epics, limit=limit))
-        visible_epics.update(meta.id for meta in epic_metas if column_folder_for_meta(meta, root=root) == "1_backlog")
+        visible_epics.update(key for key, column in epic_columns.items() if column == "1_backlog")
         parents = {epic_id} if epic_id else active_epics
         metas = [meta for meta in all_metas if (
             (meta.tier == "epic" and meta.id in visible_epics)
@@ -1813,6 +1808,9 @@ def board_view_from_index(
         task.id for feature in metas if feature.tier == "feature" and feature.status == "active"
         for task in children.get(feature.id, ()) if task.status == "active"
     }
+    from cascade.watchdog.config import read_automation_config
+
+    automatic_delivery = bool(visible_tasks) and read_automation_config(root).enabled
     executions = execution_views(visible_tasks | active_tasks, root=root)
     reviewing = {key for key, run in executions.items() if run and run.get("phase") == "reviewing"}
     turns = live_turns()
@@ -1828,22 +1826,30 @@ def board_view_from_index(
         root=root,
         board_snapshot=board,
     )
-    # A readiness explanation includes the complete pending-review revision.
-    # When no backlog Feature is displayed, only the visible Features need
-    # delivery evidence for their cards.
-    delivery_metas = all_metas if backlog_feature_ids else metas
-    deliveries = feature_delivery_views(
-        {meta.id for meta in delivery_metas if meta.tier == "feature"}, root=root, board_snapshot=board
-    )
+    from cascade.board.context import get_project_context
+    from cascade.workspace.architecture_review import ArchitectureReviewStore
+    from cascade.workspace.errors import WorkspaceError
+    from cascade.workspace.types import ProjectContext
+
+    # Active Epic counts include children hidden by the Feature lens. Backlog
+    # readiness also needs every pending review for its revision.
+    approval_ids = {child.id for parent in active_epics for child in children.get(parent, ())}
+    delivery_ids = approval_ids | {
+        meta.id for meta in (all_metas if backlog_feature_ids else metas) if meta.tier == "feature"
+    }
+    context_required = set()
+    if approval_ids:
+        try:
+            store = ArchitectureReviewStore(get_project_context() or ProjectContext.colocated(root))
+            context_required = store.approval_context_required_for(approval_ids)
+        except WorkspaceError:
+            # Only the plan page can explain unavailable review evidence.
+            context_required = approval_ids
+    deliveries = feature_delivery_views(delivery_ids, root=root, board_snapshot=board)
     pending_review_ids = frozenset(
-        meta.id
-        for meta in delivery_metas
-        if meta.tier == "feature"
-        and not feature_delivery_satisfies_integration(deliveries[meta.id])
-        and (
-            meta.status in {"completed", "cancelled"}
-            or deliveries[meta.id].get("phase") != "implementation_ready"
-        )
+        key for key, delivery in deliveries.items()
+        if not feature_delivery_satisfies_integration(delivery)
+        and (board.by_id[key].status in {"completed", "cancelled"} or delivery.get("phase") != "implementation_ready")
     )
     from cascade.comments.gate import blocking_threads_for_many, gate_refusal_reason
 
@@ -1897,10 +1903,7 @@ def board_view_from_index(
         approval_state = "unknown"
         approval_revision = None
         key = _TIER_TO_VIEW_KEY[meta.tier]
-        folder = column_folder_for_meta(meta, root=root)
-        snapshot = epic_snapshots.get(meta.id)
-        if snapshot and snapshot.verified_closure:
-            folder = "3_completed"
+        folder = epic_columns.get(meta.id) or column_folder_for_meta(meta, root=root)
         item = work_meta_to_dict(
             meta,
             root=root,
@@ -1918,6 +1921,7 @@ def board_view_from_index(
         if meta.tier == "task":
             # Recovery evaluates the complete in-memory snapshot above.  Only
             # the bounded, allowlisted evidence crosses the board API boundary.
+            item["automatic_delivery"] = automatic_delivery
             item["execution"] = project_attempt_evidence(executions.get(meta.id))
         item.update(team_views.get(meta.id, {}))
         if meta.tier == "task" and meta.depends_on and meta.status in {"backlog", "ready_to_plan", "blocked"}:
@@ -2048,42 +2052,31 @@ def board_view_from_index(
                 if failure:
                     item["publication_failure"] = failure
         close_review = item.get("implementation_review")
-        if (
-            meta.tier == "epic"
-            and folder == "3_completed"
-            and (
-                (
-                    isinstance(close_review, dict)
-                    and close_review.get("close_stage") != "completed"
-                )
-                or (close_review is None and staged_epics.get(meta.id, False))
-            )
-        ):
-            # The reviewed source doc is staged in completed before the forge
-            # merge. Keep the Epic visible as active until close reconciliation
-            # verifies that the review landed.
-            folder = "2_active"
-            item["status"] = "active"
+        if meta.tier == "epic":
+            item["status"] = epic_statuses[meta.id]
         if folder == "3_completed" and meta.tier == "epic":
-            if snapshot and snapshot.verified_closure:
-                item["status"] = "completed"
             item["team_phase"] = "closed"
         if folder == "2_active" and meta.tier in {"epic", "feature"}:
             owned = [child for child in children.get(meta.id, ()) if child.status != "cancelled"]
             item["child_count"] = len(owned)
-            item["completed_count"] = sum(child.status == "completed" for child in owned)
+            item["completed_count"] = sum(
+                child.status == "completed" and (
+                    child.id not in pending_review_ids
+                    or deliveries[child.id].get("blocker") == "local_integration_pending"
+                ) for child in owned
+            )
             if meta.tier == "feature":
                 item["worker_active"] = any(
                     (executions.get(child.id) or {}).get("health") == "healthy"
                     for child in owned if child.status == "active"
                 )
             if meta.tier == "epic":
+                item["approval_requires_context"] = any(child.id in context_required for child in owned)
                 item["team_turn_live"] = graph_turn_owner_is_live(meta.id)
                 if close_review:
                     item["team_phase"] = "monitoring_pr" if close_review.get("forge_state") == "open" else "closing"
                 elif staged_epics.get(meta.id) or (
                     owned and item["completed_count"] == len(owned)
-                    and not any(child.id in pending_review_ids for child in owned)
                 ):
                     item["team_phase"] = "preparing_pr"
                 elif item["plan_approved"] or any(child.approved_at for child in owned):

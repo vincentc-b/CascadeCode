@@ -2915,7 +2915,7 @@
           );
           approved.classList.add("approval-confirmed");
           actions.appendChild(approved);
-        } else {
+        } else if (!item.approval_requires_context) {
           var epicApproveDisabled =
             EpicPlanReadinessUi && EpicPlanReadinessUi.approvePlanDisabledReason
               ? EpicPlanReadinessUi.approvePlanDisabledReason(item.plan_readiness)
@@ -2939,7 +2939,7 @@
           actions.appendChild(actionButton("Close epic", function () {
             return confirmEpicComplete(item.id);
           }, !planReady || !item.child_count || item.completed_count !== item.child_count
-            ? "Finish the plan and all Features before closing the Epic." : null));
+            ? "Finish planning and integrate all Feature PRs before closing the Epic." : null));
         }
         const returnEligibility = item.return_to_backlog;
         if (returnEligibility) {
@@ -2977,10 +2977,12 @@
       const retryable = recovery.action === "retry" &&
         recovery.terminal_blocker && recovery.terminal_blocker.retryable === true;
       if (column === "2_active") {
-        actions.appendChild(actionButton("Merge task", function () {
-          return mergeTask(item.id, row);
-        }, item.execution && !["awaiting_merge", "merge_blocked"].includes(item.execution.phase)
-          ? "Wait for Task delivery and Feature review." : null));
+        if (!item.automatic_delivery) {
+          actions.appendChild(actionButton("Merge task", function () {
+            return mergeTask(item.id, row);
+          }, item.execution && !["awaiting_merge", "merge_blocked"].includes(item.execution.phase)
+            ? "Wait for Task delivery and Feature review." : null));
+        }
         if (retryable) {
           const retry = actionButton("Retry execution", function () {
             return retryTask(item.id);
@@ -3034,7 +3036,10 @@
       }
     }
 
-    actions.appendChild(actionButton(scope ? "Review scope" : "View plan", function () {
+    const reviewToApprove = tier === "epics" && !item.plan_approved && item.approval_requires_context
+      && item.plan_readiness?.can_approve_plan;
+    const planLabel = reviewToApprove ? "Review and approve plan" : (scope ? "Review scope" : "View plan");
+    actions.appendChild(actionButton(planLabel, function () {
       var planUrl = "/plan/" + item.id;
       if (tier === "epics" || tier === "features") {
         planUrl += "#plan-comments";
@@ -3409,15 +3414,18 @@
       const paths = Array.isArray(blocker.conflict_paths) ? blocker.conflict_paths : [];
       const detail = paths.length ? "Conflicting files: " + paths.join(", ") :
         "Merge refused: " + (blocker.reason || "unknown reason");
-      const recovery = blocker.reason === "branch_conflict" ?
-        "Resolve the Task branch against its Feature branch, then retry Merge task." :
-        "Check the merge refusal, then retry Merge task.";
+      const recovery = item.automatic_delivery
+        ? "Resolve the blocker so the controller can retry."
+        : "Resolve the blocker, then retry Merge task.";
       return {
         kind: "blocked", label: "Merge blocked", detail: detail,
         title: detail + ". " + recovery,
       };
     }
     if (runtime === "awaiting_merge") {
+      if (item.automatic_delivery && execution.task_review?.decision !== "accept") {
+        return {kind: "queued", label: "Awaiting review", title: "Validated. Waiting for the Feature Architect."};
+      }
       const wait = (item.recovery || {}).delivery_wait;
       if (wait === "feature_checkout_dirty") {
         return {kind: "blocked", label: "Merge paused", detail: "Local edits in " + item.parent + " prevent integration.", title: "Feature checkout has local changes."};

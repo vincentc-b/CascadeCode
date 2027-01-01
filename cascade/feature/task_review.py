@@ -209,7 +209,7 @@ def review_task(
     """Accept a tested commit, return feedback or replace the rejected Task."""
     from cascade.feature.recovery import _owned_task
     from cascade.task.wiring import invalidate_validated_delivery
-    from cascade.task_rollup import delivery_evidence_is_current, pending_task_merges, queued_delivery_evidence
+    from cascade.task_rollup import delivery_evidence_is_current, pending_delivery_evidence
 
     if decision not in {"accept", "request_changes", "focused_revision", "replan"}:
         raise ValueError("Choose accept, request_changes, focused_revision or replan.")
@@ -228,8 +228,7 @@ def review_task(
             raise ValueError("This Task has moved on.")
         evidence = review["evidence"]
         if evidence and (
-            task_id not in pending_task_merges(root)
-            or evidence != queued_delivery_evidence(task_id, root=root)
+            evidence != pending_delivery_evidence(task_id, root=root)
             or not delivery_evidence_is_current(task_id, evidence, root=root)
         ):
             raise ValueError("The delivery changed. Cascade will request review after revalidation.")

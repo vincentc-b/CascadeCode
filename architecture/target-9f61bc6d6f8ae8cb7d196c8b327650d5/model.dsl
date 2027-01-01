@@ -1638,7 +1638,7 @@ agent_runner_to_turn = code_agent_runner -> code_agent_turn "Receives" {
 
 // Watchdog — implementation.
 
-code_watchdog_tick = element "watchdog_tick" "Function" "Checks active work, consumes durable events and advances eligible work." {
+code_watchdog_tick = element "watchdog_tick" "Function" "Dispatch eligible work, replay Task deliveries and revisit unpublished Features independently of scheduled forge observations." {
     properties {
         "cascade.semanticId" "element.code.watchdog.tick"
         "cascade.parent" "element.component.watchdog"
@@ -1671,6 +1671,15 @@ code_watchdog_dependency_delivery_gate = element "_dependency_review_pending" "F
         "cascade.parent" "element.component.watchdog"
         "cascade.sourcePath" "cascade/watchdog/dispatch.py"
         "cascade.sourceSymbol" "_dependency_review_pending"
+    }
+}
+
+code_watchdog_dependencies_met = element "dependencies_met" "Function" "Use the same lifecycle and Feature delivery checks for Epic activation, Boss candidates and convergence diagnostics." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.dependencies-met"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/watchdog/dispatch.py"
+        "cascade.sourceSymbol" "dependencies_met"
     }
 }
 
@@ -1815,7 +1824,7 @@ code_boss_queue = element "process_boss_queue" "Function" "Handles durable order
     }
 }
 
-code_boss_order = element "process_boss_event" "Function" "Dispatches integration and lifecycle orders." {
+code_boss_order = element "process_boss_event" "Function" "Route explicit orders to canonical dispatch or drain one Feature." {
     properties {
         "cascade.semanticId" "element.code.boss.order"
         "cascade.parent" "element.component.boss"
@@ -1824,7 +1833,16 @@ code_boss_order = element "process_boss_event" "Function" "Dispatches integratio
     }
 }
 
-code_boss_merge = element "merge_task_branch" "Function" "Integrates an approved Task after branch and review checks." {
+code_boss_dispatch_children = element "dispatch_feature_tasks" "Function" "Use one scoped Boss view to dispatch eligible Tasks for the requested Feature. Recheck parent and capacity at admission." {
+    properties {
+        "cascade.semanticId" "element.code.boss.dispatch-children"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/orders.py"
+        "cascade.sourceSymbol" "dispatch_feature_tasks"
+    }
+}
+
+code_boss_merge = element "merge_task_branch" "Function" "Check the Architect decision and validated commit pair against the actual merge candidate. Preserve the exact merge identity on the queued action before completing an automated Task." {
     properties {
         "cascade.semanticId" "element.code.boss.merge"
         "cascade.parent" "element.component.boss"
@@ -1905,7 +1923,7 @@ code_boss_epic = element "confirm_epic_complete_result" "Function" "Records a hu
     }
 }
 
-code_boss_retry = element "retry_pending_task_merges" "Function" "Resumes durable Task integration and reconciles completed late-admitted deliveries after queue removal; preserves retry budget and requires fresh validation on moved heads." {
+code_boss_retry = element "retry_pending_task_merges" "Function" "Replay an interrupted parent notification without another Git merge. Revalidate moved heads and reconcile completed late deliveries after queue removal." {
     properties {
         "cascade.semanticId" "element.code.boss.retry"
         "cascade.parent" "element.component.boss"
@@ -2480,7 +2498,7 @@ code_dashboard_review_controls = element "appendReviewActions" "Function" "Shows
     }
 }
 
-code_dashboard_card = element "buildRow" "Function" "Renders stage bubbles, team activity and expandable evidence. Distinguishes queued reviews, missing decisions after a reminder, Architect Task review, Lead integration review, test runs and PR preparation. Shows session tool results, check duration and revision activity. Enables plan and review actions from current sign-off, Task progress and publication evidence." {
+code_dashboard_card = element "buildRow" "Function" "Show team activity and review evidence. Direct scoped Epic approvals to the plan viewer and reserve manual Task merge for projects with automation disabled." {
     properties {
         "cascade.semanticId" "element.code.dashboard.card"
         "cascade.parent" "element.component.dashboard"
@@ -2489,7 +2507,7 @@ code_dashboard_card = element "buildRow" "Function" "Renders stage bubbles, team
     }
 }
 
-code_dashboard_board_columns = element "board_view_from_index" "Function" "Scopes row enrichment to visible Epics, selected or active-Epic Features and selected Feature Tasks. Distinguishes blocked repairs from pending reviews, matches Architect and Lead turns, derives team phases and child progress, batches execution and review evidence, retains global recovery notifications and uses the complete board for readiness. Closed Epic receipts skip live repair lookups. Only reviewed Flex selections require provider waiver evidence." {
+code_dashboard_board_columns = element "board_view_from_index" "Function" "Batch delivery evidence for visible rows and active Epic children. Apply shared Epic delivery status, count integrated Features and flag approvals that require displayed context. Keep global recovery notifications." {
     properties {
         "cascade.semanticId" "element.code.dashboard.board-columns"
         "cascade.parent" "element.component.dashboard"
@@ -3574,12 +3592,12 @@ code_workspace_lifecycle_merge = element "merge_exact_lifecycle_candidate" "Func
     }
 }
 
-code_boss_evidence = element "delivery_evidence_is_current" "Function" "Check the clean Task checkout and exact Feature base. Rejoin the original receipt for an identical tree and ordered parents." {
+code_boss_evidence = element "matches_validated_pair" "Function" "Compare both Git heads with the validated pair. Review and merge require a pending delivery. Recheck the materialized candidate under the lifecycle lock." {
     properties {
         "cascade.semanticId" "element.code.boss.evidence"
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/task_rollup.py"
-        "cascade.sourceSymbol" "delivery_evidence_is_current"
+        "cascade.sourceSymbol" "matches_validated_pair"
     }
 }
 
@@ -3745,6 +3763,15 @@ code_boss_completion_sweep = element "reconcile_completion" "Function" "Reconcil
     }
 }
 
+code_boss_task_handoff = element "deliver_task_handoff" "Function" "Deliver TaskMerged once under the lifecycle lock. Clear the pending identity after checking or appending the receipt." {
+    properties {
+        "cascade.semanticId" "element.code.boss.task-handoff"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/merge.py"
+        "cascade.sourceSymbol" "deliver_task_handoff"
+    }
+}
+
 code_boss_release = element "stacked_release_current" "Function" "Recheck the accepted generation, original merge, predecessor and Epic integration before emitting Feature completion." {
     properties {
         "cascade.semanticId" "element.code.boss.release"
@@ -3853,7 +3880,7 @@ code_boss_delivery_execution_predicate = element "feature_delivery_satisfies_int
     }
 }
 
-code_boss_candidate_view = element "compute_boss_view" "Function" "Omits retained Tasks under closed Features before dispatch and automatic retry. Reopening a Feature restores ordinary selection." {
+code_boss_candidate_view = element "compute_boss_view" "Function" "Use the supplied board for ordering and dependency checks. Scope a drain to one Feature while counting capacity across the workspace." {
     properties {
         "cascade.semanticId" "element.code.boss.candidate-view"
         "cascade.parent" "element.component.boss"
@@ -3868,15 +3895,6 @@ code_boss_feature_handoff = element "_delivery_recovery_planning_pending" "Funct
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/boss/rollup.py"
         "cascade.sourceSymbol" "_delivery_recovery_planning_pending"
-    }
-}
-
-code_boss_dependency_delivery_gate = element "_deps_met" "Function" "Keeps Task candidates hidden until lifecycle dependencies and current Feature delivery evidence both pass." {
-    properties {
-        "cascade.semanticId" "element.code.boss.dependency-delivery-gate"
-        "cascade.parent" "element.component.boss"
-        "cascade.sourcePath" "cascade/boss/view.py"
-        "cascade.sourceSymbol" "_deps_met"
     }
 }
 
@@ -4760,12 +4778,6 @@ code_boss_rollup_to_obligation = code_boss_feature -> code_boss_obligation "Chec
 code_boss_obligation_to_delivery_view = code_boss_obligation -> code_boss_delivery_view "Consumes current delivery and intended-target evidence" {
     properties {
         "cascade.semanticId" "relationship.code-boss-obligation-to-feature-delivery-view"
-    }
-}
-
-code_boss_dependency_gate_to_delivery_predicate = code_boss_dependency_delivery_gate -> code_boss_delivery_execution_predicate "Uses current delivery eligibility for Task visibility" {
-    properties {
-        "cascade.semanticId" "relationship.code-boss-dependency-gate-to-delivery-predicate"
     }
 }
 
@@ -6663,12 +6675,21 @@ code_task_transition_notify = element "_notify_transition" "Function" "Best-effo
     }
 }
 
-code_workspace_invoke = element "_invoke_role_turn" "Function" "Refreshes coding or testing Task playbooks before graph invocation and mirrors new planning messages after return." {
+code_workspace_invoke = element "_invoke_role_turn" "Function" "Refresh Task playbooks and mirror planning transcripts. Queue a local follow-up when the Lead finishes integration review." {
     properties {
         "cascade.semanticId" "element.code.workspace.invoke"
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/kickoff.py"
         "cascade.sourceSymbol" "_invoke_role_turn"
+    }
+}
+
+code_workspace_handoffs = element "deliver_planning_handoffs" "Function" "Wait for planning ownership to release. Dispatch eligible follow-ups and revisit the integrated Feature." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.handoffs"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/kickoff.py"
+        "cascade.sourceSymbol" "deliver_planning_handoffs"
     }
 }
 
@@ -6687,12 +6708,6 @@ code_workspace_queue_kickoff = element "kickoff_graph_queue_event" "Function" "W
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/kickoff.py"
         "cascade.sourceSymbol" "kickoff_graph_queue_event"
-    }
-}
-
-code_boss_candidate_eligibility = code_boss_candidate_view -> code_boss_dependency_delivery_gate "Checks dependencies for eligible Task candidates" {
-    properties {
-        "cascade.semanticId" "relationship.code-boss-candidate-eligibility"
     }
 }
 
@@ -7178,7 +7193,16 @@ code_watchdog_wake_selected_review = element "wake_selected_review" "Function" "
     }
 }
 
-code_watchdog_poll_reviews = element "poll_reviews" "Function" "Passes due reviews to health and completion reconciliation on the automation tick, including when no team is running." {
+code_watchdog_local_features = element "unpublished_features" "Function" "Select active Features with finished Tasks and no registered review when a full sweep is not due." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.local-features"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/automation.py"
+        "cascade.sourceSymbol" "unpublished_features"
+    }
+}
+
+code_watchdog_poll_reviews = element "poll_reviews" "Function" "Combine local candidates and due PRs into one completion pass. Only due PRs enter remote health checks. Skip the second dispatch pass on idle ticks." {
     properties {
         "cascade.semanticId" "element.code.watchdog.poll-reviews"
         "cascade.parent" "element.component.watchdog"
@@ -7613,7 +7637,16 @@ code_approval_feature = element "approve_feature" "Function" "Checks authorizati
     }
 }
 
-code_approval_epic = element "approve_epic_plan" "Function" "Checks Epic plan readiness and authorizes the current reviewed child set before the Epic timestamp." {
+code_approval_epic_delivery = element "epic_delivery_status" "Function" "Share verified Epic merge status with dependent activation and cards. Preserve local promotion and exclude staged close documents." {
+    properties {
+        "cascade.semanticId" "element.code.approval.epic-delivery"
+        "cascade.parent" "element.component.approval"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "epic_delivery_status"
+    }
+}
+
+code_approval_epic = element "approve_epic_plan" "Function" "Preflight the current child set and record independent approvals. Report saved and remaining Features on interruption. Stamp the Epic last." {
     properties {
         "cascade.semanticId" "element.code.approval.epic"
         "cascade.parent" "element.component.approval"
@@ -12609,7 +12642,7 @@ code_feature_verifier_candidate = element "repair_verifier_candidate" "Function"
     }
 }
 
-code_feature_turn_events = element "feature_turn_events" "Function" "Coalesce completed Task merges in queue order so a later repair request still reaches the team." {
+code_feature_turn_events = element "feature_turn_events" "Function" "Keep notes as context for the final Task merge and preserve the priority of a newer authorized repair." {
     properties {
         "cascade.semanticId" "element.code.feature.turn-events"
         "cascade.parent" "element.component.feature-team"
@@ -13521,6 +13554,96 @@ code_boss_finish_to_retirement = code_boss_merged_epic -> code_boss_finish_retir
 code_boss_retirement_to_emit = code_boss_merged_epic -> code_boss_emit_epic "Emit once, recovering interrupted delivery on replay" {
     properties {
         "cascade.semanticId" "relationship.code-boss-retirement-to-emit"
+    }
+}
+
+boss_merge_task_handoff = code_boss_merge -> code_boss_task_handoff "Deliver the recorded Task merge" {
+    properties {
+        "cascade.semanticId" "relationship.boss-merge-task-handoff"
+    }
+}
+
+boss_retry_task_handoff = code_boss_retry -> code_boss_task_handoff "Replay missed delivery from a completed action" {
+    properties {
+        "cascade.semanticId" "relationship.boss-retry-task-handoff"
+    }
+}
+
+workspace_invoke_to_handoffs = code_workspace_invoke -> code_workspace_handoffs "Queue release after a Lead integration turn" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-invoke-to-handoffs"
+    }
+}
+
+watchdog_tick_to_review_poll = code_watchdog_tick -> code_watchdog_poll_reviews "Run periodic maintenance after dispatch and Task delivery" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-tick-to-review-poll"
+    }
+}
+
+watchdog_poll_local_features = code_watchdog_poll_reviews -> code_watchdog_local_features "Include unpublished Features even between remote polls" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-poll-local-features"
+    }
+}
+
+workspace_handoffs_to_dispatch = code_workspace_handoffs -> code_boss_dispatch_children "Dispatch newly eligible Tasks in the reviewed Feature" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-handoffs-to-dispatch"
+    }
+}
+
+workspace_handoffs_to_completion = code_workspace_handoffs -> code_boss_completion_sweep "Revisit only the released unpublished Feature" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-handoffs-to-completion"
+    }
+}
+
+boss_drain_children = code_boss_order -> code_boss_dispatch_children "Drain a Feature on request" {
+    properties {
+        "cascade.semanticId" "relationship.boss-drain-children"
+    }
+}
+
+boss_children_to_view = code_boss_dispatch_children -> code_boss_candidate_view "Select eligible children using the merged board" {
+    properties {
+        "cascade.semanticId" "relationship.boss-children-to-view"
+    }
+}
+
+boss_children_to_dispatch = code_boss_dispatch_children -> code_watchdog_dispatch "Check the expected parent and remaining slots" {
+    properties {
+        "cascade.semanticId" "relationship.boss-children-to-dispatch"
+    }
+}
+
+boss_candidates_to_dependencies = code_boss_candidate_view -> code_watchdog_dependencies_met "Use shared dependency eligibility" {
+    properties {
+        "cascade.semanticId" "relationship.boss-candidates-to-dependencies"
+    }
+}
+
+watchdog_epic_activation_to_dependencies = code_watchdog_activate_epic -> code_watchdog_dependencies_met "Check declared Epic dependencies" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-epic-activation-to-dependencies"
+    }
+}
+
+watchdog_dependencies_to_review = code_watchdog_dependencies_met -> code_watchdog_dependency_delivery_gate "Verify delivery for Feature prerequisites" {
+    properties {
+        "cascade.semanticId" "relationship.watchdog-dependencies-to-review"
+    }
+}
+
+approval_dependencies_epic_delivery = code_approval_dependencies -> code_approval_epic_delivery "Resolve Epic dependencies against the registered review" {
+    properties {
+        "cascade.semanticId" "relationship.approval-dependencies-epic-delivery"
+    }
+}
+
+dashboard_epic_delivery = code_dashboard_board_columns -> code_approval_epic_delivery "Use the same Epic delivery decision" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-epic-delivery"
     }
 }
 

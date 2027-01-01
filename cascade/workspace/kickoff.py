@@ -417,7 +417,16 @@ def deliver_planning_handoffs(root: Path) -> None:
         with _registry_lock:
             _planning_handoffs.discard((root, owner))
         try:
-            reconcile_owner_delivery(root, owner, handoff_only=True)
+            if owner.startswith("feat_"):
+                from cascade.boss.orders import dispatch_feature_tasks
+                from cascade.completion_reconcile import reconcile_completion_with_prompts
+                from cascade.review import review_record_for_feature
+
+                dispatch_feature_tasks(owner, root=root)
+                if not review_record_for_feature(owner, root=root):
+                    reconcile_completion_with_prompts(root=root, review_ids={owner})
+            else:
+                reconcile_owner_delivery(root, owner, handoff_only=True)
         except Exception:
             # The checkpoint remains available to the periodic planning sweep.
             _log.exception("Unable to recheck planning handoff for %s", owner)
@@ -1693,13 +1702,19 @@ def _invoke_role_turn(
     if tier == "feature":
         from cascade.agent.graph_turn import clear_turn_model_override
         from cascade.feature.checkpoint import thread_config
+        from cascade.agent.graph_turn import latest_input
         from cascade.feature.graph import ensure_feature_graph
 
         graph = ensure_feature_graph(work_id, root=root)
         config = thread_config(work_id)
         snapshot = graph.get_state(config)
-        before = len((snapshot.values or {}).get("messages") or [])
+        messages = (snapshot.values or {}).get("messages") or []
+        before = len(messages)
+        latest = latest_input(messages)
         graph.invoke({}, config)
+        if latest and latest["kind"] == "event" and latest["text"].startswith("TaskMerged "):
+            with _registry_lock:
+                _planning_handoffs.add((root.resolve(), work_id))
         after_snapshot = graph.get_state(config)
         after = after_snapshot.values or {}
         new_messages = (after.get("messages") or [])[before:]

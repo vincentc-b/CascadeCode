@@ -45,7 +45,7 @@ def require_lifecycle_review_gate(
     if (
         boundary == "approval"
         and approval_context is None
-        and (store.gate_rollout_version() or store.gate_policy_version(work_id) or 0) > 0
+        and store.approval_context_required_for([work_id])
     ):
         raise ArchitectureProposalError(
             "stale_review_context",

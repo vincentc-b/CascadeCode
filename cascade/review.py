@@ -28,7 +28,7 @@ from cascade.board.store import (
     read_doc_in_worktree,
     save_doc,
 )
-from cascade.board.types import BoardIndex, WorkDoc, WorkMeta
+from cascade.board.types import BoardIndex, WorkDoc, WorkMeta, WorkStatus
 from cascade.periodic_checks import (
     CheckObservation, material_generation, review_outcome, validate_observation,
 )
@@ -374,19 +374,27 @@ def epic_review_snapshot_from_record(record: object) -> EpicReviewSnapshot | Non
     return snapshot
 
 
+def epic_delivery_status(
+    meta: WorkMeta, snapshot: EpicReviewSnapshot | None, *, staged: bool,
+) -> WorkStatus:
+    """The registered merge decides delivery. An unpublished checkout is still active."""
+    if meta.status not in {"active", "completed"}:
+        return meta.status
+    if snapshot and snapshot.verified_closure:
+        return "completed"
+    if staged:
+        return "active"
+    # Before review generations, a merged record and an already promoted
+    # document established closure. It cannot promote an active document.
+    if snapshot and (snapshot.generation or snapshot.stage != "completed" or snapshot.forge_state != "merged"):
+        return "active"
+    return meta.status
+
+
 def epic_close_document_staged(meta: WorkMeta, *, root: Path) -> bool:
     """True when a completed epic document still belongs to its review worktree."""
 
-    if (
-        meta.tier != "epic"
-        or meta.status != "completed"
-        or meta.path.parent.name != "3_completed"
-    ):
-        return False
-    entry = get_integration_worktree(locate_trunk(root), "epic", meta.id)
-    return entry is not None and meta.path.resolve().is_relative_to(
-        entry.path.resolve()
-    )
+    return epic_close_documents_staged([meta], root=root).get(meta.id, False)
 
 
 def epic_close_documents_staged(
