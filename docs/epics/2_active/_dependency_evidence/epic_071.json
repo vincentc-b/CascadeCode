@@ -1046,6 +1046,43 @@
       "approval_reference": "dep-approval-5ea38484-2cb7-4b97-af2c-7f67281c30bf",
       "bootstrap_revision": 7,
       "policy_revision": "dependency-policy-v1"
+    },
+    {
+      "type": "completed",
+      "attempt_id": "attempt_resume_e1841a3f80661131c84ca5d5f5ed8ddb0fc23bf93c8238933a23f5213b5fc297",
+      "dependency_id": "dep_impeccable_engine",
+      "manifest_revision": 2,
+      "entry_revision": "sha256:f42547b1a5ea92b2cc19d7450da5865d2f2e2432cc0ceb045e1f1ceb32dcdb37",
+      "recipe_revision": "sha256:9a6d1da634b8c3ae6f0b149c0318c77156c8bb10c6901c83071ec3ef92954199",
+      "exact_operation": "/opt/conda/bin/python3.12 -c 'import hashlib,pathlib,urllib.request; p=pathlib.Path(\"/home/ubuntu/dev/CascadeCode/.cascade/worktrees/epic_epic_071/.cascade/dependencies/epic_071/impeccable\"); assert not p.exists(); p.parent.mkdir(parents=True,exist_ok=True); data=urllib.request.urlopen(\"https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.51/impeccable-linux-x64\",timeout=60).read(); assert hashlib.sha256(data).hexdigest()==\"0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8\"; p.write_bytes(data); p.chmod(0o755)'",
+      "operation_kind": "install",
+      "actual_environment": {
+        "environment_id": "ip-172-31-37-14",
+        "kind": "host",
+        "platform": "linux",
+        "architecture": "x86_64",
+        "runner": "ip-172-31-37-14",
+        "repository": "/home/ubuntu/dev/CascadeCode",
+        "worktree": "/home/ubuntu/dev/CascadeCode",
+        "sandbox": "host",
+        "runtime": "/opt/conda/bin/python3.12",
+        "container_digest": "not_applicable"
+      },
+      "actual_environment_fingerprint": "sha256:034826e779aa5d9ff139e615cbd6801ed240febfbd3e90190441dab0cdd16955",
+      "admitted_at": "2027-01-01T02:01:58.577577+00:00",
+      "completed_at": "2027-01-01T02:02:00.480775+00:00",
+      "result": "succeeded",
+      "redacted_output": "",
+      "selected_version": "0.1.51",
+      "integrity_reference": "sha256:0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8",
+      "lock_references": [
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/ENGINE_VERSION",
+        "https://github.com/pbakaus/impeccable/blob/cd6468b3fa292d0c1625ebf275e0221d14858b77/skill/scripts/engine-checksums.txt"
+      ],
+      "approval_reference": "dep-approval-5ea38484-2cb7-4b97-af2c-7f67281c30bf",
+      "bootstrap_revision": 7,
+      "policy_revision": "dependency-policy-v1",
+      "authority_current": true
     }
   ],
   "snapshots": []
