@@ -1081,7 +1081,9 @@ containing prospective source/target identity, accepted merge identity, observed
 target and product-trunk CI where applicable. The existing content identity, current review
 generation and action backoff fence unchanged evidence, so repeated dashboard
 reads cannot trigger another model turn or validation. Epic closeout records the merge of the registered review. It publishes completion before attempting local
-sync and recording the separate sync receipt. War Room consumes only those persisted projections;
+sync and recording the separate sync receipt. A later [completion sweep](../completion_reconcile.py)
+can retry [local branch cleanup](../workspace/DESIGN.md#local-branches-after-epic-closure)
+from verified receipts even after the Epic checkout is gone. War Room consumes only those persisted projections;
 unavailable persistence remains an observation prerequisite rather than a
 license to recompute evidence on the GET path.
 

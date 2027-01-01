@@ -779,12 +779,21 @@ code_task_playbooks = element "apply_skill_playbooks" "Function" "Seed or update
     }
 }
 
-code_task_wiring = element "task: load_task_tools" "Function" "Registers scoped tools and lifecycle hooks." {
+code_task_wiring = element "task: load_task_wiring" "Function" "Registers scoped tools and lifecycle hooks." {
     properties {
         "cascade.semanticId" "element.code.task.wiring"
         "cascade.parent" "element.component.task-team"
         "cascade.sourcePath" "cascade/task/wiring.py"
-        "cascade.sourceSymbol" "load_task_tools"
+        "cascade.sourceSymbol" "load_task_wiring"
+    }
+}
+
+code_task_retire_checkout = element "retire_task_checkout" "Function" "Remove a clean Task checkout and unregister it after Git succeeds. The local branch survives until Epic closure." {
+    properties {
+        "cascade.semanticId" "element.code.task.retire-checkout"
+        "cascade.parent" "element.component.task-team"
+        "cascade.sourcePath" "cascade/task/worktree.py"
+        "cascade.sourceSymbol" "retire_task_checkout"
     }
 }
 
@@ -1893,6 +1902,24 @@ code_boss_finish_retirement = element "_finish_epic_retirement" "Function" "Retr
         "cascade.parent" "element.component.boss"
         "cascade.sourcePath" "cascade/boss/epic_complete.py"
         "cascade.sourceSymbol" "_finish_epic_retirement"
+    }
+}
+
+code_boss_closed_cleanup = element "cleanup_closed_epics" "Function" "Run local branch maintenance after completion. Failures leave the Epic closed and can be retried in one batch." {
+    properties {
+        "cascade.semanticId" "element.code.boss.closed-cleanup"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "cleanup_closed_epics"
+    }
+}
+
+code_boss_close_result = element "try_complete_epic_result" "Function" "Serialize Epic delivery and request local branch cleanup after successful closure." {
+    properties {
+        "cascade.semanticId" "element.code.boss.close-result"
+        "cascade.parent" "element.component.boss"
+        "cascade.sourcePath" "cascade/boss/epic_complete.py"
+        "cascade.sourceSymbol" "try_complete_epic_result"
     }
 }
 
@@ -3520,12 +3547,30 @@ code_workspace_descendant_proof = element "prove_terminal_retirement" "Function"
     }
 }
 
-code_workspace_retire = element "retire_integration_worktree" "Function" "Verifies clean terminal history and preserves discussions. A proven planning-only Epic tail stays on its original branch." {
+code_workspace_retire = element "retire_integration_worktree" "Function" "Verify terminal history and transfer discussions before removing a clean checkout. Retain the branch until Epic cleanup." {
     properties {
         "cascade.semanticId" "element.code.workspace.retire"
         "cascade.parent" "element.component.workspace"
         "cascade.sourcePath" "cascade/workspace/integration_worktree.py"
         "cascade.sourceSymbol" "retire_integration_worktree"
+    }
+}
+
+code_workspace_epic_branches = element "retire_epic_branches" "Function" "Follow completed Epic ownership on trunk. Release clean idle Task checkouts and move unused local branches to recoverable Git refs in one transaction." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.epic-branches"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/epic_cleanup.py"
+        "cascade.sourceSymbol" "retire_epic_branches"
+    }
+}
+
+code_workspace_cleanup_registry = element "load_registry_readonly" "Function" "Read registered worktree paths and branches. A malformed registry defers branch cleanup." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.cleanup-registry"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/integration_worktree.py"
+        "cascade.sourceSymbol" "load_registry_readonly"
     }
 }
 
@@ -13533,13 +13578,13 @@ code_watchdog_poll_to_completion = code_watchdog_poll_reviews -> code_boss_compl
     }
 }
 
-code_boss_sweep_to_finish_epic = code_boss_completion_sweep -> code_boss_finish_epic "Tries due Epics automatically and recovers missing events" {
+code_boss_sweep_to_finish_epic = code_boss_completion_sweep -> code_boss_close_result "Tries due Epics automatically and recovers missing events" {
     properties {
         "cascade.semanticId" "relationship.code-boss-sweep-to-finish-epic"
     }
 }
 
-code_boss_request_to_finish_epic = code_boss_epic -> code_boss_finish_epic "Requests the same closeout path" {
+code_boss_request_to_finish_epic = code_boss_epic -> code_boss_close_result "Requests the same closeout path" {
     properties {
         "cascade.semanticId" "relationship.code-boss-request-to-finish-epic"
     }
@@ -13656,6 +13701,54 @@ code_boss_retirement_to_sync = code_boss_finish_retirement -> code_workspace_ope
 code_boss_retirement_to_cleanup = code_boss_finish_retirement -> code_workspace_retire "Requests cleanup after safe local sync" {
     properties {
         "cascade.semanticId" "relationship.code-boss-retirement-to-cleanup"
+    }
+}
+
+boss_delivered_to_branch_cleanup = code_boss_close_result -> code_boss_closed_cleanup "After successful closure, including a merge observed outside the War Room" {
+    properties {
+        "cascade.semanticId" "relationship.boss-delivered-to-branch-cleanup"
+    }
+}
+
+boss_sweep_to_branch_cleanup = code_boss_completion_sweep -> code_boss_closed_cleanup "Retry maintenance for already delivered Epics without replaying events" {
+    properties {
+        "cascade.semanticId" "relationship.boss-sweep-to-branch-cleanup"
+    }
+}
+
+boss_cleanup_to_epic_branches = code_boss_closed_cleanup -> code_workspace_epic_branches "Release local branch names after delivery" {
+    properties {
+        "cascade.semanticId" "relationship.boss-cleanup-to-epic-branches"
+    }
+}
+
+workspace_epic_branches_to_registry = code_workspace_epic_branches -> code_workspace_cleanup_registry "Protect registered checkouts" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-epic-branches-to-registry"
+    }
+}
+
+boss_close_result_to_delivery = code_boss_close_result -> code_boss_finish_epic "Complete the registered review or local promotion" {
+    properties {
+        "cascade.semanticId" "relationship.boss-close-result-to-delivery"
+    }
+}
+
+workspace_epic_branches_to_lease = code_workspace_epic_branches -> code_task_leases "Keep a checkout with a live Task lease" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-epic-branches-to-lease"
+    }
+}
+
+workspace_epic_branches_to_task = code_workspace_epic_branches -> code_task_retire_checkout "Retry clean Task checkout removal after publication rewrites" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-epic-branches-to-task"
+    }
+}
+
+task_teardown_to_checkout = code_task_wiring -> code_task_retire_checkout "Register normal Task checkout teardown" {
+    properties {
+        "cascade.semanticId" "relationship.task-teardown-to-checkout"
     }
 }
 

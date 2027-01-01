@@ -1197,6 +1197,12 @@ the Feature team one notification per distinct failure on a given head.
 retries from 30 seconds to 15 minutes. A changed Feature head or directed
 retry bypasses the delay. Successful publication clears the error.
 
+Feature integration can retire the checkout while the Epic still needs
+its local branch. [Epic cleanup](../workspace/DESIGN.md#local-branches-after-epic-closure)
+releases idle Feature and Task branch names after the Epic closes.
+Recovery refs preserve the exact local tips, including commits rewritten
+during publication.
+
 ```mermaid
 flowchart LR
   A[Accepted Tasks and Feature closeout] --> B[Build and verify candidate]

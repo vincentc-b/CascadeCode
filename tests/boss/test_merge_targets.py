@@ -588,18 +588,22 @@ def test_activated_epic_closes_through_real_git_promotion(tmp_path: Path, monkey
     completed = read_doc("epic_001", root=root)
     assert completed.meta.status == "completed"
     assert completed.meta.path.parent.name == "3_completed"
+    archived_tip, = subprocess.check_output(
+        ["git", "for-each-ref", "--format=%(objectname)", "refs/cascade/closed/epic/epic_001"],
+        cwd=root, text=True,
+    ).splitlines()
     subprocess.run(
-        ["git", "merge-base", "--is-ancestor", "epic/epic_001", "main"], cwd=root, check=True,
+        ["git", "merge-base", "--is-ancestor", archived_tip, "main"], cwd=root, check=True,
     )
     assert "Full live epic content must reach trunk." in completed.body
     assert "Live epic spec is on branch" not in completed.body
     assert not integration_worktree_path("epic", "epic_001", trunk=root).exists()
     assert all(entry.work_id != "epic_001" for entry in load_registry(root))
     assert subprocess.run(
-        ["git", "show-ref", "--verify", "refs/heads/epic/epic_001"],
+        ["git", "show-ref", "--verify", "--quiet", "refs/heads/epic/epic_001"],
         cwd=root,
         capture_output=True,
-    ).returncode == 0
+    ).returncode == 1
     assert subprocess.run(
         ["git", "status", "--porcelain", "--untracked-files=no"],
         cwd=root,

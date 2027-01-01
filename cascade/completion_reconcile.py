@@ -7,7 +7,7 @@ from pathlib import Path
 
 from cascade.board.context import resolve_root
 from cascade.board.errors import GitError
-from cascade.boss.epic_complete import epic_completed_recorded, try_complete_epic
+from cascade.boss.epic_complete import cleanup_closed_epics, epic_completed_recorded, try_complete_epic
 from cascade.boss.rollup import feature_completed_recorded, try_complete_feature
 from cascade.feature.publication_status import retry_deferred
 from cascade.review import (
@@ -152,6 +152,7 @@ def reconcile_completion(
     )
     retained_epics = {entry.work_id for entry in load_registry(trunk) if entry.kind == "epic"}
     recorded = None
+    already_closed = set()
     for meta in sorted(epics_to_check, key=lambda row: row.id):
         if meta.path.parent.name == "3_completed":
             snapshot = snapshots[meta.id]
@@ -166,6 +167,7 @@ def reconcile_completion(
                         if event.type == "EpicCompleted"
                     }
                 if meta.id in recorded and meta.id not in retained_epics:
+                    already_closed.add(meta.id)
                     continue
             if snapshot is None and not staged.get(meta.id):
                 continue
@@ -180,6 +182,8 @@ def reconcile_completion(
         if not before and epic_completed_recorded(meta.id, root=repo):
             epics.append(meta.id)
 
+    if already_closed:
+        cleanup_closed_epics(trunk, already_closed)
     return {"features": features, "epics": epics}
 
 

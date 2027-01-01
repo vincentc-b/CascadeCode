@@ -2222,11 +2222,14 @@ def _env(trunk: Path) -> dict[str, str]:
     return env
 
 
-def _git(trunk: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+def _git(
+    trunk: Path, *args: str, check: bool = True, input_text: str | None = None,
+) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(
         ["git", *args],
         cwd=trunk,
         env=_env(trunk),
+        input=input_text,
         capture_output=True,
         text=True,
         encoding="utf-8",

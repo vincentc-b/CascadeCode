@@ -95,6 +95,7 @@ flowchart TD
   ALLFEATURES -->|Yes| EPICPR[Publish Epic PR]
   EPICPR -->|War Room or external merge| CONFIRM[Confirm registered PR merged]
   CONFIRM --> CLOSE[Close Epic]
+  CLOSE -.-> CLEANUP[Retire idle local branches for this Epic]
 ```
 
 **Corrections preserve work.** Before merge, the Architect returns concrete
@@ -752,7 +753,7 @@ If the Feature Architect discovers that the Epic's constraints cannot support a 
 
 The planning-tool catalog exposes the amendment ID and an explicit accept, reject or revise decision. The workspace stores the proposal sidecar centrally. Acceptance updates the parent Epic and the requesting Feature in their respective owning checkouts.
 
-Epic approval is recorded in the owning checkout so a backlog copy cannot create a competing change when the completed plan reaches trunk. The Epic PR checks the proposed merge against the exact base board. The controller checks the registered PR URL and branches for a confirmed merge. It can do this after the forge deletes the source branches. It records completion and publishes one `EpicCompleted` event before attempting local synchronization and worktree retirement. Post-merge CI and checkout maintenance have independent status. A stale forge refresh cannot reopen verified work. See [the closeout decision and recovery cases](cascade/boss/DESIGN.md#epic-remote-acceptance). The amendment diff is a review artifact. Physical board validation excludes the amendment store’s generated diff files when publishing an Epic close review.
+Epic approval is recorded in the owning checkout so a backlog copy cannot create a competing change when the completed plan reaches trunk. The Epic PR checks the proposed merge against the exact base board. The controller checks the registered PR URL and branches for a confirmed merge. It can do this after the forge deletes the source branches. It records completion and publishes one `EpicCompleted` event before attempting local synchronization and worktree retirement. After closure, [Workspace](cascade/workspace/DESIGN.md#local-branches-after-epic-closure) releases idle local branches for that Epic and keeps their tips recoverable. Post-merge CI and local cleanup run independently of closure. A stale forge refresh cannot reopen verified work. See [the closeout decision and recovery cases](cascade/boss/DESIGN.md#epic-remote-acceptance). The amendment diff is a review artifact. Physical board validation excludes the amendment store’s generated diff files when publishing an Epic close review.
 
 While an amendment is pending, the Feature subgraph enters `status: blocked` and stops minting tasks. Its active Tasks retain their queued merge and retry budget until the amendment is resolved.
 
@@ -1569,4 +1570,4 @@ The Feature team owns adjustments to the active plan. [Task review](cascade/feat
 
 External Feature merge recovery verifies Git history and target inclusion. Where the forge requires approval it verifies the approved source. An explicitly unprotected target can use the recorded operator decision for the exact delivery. Architecture reconciliation applies at Epic closeout when configured.
 
-Terminal checkout retirement carries child Feature conversations and comment threads forward to the surviving owner. The accepted Git branches remain available for inspection.
+Terminal checkout retirement carries child Feature conversations and comment threads forward to the surviving owner. After Epic closure, Git keeps the original local tips available for inspection through [recovery refs](cascade/workspace/DESIGN.md#local-branches-after-epic-closure).
