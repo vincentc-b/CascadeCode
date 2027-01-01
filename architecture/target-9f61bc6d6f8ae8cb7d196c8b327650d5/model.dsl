@@ -7112,6 +7112,42 @@ code_watchdog_health_to_review_token = code_watchdog_review_health -> code_watch
     }
 }
 
+code_watchdog_request_review_merge = element "request_review_merge" "Function" "Match registered generation and live heads, check delivery and observe unresolved submissions." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.request-review-merge"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "request_review_merge"
+    }
+}
+
+code_watchdog_persist_merge_attempt = element "persist_merge_attempt" "Function" "Fence registry changes and atomically claim or settle the generation receipt under the registry lock." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.persist-merge-attempt"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/review.py"
+        "cascade.sourceSymbol" "persist_merge_attempt"
+    }
+}
+
+code_watchdog_conditional_merge_adapter = element "conditional_merge_adapter" "Function" "Reject GitHub and GitLab source-only guards because the destination can change." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.conditional-merge-adapter"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/tracking.py"
+        "cascade.sourceSymbol" "conditional_merge_adapter"
+    }
+}
+
+code_watchdog_submit_guarded_merge = element "submit_guarded_merge" "Function" "Dispatch a built-in conditional operation outside the registry lock when available." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.submit-guarded-merge"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/tracking.py"
+        "cascade.sourceSymbol" "submit_guarded_merge"
+    }
+}
+
 code_watchdog_review_snapshot = element "merge_request_snapshot" "Function" "Normalize original review identity, exact head pair, actual accepted merge identity, authoritative required-check policy/results and human review evidence through fixed CLI arguments. Resolve bounded GitHub commit lists against the authoritative PR head. Use confirmed branch heads for Feature conflict repair. Keep a differing GitHub PR base as a diagnostic and withhold CI credit. Distinguish paired push and PR jobs by Actions workflow and suite. Skip merge-commit check reads for Feature integration." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-snapshot"
@@ -8865,6 +8901,15 @@ code_feature_resume_repair = element "resume_exhausted_repair" "Function" "Check
         "cascade.parent" "element.component.feature-team"
         "cascade.sourcePath" "cascade/feature/repair.py"
         "cascade.sourceSymbol" "resume_exhausted_repair"
+    }
+}
+
+code_http_handle_post_review_merge = element "handle_post_review_merge" "Function" "Authenticate one operator and accept only a registered owner and inspected token." {
+    properties {
+        "cascade.semanticId" "element.code.http.handle-post-review-merge"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/review_routes.py"
+        "cascade.sourceSymbol" "handle_post_review_merge"
     }
 }
 
@@ -13693,5 +13738,35 @@ design_render = code_dashboard_design -> code_review_design "Installs the curren
 design_columns = code_review_design -> code_review_document_body "Renders only a matching selected response" {
     properties {
         "cascade.semanticId" "relationship.design-columns"
+    }
+}
+
+code_http_handle_post_review_merge_to_code_watchdog_request_review_merge = code_http_handle_post_review_merge -> code_watchdog_request_review_merge "Request inspected generation" {
+    properties {
+        "cascade.semanticId" "relationship.code-http-handle-post-review-merge-to-code-watchdog-request-review-merge"
+    }
+}
+
+code_watchdog_request_review_merge_to_code_watchdog_persist_merge_attempt = code_watchdog_request_review_merge -> code_watchdog_persist_merge_attempt "Claim before I/O and persist receipt" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-request-review-merge-to-code-watchdog-persist-merge-attempt"
+    }
+}
+
+code_watchdog_request_review_merge_to_code_watchdog_conditional_merge_adapter = code_watchdog_request_review_merge -> code_watchdog_conditional_merge_adapter "Resolve destination protection" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-request-review-merge-to-code-watchdog-conditional-merge-adapter"
+    }
+}
+
+code_watchdog_request_review_merge_to_code_watchdog_submit_guarded_merge = code_watchdog_request_review_merge -> code_watchdog_submit_guarded_merge "Submit once or observe" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-request-review-merge-to-code-watchdog-submit-guarded-merge"
+    }
+}
+
+code_watchdog_request_review_merge_to_code_watchdog_review_snapshot = code_watchdog_request_review_merge -> code_watchdog_review_snapshot "Compare current review facts" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-request-review-merge-to-code-watchdog-review-snapshot"
     }
 }

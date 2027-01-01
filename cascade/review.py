@@ -743,6 +743,10 @@ def list_open_reviews(*, root: Path, limit: int | None = None) -> list[OpenRevie
         projection = projections.get(feature_id) or {}
         if is_epic:
             url = str(projection.get("url") or "")
+        identity = _merge_identity(feature_id, record)
+        projection["merge_identity"] = identity
+        projection["merge_token"] = _merge_token(identity, record)
+        projection["merge_attempt"] = _merge_attempt(_merge_path(trunk, identity)) or None
         rows.append(
             OpenReview(
                 id=feature_id,
@@ -1756,13 +1760,16 @@ def record_feature_review_evidence(
                 expected_url=expected.get("url"), expected_evidence_revision=expected_evidence_revision,
                 expected_identity=identity_fields,
             ) is not None
-    return _update_record(
+    persisted = _update_record(
         trunk, feature_id, observation,
         expected_generation=expected_generation,
         expected_url=expected.get("url"),
         expected_evidence_revision=expected_evidence_revision,
         expected_identity=identity_fields,
     ) is not None
+    if persisted and accepted_identity["available"]:
+        _observe_merge_attempt(trunk, feature_id, expected, accepted_identity)
+    return persisted
 
 
 def _load(root: Path) -> dict[str, dict[str, object]]:
@@ -6802,3 +6809,152 @@ def persist_stacked_reconciliation_review(
     )
     assert record is not None
     return record
+
+
+def _merge_identity(owner: str, record: Mapping[str, object]) -> dict[str, object]:
+    return {"work_id": owner, **{key: record.get(key) for key in (
+        "forge", "url", "number", "source_branch", "source_head",
+        "target_branch", "target_head", "current_generation",
+    )}}
+
+
+def _merge_token(identity: dict, record: dict) -> str:
+    return material_generation({"identity": identity, "revision": review_recheck_token(record)})
+
+
+def _merge_path(root: Path, identity: dict[str, object]) -> Path:
+    return _state_path(root).parent / "merge-attempts" / (material_generation(identity) + ".json")
+
+
+def _merge_attempt(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+
+
+def _merge_result(identity: dict, disposition: str, reason: str) -> dict:
+    return {**identity, "disposition": disposition, "reason": reason}
+
+
+def persist_merge_attempt(root: Path, identity: dict, result: dict, *, expected: dict | None = None) -> dict | None:
+    """Compare under the registry lock. Keep attempt receipts independent of publication writes."""
+    from cascade.board.store import _atomic_write_text
+
+    path = _merge_path(root, identity)
+    with _registry_write_lock(root):
+        current = _load(root).get(identity["work_id"])
+        if not current or _merge_identity(identity["work_id"], current) != identity:
+            return _merge_result(identity, "changed", "refresh_review")
+        prior = _merge_attempt(path)
+        if expected is not None and current != expected:
+            return _merge_result(identity, "changed", "refresh_review")
+        if prior:
+            if expected is not None or prior["disposition"] not in ("queued", "uncertain"):
+                return prior
+            if prior["disposition"] == "queued" and result["disposition"] == "uncertain":
+                return prior
+        _atomic_write_text(path, json.dumps(result))
+        return None if expected is not None else result
+
+
+def _observe_merge_attempt(root: Path, owner: str, record: dict, accepted: dict) -> None:
+    """Reuse verified host facts from periodic or manual Recheck without a mutation."""
+    identity = _merge_identity(owner, record)
+    if (not _merge_path(root, identity).exists()
+            or any(accepted.get(field) != identity[key] for field, key in (
+                ("review_url", "url"), ("source_revision", "source_head"),
+                ("source_branch", "source_branch"), ("target_branch", "target_branch")))
+            or not re.fullmatch(r"[0-9a-f]{40}", str(accepted.get("merge_sha")))):
+        return
+    result = _merge_result(identity, "confirmed", "await_controller_reconciliation")
+    result["merge_sha"] = accepted["merge_sha"]
+    persist_merge_attempt(root, identity, result)
+
+
+def request_review_merge(root: Path, owner: str, token: str) -> dict:
+    from cascade import tracking
+    from cascade.workspace.integration_worktree import merged_board_readonly
+
+    root = locate_trunk(root)
+    record = _load(root).get(owner)
+    if not record:
+        return {"work_id": owner, "disposition": "changed", "reason": "refresh_review"}
+    identity = _merge_identity(owner, record)
+    if not all(isinstance(record.get(key), str) and 0 < len(record[key]) <= limit
+               for key, limit in (("url", 512), ("source_branch", 256), ("target_branch", 256), ("forge", 10))):
+        return {"work_id": owner, "disposition": "refused", "reason": "verify_registration"}
+    mr = _record_to_mr({**record, "draft": record.get("draft", False)})
+    if not tracking.guarded_review_route(root, mr):
+        return {"work_id": owner, "disposition": "refused", "reason": "verify_origin"}
+    changed = _merge_result(identity, "changed", "refresh_review")
+    if token != _merge_token(identity, record):
+        return changed
+    path = _merge_path(root, identity)
+    prior = _merge_attempt(path)
+    adapter = tracking.conditional_merge_adapter(mr.forge)
+    if prior and (prior["disposition"] not in ("uncertain", "queued") or not adapter):
+        return prior
+    if not prior:
+        from cascade.feature.repair import latest_feature_repair_records
+
+        board = merged_board_readonly(root)
+        meta = board.by_id.get(owner)
+        epic = record.get("kind") == "epic_close"
+        refused = _merge_result(identity, "refused", "check_delivery_prerequisites")
+        if (not meta or meta.tier != ("epic" if epic else "feature")
+                or meta.status != "completed" or mr.draft or record.get("closed")
+                or record.get("stage") == "completed" or record.get("acceptance_wait")
+                or record.get("accepted_merge_sha") or _stacked_acceptance(record) or _forge_acceptance(record)
+                or not all(_delivery_sha(record.get(key)) for key in ("source_head", "target_head"))):
+            return refused
+        if epic:
+            if (record.get("blocker") or record.get("stage") != "implementation_review_pending"
+                    or epic_has_pending_feature_review(owner, root=root)):
+                return refused
+        else:
+            repair = latest_feature_repair_records([owner], root=root).get(owner)
+            delivery = _delivery_projection(owner, trunk=root, board=board, reviews={owner: record},
+                                            repair=repair, reviews_enabled=True)
+            if delivery["phase"] != "review_pending":
+                return refused
+        try:
+            snapshot = tracking.reconcile_review_observation(
+                tracking.merge_request_snapshot(root, mr), record
+            )
+        except (GitError, ValueError, OSError, subprocess.SubprocessError):
+            return _merge_result(identity, "refused", "refresh_host_observation")
+        if any(snapshot.get(key) != record.get(field) for key, field in (
+            ("url", "url"), ("source_branch", "source_branch"), ("target_branch", "target_branch"),
+            ("source_revision", "source_head"), ("target_revision", "target_head"),
+        )):
+            for key, field in (("source_revision", "source_head"), ("target_revision", "target_head"),
+                               ("target_branch", "target_branch"), ("source_branch", "source_branch")):
+                changed[field] = _bounded_text(snapshot.get(key), limit=256)
+            return changed
+        if (snapshot.get("state") not in ("open", "opened") or snapshot.get("draft") is not False
+                or snapshot.get("observation_prerequisite")
+                or snapshot.get("mergeability") != "mergeable"
+                or (snapshot.get("review_health") or tracking._review_health(snapshot)).get("state") != "green"
+                or matching_exact_result_receipt(record, snapshot, root=root) is None):
+            return _merge_result(identity, "refused", "resolve_checks_and_reviews")
+        if not adapter:
+            return _merge_result(identity, "unsupported", "open_host_review_destination_guard_unavailable")
+        pending = _merge_result(identity, "uncertain", "observe_host_review")
+        # Only the caller that created the claim may issue the mutation.
+        existing = persist_merge_attempt(root, identity, pending, expected=record)
+        if existing:
+            return existing
+    try:
+        disposition, sha = tracking.submit_guarded_merge(adapter, identity, observe=bool(prior))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        disposition, sha = "uncertain", None
+    reasons = {
+        "confirmed": "await_controller_reconciliation", "queued": "await_host_merge",
+        "uncertain": "observe_host_review", "changed": "refresh_review",
+        "refused": "check_host_policy", "unsupported": "open_host_review_destination_guard_unavailable",
+    }
+    result = _merge_result(identity, disposition, reasons[disposition])
+    if sha:
+        result["merge_sha"] = sha
+    return persist_merge_attempt(root, identity, result)

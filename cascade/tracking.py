@@ -533,6 +533,7 @@ def merge_request_snapshot(
         "state": state,
         "comments": comments,
         "url": observed_url,
+        "draft": raw.get("isDraft") if mr.forge == "github" else raw.get("draft", raw.get("work_in_progress")),
         "source_revision": None,
         "target_revision": None,
         "review_identity": {
@@ -2025,3 +2026,27 @@ def _unsafe_tracked_changes(porcelain: str) -> list[str]:
         if not paths or any(not path.startswith(_RUNTIME_PREFIXES) for path in paths):
             unsafe.extend(paths or [value])
     return unsafe
+
+
+def guarded_review_route(root: Path, mr: MergeRequest) -> bool:
+    """Only send a registered, canonical origin review to the credentialed adapter."""
+    origin = remote_url(root)
+    if not origin or mr.forge not in ("github", "gitlab") or not re.fullmatch(r"[1-9]\d{0,18}", mr.number or ""):
+        return False
+    base = remote_repo_web_base(origin, forge=mr.forge)
+    suffix = "pull" if mr.forge == "github" else "-/merge_requests"
+    return bool(base and re.fullmatch(r"https://[\w.-]+/(?:[\w.-]+/)+[\w.-]+", base)
+                and mr.url == f"{base}/{suffix}/{mr.number}")
+
+
+GuardedMerge = Callable[[dict[str, object], bool], tuple[str, str | None]]
+
+
+def conditional_merge_adapter(forge: Forge) -> GuardedMerge | None:
+    """Neither forge binds the target ref and tip through merge execution."""
+    return None
+
+
+def submit_guarded_merge(adapter: GuardedMerge, identity: dict[str, object], *, observe: bool) -> tuple[str, str | None]:
+    """Dispatch only a built-in capability that enforces the full generation."""
+    return adapter(identity, observe)

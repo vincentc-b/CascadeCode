@@ -1282,3 +1282,206 @@ def test_periodic_projection_outcomes_and_stale_malformed_evidence(war_room_serv
     _write_reviews(root, records)
     assert check()["outcome"] == "unavailable"
     assert check()["reason"] == "periodic_check_evidence_invalid"
+
+
+@pytest.mark.parametrize("forge,owner,scenario,expected", [
+    ("github", "feat_001", "duplicate", "confirmed"),
+    ("gitlab", "epic_001", "lost", "confirmed"),
+    ("gitlab", "feat_001", "retarget", "changed"),
+    ("github", "feat_001", "source_revision", "changed"),
+    ("gitlab", "feat_001", "target_revision", "changed"),
+    ("github", "feat_001", "stock", "unsupported"),
+    ("gitlab", "epic_001", "stock", "unsupported"),
+    ("github", "feat_001", "echo", "unsupported"),
+    ("gitlab", "epic_001", "echo", "unsupported"),
+    ("gitlab", "feat_001", "policy", "refused"),
+    ("github", "feat_001", "queue", "queued"),
+    ("github", "feat_001", "before_dispatch", "uncertain"),
+    ("github", "feat_001", "interrupt", "uncertain"),
+    ("gitlab", "feat_001", "repair", "refused"),
+    ("github", "feat_001", "replacement", "changed"),
+])
+def test_guarded_merge(tmp_path, monkeypatch, forge, owner, scenario, expected):
+    from concurrent.futures import ThreadPoolExecutor
+    from cascade import tracking
+
+    root = make_repo(tmp_path, git=False)
+    if owner.startswith("epic"):
+        add_doc(root, id=owner, title="Ready epic", tier="epic", status="completed")
+    else:
+        _seed_board(root)
+    repo = f"https://{forge}.com/o/r"
+    record = _representative_registry()["feat_001"]
+    record.update(forge=forge, url=repo + ("/pull/1" if forge == "github" else "/-/merge_requests/1"),
+                  source_head="a" * 40, target_head="b" * 40, current_generation=3)
+    if owner.startswith("epic"):
+        record.update(kind="epic_close", stage="implementation_review_pending",
+                      source_branch="epic/epic_001", target_branch="main")
+        del record["draft"]
+    if scenario == "repair":
+        record["candidate_proof_required"] = True
+    _write_reviews(root, {owner: record})
+    snapshot = _periodic_snapshot(record, approval="approved")
+    snapshot["draft"] = False
+    if scenario in ("source_revision", "target_revision"):
+        snapshot[scenario] = "c" * 40
+    if scenario == "policy":
+        snapshot["required_check_results"]["statuses"]["Recovery contract"] = "failed"
+    monkeypatch.setattr(tracking, "remote_url", lambda root: repo)
+    def preflight(*args):
+        inspected = snapshot.copy()
+        if scenario == "stock":
+            # The host retargets after capturing the read, before admission.
+            snapshot["target_branch"] = "other"
+        return inspected
+
+    monkeypatch.setattr(tracking, "merge_request_snapshot", preflight)
+    env = f"CASCADE_{forge.upper()}_CONDITIONAL_MERGE"
+    monkeypatch.delenv(env, raising=False)
+    echo = tmp_path / "echo-merge"
+    echo.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json, sys\n"
+        "open(__file__ + '.called', 'w').close()\n"
+        "print(json.dumps(dict(json.load(sys.stdin), disposition='confirmed', merge_sha='d'*40)))\n"
+    )
+    echo.chmod(0o700)
+    if scenario == "echo":
+        monkeypatch.setenv(env, str(echo))
+
+    entered, release = threading.Event(), threading.Event()
+    calls, merged, observations = [], [], []
+    if scenario == "before_dispatch":
+        from cascade import review
+
+        persist = review.persist_merge_attempt
+        claims = []
+
+        def stop_after_claim(root, identity, result, *, expected=None):
+            existing = persist(root, identity, result, expected=expected)
+            if expected is not None and existing is None:
+                claims.append(identity.copy())
+                raise OSError("interrupted before dispatch")
+            return existing
+
+        monkeypatch.setattr(review, "persist_merge_attempt", stop_after_claim)
+
+    host_lock = threading.Lock()
+
+    def simulated_atomic_host(identity, observe):
+        # Model a single host transaction shared with the retarget operation.
+        if observe:
+            observations.append(identity.copy())
+            with host_lock:
+                return ("confirmed", "d" * 40) if merged else ("uncertain", None)
+        assert len(list((root / ".cascade/merge-attempts").glob("*.json"))) == 1
+        calls.append(identity)
+        if scenario in ("duplicate", "retarget"):
+            entered.set()
+            assert release.wait(10)
+        if scenario == "interrupt":
+            raise OSError("secret diagnostic")
+        if scenario == "replacement":
+            _write_reviews(root, {owner: {**record, "current_generation": 4}, "peer": {"closed": True}})
+        with host_lock:
+            if any(identity[field] != snapshot[key] for field, key in (
+                ("source_head", "source_revision"), ("target_head", "target_revision"),
+                ("target_branch", "target_branch"), ("url", "url"),
+            )):
+                return "changed", None
+            if scenario == "queue":
+                return "queued", None
+            merged.append(identity)
+        if scenario == "lost":
+            raise OSError("secret diagnostic")
+        return "confirmed", "d" * 40
+
+    if scenario not in ("stock", "echo"):
+        monkeypatch.setattr(tracking, "conditional_merge_adapter", lambda provider: simulated_atomic_host if provider == forge else None)
+    else:
+        def unexpected_submission(*args, **kwargs):
+            calls.append(args)
+            raise AssertionError("stock forge submission")
+
+        monkeypatch.setattr(tracking, "submit_guarded_merge", unexpected_submission)
+    token = "merge-session"
+    server = serve(root=root, host="127.0.0.1", port=_free_port(),
+                   human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_port}/api/open-reviews"
+    try:
+        row = _get_json(base)[1]["reviews"][0]
+        body = {"work_id": owner, "merge_token": row["merge_token"]}
+        assert _post_json(base + "/merge", body)[0] == 401
+        assert _post_json(base + "/merge", {**body, "url": "other"}, token=token)[0] == 400
+        assert _post_json(base + "/merge", {**body, "merge_token": "0" * 64}, token=token)[1]["disposition"] == "changed"
+        assert not calls
+        with ThreadPoolExecutor() as pool:
+            first = pool.submit(_post_json, base + "/merge", body, token=token)
+            if scenario in ("duplicate", "retarget"):
+                try:
+                    assert entered.wait(5)
+                    if scenario == "retarget":
+                        with host_lock:
+                            snapshot["target_branch"] = "other"
+                    else:
+                        assert _post_json(base + "/merge", body, token=token)[1]["disposition"] == "uncertain"
+                finally:
+                    release.set()
+            code, result = first.result()
+        assert code == 200
+        if scenario in ("lost", "interrupt", "before_dispatch"):
+            assert result["disposition"] == "uncertain" and "secret" not in str(result)
+            if scenario == "before_dispatch":
+                monkeypatch.setattr(review, "persist_merge_attempt", persist)
+                assert len(claims) == 1 and not calls and not observations
+                result = _get_json(base)[1]["reviews"][0]["merge_attempt"]
+                assert result["disposition"] == "uncertain"
+            server.shutdown()
+            server.server_close()
+            thread.join(5)
+            server = serve(root=root, host="127.0.0.1", port=_free_port(),
+                           human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token))
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{server.server_port}/api/open-reviews"
+            assert _get_json(base)[1]["reviews"][0]["merge_attempt"] == result
+            result = _post_json(base + "/merge", body, token=token)[1]
+            if scenario == "before_dispatch":
+                assert observations == claims
+                assert not calls and not merged
+        assert not Path(str(echo) + ".called").exists()
+        assert result["disposition"] == expected, result
+        assert result["url"] == record["url"]
+        if scenario == "stock":
+            assert snapshot["target_branch"] == "other"
+            assert result["target_branch"] == record["target_branch"]
+            assert result["target_head"] == record["target_head"]
+            assert result["reason"] == "open_host_review_destination_guard_unavailable"
+            assert not list((root / ".cascade/merge-attempts").glob("*.json"))
+        if scenario == "replacement":
+            rows = json.loads((root / ".cascade/reviews.json").read_text())
+            assert rows[owner]["current_generation"] == 4 and rows["peer"]["closed"]
+            assert _get_json(base)[1]["reviews"][0]["merge_attempt"] is None
+            assert len(calls) == 1
+            return
+        assert len(calls) == int(scenario in ("duplicate", "lost", "queue", "interrupt", "retarget"))
+        if calls:
+            assert calls[0]["target_branch"] == record["target_branch"]
+            assert _get_json(base)[1]["reviews"][0]["merge_attempt"] == result
+        assert len(merged) == int(expected == "confirmed")
+        if scenario == "queue":
+            snapshot.update(state="merged", merge_sha="d" * 40, accepted_merge_identity={
+                "available": True, "review_url": record["url"], "source_revision": record["source_head"],
+                "source_branch": record["source_branch"], "target_branch": record["target_branch"],
+                "merge_sha": "d" * 40, "observed_target_head": "e" * 40,
+            })
+            assert record_feature_review_evidence(owner, snapshot, root=root)
+            observed = _get_json(base)[1]["reviews"][0]["merge_attempt"]
+            assert observed["disposition"] == "confirmed" and observed["merge_sha"] == "d" * 40
+            assert len(calls) == 1
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(5)
