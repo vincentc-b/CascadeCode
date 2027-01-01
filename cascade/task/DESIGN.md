@@ -794,6 +794,14 @@ canonical merged-board Feature and requires its exact active column. This keeps 
 historical product-side document in a split project from authorizing delivery
 after the tracking owner has completed the parent.
 
+[Task checkout retirement](worktree.py) leaves the local branch available
+through Feature integration. After Epic closure, [Workspace](../workspace/epic_cleanup.py)
+can retry the same clean checkout removal for a registered Task whose original
+commits were normalized during publication. The Task must belong to the
+closed Epic on trunk. A live execution lease or local edits preserve the
+checkout. The [cleanup tests](../../tests/workspace/test_epic_cleanup.py)
+cover retry and recovery of the original commit.
+
 ```mermaid
 flowchart LR
     Queue[Queued Task action + green pair] --> Compare[Read source and target heads]
@@ -802,6 +810,8 @@ flowchart LR
     Hold --> Review{Feature review}
     Repeat -->|no| Review
     Review -->|accept| Merge[Merge into Feature]
+    Merge --> Checkout[Release clean checkout and keep branch]
+    Checkout -.->|Epic closes| Archive[Move idle branch tip to a recovery ref]
     Review -->|revise| Feedback[Return feedback to SWE]
     Review -->|one focused correction on validated original at positive limit| Feedback
     Review -->|ordinary rejection at limit| Replace[One replacement with revised prompt]

@@ -1100,14 +1100,14 @@ flowchart TD
     Persist --> Readback{Canonical readback complete?}
     Readback -->|no or interrupted| Retain
     Readback -->|yes| Gates[Canonical path, merge evidence, clean, unlocked, unoccupied]
-    Gates -->|pass| Remove[Journal transcript move; remove checkout and registry; retain branch]
+    Gates -->|pass| Remove[Transfer discussions and retire checkout, keeping branch until Epic closure]
     Remove --> Observe{Path, Git registration and registry absent?}
     Observe -->|no| Retain
     Observe -->|yes| Done[Surviving transcript owner is canonical]
     Gates -->|refusal| Retain[Retain checkout for recovery]
 ```
 
-Registry JSON persists under `.cascade/`; Git retains branch identity and Markdown
+Registry JSON persists under `.cascade/`. Git records branch tips and Markdown
 holds lifecycle state. Delivery actions and reviews remain the existing provenance
 stores; the retirement proof derives from them and does not persist another state
 machine. Restart reconstructs the board from surviving roots and repeats canonical
@@ -1164,7 +1164,9 @@ branches, symbolic refs and branches checked out elsewhere stay in place.
 
 One local Git transaction saves each original tip at
 `refs/cascade/closed/<branch>/<sha>` and removes the matching local head.
-A changed tip aborts the transaction. Use `git for-each-ref refs/cascade/closed`
+A changed tip aborts the transaction. After the move, Workspace removes
+upstream settings for retired names and leaves custom branch sections
+intact. Use `git for-each-ref refs/cascade/closed`
 to inspect recovery points and `git branch <name> <recovery-ref>` to recover
 a tip. [Workspace tests](../../tests/workspace/test_epic_cleanup.py) cover
 scope, rewritten history, concurrent updates and safe replay.

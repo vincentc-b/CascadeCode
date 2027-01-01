@@ -569,7 +569,10 @@ the matching remote delivery evidence can establish verified closure.
 The Epic moves to Done and reports `team_phase=closed` once the forge confirms
 the registered implementation PR merged on its original route. Both focused
 and full boards honor the receipt even if local trunk still has the active
-copy. A closed, unmerged PR keeps its blocker. The panel reports post-merge CI,
+copy. War Room Merge, Recheck and an externally observed merge all reach
+[the same controller](../boss/DESIGN.md#epic-remote-acceptance). The controller
+cleans up local branches after delivery. A retained branch or failed cleanup
+leaves the card in Done. A closed, unmerged PR keeps its blocker. The panel reports post-merge CI,
 board inspection and deferred local sync independently. Missing diagnostics
 cannot revoke the completed receipt. Feature rows keep their own integration
 status and mark product-trunk CI inapplicable.

@@ -1570,4 +1570,4 @@ The Feature team owns adjustments to the active plan. [Task review](cascade/feat
 
 External Feature merge recovery verifies Git history and target inclusion. Where the forge requires approval it verifies the approved source. An explicitly unprotected target can use the recorded operator decision for the exact delivery. Architecture reconciliation applies at Epic closeout when configured.
 
-Terminal checkout retirement carries child Feature conversations and comment threads forward to the surviving owner. The accepted Git branches remain available for inspection.
+Terminal checkout retirement carries child Feature conversations and comment threads forward to the surviving owner. After Epic closure, Git keeps the original local tips available for inspection through [recovery refs](cascade/workspace/DESIGN.md#local-branches-after-epic-closure).
