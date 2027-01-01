@@ -152,6 +152,10 @@ The first two Features can proceed independently. The card Feature consumes both
   Rationale: A lost response can hide a successful merge. A separate durable closeout flow would race Boss and could deliver a stacked Feature early. Host disposition can reach the card before local verification finishes.
   Honors: Keep external merges, operator credentials, host policy, Cascade delivery gates and the sparse background request budget.
 
+- `dec_002` · 2027-01-01 · Epic Manager · **Epic acceptance**
+  Chose Apply the approved host fallback to both stock GitHub and GitLab adapters per feat_071_001 decision dec_003. For either adapter, the Feature and Epic cards must show the actual target, explain why Cascade cannot guarantee the inspected destination branch and commit, and link to the registered review. The operator can merge there and use Recheck now to see host confirmation while Cascade closeout is pending..
+  Rationale: The submission team found no stock merge operation that binds both the destination ref and tip at submission. Simulator success demonstrates orchestration only. Epic closeout must identify production availability explicitly and cite delivered-revision evidence of refusal before mutation for both adapters and independent browser evidence for the operator fallback. Implementation and verification remain pending.
+  Honors: Existing approved cross-module constraints and Feature breakdown. Preserve target protection, host policy and independent reconciliation..
 ## Amendment log
 
 _(none)_
