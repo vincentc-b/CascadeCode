@@ -65,6 +65,7 @@ accepted_selection:
   inventory_identity: sha256:46f4f3c62f2dd0edee602e94027326f2fb33e146bc379fd8b06ddc16086ffd06
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:25c76bd1fde381099d2120844bb90f4bbf1df58e8c2c2c6ba7e8baf0af6ab5bf
+plan_approved_at: '2027-01-01T21:15:19.539866+00:00'
 ---
 # Remove separate authentication from local War Room approvals
 
