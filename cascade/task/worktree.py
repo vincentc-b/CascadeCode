@@ -192,8 +192,13 @@ def _fast_forward_detached_retry_branch(root: Path, branch: str, base_ref: str) 
 def remove_task_worktree(task_run: TaskRun, *, root: Path) -> None:
     """Remove only a clean checkout; preserve later edits and the local branch."""
 
+    retire_task_checkout(task_run.task_id, task_run.worktree, root=root)
+
+
+def retire_task_checkout(task_id: str, worktree: Path, *, root: Path) -> None:
+    """Release a clean Task checkout, including one retained across restart."""
     root = root.resolve()
-    wt = task_run.worktree.resolve()
+    wt = worktree.resolve()
     if _checkout_has_changes(wt):
         return
     # Git also checks cleanliness at removal, covering edits after our check.
@@ -204,8 +209,8 @@ def remove_task_worktree(task_run: TaskRun, *, root: Path) -> None:
         unregister_missing_integration_worktree,
     )
 
-    unregister_missing_integration_worktree("task", task_run.task_id, trunk=root)
-    _runs.pop(task_run.task_id, None)
+    unregister_missing_integration_worktree("task", task_id, trunk=root)
+    _runs.pop(task_id, None)
 
 
 def task_worktree_has_changes(task_id: str, *, root: Path) -> bool:
