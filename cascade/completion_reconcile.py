@@ -39,7 +39,27 @@ def reconcile_completion(
 
     # A Task hook is on the delivery path. The startup/periodic sweep still
     # reconciles every outstanding owner, including unrelated stack changes.
-    if owner_id:
+    selected = observed.get(owner_id) if owner_id and observed else None
+    if selected:
+        from cascade.review import _load
+        registry = _load(trunk)
+        if registry.get(owner_id) != selected[0]:
+            return {"features": [], "epics": []}
+        if selected[0].get("kind") != "epic_close":
+            affected = {owner_id}
+            target = str(selected[0].get("target_branch") or "")
+            if target.startswith("feat/"):
+                affected.add(target.removeprefix("feat/"))
+            else:
+                affected.update(
+                    key for key, row in registry.items()
+                    if row.get("target_branch") == f"feat/{owner_id}"
+                    and row.get("stacked_acceptance")
+                )
+            features.extend(reconcile_feature_review_completions(
+                repo, feature_ids=affected, observed=observed,
+            ))
+    elif owner_id:
         features.extend(reconcile_feature_review_completions(repo, feature_ids={owner_id}))
     elif review_ids is not None:
         features.extend(reconcile_feature_review_completions(repo, review_ids=review_ids, observed=observed))
@@ -57,9 +77,6 @@ def reconcile_completion(
             reconcile_stacked_native_retargeting(repo, review_ids=review_ids)
 
     board = merged_board(trunk)
-    if review_ids is not None:
-        from cascade.review import _load
-        registered = _load(trunk)
     from cascade.review import review_enabled
     from cascade.workspace.integration_worktree import load_registry
 
@@ -69,8 +86,28 @@ def reconcile_completion(
         entry.work_id for entry in load_registry(trunk) if entry.kind == "feature"
     }
     owner = board.by_id.get(owner_id) if owner_id else None
+    delivered = False
+    if selected and owner and owner.tier == "feature" and owner.parent:
+        from cascade.review import _completion_identity, review_record_for_feature
+        from cascade.stacked_dispatch import _load as load_dispatch
+
+        current = review_record_for_feature(owner_id, root=trunk)
+        expected = selected[0]
+        if current and all(current.get(key) == expected.get(key) for key in (
+            "url", "source_branch", "target_branch", "current_generation", "source_head",
+        )):
+            children = {key for key, row in load_dispatch(trunk).items()
+                        if row.get("predecessor_id") == owner_id}
+            reconcile_stacked_native_retargeting(repo, review_ids=children)
+            delivered = (
+                current.get("completion_receipt") == _completion_identity(current)
+                and feature_completed_recorded(owner_id, owner.parent, root=repo)
+            )
+            if delivered:
+                from cascade.automation import reconcile_approval_dispatch
+                reconcile_approval_dispatch(trunk, completed_feature=owner_id)
     for meta in sorted(board.by_id.values(), key=lambda row: row.id):
-        if owner_id and meta.id != owner_id:
+        if selected or (owner_id and meta.id != owner_id):
             continue
         if meta.tier != "feature":
             continue
@@ -79,7 +116,7 @@ def reconcile_completion(
             and not feature_completed_recorded(meta.id, meta.parent, root=repo)
         ):
             continue
-        if review_ids is not None and meta.id not in review_ids and meta.id in registered:
+        if review_ids is not None and meta.id not in review_ids:
             continue
         if not owner_id and retry_deferred(trunk, meta.id):
             continue
@@ -96,9 +133,16 @@ def reconcile_completion(
             features.append(meta.id)
 
     board = merged_board(trunk)
+    completed_parents = {
+        board.by_id[fid].parent for fid in features if fid in board.by_id
+    }
     epics_to_check = [
         meta for meta in board.by_id.values()
-        if meta.tier == "epic" and (not owner_id or (owner and owner.parent == meta.id))
+        if meta.tier == "epic" and (
+            (not owner_id and (review_ids is None or meta.id in review_ids or meta.id in completed_parents))
+            or meta.id == owner_id
+            or (owner and owner.parent == meta.id and (not selected or delivered))
+        )
     ]
     terminal = [row for row in epics_to_check if row.path.parent.name == "3_completed"]
     snapshots = epic_review_snapshots((row.id for row in terminal), root=repo) if terminal else {}
@@ -107,8 +151,6 @@ def reconcile_completion(
     )
     recorded = None
     for meta in sorted(epics_to_check, key=lambda row: row.id):
-        if review_ids is not None and meta.id not in review_ids and meta.id in registered:
-            continue
         if meta.path.parent.name == "3_completed":
             snapshot = snapshots[meta.id]
             if snapshot is not None and snapshot.stage == "completed":
@@ -129,7 +171,11 @@ def reconcile_completion(
             continue
         before = epic_completed_recorded(meta.id, root=repo)
         try:
-            try_complete_epic(meta.id, root=repo)
+            if selected and meta.id == owner_id:
+                from cascade.boss.epic_complete import try_complete_epic_result
+                try_complete_epic_result(meta.id, root=repo, observed_review=selected)
+            else:
+                try_complete_epic(meta.id, root=repo)
         except (GitError, OSError):
             _LOG.exception("Epic completion failed for %s; will retry", meta.id)
             continue

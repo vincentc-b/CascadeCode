@@ -196,6 +196,70 @@ def _due_reviews(root: Path, cfg: AutomationConfig, now: float, schedule: _Revie
     return None if len(due) == len(records) else due
 
 
+def wake_selected_review(
+    root: Path, owner_id: str, record: dict[str, object], snapshot: dict[str, object],
+) -> dict[str, list[str]]:
+    """Consume a normalized Merge or Recheck result against its registry snapshot."""
+    from cascade.completion_reconcile import reconcile_completion_with_prompts
+    from cascade.review import _completion_identity, _load, _observe_review_state
+    from cascade.workspace.integration_worktree import locate_trunk
+
+    trunk = locate_trunk(root)
+    empty = {"features": [], "epics": []}
+    current = _load(trunk).get(owner_id)
+    if not isinstance(current, dict) or not current or snapshot.get("state") not in ("merged", "closed"):
+        return empty
+    if not record or any(record.get(key) != current.get(key) for key in (
+        "kind", "source_branch", "target_branch", "url", "review_url",
+    )):
+        return empty
+    if current != record:
+        # Epic verification versions the observation itself. Only a verified
+        # receipt for this exact observation may resume interrupted retirement.
+        if snapshot.get("state") != "merged":
+            return empty
+        if current.get("kind") == "epic_close":
+            from cascade.review import _epic_merge_observation, epic_review_snapshot_from_record
+
+            receipt = epic_review_snapshot_from_record(current)
+            if not receipt or not receipt.verified_closure or not receipt.observation_identity:
+                return empty
+            if _epic_merge_observation(receipt, snapshot).get("observation_identity") != receipt.observation_identity:
+                return empty
+            if record.get("current_generation") != receipt.generation - 1:
+                return empty
+        elif (
+            current.get("current_generation") != record.get("current_generation")
+            or current.get("source_head") != record.get("source_head")
+            or current.get("completion_receipt") != _completion_identity(current)
+            or not snapshot.get("merge_sha")
+            or current.get("accepted_merge_sha") != snapshot["merge_sha"]
+        ):
+            return empty
+    url = current.get("review_url") or current.get("url")
+    if not url or snapshot.get("url") != url or any(
+        not current.get(key) or snapshot.get(key) != current[key]
+        for key in ("source_branch", "target_branch")
+    ):
+        return empty
+    if current.get("kind") == "epic_close" and snapshot.get("state") == "closed":
+        from cascade.review import refresh_epic_review_snapshot
+
+        refresh_epic_review_snapshot(owner_id, root=trunk, observation=dict(snapshot))
+        return empty
+    if current.get("kind") != "epic_close":
+        expected = current
+        _observe_review_state(owner_id, expected, snapshot, root=trunk)
+        current = _load(trunk).get(owner_id)
+        if not current or current != {**expected, "observed_review_state": snapshot.get("state")}:
+            return empty
+    if snapshot.get("state") != "merged":
+        return empty
+    return reconcile_completion_with_prompts(
+        root=trunk, owner_id=owner_id, observed={owner_id: (current, snapshot)},
+    )
+
+
 def poll_reviews(root: Path) -> None:
     cfg = read_automation_config(root)
     if not cfg.enabled:
@@ -267,6 +331,7 @@ def advance_work(root: Path) -> dict[str, list[str]]:
 def reconcile_approval_dispatch(
     root: Path,
     *,
+    completed_feature: str | None = None,
     on_refusal: Callable[[str, DispatchResult], None] | None = None,
 ) -> dict[str, list[str]]:
     """Re-evaluate durable approval and dependency gates through canonical dispatch.
@@ -285,11 +350,12 @@ def reconcile_approval_dispatch(
     from cascade.stacked_dispatch import plan_feature_dispatch
 
     board = merged_board(repo)
-    migrate_legacy_approvals(board, root=repo)
+    if not completed_feature:
+        migrate_legacy_approvals(board, root=repo)
     view = compute_boss_view(root=repo)
     for feature_id in view.dispatchable_features:
         meta = board.by_id.get(feature_id)
-        if meta is None:
+        if meta is None or (completed_feature and completed_feature not in meta.depends_on):
             continue
         parent = board.by_id.get(meta.parent)
         if parent is None or parent.path.parent.name != "2_active":
@@ -321,6 +387,9 @@ def reconcile_approval_dispatch(
                 )
         elif dispatched.preflight is not None and on_refusal is not None:
             on_refusal(feature_id, dispatched)
+
+    if completed_feature:
+        return result
 
     # Recompute after feature activation because its integration worktree may
     # change the merged board and expose task specs.

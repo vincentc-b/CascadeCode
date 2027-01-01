@@ -256,6 +256,93 @@ The representative large-ledger work and byte counts are recorded by
 the [producer benchmark](../tests/watchdog/benchmark_audit_producer.py) and
 [GET benchmark](../tests/war_room/benchmark_audit_get.py).
 
+## Operator merge and delivery confirmation
+
+**REQ-REVIEW-MERGE-001**. An operator can request a merge for the Feature or Epic
+review and destination they inspected. Admission requires an authenticated human,
+a current registered review and delivery evidence, and an operation supported
+by the configured host and repository policy. The Git host decides whether the
+review can merge. A changed review, source or target requires fresh inspection.
+Where the adapter cannot protect the requested merge, the operator can open the
+host review and trigger a scoped observation from the card.
+
+**DEC-REVIEW-MERGE-001**. Host disposition and Cascade closeout have different
+owners. [The host adapter](tracking.py) owns the normalized observation.
+[Boss reconciliation](completion_reconcile.py) owns the transition from accepted
+review evidence to delivery. A confirmed merge should wake the controller for the
+registered review even if the service's [scheduled pass](automation.py) is not
+due. Before contacting the host, admission durably records the pending submission
+against the registered review generation. Concurrent clicks join that attempt.
+A queued request or an ambiguous response needs observation. Repeating a
+check, restarting the service or refreshing the board must never resubmit a
+merge. Recovery uses the registered route and generation and existing delivery
+receipts. The [War Room](war_room/DESIGN.md#review-actions-and-closeout-feedback)
+owns the operator interaction.
+
+[feature_review_views](review.py) joins the registered generation with its
+merge receipt and host capability for both card tiers and Open Reviews.
+A review observation can confirm a host merge even when the operator submitted
+it outside Cascade. Delivery evidence and the accountable owner still come
+from the Feature delivery or Epic close projection.
+
+[request_review_merge](review.py) compares the inspected owner, registered URL
+and number, forge, generation, both branches and both commits against the live
+snapshot. Feature delivery must still await the published review. Epic delivery
+also waits for its child reviews. Mandatory checks, review health and applicable
+exact-result receipts gate the claim. Under the registry write lock,
+`persist_merge_attempt` compares the current row and atomically writes
+`.cascade/merge-attempts/<identity digest>.json`. The digest excludes polling
+revisions so fresh evidence cannot authorize a second submission. Publication
+and observation writes leave peer receipts intact. Host calls run outside the
+lock. A crash even before dispatch leaves an uncertain claim.
+
+[conditional_merge_adapter](tracking.py) returns no capability for GitHub or
+GitLab because their source SHA guards leave the destination mutable. Eligible
+requests return unsupported with the review link before claiming an attempt.
+An executable path or echoed receipt cannot establish destination protection.
+[submit_guarded_merge](tracking.py) requires a built-in host operation that
+atomically checks the source head, destination ref and tip and preserves host
+policy through execution. Existing unresolved claims remain pending until
+regular review evidence collection observes a matching accepted identity.
+The controller reads
+the merge SHA and route as observation evidence and retains its acceptance gates.
+
+The [native views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+connect cascade-supervisor-components to cascade-watchdog-code and
+cascade-war-room-components to cascade-war-room-http-code.
+[Guarded HTTP scenarios](../tests/war_room/test_open_reviews_api.py) exercise
+origin selection and unsupported hosts. A test-only atomic host simulator covers
+concurrency, retargeting and interrupted submission.
+
+
+```mermaid
+flowchart TD
+    Action[Authenticated merge for displayed revision] --> Check{Current route, heads and policy?}
+    Check -->|Changed or unsupported| Inspect[Show destination, reason and host review]
+    Check -->|Admitted| Attempt[Record pending submission for this review generation]
+    Attempt -->|New attempt| Host[Submit once through host adapter]
+    Attempt -->|Existing attempt or restart| Observe[Observe registered review]
+    Host -->|Refused| Inspect
+    Host -->|Queued or response lost| Observe
+    External[Recheck now or sparse scheduled recovery] --> Observe
+    Host -->|Confirmed| Wake[Wake scoped controller with host evidence]
+    Observe -->|Confirmed| Wake
+    Observe -->|Still queued or unknown| Wait[Keep attempt pending until next observation]
+    Observe -->|Closed without merge| Hold[Keep delivery open]
+    Wake --> Boss[Verify existing acceptance and closeout gates]
+    Boss -->|Stacked| Upstream[Wait for upstream integration]
+    Boss -->|Feature delivered| Release[Recheck affected stack, dependents and parent]
+    Boss -->|Epic delivered| Close[Record verified closeout or surface remaining blocker]
+```
+
+Source anchors in the [native Code views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+include [`review_recheck_token`](review.py) and [`reconcile_open_review_health`](review_health.py)
+in `cascade-watchdog-code`, and [`reconcile_completion`](completion_reconcile.py)
+in `cascade-boss-code`. [Controller wiring tests](../tests/boss/test_completion_wiring.py)
+exercise the scheduled handoff and its scoped request budget.
+[Single-review Epic closure](../tests/lifecycle/test_single_review_epic_closure.py)
+exercises replay through the original review.
+
 ## Review publication safeguards
 
 `REQ-REVIEW-PUBLISH-001`: a Git conflict resolution is not publishable until Git
@@ -1796,3 +1883,5 @@ sequenceDiagram
 ## Stack publication recovery
 
 The [Feature publisher](feature/DESIGN.md#stack-publication-recovery) binds [Task validation](task/DESIGN.md#stack-publication-recovery) to Git recovery refs. [Watchdog](watchdog/DESIGN.md#stack-publication-recovery) observes the registered checkout while the review owner retains push authority.
+
+The producer calls [wake_selected_review](automation.py) with the owner ID, registered row captured before observation (including generation) and normalized host snapshot with URL and both branches. Registry equality fences superseded responses. Only merged observations enter [completion](completion_reconcile.py).

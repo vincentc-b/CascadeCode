@@ -1282,3 +1282,452 @@ def test_periodic_projection_outcomes_and_stale_malformed_evidence(war_room_serv
     _write_reviews(root, records)
     assert check()["outcome"] == "unavailable"
     assert check()["reason"] == "periodic_check_evidence_invalid"
+
+
+@pytest.mark.parametrize("forge,owner,scenario,expected", [
+    ("github", "feat_001", "duplicate", "confirmed"),
+    ("gitlab", "epic_001", "lost", "confirmed"),
+    ("gitlab", "feat_001", "retarget", "changed"),
+    ("github", "feat_001", "source_revision", "changed"),
+    ("gitlab", "feat_001", "target_revision", "changed"),
+    ("github", "feat_001", "stock", "unsupported"),
+    ("gitlab", "epic_001", "stock", "unsupported"),
+    ("github", "feat_001", "echo", "unsupported"),
+    ("gitlab", "epic_001", "echo", "unsupported"),
+    ("gitlab", "feat_001", "policy", "refused"),
+    ("github", "feat_001", "queue", "queued"),
+    ("github", "feat_001", "before_dispatch", "uncertain"),
+    ("github", "feat_001", "interrupt", "uncertain"),
+    ("gitlab", "feat_001", "repair", "refused"),
+    ("github", "feat_001", "replacement", "changed"),
+])
+def test_guarded_merge(tmp_path, monkeypatch, forge, owner, scenario, expected):
+    from concurrent.futures import ThreadPoolExecutor
+    from cascade import tracking
+
+    root = make_repo(tmp_path, git=False)
+    if owner.startswith("epic"):
+        add_doc(root, id=owner, title="Ready epic", tier="epic", status="completed")
+    else:
+        _seed_board(root)
+    repo = f"https://{forge}.com/o/r"
+    record = _representative_registry()["feat_001"]
+    record.update(forge=forge, url=repo + ("/pull/1" if forge == "github" else "/-/merge_requests/1"),
+                  source_head="a" * 40, target_head="b" * 40, current_generation=3)
+    if owner.startswith("epic"):
+        record.update(kind="epic_close", stage="implementation_review_pending",
+                      source_branch="epic/epic_001", target_branch="main")
+        del record["draft"]
+    if scenario == "repair":
+        record["candidate_proof_required"] = True
+    _write_reviews(root, {owner: record})
+    snapshot = _periodic_snapshot(record, approval="approved")
+    snapshot["draft"] = False
+    if scenario in ("source_revision", "target_revision"):
+        snapshot[scenario] = "c" * 40
+    if scenario == "policy":
+        snapshot["required_check_results"]["statuses"]["Recovery contract"] = "failed"
+    monkeypatch.setattr(tracking, "remote_url", lambda root, remote="origin": repo)
+    def preflight(*args):
+        inspected = snapshot.copy()
+        if scenario == "stock":
+            # The host retargets after capturing the read, before admission.
+            snapshot["target_branch"] = "other"
+        return inspected
+
+    monkeypatch.setattr(tracking, "merge_request_snapshot", preflight)
+    env = f"CASCADE_{forge.upper()}_CONDITIONAL_MERGE"
+    monkeypatch.delenv(env, raising=False)
+    echo = tmp_path / "echo-merge"
+    echo.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json, sys\n"
+        "open(__file__ + '.called', 'w').close()\n"
+        "print(json.dumps(dict(json.load(sys.stdin), disposition='confirmed', merge_sha='d'*40)))\n"
+    )
+    echo.chmod(0o700)
+    if scenario == "echo":
+        monkeypatch.setenv(env, str(echo))
+
+    entered, release = threading.Event(), threading.Event()
+    calls, merged, observations = [], [], []
+    if scenario == "before_dispatch":
+        from cascade import review
+
+        persist = review.persist_merge_attempt
+        claims = []
+
+        def stop_after_claim(root, identity, result, *, expected=None):
+            existing = persist(root, identity, result, expected=expected)
+            if expected is not None and existing is None:
+                claims.append(identity.copy())
+                raise OSError("interrupted before dispatch")
+            return existing
+
+        monkeypatch.setattr(review, "persist_merge_attempt", stop_after_claim)
+
+    host_lock = threading.Lock()
+
+    def simulated_atomic_host(identity, observe):
+        # Model a single host transaction shared with the retarget operation.
+        if observe:
+            observations.append(identity.copy())
+            with host_lock:
+                return ("confirmed", "d" * 40) if merged else ("uncertain", None)
+        assert len(list((root / ".cascade/merge-attempts").glob("*.json"))) == 1
+        calls.append(identity)
+        if scenario in ("duplicate", "retarget"):
+            entered.set()
+            assert release.wait(10)
+        if scenario == "interrupt":
+            raise OSError("secret diagnostic")
+        if scenario == "replacement":
+            _write_reviews(root, {owner: {**record, "current_generation": 4}, "peer": {"closed": True}})
+        with host_lock:
+            if any(identity[field] != snapshot[key] for field, key in (
+                ("source_head", "source_revision"), ("target_head", "target_revision"),
+                ("target_branch", "target_branch"), ("url", "url"),
+            )):
+                return "changed", None
+            if scenario == "queue":
+                return "queued", None
+            merged.append(identity)
+        if scenario == "lost":
+            raise OSError("secret diagnostic")
+        return "confirmed", "d" * 40
+
+    if scenario not in ("stock", "echo"):
+        monkeypatch.setattr(tracking, "conditional_merge_adapter", lambda provider: simulated_atomic_host if provider == forge else None)
+    else:
+        def unexpected_submission(*args, **kwargs):
+            calls.append(args)
+            raise AssertionError("stock forge submission")
+
+        monkeypatch.setattr(tracking, "submit_guarded_merge", unexpected_submission)
+    token = "merge-session"
+    server = serve(root=root, host="127.0.0.1", port=_free_port(),
+                   human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_port}/api/open-reviews"
+    try:
+        row = _get_json(base)[1]["reviews"][0]
+        if scenario == "stock":
+            board = _get_json(base.replace("/open-reviews", "/board"))[1]
+            cards = [item for tier in ("features", "epics") for column in board[tier].values()
+                     for item in column if item["id"] == owner]
+            card = cards[0]
+            view = card["implementation_review"]["recovery"] if owner.startswith("epic") else card["review"]
+            assert view["merge_identity"] == row["merge_identity"]
+            assert view["merge_supported"] is False
+            assert view["periodic_check"]["recheck_token"] == row["periodic_check"]["recheck_token"]
+        body = {"work_id": owner, "merge_token": row["merge_token"]}
+        assert _post_json(base + "/merge", body)[0] == 401
+        assert _post_json(base + "/merge", {**body, "url": "other"}, token=token)[0] == 400
+        assert _post_json(base + "/merge", {**body, "merge_token": "0" * 64}, token=token)[1]["disposition"] == "changed"
+        assert not calls
+        with ThreadPoolExecutor() as pool:
+            first = pool.submit(_post_json, base + "/merge", body, token=token)
+            if scenario in ("duplicate", "retarget"):
+                try:
+                    assert entered.wait(5)
+                    if scenario == "retarget":
+                        with host_lock:
+                            snapshot["target_branch"] = "other"
+                    else:
+                        assert _post_json(base + "/merge", body, token=token)[1]["disposition"] == "uncertain"
+                finally:
+                    release.set()
+            code, result = first.result()
+        assert code == 200
+        if scenario in ("lost", "interrupt", "before_dispatch"):
+            assert result["disposition"] == "uncertain" and "secret" not in str(result)
+            if scenario == "before_dispatch":
+                monkeypatch.setattr(review, "persist_merge_attempt", persist)
+                assert len(claims) == 1 and not calls and not observations
+                result = _get_json(base)[1]["reviews"][0]["merge_attempt"]
+                assert result["disposition"] == "uncertain"
+            server.shutdown()
+            server.server_close()
+            thread.join(5)
+            server = serve(root=root, host="127.0.0.1", port=_free_port(),
+                           human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token))
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{server.server_port}/api/open-reviews"
+            assert _get_json(base)[1]["reviews"][0]["merge_attempt"] == result
+            result = _post_json(base + "/merge", body, token=token)[1]
+            if scenario == "before_dispatch":
+                assert observations == claims
+                assert not calls and not merged
+        assert not Path(str(echo) + ".called").exists()
+        assert result["disposition"] == expected, result
+        assert result["url"] == record["url"]
+        if scenario == "stock":
+            assert snapshot["target_branch"] == "other"
+            assert result["target_branch"] == record["target_branch"]
+            assert result["target_head"] == record["target_head"]
+            assert result["reason"] == "open_host_review_destination_guard_unavailable"
+            assert not list((root / ".cascade/merge-attempts").glob("*.json"))
+        if scenario == "replacement":
+            rows = json.loads((root / ".cascade/reviews.json").read_text())
+            assert rows[owner]["current_generation"] == 4 and rows["peer"]["closed"]
+            assert _get_json(base)[1]["reviews"][0]["merge_attempt"] is None
+            assert len(calls) == 1
+            return
+        assert len(calls) == int(scenario in ("duplicate", "lost", "queue", "interrupt", "retarget"))
+        if calls:
+            assert calls[0]["target_branch"] == record["target_branch"]
+            assert _get_json(base)[1]["reviews"][0]["merge_attempt"] == result
+        assert len(merged) == int(expected == "confirmed")
+        if scenario == "queue":
+            snapshot.update(state="merged", merge_sha="d" * 40, accepted_merge_identity={
+                "available": True, "review_url": record["url"], "source_revision": record["source_head"],
+                "source_branch": record["source_branch"], "target_branch": record["target_branch"],
+                "merge_sha": "d" * 40, "observed_target_head": "e" * 40,
+            })
+            assert record_feature_review_evidence(owner, snapshot, root=root)
+            observed = _get_json(base)[1]["reviews"][0]["merge_attempt"]
+            assert observed["disposition"] == "confirmed" and observed["merge_sha"] == "d" * 40
+            assert len(calls) == 1
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(5)
+
+
+def test_external_epic_recheck_from_card(tmp_path, monkeypatch):
+    """A stale board must preserve both host confirmation and pending closure."""
+    from cascade import review_health, tracking
+    playwright = pytest.importorskip("playwright.sync_api")
+    root = make_repo(tmp_path, git=True)
+    owner = "epic_001"
+    add_doc(root, id=owner, title="Ready epic", tier="epic", status="completed")
+    record = _representative_registry()["feat_001"]
+    record.update(kind="epic_close", stage="implementation_review_pending",
+                  source_branch="epic/epic_001", target_branch="main",
+                  source_head="a" * 40, target_head="b" * 40, current_generation=3)
+    record["url"] = "https://github.com/o/r/pull/1"
+    monkeypatch.setattr(tracking, "remote_url", lambda root, remote="origin": "https://github.com/o/r")
+    del record["draft"]
+    _write_reviews(root, {owner: record})
+    observed = []
+    host = _periodic_snapshot(record)
+
+    def snapshot(checkout, review):
+        observed.append(review.url)
+        return host.copy()
+
+    monkeypatch.setattr(review_health, "detect_forge", lambda root: "github")
+    monkeypatch.setattr(review_health, "merge_request_snapshot", snapshot)
+    token = "operator-session"
+
+    def start_server():
+        server = serve(
+            root=root, host="127.0.0.1", port=_free_port(),
+            human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token),
+        )
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        return server, thread, f"http://127.0.0.1:{server.server_port}"
+
+    server, thread, base = start_server()
+    try:
+        with playwright.sync_playwright() as runtime:
+            browser = runtime.chromium.launch()
+            page = browser.new_page()
+            page.context.add_cookies([dict(name=SESSION_COOKIE, value=token, url=base)])
+            panel = page.locator('.board-row[data-id="epic_001"] .card-review').first
+            page.add_init_script("""(() => {
+                let boards = 0;
+                if (sessionStorage.held) return;
+                sessionStorage.held = "yes";
+                const original = window.fetch;
+                window.fetch = async function(url, ...args) {
+                    if (!String(url).includes('/api/board?') || ++boards < 2) return original(url, ...args);
+                    window.fetch = original;
+                    const response = await original(url, ...args);
+                    await new Promise(resolve => { window.releaseBoard = resolve });
+                    return response;
+                };
+            })()""")
+            page.goto(base)
+            page.wait_for_function("!!window.releaseBoard", timeout=8000)
+            playwright.expect(panel).to_be_visible(timeout=3000)
+            playwright.expect(panel).to_contain_text("Last inspected destination: main")
+            playwright.expect(page.locator('.board-row[data-id="epic_001"]').first.locator(f'a[href="{record["url"]}"]').first).to_have_attribute("href", record["url"])
+            assert not observed
+            host.update(state="merged", merge_sha="d" * 40)
+            control = page.locator('.board-row[data-id="epic_001"]').first.get_by_role("button", name="Recheck now")
+            with page.expect_response("**/open-reviews/recheck") as response:
+                control.press("Enter")
+            assert response.value.ok, response.value.text()
+            playwright.expect(panel).to_contain_text("Host merge confirmed")
+            playwright.expect(panel).to_contain_text("closeout pending")
+            previous = panel.element_handle()
+            page.evaluate("window.releaseBoard()")
+            page.wait_for_function("node => !node.isConnected", arg=previous, timeout=8000)
+            playwright.expect(panel).to_contain_text("Host merge confirmed")
+            playwright.expect(panel).to_contain_text("closeout pending")
+            playwright.expect(control).to_be_focused()
+            assert observed == [record["url"]]
+            page.reload(wait_until="domcontentloaded")
+            playwright.expect(panel).to_contain_text("Host merge confirmed")
+            playwright.expect(panel).to_contain_text("closeout pending")
+            assert observed == [record["url"]]
+
+            # A fresh service and browser context must recover from the registry.
+            browser.close()
+            server.shutdown()
+            thread.join()
+            server.server_close()
+            server, thread, base = start_server()
+            browser = runtime.chromium.launch()
+            page = browser.new_page(viewport={"width": 390, "height": 844}, color_scheme="light")
+            page.context.add_cookies([dict(name=SESSION_COOKIE, value=token, url=base)])
+            page.goto(base, wait_until="domcontentloaded")
+            restored = page.locator('.board-row[data-id="epic_001"] .card-review').first
+            playwright.expect(restored).to_contain_text("Host merge confirmed")
+            playwright.expect(restored).to_contain_text("closeout pending")
+            assert observed == [record["url"]]
+            browser.close()
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
+
+
+@pytest.mark.parametrize("scenario", ["stacked", "last", "closed"])
+def test_feature_card_recovery(tmp_path, monkeypatch, scenario):
+    import subprocess
+    from types import SimpleNamespace
+
+    from cascade import review, review_health, tracking
+    from cascade.completion_reconcile import reconcile_completion
+    from cascade.watchdog.events import read_events
+    from tests.test_stacked_review_recovery import _accepted, _stacked_board
+
+    playwright = pytest.importorskip("playwright.sync_api")
+    root = make_repo(tmp_path, git=True)
+    owner = "feat_002"
+    if scenario == "stacked":
+        _stacked_board(root)
+        review._update_record(root, "feat_001", {"closed": False})
+        target = "feat/feat_001"
+    else:
+        add_doc(root, id="epic_001", title="Parent", tier="epic", status="active")
+        add_doc(root, id=owner, title="Final", tier="feature", parent="epic_001",
+                status="completed" if scenario == "last" else "active")
+        target = "epic/epic_001"
+        if scenario == "closed":
+            target += "-" + "long-destination" * 8
+    sha = review.head_sha(root)
+    if scenario == "last":
+        subprocess.run(["git", "branch", target, sha], cwd=root, check=True)
+    record = review._update_record(root, owner, {
+        "url": "https://github.com/o/r/pull/2", "number": "2", "forge": "github",
+        "source_branch": "feat/feat_002", "target_branch": target, "draft": False,
+        "source_head": sha, "target_head": sha,
+    }, create=True)
+    monkeypatch.setattr(tracking, "remote_url", lambda *a, **kw: "https://github.com/o/r")
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    host = _periodic_snapshot(record)
+    observations = []
+
+    def inspect_host(checkout, request):
+        observations.append((request.url, host["state"]))
+        return host.copy()
+
+    monkeypatch.setattr(review_health, "merge_request_snapshot", inspect_host)
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda _, mr: (
+        host.copy() if mr.url == record["url"] else {"state": "open", "comments": []}
+    ))
+    worktree = SimpleNamespace(path=root) if scenario == "last" else None
+    monkeypatch.setattr(review, "get_integration_worktree", lambda *a, **kw: worktree)
+    monkeypatch.setattr(review, "_sync_merged_target", lambda *a, **kw: sha)
+    monkeypatch.setattr(review, "push_branch", lambda *a, **kw: None)
+    token = "local-session"
+    server = serve(root=root, host="127.0.0.1", port=_free_port(),
+                   human_identity_verifier=LocalHumanIdentityVerifier("local:operator", token))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with playwright.sync_playwright() as runtime:
+            browser = runtime.chromium.launch()
+            page = browser.new_page()
+            page.context.add_cookies([dict(name=SESSION_COOKIE, value=token, url=base)])
+            page.goto(base)
+            row = page.locator('.board-row[data-id="feat_002"]').first
+            panel = row.locator(".card-review")
+            playwright.expect(panel).to_contain_text(target)
+            playwright.expect(panel).to_contain_text("cannot guarantee")
+            playwright.expect(row.locator(f'a[href="{record["url"]}"]').first).to_be_visible()
+            control = row.get_by_role("button", name="Recheck now")
+            if scenario == "closed":
+                # Hover scrolls into view and retries on the replacement card
+                # if a board refresh detaches the row during the action.
+                for width in (1280, 390):
+                    page.set_viewport_size({"width": width, "height": 844})
+                    for scheme in ("light", "dark"):
+                        page.emulate_media(color_scheme=scheme)
+                        page.add_style_tag(content=".card-review, .card-review * {font-size: 20px !important}")
+                        playwright.expect(panel).to_be_visible()
+                        panel.hover(timeout=5000)
+                        playwright.expect(panel).to_be_in_viewport()
+                        assert panel.evaluate("e => e.clientWidth > 0 && e.scrollWidth <= e.clientWidth + 1")
+                        playwright.expect(control).to_be_visible(timeout=3000)
+                        control.hover(timeout=5000)
+                        playwright.expect(control).to_be_in_viewport(ratio=0.99)
+                host.update(state="closed")
+            else:
+                host.update(_accepted(record, sha, sha))
+            with page.expect_response("**/open-reviews/recheck") as response:
+                control.press("Enter")
+            assert response.value.ok, response.value.text()
+            assert observations == [(record["url"], host["state"])]
+            if scenario == "stacked":
+                playwright.expect(panel).to_contain_text("verify stack predecessor")
+                playwright.expect(panel).to_contain_text("Owner: feature_team:feat_002")
+                assert panel.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+            if scenario == "closed":
+                # Manual health may defer a closed observation to the recovery pass.
+                assert response.value.json()["outcome"] != "merged"
+                review.reconcile_feature_review_completions(root, feature_ids={owner})
+            page.reload()
+            if scenario == "closed":
+                playwright.expect(panel).to_contain_text("closed without merge")
+                playwright.expect(row.locator(f'a[href="{record["url"]}"]').first).to_be_visible()
+                playwright.expect(panel).to_contain_text("Ask the owner to restore the registered review")
+            playwright.expect(page.locator(".board-row").first).to_be_visible()
+            browser.close()
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
+
+    saved = review.review_record_for_feature(owner, root=root)
+    if scenario == "closed":
+        assert saved.get("observed_review_state") == "closed"
+        assert not saved.get("accepted_merge_sha")
+    assert bool(saved.get("completion_receipt")) == (scenario == "last")
+    if scenario == "stacked":
+        assert review.feature_review_view(owner, root=root)["state"] == "awaiting_integration"
+    # Restart the reconciliation reader without any browser or forge mocks.
+    import sys
+
+    subprocess.run(
+        [sys.executable, "-c",
+         "from pathlib import Path\n"
+         "import sys\n"
+         "from cascade.completion_reconcile import reconcile_completion\n"
+         "assert sys.argv[2] not in reconcile_completion(Path(sys.argv[1]))['features']",
+         str(root), owner],
+        check=True,
+    )
+    assert owner not in reconcile_completion(root)["features"]
+    assert review.review_record_for_feature(owner, root=root).get("completion_receipt") == saved.get("completion_receipt")
+    events, _ = read_events("epic_001", 0, root=root)
+    completed = [event for event in events if event.type == "FeatureCompleted"
+                 and event.payload.get("feature_id") == owner]
+    assert len(completed) == int(scenario == "last")

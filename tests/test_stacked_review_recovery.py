@@ -236,8 +236,9 @@ def test_epic_recovery_creates_one_epic_review_and_preserves_provenance(
     assert updated["stacked_reconciliation"]["originating_review"] == gap.accepted_review
 
 
+@pytest.mark.parametrize("manual", [False, True])
 def test_reconciled_stacked_review_completes_and_releases_dependent_once(
-    tmp_path: Path, monkeypatch
+    tmp_path: Path, monkeypatch, manual
 ) -> None:
     """The feat_029_002 race stays pending until its Epic review lands."""
 
@@ -296,10 +297,59 @@ def test_reconciled_stacked_review_completes_and_releases_dependent_once(
     snapshot = _accepted(record, merge, merge)
     monkeypatch.setattr(review, "merge_request_snapshot", lambda *_a, **_k: snapshot)
 
-    first = reconcile_completion(root)
-    second = reconcile_completion(root)
-    assert first["features"] == ["feat_002"]
-    assert second["features"] == []
+    from cascade.automation import wake_selected_review
+
+    stale = {**record, "current_generation": -1}
+    assert not wake_selected_review(root, "feat_002", stale, snapshot)["features"]
+    assert not wake_selected_review(root, "feat_002", record, {**snapshot, "url": "other"})["features"]
+    assert not review.feature_review_view("feat_002", root=root).get("closeout_step")
+    if not manual:
+        assert not wake_selected_review(root, "feat_002", record, {**snapshot, "state": "closed"})["features"]
+    record = review.review_record_for_feature("feat_002", root=root)
+    if manual:
+        from cascade import automation, review_health
+
+        add_doc(root, id="epic_002", title="Other", tier="epic", status="active")
+        for fid in ("feat_004", "feat_005"):
+            add_doc(root, id=fid, title=fid, tier="feature", status="active", parent="epic_002")
+        review._update_record(root, "feat_004", _review("feat_004", "epic/epic_002"), create=True)
+        reads = []
+        dispatch = []
+
+        def observe(_root, request):
+            reads.append(request.url)
+            assert request.url == record["url"]
+            return snapshot
+
+        monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+        monkeypatch.setattr(review_health, "merge_request_snapshot", observe)
+        monkeypatch.setattr(review, "merge_request_snapshot", observe)
+        monkeypatch.setattr("cascade.completion_reconcile.try_complete_feature",
+                            lambda fid, **kw: pytest.fail(f"unexpected closeout {fid}"))
+        monkeypatch.setattr(automation, "read_automation_config", lambda _: SimpleNamespace(enabled=True))
+        monkeypatch.setattr(automation, "compute_boss_view", lambda **kw: SimpleNamespace(
+            dispatchable_features=["feat_003", "feat_005"] if not dispatch else ["feat_005"],
+        ))
+
+        def start(fid, actor, **kw):
+            dispatch.append(fid)
+            return SimpleNamespace(ok=True)
+
+        monkeypatch.setattr(automation, "dispatch_feature", start)
+        result = review_health.reconcile_open_review_health(
+            root, owner_id="feat_002", recheck_token=review.review_recheck_token(record),
+        )
+        assert reads == [record["url"]], result
+        assert dispatch == ["feat_003"]
+        automation.reset_automation_memory()
+    else:
+        assert wake_selected_review(root, "feat_002", record, snapshot)["features"] == ["feat_002"]
+    receipt = review.review_record_for_feature("feat_002", root=root)["completion_receipt"]
+    assert wake_selected_review(root, "feat_002", record, snapshot)["features"] == []
+    assert review.review_record_for_feature("feat_002", root=root)["completion_receipt"] == receipt
+    if manual:
+        assert reads == [record["url"]], result
+        assert dispatch == ["feat_003"]
     readiness = compute_feature_readiness("feat_003", root=root)
     assert readiness is not None
     assert "unmet_deps:feat_002" not in readiness.blockers
@@ -324,14 +374,33 @@ def test_accepted_on_open_stack_is_not_an_open_review_or_epic_completion(tmp_pat
     review._update_record(root, "feat_001", {"closed": False})
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     child = review._update_record(root, "feat_002", {"source_head": sha})
-    monkeypatch.setattr(review, "merge_request_snapshot", lambda _, mr: (
-        _accepted(child, sha, sha) if mr.source_branch == "feat/feat_002"
-        else {"state": "open", "comments": []}
-    ))
     monkeypatch.setattr(review, "get_integration_worktree", lambda *a: None)
-    review.poll_feature_reviews(root)
+
+    # Only the direct predecessor may be queried by the selected stack.
+    def predecessor_only(_root, request):
+        assert request.source_branch == "feat/feat_001"
+        return {"state": "open", "comments": []}
+
+    monkeypatch.setattr(review, "merge_request_snapshot", predecessor_only)
+    from cascade import review_health
+
+    monkeypatch.setattr(review_health, "detect_forge", lambda _: "github")
+    calls = []
+
+    def externally_merged(_root, request):
+        calls.append(request.url)
+        return _accepted(child, sha, sha)
+
+    monkeypatch.setattr(review_health, "merge_request_snapshot", externally_merged)
+    review_health.reconcile_open_review_health(
+        root, owner_id="feat_002", recheck_token=review.review_recheck_token(child),
+    )
+    assert calls == [child["url"]]
+    monkeypatch.setattr(review, "merge_request_snapshot", lambda *_: pytest.fail("card queried host"))
     row = review.feature_review_view("feat_002", root=root)
     assert row["state"] == "awaiting_integration"
+    assert row["blocker_owner"] == "boss"
+    assert row["closeout_step"]
     assert row["integration_feature_id"] == "feat_001"
     assert row["integration_review_url"].endswith("feat_001")
     review._update_record(root, "feat_001", {"draft": True})

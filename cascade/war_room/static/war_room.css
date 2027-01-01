@@ -1878,3 +1878,20 @@ button {
   .task-timing-metric { white-space: normal; flex-basis: 100%; }
   .task-attempt { padding-inline: 0.35rem 0; }
 }
+
+.card-review {
+  margin-block: 0.4rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.card-review > div + div {
+  margin-top: 0.25rem;
+}
+
+.board-row-actions button[aria-disabled="true"] {
+  cursor: progress;
+  color: var(--muted);
+}

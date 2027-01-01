@@ -62,6 +62,74 @@ or replacement is reflected on the next read. The projection owns no transition
 or approval and needs no restart recovery. See the [board browser
 tests](../../tests/war_room/test_ui_render.py).
 
+## Review actions and closeout feedback
+
+**REQ-WARROOM-MERGE-001**. The Feature and Epic cards must show the host review
+and its actual target before a merge request. Keep the target visible when it
+is another Feature. Give the operator two independently updated facts on the
+card so the operator can distinguish the host disposition from the current Cascade closeout step. Show the
+responsible owner with a blocker. An older board response for the same card
+must not overwrite a newer action result. Reopening the card recovers the
+latest persisted observation. Use the review link and **Recheck now** for an
+unavailable merge or uncertain submission.
+
+The [review boundary](../DESIGN.md#operator-merge-and-delivery-confirmation)
+owns admission and recovery. The board and Open Reviews share `merge_identity`, `merge_token` and the
+generation's `merge_attempt`. [`handle_post_review_merge`](review_routes.py)
+authenticates POST `/api/open-reviews/merge` with exactly `work_id` and
+`merge_token`. The response carries disposition, reason, registered URL and
+route facts when available. Stock GitHub and GitLab return `unsupported` with
+`open_host_review_destination_guard_unavailable` and the target captured at
+preflight. The host review link lets the operator inspect subsequent retargets.
+Changed heads require refresh. Only confirmed
+supplies a host merge SHA. Queued and uncertain keep observation available.
+[`handle_post_review_recheck`](review_routes.py)
+authenticates explicit observation and [`feature_review_views`](../review.py)
+projects stored results. The [native HTTP and Dashboard Code views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl)
+identify those entry points. [Open Reviews HTTP tests](../../tests/war_room/test_open_reviews_api.py)
+cover local identity and repeated rechecks.
+
+**DEC-WARROOM-MERGE-001**. The registered review generation owns durable
+outcomes; the card owns only transient request and focus state. Both stock
+hosts require the host review because their submission guards cannot bind the
+inspected destination throughout execution. Show that reason beside the actual
+destination and registered link. A host-confirmed merge remains visible while
+Cascade acceptance, stacked integration or cleanup is pending. Recheck remains
+available after an operator merges at the host. A late response belongs only to
+its original review generation and cannot regress a newer confirmed observation.
+
+The [buildRow](static/war_room.js) card entry point consumes
+[feature_review_views](../review.py), including its Epic recovery projection.
+[appendReviewActions](static/war_room.js) reads the Feature review or the Epic
+implementation review’s recovery entry. It displays both branch heads and
+uses the registered host capability to choose the submission path. The board
+replaces transient request state when the owner leaves scope or the inspected
+identity changes. A matching confirmation takes precedence over a delayed
+pending observation. A recheck can return a closeout wait before the board
+refresh finishes. [Card journeys](../../tests/war_room/test_review_cards.py)
+exercise keyboard access, reload and response ordering.
+The browser posts only the inspected token to the authenticated routes above;
+server observations and existing receipts restore the card after reload. The
+browser does not persist a separate delivery decision. The shared
+[reconciliation flow](../DESIGN.md#operator-merge-and-delivery-confirmation)
+owns failure and restart behavior.
+
+```mermaid
+flowchart TD
+    Card[Feature or Epic card] --> Inspect[Actual destination and registered host review]
+    Inspect --> Capability{Guarded submission available?}
+    Capability -->|No| Host[Explain destination limit and open host review]
+    Capability -->|Yes| Submit[Submit inspected token]
+    Host --> Recheck[Recheck now]
+    Submit -->|Changed| Inspect
+    Submit -->|Queued or unknown| Recheck
+    Submit -->|Confirmed| Result[Host confirmed; show Cascade step and blocker owner]
+    Recheck --> Observation[Read current registered generation]
+    Observation -->|Confirmed| Result
+    Observation -->|Pending| Inspect
+    Reload[Reload or return to card] --> Observation
+```
+
 ## Epic and Feature cards
 
 **REQ-WARROOM-CARD-001**. Every Epic and Feature card names its current
@@ -2491,3 +2559,5 @@ Verification uses the [bounded attempt projection tests](../../tests/war_room/te
 for in-flight, failed, retried, historical and sessionless evidence, focused and
 full board reads, one-ledger-read behavior, response bounds and exact-identity
 detail states.
+
+Read the stored [review projection](../review.py) for Feature state, closeout_step and blocker_owner. Boss owns pending verification. Epic forge_state, stage and blocker.owner come from the registered Epic snapshot. Card reads use local evidence only.

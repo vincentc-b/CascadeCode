@@ -220,13 +220,17 @@ def test_epic_closes_through_one_idempotent_implementation_review(
     def interrupt_delivery(*args, **kwargs):
         raise OSError("event store unavailable")
 
+    from cascade.automation import wake_selected_review
+    from cascade.review import _load
+
+    registered = _load(root)["epic_001"]
     with monkeypatch.context() as interrupted:
         interrupted.setattr("cascade.boss.epic_complete._emit_epic_completed", interrupt_delivery)
-        assert reconcile_completion(root, review_ids={"epic_001"})["epics"] == []
+        assert wake_selected_review(root, "epic_001", registered, snapshot)["epics"] == []
         assert epic_review_snapshot("epic_001", root=root).verified_closure
         assert not any(e.type == "EpicCompleted" for e in read_events("war_room", 0, root=root)[0])
 
-    assert reconcile_completion(root, review_ids={"epic_001"})["epics"] == ["epic_001"]
+    assert wake_selected_review(root, "epic_001", registered, snapshot)["epics"] == ["epic_001"]
     assert reconcile_completion(root, review_ids={"epic_001"})["epics"] == []
     assert confirm_epic_complete_result("epic_001", "human", root=root).ok
 
