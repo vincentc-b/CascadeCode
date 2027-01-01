@@ -120,7 +120,7 @@ Manifest revision 1 covers 14 prerequisites. All have current verification evide
 - feat_068_002
 - feat_068_001
 
-One Feature owns all four success criteria across the ordinary page, operator actions and controller recovery. Its UI implementation and independent verification Tasks require the scoped UI-design skill. Verify the delivered candidate on desktop and narrow viewports with keyboard focus, visible selection, pending feedback and actionable refusals.
+The original Feature covers all four success criteria across the ordinary page, operator actions and controller recovery. Its UI implementation and independent verification Tasks require the scoped UI-design skill. Verify the delivered candidate on desktop and narrow viewports with keyboard focus, visible selection, pending feedback and actionable refusals.
 
 ## Open questions
 
@@ -135,6 +135,16 @@ In the second case, only one required installation is missing and all other prer
 Change the manifest after selection and before submission. Verify that the panel identifies the stale selection and allows review of the current binding. After a lost acknowledgement or server restart, reopen the panel and reconcile it with the durable record. Repeating the action must not duplicate setup. Use a separate failure fixture to check that retrying verification cannot authorize an installation.
 
 The [controller tests](../../../tests/epic/test_dependency_resume.py), [HTTP action tests](../../../tests/war_room/test_dependency_actions_api.py) and two [listener tests](../../../tests/war_room/test_http_read.py) passed (10 tests). They exercise existing admission, bounded verification, stale bindings, concurrent retry and restart. The fresh-browser approval and ordinary SSH-forwarded journeys require independent evidence against the delivered implementation.
+
+## Integration review
+
+PR #424 delivered feat_068_001 to the Epic branch. At c4b4ba145 the product, tests and architecture matched the independently tested 0ce6a1a89 tree. The [verification report](../../feature_artifacts/feat_068_001/verification.md) records the direct and SSH-forwarded Chromium flows, the two-installation case and receipt recovery. Both successful last-installation journeys reached the Manager and Architect through the real planning graph using a simulated executor and provider. The Epic reran the approval, dependency resume, HTTP action and C4 source-contract suites on the integration checkout. All 250 checks passed.
+
+One interrupted handoff still needs clearer operator feedback. The HTTP drain case in [the action tests](../../../tests/war_room/test_dependency_actions_api.py) verifies zero planning calls after successful setup and returns `planning_status=retry_required`. In a scratch run using the repository DOM fixture, [the shared panel](../../../cascade/war_room/static/dependency_review_ui.js) displayed “Installation approval saved. Dependencies verified. Planning can continue.” for both that result and a queued turn. The HTTP test recovers by resubmitting the POST. Recovery through the ordinary page after drain still needs verification.
+
+Reviewed the root, War Room, Epic and Workspace designs, the Watchdog manual-audit description and the target model, views and source contract against the delivered path. The War Room sequence and Epic and Workspace recovery text describe the controller requesting planning and the worker recording handoff. The repair section still names a removed verifier. Operator-answer, recheck and manual-audit descriptions and diagram labels also retain session-based wording. The native Code model covers the approval journal and controller but does not show the controller's call to the Workspace submission and receipt owner. The existing people, deployment, listener and storage boundaries cover this repair.
+
+Cascade reports the original Feature team has disbanded. [Corrective Feature feat_068_002](../../features/1_backlog/feat_068_002_show_how_to_resume_planning_when_verified_setup_cannot_start_a_turn.md) owns the recovery feedback, ordinary-page verification and architecture reconciliation. Epic merge acceptance remains open.
 
 ## Decision log
 
