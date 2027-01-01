@@ -2,7 +2,7 @@
 id: task_068_001_003
 title: Independently verify local and SSH-forwarded operator journeys on the integrated revision
 tier: task
-status: backlog
+status: completed
 parent: feat_068_001
 children: []
 depends_on:
@@ -11,7 +11,7 @@ owners:
 - swe
 skills:
 - skills/ui-design/SKILL.md
-parent_rev: 3a29f114b2ee21f8e528a291bd4ab8ae04d9a09b
+parent_rev: a0d479f445d8638e497a1f0428e04a07f3b48dd4
 created: '2027-01-01'
 updated: '2027-01-01'
 provider: codex

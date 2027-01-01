@@ -105,3 +105,7 @@ A lost response can hide a successful append. Check durable state and setup coun
 ## Decision log
 
 See parent dec_001.
+
+## Closeout
+
+Completed child work: `task_068_001_001` (Admit scoped local operator actions through the loopback server), `task_068_001_002` (Complete Dependencies and local action controls from the ordinary page), `task_068_001_003` (Independently verify local and SSH-forwarded operator journeys on the integrated revision).

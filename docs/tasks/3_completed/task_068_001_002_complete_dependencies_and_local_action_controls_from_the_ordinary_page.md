@@ -2,7 +2,7 @@
 id: task_068_001_002
 title: Complete Dependencies and local action controls from the ordinary page
 tier: task
-status: backlog
+status: completed
 parent: feat_068_001
 children: []
 depends_on:
@@ -11,7 +11,7 @@ owners:
 - swe
 skills:
 - skills/ui-design/SKILL.md
-parent_rev: f4c944094f99c3314ae5897c616006813645fbc8
+parent_rev: a0d479f445d8638e497a1f0428e04a07f3b48dd4
 created: '2027-01-01'
 updated: '2027-01-01'
 provider: codex

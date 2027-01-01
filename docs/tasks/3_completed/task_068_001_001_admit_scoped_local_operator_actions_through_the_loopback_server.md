@@ -2,7 +2,7 @@
 id: task_068_001_001
 title: Admit scoped local operator actions through the loopback server
 tier: task
-status: active
+status: completed
 parent: feat_068_001
 children: []
 depends_on: []
