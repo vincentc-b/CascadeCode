@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from cascade.amendments.types import Amendment
+from cascade.board.paths import legal_folder
 from cascade.board.types import BoardIndex, WorkDoc, WorkMeta
 from cascade.comments.types import Comment
 from cascade.feature.briefing import BriefingPack
@@ -1751,6 +1752,7 @@ def board_view_from_index(
         feature_delivery_satisfies_integration,
         feature_delivery_views,
         feature_review_views,
+        epic_delivery_status,
         epic_review_snapshots,
     )
     from cascade.agent.turn_registry import live_turns
@@ -1768,6 +1770,10 @@ def board_view_from_index(
     epic_metas = [meta for meta in all_metas if meta.tier == "epic"]
     epic_snapshots = epic_review_snapshots([meta.id for meta in epic_metas], root=root)
     staged_epics = epic_close_documents_staged(epic_metas, root=root)
+    epic_statuses = {
+        meta.id: epic_delivery_status(meta, epic_snapshots[meta.id], staged=staged_epics.get(meta.id, False))
+        for meta in epic_metas
+    }
     from cascade.war_room.completed_epics import (
         bound_completed_epic_rows,
         completed_epics_board_settings,
@@ -1780,14 +1786,8 @@ def board_view_from_index(
         active_epics = set()
         completed_epics = []
         for meta in epic_metas:
-            folder = column_folder_for_meta(meta, root=root)
-            snapshot = epic_snapshots[meta.id]
-            if snapshot and snapshot.verified_closure:
-                completed_epics.append(meta.id)
-            elif folder == "2_active" or (folder == "3_completed" and (
-                (snapshot is not None and snapshot.stage != "completed")
-                or (snapshot is None and staged_epics.get(meta.id, False))
-            )):
+            folder = legal_folder(epic_statuses[meta.id])
+            if folder == "2_active":
                 active_epics.add(meta.id)
             elif folder == "3_completed":
                 completed_epics.append(meta.id)
@@ -1900,10 +1900,8 @@ def board_view_from_index(
         approval_state = "unknown"
         approval_revision = None
         key = _TIER_TO_VIEW_KEY[meta.tier]
-        folder = column_folder_for_meta(meta, root=root)
-        snapshot = epic_snapshots.get(meta.id)
-        if snapshot and snapshot.verified_closure:
-            folder = "3_completed"
+        folder = (legal_folder(epic_statuses[meta.id]) if meta.tier == "epic"
+                  else column_folder_for_meta(meta, root=root))
         item = work_meta_to_dict(
             meta,
             root=root,
@@ -2052,25 +2050,9 @@ def board_view_from_index(
                 if failure:
                     item["publication_failure"] = failure
         close_review = item.get("implementation_review")
-        if (
-            meta.tier == "epic"
-            and folder == "3_completed"
-            and (
-                (
-                    isinstance(close_review, dict)
-                    and close_review.get("close_stage") != "completed"
-                )
-                or (close_review is None and staged_epics.get(meta.id, False))
-            )
-        ):
-            # The reviewed source doc is staged in completed before the forge
-            # merge. Keep the Epic visible as active until close reconciliation
-            # verifies that the review landed.
-            folder = "2_active"
-            item["status"] = "active"
+        if meta.tier == "epic":
+            item["status"] = epic_statuses[meta.id]
         if folder == "3_completed" and meta.tier == "epic":
-            if snapshot and snapshot.verified_closure:
-                item["status"] = "completed"
             item["team_phase"] = "closed"
         if folder == "2_active" and meta.tier in {"epic", "feature"}:
             owned = [child for child in children.get(meta.id, ()) if child.status != "cancelled"]

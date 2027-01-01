@@ -28,7 +28,7 @@ from cascade.board.store import (
     read_doc_in_worktree,
     save_doc,
 )
-from cascade.board.types import BoardIndex, WorkDoc, WorkMeta
+from cascade.board.types import BoardIndex, WorkDoc, WorkMeta, WorkStatus
 from cascade.periodic_checks import (
     CheckObservation, material_generation, review_outcome, validate_observation,
 )
@@ -372,6 +372,18 @@ def epic_review_snapshot_from_record(record: object) -> EpicReviewSnapshot | Non
     ):
         return replace(snapshot, verified_closure=True)
     return snapshot
+
+
+def epic_delivery_status(
+    meta: WorkMeta, snapshot: EpicReviewSnapshot | None, *, staged: bool,
+) -> WorkStatus:
+    """The registered merge decides delivery. An unpublished checkout is still active."""
+    if meta.status not in {"active", "completed"}:
+        return meta.status
+    # A legacy local close can record a stage without registering a PR.
+    if snapshot and (snapshot.review_url or snapshot.stage != "completed"):
+        return "completed" if snapshot.verified_closure else "active"
+    return "active" if staged else meta.status
 
 
 def epic_close_document_staged(meta: WorkMeta, *, root: Path) -> bool:

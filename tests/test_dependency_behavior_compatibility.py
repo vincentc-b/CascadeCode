@@ -279,3 +279,79 @@ def test_completed_feature_dependency_does_not_replace_task_review_gate(
     result = dispatch_task("task_001", "human", root=root)
     assert result.ok is False
     assert result.reason == "feature_awaiting_merge"
+
+
+@pytest.mark.parametrize("merged", [False, True])
+def test_epic_card_and_activation_follow_registered_merge(monkeypatch, tmp_path, merged):
+    from cascade.review import EpicReviewSnapshot, persist_epic_review_snapshot
+    from cascade.war_room.serialize import board_view_from_index
+    from cascade.watchdog.dispatch import _deps_met
+    from cascade.workspace.integration_worktree import refresh_merged_board
+    from tests.lifecycle.scenario import quiet_lifecycle_dispatch
+    from tests.support import commit_board, configure_dispatch_provider
+
+    quiet_lifecycle_dispatch(monkeypatch)
+    root = make_repo(tmp_path, git=True)
+    sel = configure_dispatch_provider(monkeypatch, root)
+    add_doc(
+        root,
+        id="epic_001",
+        title="first",
+        tier="epic",
+        status="active" if merged else "completed",
+    )
+    add_doc(
+        root,
+        id="epic_002",
+        title="next",
+        tier="epic",
+        status="ready_to_plan",
+        depends_on=["epic_001"],
+    )
+    commit_board(root, message="seed")
+    review = EpicReviewSnapshot(
+        stage="completed" if merged else "implementation_review_pending",
+        review_url="https://github.example/o/r/pull/1",
+        source_branch="epic/epic_001",
+        target_branch="main",
+        forge_state="merged" if merged else "open",
+        generation=1,
+        observation_identity="1" * 64,
+        verified_closure=merged,
+    )
+    assert persist_epic_review_snapshot("epic_001", review, root=root)
+    board = refresh_merged_board(root)
+    view = board_view_from_index(board, root=root, focused=True)
+    col = next(
+        k for k, v in view["epics"].items() if any(x["id"] == "epic_001" for x in v)
+    )
+    dep = _deps_met(board, board.by_id["epic_002"], root=root)
+    result = activate_epic(
+        "epic_002",
+        "human",
+        root=root,
+        accepted_selection=sel,
+        expected_document_revision=read_doc("epic_002", root=root).sha,
+    )
+    assert col == ("3_completed" if merged else "2_active")
+    assert dep == result.ok == merged
+
+
+def test_unpublished_epic_checkout_cannot_release_dependency(tmp_path, monkeypatch):
+    from cascade.board.store import move_doc
+    from cascade.workspace.integration_worktree import integration_worktree_path, refresh_merged_board
+    from tests.lifecycle.scenario import quiet_lifecycle_dispatch
+    from tests.support import commit_board, configure_dispatch_provider
+
+    quiet_lifecycle_dispatch(monkeypatch)
+    root = make_repo(tmp_path, git=True)
+    selection = configure_dispatch_provider(monkeypatch, root)
+    add_doc(root, id="epic_001", title="First", tier="epic", status="ready_to_plan")
+    add_doc(root, id="epic_002", title="Next", tier="epic", depends_on=["epic_001"])
+    commit_board(root, message="seed")
+    assert activate_epic("epic_001", "human", root=root, accepted_selection=selection,
+                         expected_document_revision=read_doc("epic_001", root=root).sha).ok
+    move_doc("epic_001", "completed", root=integration_worktree_path("epic", "epic_001", trunk=root))
+    board = refresh_merged_board(root)
+    assert board.by_id["epic_001"].status == "completed"
+    assert not evaluate_dependencies(board.by_id["epic_002"], board=board, root=root).satisfied
