@@ -2,7 +2,7 @@
 id: feat_071_002
 title: Reconcile an observed merge immediately
 tier: feature
-status: active
+status: completed
 parent: epic_071
 children:
 - task_071_002_001
