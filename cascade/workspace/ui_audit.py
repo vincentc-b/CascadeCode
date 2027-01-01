@@ -17,12 +17,14 @@ import uuid
 from pathlib import Path
 
 from cascade.workspace.errors import WorkspaceError
+from cascade.workspace.integration_worktree import locate_trunk
 from cascade.workspace.types import ProjectContext
 from cascade.workspace.visual_context import (
     resolve_visual_context,
     stage_visual_context,
 )
 
+ADAPTER_VERSION = "1.1.0"
 ARCHIVE_SHA256 = "58cc86f8f64848505fc71d90ed9f45df7e2b4d3cac10b3f7ff891d1d06d3ce73"
 ENGINE_SHA256 = "0354725e3ddf16801514decb27d0a21d41c2451b524608065f07689cfa57c3d8"
 UPSTREAM = "cd6468b3fa292d0c1625ebf275e0221d14858b77"
@@ -41,6 +43,35 @@ EXCLUDED_DIRS = {"vendor", "vendors", "node_modules", "dist", "build", "generate
 
 class AuditError(Exception):
     """An incomplete or refused audit attempt."""
+
+
+def project_tool_paths(target: Path) -> tuple[Path, Path]:
+    """Stable, versioned destinations for new project-scoped declarations."""
+    folder = (
+        locate_trunk(target) / ".cascade" / "tools" / "impeccable"
+        / f"{SKILL_VERSION}-{ENGINE_VERSION}-linux-x86_64"
+    )
+    paths = folder / "impeccable-source.tar.gz", folder / "impeccable"
+    if any(path.resolve() != path for path in paths):
+        raise AuditError("project tool paths must not contain symbolic links")
+    return paths
+
+
+def planning_tool_paths(target: Path) -> tuple[Path, Path] | None:
+    """Only suggest shared pins to projects that adopted this adapter."""
+    guide = target / "skills/ui-design/SKILL.md"
+    try:
+        if not guide.is_file() or guide.resolve() != guide:
+            return None
+        with guide.open("rb") as stream:
+            text = stream.read(64 * 1024)
+        if not all(value.encode() in text for value in (
+            f"  version: {ADAPTER_VERSION}\n", ARCHIVE_SHA256, ENGINE_SHA256
+        )):
+            return None
+        return project_tool_paths(target)
+    except (OSError, RuntimeError, AuditError):
+        return None
 
 
 def _digest(path: Path) -> str:
@@ -310,7 +341,7 @@ def run_ui_audit(
     )
     evidence = {
         "schema_version": 1, "run_id": uuid.uuid4().hex, "advisory": True,
-        "adapter_version": "1.0.0", "runner_sha256": _digest(Path(__file__)),
+        "adapter_version": ADAPTER_VERSION, "runner_sha256": _digest(Path(__file__)),
         "complete": False, "status": "incomplete", "errors": [], "commands": [],
         "target_root": str(root), "tracking_root": str(project.tracking.root),
         "architecture_destination": project.architecture_destination,
@@ -467,15 +498,28 @@ def run_ui_audit(
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("target-root", "tracking-root", "surface", "visual-path", "archive", "engine",
+    for name in ("target-root", "tracking-root", "surface", "visual-path",
                  "output", "context-marker", "lookup-expected"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--project-tools", action="store_true",
+                        help="Use the project's pinned Impeccable files without installing anything")
+    parser.add_argument("--archive")
+    parser.add_argument("--engine")
     parser.add_argument("--architecture-destination", choices=("target", "tracking"), default="target")
     parser.add_argument("--scan", action="append", required=True)
     parser.add_argument("--token", action="append", default=[])
     parser.add_argument("--exclude", action="append", default=[])
     parser.add_argument("--lookup-term", action="append", default=[])
     args = parser.parse_args(argv)
+    if args.project_tools:
+        if args.archive or args.engine:
+            parser.error("--project-tools cannot be combined with --archive or --engine")
+        try:
+            args.archive, args.engine = project_tool_paths(Path(args.target_root))
+        except (OSError, RuntimeError, AuditError) as exc:
+            parser.error(str(exc))
+    elif not (args.archive and args.engine):
+        parser.error("specify --project-tools or both --archive and --engine")
     project = ProjectContext.split(Path(args.target_root), Path(args.tracking_root),
                                    architecture_destination=args.architecture_destination)
     # SIGTERM permits supervised cancellation to publish an interrupted artifact.

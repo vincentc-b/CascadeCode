@@ -569,7 +569,8 @@ semantic lint gate. Read the [design skill](skills/design/SKILL.md) and
 ## Visual context for UI work
 
 For planned UI work, use the [versioned scoped UI adapter](skills/ui-design/SKILL.md)
-to select upstream guidance and record experience acceptance. Feature teams
+to define the flow, states and experience acceptance from repository guidance.
+Reading the guide requires no Impeccable download. Feature teams
 assign the adapter through Task skills metadata to scoped UI implementation
 and independent verification Tasks. Non-UI Tasks use the existing role
 defaults. Installing repository guidance does not acquire Impeccable;
@@ -579,10 +580,13 @@ The product-side [PRODUCT.md](PRODUCT.md) and [War Room visual specification](ca
 carry product and visual guidance. Follow the [Workspace context contract](cascade/workspace/DESIGN.md#visual-context-ownership)
 to use them with a tool that expects conventional filenames.
 
-Use the already approved Impeccable skill archive (4.13.16,
-`cd6468b3fa292d0c1625ebf275e0221d14858b77`) and engine (0.1.51) from the
-registered Epic dependency location. Verify the digests against the approved
-dependency evidence before invocation. The following local Python usage assumes
+For work requiring upstream guidance or native checks, use the files in the
+current dependency manifest. New Linux x86-64 declarations can use the
+`ui_toolchain` paths under the product trunk's
+`.cascade/tools/impeccable/4.13.16-0.1.51-linux-x86_64/`. Each Epic verifies
+the pinned files independently. Missing files require explicit setup approval.
+Keep shared files through Epic cleanup and preserve existing Epic-local bindings.
+The following local Python usage assumes
 the existing engine, an absolute verified engine path, and a resolved
 ProjectContext. Use the actual project context for split tracking layouts.
 
@@ -652,8 +656,10 @@ The Workspace runner uses the pinned local archive and engine described in
 [the UI adapter](skills/ui-design/SKILL.md). Supply the actual product and
 tracking checkout roots, explicit scan scope, visual context, and a previously
 unused JSON destination in an authorized work-artifact directory outside the declared scan scope. For the War
-Room pilot, set `AUDIT_DEPS` to the approved absolute Epic dependency directory
-and `AUDIT_OUTPUT` to an unused absolute evidence filename.
+Room pilot, set `AUDIT_OUTPUT` to an unused absolute evidence filename.
+Use `--project-tools` for the shared files. For an existing Epic-local manifest,
+replace that flag with `--archive "$AUDIT_DEPS/impeccable-source.tar.gz" --engine "$AUDIT_DEPS/impeccable"`
+using its approved absolute directory. Both modes check the pins before use.
 
 ```sh
 python -m cascade.workspace.ui_audit \
@@ -668,8 +674,7 @@ python -m cascade.workspace.ui_audit \
   --scan cascade/war_room/templates \
   --scan cascade/war_room/static \
   --exclude cascade/war_room/static/vendor \
-  --archive "$AUDIT_DEPS/impeccable-source.tar.gz" \
-  --engine "$AUDIT_DEPS/impeccable" --output "$AUDIT_OUTPUT"
+  --project-tools --output "$AUDIT_OUTPUT"
 ```
 
 For split repositories, supply the configured tracking root and

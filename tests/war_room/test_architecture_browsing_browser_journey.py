@@ -1356,6 +1356,10 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
             )
         elif family == "ui-audit":
             nodes = (
+                ("epic-team", "epic", "epic.review-context", "authoring_context"),
+                ("epic-team", "epic", "epic.setup-policy", "_require_policy_allows"),
+                ("workspace", "workspace", "workspace.plan-tools", "planning_tool_paths"),
+                ("workspace", "workspace", "workspace.project-tools", "project_tool_paths"),
                 ("workspace", "workspace", "workspace.ui-audit-main", "main"),
                 ("workspace", "workspace", "workspace.ui-audit-run", "run_ui_audit"),
                 ("workspace", "workspace", "workspace.ui-audit-select", "select_sources"),
