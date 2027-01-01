@@ -352,7 +352,7 @@
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       if (submit.disabled) return;
-      actionStatus.textContent = "Submitting authenticated repair request…";
+      actionStatus.textContent = "Submitting repair request…";
       if (document.activeElement === submit) actionStatus.focus();
       submit.disabled = true;
       submit.textContent = "Requesting…";
@@ -524,7 +524,7 @@
       const key = review.periodic_check.scope === "owned_delivery" ? review.periodic_check.check_id : id;
       if (recheckPending[key]) return;
       recheckPending[key] = true;
-      recheckResults[key] = "Requesting authenticated observation…";
+      recheckResults[key] = "Requesting a fresh observation…";
       if (lastData) render(lastData);
       try {
         const response = await apiPost("/api/open-reviews/recheck", {
@@ -614,7 +614,7 @@
           source: "war_room",
           review_health: review.evidence || {},
         },
-        approval_reference: "authenticated-human:" + featureId,
+        approval_reference: "local:operator:" + featureId,
         scope_reference: "open-review:" + identity.review_url,
       });
       const task = review.repair?.blocker?.resume_task_id;

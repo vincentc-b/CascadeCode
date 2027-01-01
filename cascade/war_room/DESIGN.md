@@ -2219,6 +2219,15 @@ returned projection, so a new click requests a fresh check rather than replaying
 a completed result. The server still owns durable attempt deduplication and
 the [Epic verification and mutation gates](../epic/DESIGN.md#software-dependency-verification-and-bootstrap).
 
+[renderInto](static/dependency_review_ui.js) starts each projection with an empty
+selection. The operator reviews the manifest revision and expanded bindings,
+then selects entries for one POST. Pending approval locks the choices. A stale
+projection resets selection and an uncertain acknowledgement triggers a
+canonical read before another selection. Current approvals identify saved
+consent independently of outstanding verification. Verified entries retain their
+receipts. Only current receipts covering every submitted binding at the same
+Epic and manifest revision resolve a lost acknowledgement as saved.
+
 The informational package review is supplied by the Epic-owned
 [projection contract](../epic/DESIGN.md#resolved-dependency-review-evidence).
 [work_meta_to_dict and board_view_from_index](serialize.py) consume

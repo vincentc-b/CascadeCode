@@ -266,6 +266,13 @@ describes the request scope, deadlines and failure behavior.
 
 ### Following work in the War Room
 
+Open the ordinary local War Room page directly or through an SSH local port
+forward. In **Review dependencies**, inspect the manifest revision and each
+exact installation binding, including cleanup. Select only the installations
+you authorize and click **Approve selected installations** once. Check current
+approvals and outstanding verification results before retrying. If the scope
+changes, review the refreshed bindings and select again.
+
 After a lifecycle action, the board requests the current state immediately.
 An open, visible tab also receives events when the local worker records a
 Task change, updates a Feature review or starts or finishes a team turn.

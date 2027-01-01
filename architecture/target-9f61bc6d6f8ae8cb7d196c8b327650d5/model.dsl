@@ -8372,7 +8372,7 @@ code_epic_dependency_executor = element "LocalBoundedDependencyExecutor" "Class"
     }
 }
 
-code_dashboard_dependency_retry = element "renderInto" "Function" "Renders outstanding prerequisites before informational packages and distinct eligible actions." {
+code_dashboard_dependency_retry = element "renderInto" "Function" "Submits explicitly selected bindings at the displayed manifest revision and reconciles uncertain approvals from canonical state." {
     properties {
         "cascade.semanticId" "element.code.dashboard.dependency-retry"
         "cascade.parent" "element.component.dashboard"

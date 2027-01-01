@@ -2602,7 +2602,7 @@
         }
       } catch (error) {
         state.message = [401, 403].includes(error.status) ?
-          "Permission denied. Sign in as an operator and recheck." :
+          "Permission denied. Check access to the local War Room and recheck." :
           "Result unknown. Inspect the host review and recheck now.";
         if (action === "merge" && state.result !== "confirmed") {
           state.result = [401, 403].includes(error.status) ? "refused" : "uncertain";
