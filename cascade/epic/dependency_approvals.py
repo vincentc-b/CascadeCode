@@ -130,14 +130,15 @@ def approve_dependency_installations(
     expected_manifest_revision: int | None = None,
     expected_bindings: Mapping[str, InstallationBinding] | None = None,
 ) -> tuple[InstallationApproval, ...]:
-    """Atomically append one independent approval for each current entry.
+    """Atomically resolve one independent approval for each current entry.
 
     A batch is only a user interaction convenience.  Every returned item has a
     distinct ID and complete reviewed-entry snapshot.  No partial batch is
     written when any requested entry is missing or lacks exact authority data.
     Human-facing callers must supply the displayed manifest revision and
     bindings; both are compared while holding the same lock used to append the
-    journal.  The optional form remains available to trusted internal callers.
+    journal. Reviewed selections reuse matching current approvals on replay.
+    The optional form remains available to trusted internal callers.
     """
 
     if not isinstance(approver, AuthenticatedHuman):
@@ -213,6 +214,12 @@ def approve_dependency_installations(
         for entry in requested:
             _require_exact_authority(entry)
         existing = read_installation_approvals(epic_id, root=root)
+        # A repeated HTTP selection must resume the same durable verification.
+        reusable = {}
+        if expected_bindings is not None:
+            reusable = {
+                row.binding: row for row in existing if row.schema_version == _SCHEMA_VERSION
+            }
         created = tuple(
             InstallationApproval(
                 approval_id=f"dep-approval-{uuid.uuid4()}",
@@ -223,7 +230,12 @@ def approve_dependency_installations(
                 reviewed_entry=entry,
             )
             for entry in requested
+            if InstallationBinding.from_entry(entry) not in reusable
         )
+        reusable.update((row.binding, row) for row in created)
+        result = tuple(reusable[InstallationBinding.from_entry(entry)] for entry in requested)
+        if not created:
+            return result
         path = approval_path(epic_id, root=root)
         _write_approval_journal(path, epic_id, (*existing, *created))
         if has_git(path.parent):
@@ -239,7 +251,7 @@ def approve_dependency_installations(
                 f"docs: {epic_id} approve dependency installation",
             )
             invalidate_merged_board(locate_trunk(commit_root))
-    return created
+    return result
 
 
 def current_installation_approval(

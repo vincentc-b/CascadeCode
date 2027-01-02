@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REPLAY = ROOT / "docs/feature_artifacts/feat_067_003/browser/replay.py"
 
 
-@pytest.mark.parametrize("width", [1440, 390])
+@pytest.mark.parametrize("width", [1280, 390])
 def test_board_lens_keyboard(width, tmp_path):
     playwright = pytest.importorskip("playwright.sync_api")
     expect = playwright.expect
@@ -22,6 +22,7 @@ def test_board_lens_keyboard(width, tmp_path):
     class LensFixture(replay.Fixture):
         def __init__(self, page):
             super().__init__(page, "board", "populated")
+            self.ready_projection = None
             self.defer = False
             self.remove = None
 
@@ -40,7 +41,7 @@ def test_board_lens_keyboard(width, tmp_path):
                 if epic_no == 920:
                     board["epics"][epic_lane][0].update(
                         team_phase="planning", plan_readiness=replay.populated["planning_readiness"],
-                        software_dependency_status={**replay.populated, "epic_id": epic},
+                        software_dependency_status=self.ready_projection or {**replay.populated, "epic_id": epic},
                     )
                 for index, lane, feature_status in zip((1, 2, 3), lanes, statuses):
                     feature = f"feat_{epic_no + index}"
@@ -103,6 +104,9 @@ def test_board_lens_keyboard(width, tmp_path):
             pytest.skip(f"Chromium unavailable: {exc}")
         page = browser.new_page(viewport={"width": width, "height": 900})
         fixture = LensFixture(page)
+        if width == 390:
+            page.context.add_cookies([{"name": "cascade_human_session", "value": "expired",
+                                       "url": "http://fixture.invalid"}])
         page.goto("http://fixture.invalid/war-room")
 
         def row(work_id):
@@ -139,7 +143,152 @@ def test_board_lens_keyboard(width, tmp_path):
             review.press("Enter")
         expect(panel).to_be_focused()
         expect(panel.get_by_text("Software dependencies", exact=True)).to_be_in_viewport()
-        expect(panel.get_by_role("button", name="Approve selected installations")).to_be_visible()
+        approve = panel.get_by_role("button", name="Approve selected installations")
+        expect(approve).to_be_disabled()
+        choice = panel.get_by_role("checkbox").first
+        expect(choice).not_to_be_checked()
+        choice.focus()
+        expect(choice).to_be_focused()
+        choice.press("Space")
+        expect(approve).to_be_enabled()
+        posts = []
+        current = {**replay.populated, "epic_id": "epic_920", "manifest": {"revision": 5}}
+
+        def respond_action(route):
+            posts.append(route.request.post_data_json)
+            if len(posts) == 1:
+                route.fulfill(status=409, json={"refusal": {"detail": "Manifest changed"},
+                                                "dependency_status": current})
+            elif len(posts) == 2:
+                saved = {**replay.row, "installation_approval": {"state": "current",
+                         "current": [{"approval_id": "saved", "approver_id": "local:operator",
+                                      "approved_at": "now"}]}}
+                route.fulfill(json={"approvals": [{}], "continuation": {"ready": False},
+                                    "dependency_status": {**current, "dependencies": [saved]}})
+            else:
+                route.fulfill(json={"ping": {"ready": True}, "dependency_status": {
+                    **current, "status": "ready", "dependencies": []}})
+
+        page.route("**/api/approve_dependency_installations", respond_action)
+        page.route("**/api/ping_dependency_team", respond_action)
+        approve.press("Enter")
+        status = panel.locator(".dependency-review-feedback")
+        expect(status).to_contain_text("Manifest changed")
+        expect(status).to_be_focused()
+        expect(choice).not_to_be_checked()
+        expect(approve).to_be_disabled()
+        choice.click()
+        approve.click()
+        expect(status).to_contain_text("Installation approval saved")
+        expect(status).to_contain_text("Verification is still blocked")
+        expect(panel.get_by_text("Current approval", exact=False).first).to_be_visible()
+        assert posts[1] == {"epic_id": "epic_920", "manifest_revision": 5,
+                            "entries": [{"dependency_id": "dep_renderer", "binding": replay.binding}]}
+        panel.get_by_role("button", name="Retry verification").press("Enter")
+        expect(status).to_contain_text("Dependencies verified")
+        assert len(posts) == 3
+
+        # Let the real board poll replace the row before and after admission.
+        page.clock.install()
+        for outcome, message in (("queued", "Planning queued"), ("retry_required", "Planning did not start")):
+            page.evaluate("localStorage.clear()")
+            page.reload()
+            review.click()
+            choice.check()
+            pending = []
+            page.route("**/api/approve_dependency_installations", lambda route: pending.append(route))
+            with page.expect_request("**/api/approve_dependency_installations"):
+                approve.press("Enter")
+
+            def poll():
+                old = card.element_handle()
+                page.clock.fast_forward(61000)
+                page.wait_for_function("row => !row.isConnected", arg=old)
+
+            poll()
+            expect(status).to_contain_text("Approving installation")
+            assert len(pending) == 1
+            fixture.defer = True
+            old_card = card.element_handle()
+            with page.expect_request("**/api/board?*"):
+                page.clock.fast_forward(61000)
+            stale_board = fixture.projection({})
+            saved_row = {**replay.row, "status": "ready", "installation_approval": {
+                "state": "current", "current": [{"approval_id": "saved", "approver_id": "local:operator",
+                                                  "approved_at": "now"}]}}
+            fixture.ready_projection = {**replay.populated, "epic_id": "epic_920", "bootstrap": None,
+                                        "dependencies": [saved_row], "status": "ready"}
+            pending[0].fulfill(json={"approvals": [{"approval_id": "saved"}],
+                                     "dependency_status": fixture.ready_projection,
+                                     "continuation": {"ready": True, "planning_resumed": False,
+                                                      "planning_status": outcome}})
+            expect(status).to_contain_text(message)
+            fixture.defer = False
+            fixture.release("board", json=stale_board)
+            page.wait_for_function("row => !row.isConnected", arg=old_card)
+            expect(status).to_contain_text(message)
+            poll()
+            expect(status).to_be_visible()
+            expect(status).to_contain_text(message)
+            assert panel.inner_text().count(message) == 1
+            expect(panel.get_by_role("button", name="Retry planning")).to_have_count(
+                int(outcome == "retry_required"))
+            saved_row["installation_approval"]["current"][0]["approval_id"] = "replacement"
+            poll()
+            expect(panel).not_to_contain_text(message)
+            fixture.ready_projection = None
+            page.unroute("**/api/approve_dependency_installations")
+        page.evaluate("localStorage.clear()")
+
+        # Lose the acknowledgement after verification. Only the canonical read
+        # establishes which binding was approved and which work remains.
+        verified = {**replay.row, "status": "ready", "installation_approval": {
+            "state": "current", "current": [{"approval_id": "recovered",
+                "approver_id": "local:operator", "approved_at": "now"}]}}
+        refreshed = {**replay.populated, "epic_id": "epic_920", "bootstrap": None,
+                     "dependencies": [verified], "status": "ready"}
+        if width == 390:
+            refreshed["dependencies"].append({**replay.row, "dependency_id": "remaining"})
+            refreshed["status"] = "dependency_blocked"
+        page.route("**/api/doc/epic_920?*", lambda route: route.fulfill(
+            json={"sha": "current", "meta": {"id": "epic_920"}}))
+        page.route("**/api/plan/epic_920/review-state?*", lambda route: route.fulfill(json={
+            "work_id": "epic_920", "document_sha": "current",
+            "meta": {"software_dependency_status": refreshed}}))
+
+        def disconnect(route):
+            posts.append(route.request.post_data_json)
+            route.abort()
+
+        page.route("**/api/approve_dependency_installations", disconnect)
+        page.reload()
+        for tier in ("epics", "features"):
+            page.locator(f'[data-board-tier="{tier}"][data-board-completed-collapse]').click()
+        review.click()
+        choice.check()
+        approve.press("Enter")
+        expect(status).to_contain_text("Installation approval saved")
+        expect(status).to_contain_text("Remaining prerequisites" if width == 390 else "Dependencies verified")
+        expect(panel.get_by_text("Current approval recovered", exact=False)).to_be_visible()
+        assert len(posts) == 4
+        if width != 390:
+            expect(panel.get_by_text("Planning status unknown", exact=False)).to_be_visible()
+
+            def queue_retry(route):
+                assert route.request.post_data_json == posts[-1]
+                route.fulfill(json={"approvals": [{"approval_id": "recovered"}],
+                                    "dependency_status": refreshed,
+                                    "continuation": {"ready": True, "planning_resumed": False,
+                                                     "planning_status": "queued"}})
+
+            page.route("**/api/approve_dependency_installations", queue_retry)
+            panel.get_by_role("button", name="Retry planning").press("Enter")
+            expect(status).to_contain_text("Planning queued")
+        page.reload()
+        for tier in ("epics", "features"):
+            page.locator(f'[data-board-tier="{tier}"][data-board-completed-collapse]').click()
+        review.click()
+        expect(panel).to_be_visible()
         expect(card.get_by_role("button", name="View plan")).to_be_disabled()
         expect(lens("epic_920")).to_have_attribute("aria-pressed", "false")
         # Disclosure within a card is independent of the card's lens.

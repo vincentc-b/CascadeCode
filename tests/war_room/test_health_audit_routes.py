@@ -28,7 +28,6 @@ from cascade.watchdog.audit_projection import (
     projection_root,
 )
 from cascade.watchdog.config import HealthAuditConfig
-from cascade.war_room.human_auth import LocalHumanIdentityVerifier
 from cascade.war_room.server import serve
 from tests.support import make_repo
 
@@ -37,7 +36,6 @@ def _request(
     url: str,
     *,
     method: str = "GET",
-    token: str | None = None,
     body: bytes | None = None,
 ) -> tuple[int, dict[str, object]]:
     request = urllib.request.Request(
@@ -46,7 +44,6 @@ def _request(
         method=method,
         headers={
             "Content-Type": "application/json",
-            **({"Authorization": f"Bearer {token}"} if token else {}),
         },
     )
     try:
@@ -57,8 +54,8 @@ def _request(
         return response.status, json.loads(response.read().decode())
 
 
-def _post(url: str, *, token: str | None = None, body: bytes = b""):
-    return _request(url, method="POST", token=token, body=body)
+def _post(url: str, *, body: bytes = b""):
+    return _request(url, method="POST", body=body)
 
 
 def _get(url: str):
@@ -218,26 +215,23 @@ def _publish_follow_ups(root: Path) -> None:
     )
 
 
-def test_manual_audit_requires_human_and_coalesces_duplicate_request(tmp_path) -> None:
+def test_manual_audit__coalesces_duplicate_request(tmp_path) -> None:
     root = make_repo(tmp_path, git=False)
-    token = "manual-audit-secret"
     admissions = iter((True, False))
     with _server(
         root,
-        human_identity_verifier=LocalHumanIdentityVerifier("local:test", token),
         health_audit_request=lambda: next(admissions),
     ) as base:
         url = f"{base}/api/health/audit"
-        assert _post(url)[0] == HTTPStatus.UNAUTHORIZED
-        assert _post(url, token=token) == (
+        assert _post(url) == (
             HTTPStatus.ACCEPTED,
             {"ok": True, "status": "admitted"},
         )
-        assert _post(url, token=token) == (
+        assert _post(url) == (
             HTTPStatus.ACCEPTED,
             {"ok": True, "status": "coalesced"},
         )
-        assert _post(url, token=token, body=b'{"unexpected":true}') == (
+        assert _post(url, body=b'{"unexpected":true}') == (
             HTTPStatus.BAD_REQUEST,
             {"error": "manual audit accepts no body"},
         )
@@ -251,13 +245,11 @@ def test_stopped_or_missing_lane_rejects_manual_audit(tmp_path) -> None:
         run_pass=lambda *_args: AuditPassResult(),
     )
     lane.stop()
-    token = "manual-audit-secret"
-    verifier = LocalHumanIdentityVerifier("local:test", token)
     for request in (lane.request_manual_pass, None):
         with _server(
-            root, human_identity_verifier=verifier, health_audit_request=request
+            root, health_audit_request=request
         ) as base:
-            assert _post(f"{base}/api/health/audit", token=token) == (
+            assert _post(f"{base}/api/health/audit") == (
                 HTTPStatus.SERVICE_UNAVAILABLE,
                 {"error": "health audit unavailable"},
             )
@@ -283,17 +275,15 @@ def test_route_runs_disabled_lane_without_moving_periodic_deadline(tmp_path) -> 
         handoff=lambda _ids: completed.set(),
     ).start()
     deadline = lane.deadline
-    token = "manual-audit-secret"
     try:
         with _server(
             root,
-            human_identity_verifier=LocalHumanIdentityVerifier("local:test", token),
             health_audit_request=lane.request_manual_pass,
         ) as base:
             url = f"{base}/api/health/audit"
-            assert _post(url, token=token)[1]["status"] == "admitted"
+            assert _post(url)[1]["status"] == "admitted"
             assert entered.wait(2)
-            assert _post(url, token=token)[1]["status"] == "coalesced"
+            assert _post(url)[1]["status"] == "coalesced"
             release.set()
             assert completed.wait(2)
             assert lane.deadline == deadline

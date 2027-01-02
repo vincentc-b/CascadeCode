@@ -36,7 +36,7 @@ custom "cascade-epic-code" {
     include code_epic_architect_receipt
     include code_epic_return_snapshot code_epic_recover code_epic_supervise code_epic_message_team code_epic_require_feature_recipient code_epic_resolution_admit code_epic_review_repair_request code_epic_unexecuted_disposition code_epic_mismatch_route code_epic_prepare_checkout
     include code_epic_role_receives_input
-    include code_epic_dependency_resume
+    include code_epic_installation_approvals code_epic_dependency_resume
     include code_epic_setup_policy
     include code_epic_dependency_runner
     include code_epic_dependency_environment
@@ -265,14 +265,14 @@ custom "cascade-collaboration-code" {
 }
 
 custom "cascade-war-room-http-code" {
-    title "HTTP and operator identity — Code"
+    title "War Room HTTP and local operator actions — Code"
     properties {
         "cascade.codeComponent" "element.component.war-room-http"
     }
-    include code_preview_dispatch code_http_plan_resource code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_identity code_http_local code_http_review_get code_http_review_repair code_http_health code_http_health_projection code_http_attempt_evidence code_http_design code_http_review_resume
+    include code_preview_dispatch code_http_plan_resource code_http_approve_feature code_http_serve code_http_handler code_http_brief_template code_http_brief_load code_http_brief_validate code_http_activation_inventory code_http_operator code_http_bootstrap code_http_audit code_http_attention code_http_review_get code_http_review_repair code_http_health code_http_health_projection code_http_attempt_evidence code_http_design code_http_review_resume
     include code_http_dependency_ping
     include code_http_json_response
-    include code_http_dependency_approval
+    include code_http_dependency_approval code_http_post_dispatch
     include code_http_handle_post_review_merge
     include code_http_review_recheck
     include code_http_team_recheck
@@ -376,7 +376,7 @@ custom "cascade-workspace-code" {
     include code_workspace_authoring_owner
     include code_workspace_checkout_refusal
     include code_workspace_handoffs
-    include code_workspace_invoke code_workspace_owner_live code_workspace_queue_kickoff code_workspace_kickoff_live code_workspace_live_begin code_workspace_live_refresh
+    include code_workspace_dependency_planning code_workspace_invoke code_workspace_owner_live code_workspace_queue_kickoff code_workspace_kickoff_live code_workspace_live_begin code_workspace_live_refresh
     include code_workspace_delivery code_workspace_resume code_workspace_schedule code_workspace_delivery_locked code_workspace_retained_feature
     include code_workspace_inflight_turn
     include code_workspace_queue_ahead code_workspace_retained_features

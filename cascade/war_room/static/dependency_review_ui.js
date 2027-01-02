@@ -19,6 +19,9 @@
     cleanup_plan: "Cleanup plan",
   };
   var pingRequestIds = {};
+  var planningRetries = {};
+  // Live board redraws replace rows while the approval request is in flight.
+  var boardActions = new Map();
   var renderGenerations = new WeakMap();
 
   function appendText(document, parent, tag, className, text) {
@@ -76,6 +79,16 @@
       : null;
   }
 
+  function sameBinding(left, right) {
+    if (left === right) return true;
+    if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+    return Array.isArray(left) === Array.isArray(right) &&
+      Object.keys(left).length === Object.keys(right).length &&
+      Object.keys(left).every(function (key) {
+        return Object.prototype.hasOwnProperty.call(right, key) && sameBinding(left[key], right[key]);
+      });
+  }
+
   function approvalReferences(projection) {
     var references = {};
     (projection.dependencies || []).forEach(function (row) {
@@ -90,6 +103,13 @@
     return "cascade-dependency-ping:" + epicId + ":" + String(revision || "none");
   }
 
+  function attemptId() {
+    if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") {
+      return globalThis.crypto.randomUUID();
+    }
+    return String(Date.now()) + "-" + String(Math.random()).slice(2);
+  }
+
   function requestId(epicId, projection) {
     var key = pingKey(epicId, projection);
     if (pingRequestIds[key]) return pingRequestIds[key];
@@ -102,13 +122,7 @@
     } catch (_err) {
       /* Stable storage is an enhancement; the id remains stable for this panel. */
     }
-    var suffix;
-    if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") {
-      suffix = globalThis.crypto.randomUUID();
-    } else {
-      suffix = String(Date.now()) + "-" + String(Math.random()).slice(2);
-    }
-    var value = "dependency-ping-" + epicId + "-" + suffix;
+    var value = "dependency-ping-" + epicId + "-" + attemptId();
     pingRequestIds[key] = value;
     try {
       if (globalThis.sessionStorage) globalThis.sessionStorage.setItem(key, value);
@@ -313,7 +327,7 @@
       "Informational metadata only; not legal or security clearance.");
   }
 
-  function appendDependency(document, list, row, selected) {
+  function appendDependency(document, list, row, selected, choices, updateApproval) {
     var card = document.createElement("article");
     card.className = "dependency-review-entry dependency-review-entry-" + String(row.status || "blocked");
     var heading = document.createElement("div");
@@ -330,24 +344,9 @@
     );
     card.appendChild(heading);
 
-    if (approvalState !== "current" && row.status !== "ready") {
-      var choice = document.createElement("label");
-      choice.className = "dependency-review-select";
-      var checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.checked = true;
-      checkbox.value = row.dependency_id;
-      checkbox.addEventListener("change", function () {
-        if (checkbox.checked) selected[row.dependency_id] = row.binding;
-        else delete selected[row.dependency_id];
-      });
-      selected[row.dependency_id] = row.binding;
-      choice.appendChild(checkbox);
-      appendText(document, choice, "span", "", "Include in installation approval");
-      card.appendChild(choice);
-    }
-
-    if (row.evidence && row.evidence.state) {
+    if (row.status === "ready") {
+      appendText(document, card, "p", "dependency-review-guidance", "Verification: ready");
+    } else if (row.evidence && row.evidence.state) {
       appendText(document, card, "p", "dependency-review-warning", "Verification: " + stateLabel(row.evidence.state));
     }
     if (row.evidence && row.evidence.next_action) {
@@ -358,6 +357,25 @@
     appendText(document, bindingDetails, "summary", "dependency-review-detail-summary", "Exact installation binding");
     appendBinding(document, bindingDetails, row.binding || {});
     card.appendChild(bindingDetails);
+    if (approvalState !== "current" && row.status !== "ready") {
+      var choice = document.createElement("label");
+      choice.className = "dependency-review-select";
+      var checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = false;
+      checkbox.value = row.dependency_id;
+      checkbox.addEventListener("change", function () {
+        if (checkbox.checked) selected[row.dependency_id] = row.binding;
+        else delete selected[row.dependency_id];
+        updateApproval();
+      });
+      checkbox.setAttribute("aria-label", "Include " + row.dependency_id + " in installation approval");
+      choices.push(checkbox);
+      choice.appendChild(checkbox);
+      appendText(document, choice, "span", "", "Include in installation approval");
+      card.appendChild(choice);
+    }
+
     var context = document.createElement("dl");
     context.className = "dependency-review-fields";
     appendField(document, context, "Why needed", row.why_needed);
@@ -426,7 +444,8 @@
     var action = needsAction(projection);
     var empty = (review.state === "not_required" || review.state === "complete") &&
       !(review.packages || []).length && !review.total_packages && !review.omitted_count;
-    host.hidden = empty && !action;
+    var hasReceipts = (projection.dependencies || []).some(approvalReference);
+    host.hidden = empty && !action && !hasReceipts;
     if (host.hidden) {
       host.className = "";
       return { host: host, feedback: null, projection: projection };
@@ -451,12 +470,16 @@
     feedback.setAttribute("role", "status");
     feedback.tabIndex = -1;
     feedback.hidden = true;
+    if (options.liveBoard && options.message) {
+      feedback.textContent = options.message;
+      feedback.hidden = false;
+    }
 
     var body = document.createElement("div");
     body.className = "dependency-review-body";
     host.appendChild(body);
 
-    if (!action) {
+    if (!action && !hasReceipts) {
       appendPackages(document, body, review);
       return { host: host, feedback: feedback, projection: projection };
     }
@@ -523,13 +546,39 @@
       var rendered = applyProjection(next);
       if (!rendered) return;
       var result = responseFeedback(rendered);
+      actions.forEach(function (action) {
+        if (!action.unconfirmed || next.epic_id !== projection.epic_id ||
+            !next.manifest || next.manifest.revision !== projection.manifest.revision) return;
+        var confirmed = action.unconfirmed.every(function (entry) {
+          return (next.dependencies || []).some(function (row) {
+            return row.dependency_id === entry.dependency_id && sameBinding(row.binding, entry.binding) &&
+              row.installation_approval && row.installation_approval.state === "current" && approvalReference(row);
+          });
+        });
+        if (confirmed) {
+          action.failed = false;
+          action.message = "Installation approval saved. " + (next.status === "ready"
+            ? "Dependencies verified." : "Remaining prerequisites need attention.");
+        }
+      });
       showResults(result);
+      if (options.liveBoard && actions.some(function (action) { return action.admissionAttempt; })) {
+        if (next.status === "ready" && actions.length === 1 && !actions[0].failed) {
+          boardActions.set(next.epic_id, {
+            projection: next, message: result.textContent,
+            acknowledgedThrough: options.latestBoardRead()
+          });
+        } else {
+          boardActions.delete(projection.epic_id);
+        }
+      }
       if (retainFocus) result.focus();
     }
 
     function reconcile() {
       // Neither manifest revision nor delivery order orders evidence within
       // a revision. Read canonical status after every overlapping POST settles.
+      choices.forEach(function (choice) { choice.disabled = true; });
       body.querySelectorAll("button").forEach(function (button) {
         button.disabled = true;
       });
@@ -550,14 +599,45 @@
       });
     }
 
+    var attemptStored;
+    function ownsAttempt(id) {
+      var current = planningRetries[retryKey];
+      if (!current || current.attemptId !== id) return false;
+      try {
+        if (attemptStored) {
+          var stored = JSON.parse(globalThis.localStorage.getItem(retryKey));
+          return stored && stored.attemptId === id;
+        }
+      } catch (_err) {
+        // Storage may be unavailable. Compare the in-page attempt instead.
+      }
+      return true;
+    }
+
+    function persistRetry() {
+      try {
+        if (planningRetries[retryKey]) {
+          globalThis.localStorage.setItem(retryKey, JSON.stringify(planningRetries[retryKey]));
+        } else {
+          globalThis.localStorage.removeItem(retryKey);
+        }
+      } catch (_err) {
+        return false; // Retain the in-page retry if storage is unavailable.
+      }
+      return true;
+    }
+
     function settleAction(action, next) {
       pendingCount -= 1;
       if (!isCurrent()) return;
       showResults(feedback);
       if (pendingCount) return;
-      if (actions.length > 1 || options.readReview) return reconcile();
+      if (actions.length > 1 || options.readReview || (approve && action.button === approve && !next)) return reconcile();
       if (next) finishProjection(next);
-      else action.button.disabled = false;
+      else {
+        if (options.liveBoard && action.admissionAttempt) boardActions.delete(projection.epic_id);
+        action.button.disabled = false;
+      }
     }
 
     function runAction(button, pending, path, payload) {
@@ -575,7 +655,34 @@
       showResults(feedback);
       if (document.activeElement === button) feedback.focus();
       button.disabled = true;
+      var admissionAttempt;
+      if (button === approve) {
+        choices.forEach(function (choice) { choice.disabled = true; });
+        // A reload can interrupt the response after the server saves consent.
+        admissionAttempt = attemptId();
+        planningRetries[retryKey] = {
+          attemptId: admissionAttempt,
+          selection: payload.entries.map(function (entry) { return entry.dependency_id; }),
+          bindings: payload.entries.map(function (entry) { return entry.binding; }),
+        };
+      } else if (button === ping && retryPlanning) {
+        // The previous refusal says nothing about admission of this replay.
+        admissionAttempt = attemptId();
+        planningRetries[retryKey] = Object.assign({}, saved, { admissionUnknown: true, attemptId: admissionAttempt });
+      }
+      if (admissionAttempt) {
+        action.admissionAttempt = admissionAttempt;
+        attemptStored = persistRetry();
+        if (options.liveBoard) boardActions.set(projection.epic_id, { host: host, projection: projection });
+      }
       return Promise.resolve().then(function () { return post(path, payload); }).then(function (result) {
+        if (admissionAttempt && !ownsAttempt(admissionAttempt)) {
+          if (boardActions.get(projection.epic_id)?.host === host) {
+            boardActions.delete(projection.epic_id);
+          }
+          pendingCount -= 1;
+          return;
+        }
         var bodyResult = result && result.body ? result.body : result;
         if (submittedPingKey) retireRequestId(submittedPingKey, payload.request_id);
         var continuation = bodyResult && (bodyResult.continuation || bodyResult.ping);
@@ -583,6 +690,27 @@
           ? (continuation.ready ? "Dependencies verified. Planning can continue."
             : continuation.next_action || "Verification is still blocked. Review the failure details; installation approval is separate from verification.")
           : "Dependency state refreshed.";
+        if (continuation && continuation.ready) {
+          var status = continuation.planning_status;
+          if (status === "retry_required") {
+            action.message = "Dependencies verified. Planning did not start. Retry planning when new work is accepted.";
+          } else if (status === "queued") {
+            action.message = "Dependencies verified. Planning queued.";
+          } else if (status === "submitted") {
+            action.message = "Dependencies verified. Planning submitted.";
+          }
+          if (bodyResult.approvals && bodyResult.dependency_status) {
+            if (status === "retry_required") {
+              planningRetries[retryKey] = {
+                references: approvalReferences(bodyResult.dependency_status),
+                selection: payload.entries.map(function (entry) { return entry.dependency_id; }),
+              };
+            } else {
+              delete planningRetries[retryKey];
+            }
+            persistRetry();
+          }
+        }
         if (bodyResult && (bodyResult.approvals || []).length &&
             !action.message.includes("Installation approval saved")) {
           action.message = "Installation approval saved. " + action.message;
@@ -593,6 +721,10 @@
         var refusal = errorBody && errorBody.refusal;
         action.failed = true;
         action.message = (refusal && refusal.detail) || (error && error.message) || "Action refused";
+        if (approve && button === approve && !(errorBody && errorBody.dependency_status)) {
+          action.unconfirmed = payload.entries;
+          action.message += " Approval outcome uncertain. Check current approvals before selecting again.";
+        }
         return settleAction(action, errorBody && errorBody.dependency_status);
       });
     }
@@ -600,32 +732,57 @@
     appendBootstrap(document, body, projection, runAction);
 
     var selected = Object.create(null);
+    var approve;
+    var choices = [];
+    function updateApproval() {
+      approve.disabled = !Object.keys(selected).length || choices.some(function (choice) {
+        return choice.disabled;
+      });
+    }
     var dependencies = document.createElement("div");
     dependencies.className = "dependency-review-entries";
     (projection.dependencies || []).forEach(function (row) {
-      if (pendingDependency(row)) appendDependency(document, dependencies, row, selected);
+      if (pendingDependency(row) || approvalReference(row)) appendDependency(document, dependencies, row, selected, choices, updateApproval);
     });
-    if ((projection.dependencies || []).some(pendingDependency)) {
-      appendText(document, body, "h4", "dependency-review-subheading", "Outstanding prerequisites");
+    if (dependencies.children.length) {
+      appendText(document, body, "h4", "dependency-review-subheading", "Installation approvals and prerequisites");
+      appendText(document, body, "p", "dependency-review-guidance",
+        "Manifest revision " + projection.manifest.revision + " · Review each binding before selecting it.");
       body.appendChild(dependencies);
+    }
+
+    var retryKey = "planning:" + pingKey(projection.epic_id, projection);
+    var references = approvalReferences(projection);
+    var saved = planningRetries[retryKey];
+    try {
+      if (!saved && globalThis.localStorage) saved = JSON.parse(globalThis.localStorage.getItem(retryKey));
+    } catch (_err) {
+      // Use the in-page result.
+    }
+    var retryPlanning = projection.status === "ready" && hasReceipts && saved &&
+      (saved.references ? sameBinding(saved.references, references) :
+        sameBinding(saved.bindings, saved.selection && Array.isArray(saved.selection) &&
+          saved.selection.map(function (id) {
+            var row = projection.dependencies.find(function (item) { return item.dependency_id === id; });
+            return row && row.binding;
+          }))) && Array.isArray(saved.selection) &&
+      saved.selection.length && saved.selection.every(function (id) { return references[id]; });
+    if (!action && !retryPlanning) {
+      appendPackages(document, body, review);
+      return { host: host, feedback: feedback, projection: projection };
     }
 
     var controls = document.createElement("div");
     controls.className = "dependency-review-controls";
     if (needsInstallationApproval(projection)) {
-      var approve = appendText(document, controls, "button", "dependency-review-action", "Approve selected installations");
+      approve = appendText(document, controls, "button", "dependency-review-action", "Approve selected installations");
       approve.type = "button";
+      updateApproval();
       approve.addEventListener("click", function () {
+        if (approve.disabled || !isCurrent()) return;
         var entries = Object.keys(selected).map(function (dependencyId) {
           return { dependency_id: dependencyId, binding: selected[dependencyId] };
         });
-        if (!entries.length) {
-          body.insertBefore(feedback, controls);
-          feedback.hidden = false;
-          feedback.classList.add("dependency-review-feedback-error");
-          feedback.textContent = "Select at least one dependency binding to approve.";
-          return;
-        }
         runAction(approve, "Approving installation and verifying dependencies…", "/api/approve_dependency_installations", {
           epic_id: projection.epic_id,
           manifest_revision: projection.manifest.revision,
@@ -634,9 +791,29 @@
       });
     }
 
-    var ping = appendText(document, controls, "button", "dependency-review-action", "Retry verification");
+    if (retryPlanning && (!saved.references || saved.admissionUnknown)) {
+      appendText(document, body, "p", "dependency-review-warning",
+        "Installation approved and verified. Planning status unknown. Retry planning to confirm the request.");
+    } else if (retryPlanning && feedback.hidden) {
+      feedback.hidden = false;
+      feedback.textContent = "Installation approved and verified. Planning did not start. Retry when new work is accepted.";
+    }
+    var ping = appendText(document, controls, "button", "dependency-review-action",
+      retryPlanning ? "Retry planning" : "Retry verification");
     ping.type = "button";
     ping.addEventListener("click", function () {
+      if (retryPlanning) {
+        var entries = saved.selection.map(function (id) {
+          var row = projection.dependencies.find(function (item) { return item.dependency_id === id; });
+          return { dependency_id: row.dependency_id, binding: row.binding };
+        });
+        runAction(ping, "Retrying planning…", "/api/approve_dependency_installations", {
+          epic_id: projection.epic_id,
+          manifest_revision: projection.manifest.revision,
+          entries: entries,
+        });
+        return;
+      }
       runAction(ping, "Requesting a same-run dependency recheck…", "/api/ping_dependency_team", {
         epic_id: projection.epic_id,
         request_id: requestId(projection.epic_id, projection),
@@ -664,6 +841,41 @@
 
   function appendPanel(document, parent, projection, options) {
     if (!projection) return null;
+    if (options && options.liveBoard) {
+      var active = boardActions.get(projection.epic_id);
+      if (active) {
+        var prior = active.projection;
+        var sameBindings = prior.manifest && projection.manifest &&
+          prior.manifest.revision === projection.manifest.revision &&
+          (prior.dependencies || []).length === (projection.dependencies || []).length &&
+          (prior.dependencies || []).every(function (row) {
+            var current = (projection.dependencies || []).find(function (item) {
+              return item.dependency_id === row.dependency_id;
+            });
+            return current && sameBinding(row.binding, current.binding);
+          });
+        // A read started before the acknowledgement cannot revoke it.
+        if (sameBindings && options.boardRead <= active.acknowledgedThrough) {
+          projection = prior;
+          options.onProjection(prior);
+        }
+        var references = approvalReferences(projection);
+        var previous = approvalReferences(prior);
+        var sameScope = sameBindings && Object.keys(previous).every(function (id) {
+          return previous[id] === references[id];
+        });
+        if (sameScope && active.host) {
+          parent.appendChild(active.host);
+          return { host: active.host, projection: projection };
+        }
+        if (sameScope && projection.status === "ready" &&
+            sameBinding(previous, references)) {
+          options.message = active.message;
+        } else {
+          boardActions.delete(projection.epic_id);
+        }
+      }
+    }
     var host = document.createElement("section");
     parent.appendChild(host);
     host.addEventListener("click", function (event) {

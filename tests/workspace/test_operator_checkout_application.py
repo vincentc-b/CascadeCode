@@ -284,7 +284,7 @@ def test_merge_does_not_authorize_touching_operator_edits(tmp_path, monkeypatch)
     from cascade.workspace.branch_synchronization import synchronize_operator_trunk
     from tests.war_room.test_open_reviews_api import _get_json, _post_json
     from tests.war_room.test_operator_request_journey import _answer, _board_row, _query
-    from tests.war_room.test_team_delivery_ui import AUTH, server_for
+    from tests.war_room.test_team_delivery_ui import server_for
 
     sync = synchronize_operator_trunk(
         root=root, target="main", expected_remote_sha=target, accepted_sha=target,
@@ -296,7 +296,7 @@ def test_merge_does_not_authorize_touching_operator_edits(tmp_path, monkeypatch)
         summary = _board_row(base_url, "epics", EPIC)["operator_requests"][0]
         request = _get_json(base_url + REQUEST_PATH + "?" + _query(summary))[1]["request"]
         answer = _answer(request, {"choice_id": "apply_checkout_rehearsal"})
-        assert _post_json(base_url + ANSWER_PATH, answer, token=AUTH)[1]["queued"]
+        assert _post_json(base_url + ANSWER_PATH, answer)[1]["queued"]
         kickoff._run_queue_delivery(EPIC, "epic", root, None)
         assert git(root, "rev-parse", "HEAD").strip().decode() == target
         assert epic_review_snapshot(EPIC, root=root).verified_closure
@@ -313,7 +313,7 @@ def test_conflict_decision_from_boss_through_http_and_owner_replay(divergent, mo
     from cascade.workspace import kickoff, operator_decisions
     from tests.war_room.test_open_reviews_api import _get_json, _post_json
     from tests.war_room.test_operator_request_journey import _answer, _board_row, _query
-    from tests.war_room.test_team_delivery_ui import AUTH, server_for
+    from tests.war_room.test_team_delivery_ui import server_for
 
     root, _, local, target = divergent
     path = root / "feature.txt"
@@ -352,9 +352,8 @@ def test_conflict_decision_from_boss_through_http_and_owner_replay(divergent, mo
         assert "private staged" not in str(detail) and "private working" not in str(detail)
         assert "unrelated.bin" not in str(detail)
         first_answer = _answer(initial, {"choice_id": "apply_checkout_rehearsal"})
-        assert _post_json(base + ANSWER_PATH, first_answer)[0] == 401
         path.write_bytes(working + b"new local bytes\n")
-        assert _post_json(base + ANSWER_PATH, first_answer, token=AUTH)[0] == 409
+        assert _post_json(base + ANSWER_PATH, first_answer)[0] == 409
         assert not _get_json(request_url)[1]["saved"]
         current = detect(base)
         assert current["action_id"] == initial["action_id"]
@@ -367,7 +366,7 @@ def test_conflict_decision_from_boss_through_http_and_owner_replay(divergent, mo
                 raise OSError("interrupted handoff")
             attribute = "append_event" if interruption == "answer" else "record_operator_queue_receipt"
             stop.setattr(operator_decisions, attribute, interrupted)
-            assert _post_json(base + ANSWER_PATH, answer, token=AUTH)[0] == 503
+            assert _post_json(base + ANSWER_PATH, answer)[0] == 503
         detail = _get_json(base + REQUEST_PATH + "?" + _query(current))[1]
         assert detail["saved"] and not detail["queued"]
         assert git(root, "rev-parse", "HEAD").strip().decode() == local
@@ -380,9 +379,9 @@ def test_conflict_decision_from_boss_through_http_and_owner_replay(divergent, mo
     operator_decisions.replay_operator_answers(root=root)
     assert len(events()) == 1
     with server_for(root) as base:
-        assert _post_json(base + ANSWER_PATH, answer, token=AUTH)[1]["queued"]
+        assert _post_json(base + ANSWER_PATH, answer)[1]["queued"]
         other_choice = answer | {"answer": {"choice_id": "leave_checkout_in_place"}}
-        assert _post_json(base + ANSWER_PATH, other_choice, token=AUTH)[0] == 409
+        assert _post_json(base + ANSWER_PATH, other_choice)[0] == 409
 
         expected_working = working + b"new local bytes\n"
         if interruption == "answer":
@@ -403,11 +402,11 @@ def test_conflict_decision_from_boss_through_http_and_owner_replay(divergent, mo
         if interruption == "queue":
             assert successor["evidence_ref"] == initial["evidence_ref"]
         assert successor["checkout_evidence"]["target"] == target
-        assert _post_json(base + ANSWER_PATH, answer, token=AUTH)[1]["checkout_outcome"]["local_result"] == "fresh_decision_required"
+        assert _post_json(base + ANSWER_PATH, answer)[1]["checkout_outcome"]["local_result"] == "fresh_decision_required"
         assert len(events()) == 1
 
         answer = _answer(successor, {"choice_id": "apply_checkout_rehearsal"})
-        assert _post_json(base + ANSWER_PATH, answer, token=AUTH)[1]["queued"]
+        assert _post_json(base + ANSWER_PATH, answer)[1]["queued"]
         assert len(events()) == 2
         with pytest.raises(EpicTrunkPreflightError):
             preflight_epic_review_trunk(EPIC, root=root)
@@ -418,7 +417,7 @@ def test_conflict_decision_from_boss_through_http_and_owner_replay(divergent, mo
             "local_result": "applied", "review_prerequisite": "preflight_passed",
             "boss_verification": "not_applicable",
         }
-        assert _post_json(base + ANSWER_PATH, answer, token=AUTH)[1]["checkout_outcome"] == final["checkout_outcome"]
+        assert _post_json(base + ANSWER_PATH, answer)[1]["checkout_outcome"] == final["checkout_outcome"]
         assert len(events()) == 2
     assert git(root, "status", "--porcelain") == b""
     assert git(root, "rev-parse", "HEAD").strip().decode() == target

@@ -75,6 +75,7 @@ class DependencyResumeResult:
     deduplicated: bool
     planning_resumed: bool
     blockers: tuple[str, ...]
+    planning_status: str = "idle"
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -83,6 +84,7 @@ class DependencyResumeResult:
             "ready": self.ready,
             "deduplicated": self.deduplicated,
             "planning_resumed": self.planning_resumed,
+            "planning_status": self.planning_status,
             "blockers": list(self.blockers),
         }
 
@@ -136,6 +138,7 @@ def _resume_dependency_bootstrap(
     kickoff: Callable[[KickoffReason], None] | None = None,
     requester: AuthenticatedHuman | None = None,
     coordinate_planning: bool = True,
+    request_handoff: bool = False,
 ) -> DependencyResumeResult:
     """Revalidate one human ping without treating it as authority or evidence.
 
@@ -212,27 +215,46 @@ def _resume_dependency_bootstrap(
 
     projection = project_bootstrap(epic_id, root=root)
     ready = projection.state is BootstrapState.READY
-    if coordinate_planning and executed and action.get("recovery_state") == "completed" and ready:
-        (kickoff or _kickoff_planning)(
-            KickoffReason(
-                kind="human_message",
-                work_id=epic_id,
-                by=requester_id,
-                root=root,
-                message={
-                    "role": "human",
-                    "id": request_id,
-                    "content": "Dependency revalidation is current; resume planning.",
-                },
-            )
+    # Verification attempts and planning admission have independent replay state.
+    # The graph worker checks the receipt again under its turn lock.
+    receipt = root / ".cascade" / "dependency_operation_locks" / (
+        hashlib.sha256(action_id.encode()).hexdigest() + ".handed-off"
+    )
+    planning_status = "idle"
+    if ready and action.get("recovery_state") == "completed" and (
+        (coordinate_planning and executed) or request_handoff
+    ):
+        reason = KickoffReason(
+            kind="human_message",
+            work_id=epic_id,
+            by=requester_id,
+            root=root,
+            message={
+                "role": "human",
+                "id": request_id,
+                "content": "Dependency revalidation is current; resume planning.",
+            },
         )
-        planning_resumed = True
+        if request_handoff and receipt.exists():
+            planning_status = "submitted"
+        elif request_handoff and kickoff is None:
+            from cascade.workspace.kickoff import submit_dependency_planning
+
+            planning_status = submit_dependency_planning(reason, receipt)
+            planning_resumed = planning_status == "submitted"
+        else:
+            (kickoff or _kickoff_planning)(reason)
+            if request_handoff:
+                receipt.touch()
+            planning_resumed = True
+            planning_status = "submitted"
     return DependencyResumeResult(
         action_id=action_id,
         recovery_state=str(action.get("recovery_state") or "pending"),
         ready=ready,
         deduplicated=(not executed or before_attempts > 0),
         planning_resumed=planning_resumed,
+        planning_status=planning_status,
         blockers=projection.blockers,
     )
 

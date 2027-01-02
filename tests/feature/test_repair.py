@@ -293,13 +293,14 @@ def test_open_review_request_persists_original_route_and_content_before_authorit
     root = make_repo(tmp_path)
     _completed_feature(root)
 
-    result = _open_review_request(root)
+    result = _open_review_request(root, approval_reference="local:operator:feat_001")
 
     assert result["admitted"] is True
     assert result["verification_pending"] is True
     assert result["phase"] == "parent_enabled"
     ledger = json.loads((root / ".cascade/executions.json").read_text())
     action = ledger["actions"][result["action_id"]]
+    assert action["approval_reference"] == "local:operator:feat_001"
     assert action["repair_route"] == "open_review"
     assert action["task_id"] is None
     assert action["accountable_feature_id"] == "feat_001"

@@ -154,7 +154,21 @@ def _graph_lock(work_id: str) -> threading.RLock:
         return lock
 
 
-def _run_kickoff(reason: KickoffReason, repo: Path) -> None:
+def submit_dependency_planning(reason: KickoffReason, receipt: Path) -> str:
+    """Keep volatile deliveries replayable until the graph accepts the turn."""
+    repo = resolve_root(reason.root or _default_root)
+    if _defer_turns.get():
+        accepted = _submit_background(
+            reason.work_id, lambda: _run_background_kickoff(reason, repo, receipt)
+        )
+        return "queued" if accepted else "retry_required"
+    _run_kickoff(reason, repo, receipt)
+    return "submitted" if receipt.exists() else "retry_required"
+
+
+def _run_kickoff(
+    reason: KickoffReason, repo: Path, receipt: Path | None = None
+) -> None:
     from cascade.epic.lifecycle_gate import LifecycleTurnRejected, lifecycle_gate
 
     # The lifecycle gate is checked before any graph turn can create or commit
@@ -164,6 +178,8 @@ def _run_kickoff(reason: KickoffReason, repo: Path) -> None:
         with lifecycle_gate().turn(reason.work_id), _graph_lock(reason.work_id):
             board_changed()
             from cascade.epic.return_graph import holds_turn
+            if receipt is not None and receipt.exists():
+                return
             if holds_turn(reason.work_id, root=repo):
                 return
             token = _model_turn_authorized.set(True)
@@ -180,6 +196,8 @@ def _run_kickoff(reason: KickoffReason, repo: Path) -> None:
                 }
                 with live_observation("invocation", **observation_identity):
                     turn_handed_off = _kickoff_turn(reason, repo)
+                if turn_handed_off and receipt is not None:
+                    receipt.touch()
                 if (
                     turn_handed_off
                     and reason.continuation_receipt_id is not None
@@ -252,7 +270,9 @@ def _drain_background(work_id: str, pending: "queue.Queue[Callable[[], None]]") 
             board_changed()
 
 
-def _run_background_kickoff(reason: KickoffReason, repo: Path) -> None:
+def _run_background_kickoff(
+    reason: KickoffReason, repo: Path, receipt: Path | None = None
+) -> None:
     from cascade.workspace.supervisor_readiness import (
         note_recovery_turn_finished,
         note_recovery_turn_started,
@@ -260,7 +280,10 @@ def _run_background_kickoff(reason: KickoffReason, repo: Path) -> None:
 
     note_recovery_turn_started(reason.work_id)
     try:
-        _run_kickoff(reason, repo)
+        if receipt is None:
+            _run_kickoff(reason, repo)
+        else:
+            _run_kickoff(reason, repo, receipt)
     except TurnCancelledForDrain:
         _log.info(
             "background kickoff turn cancelled for drain work_id=%s",

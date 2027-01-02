@@ -102,6 +102,7 @@ async function testActionRefreshFetchesAfterPendingPoll() {
   };
   const script = `
     const BOARD_LOAD_DEADLINE_MS = 50000;
+    ${section("  let boardReadSequence", "  let readyFeaturePlans")}
     let boardFocus = null, attachedGraphId = null, lastBoardView = null;
     let defaultEpicId = "epic_001", focusGraphId = defaultEpicId, amendmentEpicId = defaultEpicId;
     const el = {};
@@ -206,6 +207,7 @@ async function testBoardAndCancellationLookupRunInParallel() {
   };
   const board = vm.runInNewContext(`
     const BOARD_LOAD_DEADLINE_MS = 50000;
+    ${section("  let boardReadSequence", "  let readyFeaturePlans")}
     let boardFocus = null, attachedGraphId = null, lastBoardView = null;
     let defaultEpicId = "epic_001", focusGraphId = defaultEpicId, amendmentEpicId = defaultEpicId;
     const el = {};

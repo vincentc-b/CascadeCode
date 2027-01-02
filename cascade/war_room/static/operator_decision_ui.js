@@ -232,7 +232,7 @@
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({action_id, request_id, generation, evidence_ref, answer}),
         });
-        message = code === 401 ? "Open War Room from the authenticated local operator session and retry." :
+        message =
           messages[result.status] || (result.saved ? outcomeText(result) :
             "Submission could not be confirmed. You can retry the same answer.");
       } catch (_) {

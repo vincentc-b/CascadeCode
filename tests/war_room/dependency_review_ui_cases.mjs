@@ -180,7 +180,17 @@ assert.ok(byText(host, "button", "Review bootstrap scope"));
 assert.ok(byText(host, "button", "Retry verification"));
 
 const approve = byText(host, "button", "Approve selected installations");
-assert.ok(approve);
+function selectBinding(root) {
+  const input = descendants(root).find(node => node.type === "checkbox");
+  assert.equal(input.checked, false);
+  input.checked = true;
+  input.dispatch("change");
+}
+assert.equal(approve.disabled, true);
+approve.dispatch("click");
+assert.equal(calls.length, 0);
+selectBinding(host);
+assert.equal(approve.disabled, false);
 approve.dispatch("click");
 await tick();
 await tick();
@@ -435,6 +445,7 @@ for (const { approvalFirst, revision, refused } of [true, false].flatMap(approva
   });
   const retry = byText(concurrentHost, "button", "Retry verification");
   const approve = byText(concurrentHost, "button", "Approve selected installations");
+  selectBinding(concurrentHost);
   retry.dispatch("click");
   assert.equal(approve.disabled, false);
   approve.dispatch("click");
@@ -556,6 +567,7 @@ const refreshOptions = {
 };
 DependencyReviewUi.renderInto(document, refreshHost, projection, refreshOptions);
 byText(refreshHost, "button", "Retry verification").dispatch("click");
+selectBinding(refreshHost);
 byText(refreshHost, "button", "Approve selected installations").dispatch("click");
 await tick();
 refreshRequests[0].resolve({ dependency_status: projection });
@@ -571,7 +583,117 @@ DependencyReviewUi.renderInto(document, refreshHost, projection, refreshOptions)
 refreshRead.resolve({ ok: true, json: async () => ({ meta: { software_dependency_status: projection } }) });
 await tick();
 assert.deepEqual(refreshApplied, []);
-assert.equal(byText(refreshHost, "button", "Approve selected installations").disabled, false);
+assert.equal(byText(refreshHost, "button", "Approve selected installations").disabled, true);
 globalThis.fetch = originalFetch;
 
+for (const outcome of ["blocked", "partial", "ready", "changed"]) {
+  const uncertainHost = enhancedElement("section");
+  let submissions = 0;
+  const row = projection.dependencies[0];
+  const approved = {
+    ...row,
+    status: outcome === "blocked" ? "blocked" : "ready",
+    binding: outcome === "changed" ? {...binding, digest: "different"} : {...binding},
+    installation_approval: {
+      state: "current", current: [{approval_id: "durable-receipt"}], stale: [],
+    },
+  };
+  const refreshed = {
+    ...projection, bootstrap: null,
+    status: outcome === "partial" || outcome === "blocked" ? "dependency_blocked" : "ready",
+    dependencies: outcome === "partial" ? [approved, {...row, dependency_id: "other"}] : [approved],
+  };
+  DependencyReviewUi.renderInto(document, uncertainHost, projection, {
+    post() {
+      submissions++;
+      throw new Error("Connection interrupted");
+    },
+    readReview: async () => ({meta: {software_dependency_status: refreshed}}),
+  });
+  selectBinding(uncertainHost);
+  const submit = byText(uncertainHost, "button", "Approve selected installations");
+  submit.dispatch("click");
+  submit.dispatch("click");
+  await tick();
+  assert.equal(submissions, 1);
+  const message = uncertainHost.querySelector(".dependency-review-feedback").textContent;
+  if (outcome === "changed") {
+    assert.match(message, /uncertain/);
+    continue;
+  }
+  assert.match(message, /Installation approval saved/);
+  assert.doesNotMatch(message, /uncertain/);
+  assert.ok(descendants(uncertainHost).some(node => String(node.textContent).includes("Current approval durable-receipt")));
+  if (outcome !== "blocked") assert.ok(byText(uncertainHost, "p", "Verification: ready"));
+  assert.equal(!!byText(uncertainHost, "button", "Approve selected installations"), outcome === "partial");
+}
+
 console.log("dependency_review_ui_cases: ok");
+
+const recoveryHost = enhancedElement("section");
+const verified = structuredClone(projection);
+verified.status = "ready";
+verified.dependencies[0].status = "ready";
+verified.bootstrap = { state: "ready", authorization_state: "not_required", projection_blockers: [] };
+verified.dependencies[0].installation_approval = {
+  state: "current", current: [{ approval_id: "saved" }], stale: [],
+};
+const heldRetry = deferred();
+const attempts = [];
+const recoveryOptions = {
+  post(path, payload) {
+    attempts.push({ path, payload });
+    if (attempts.length === 2) return heldRetry.promise;
+    return Promise.resolve({
+      approvals: [{ approval_id: "saved" }], dependency_status: verified,
+      continuation: { ready: true, planning_resumed: false,
+        planning_status: attempts.length === 1 ? "retry_required" : "queued" },
+    });
+  },
+};
+DependencyReviewUi.renderInto(document, recoveryHost, projection, recoveryOptions);
+selectBinding(recoveryHost);
+byText(recoveryHost, "button", "Approve selected installations").dispatch("click");
+await tick();
+assert.equal(descendants(recoveryHost).filter(node => node.textContent.includes("Planning did not start")).length, 1);
+DependencyReviewUi.renderInto(document, recoveryHost, verified, recoveryOptions);
+byText(recoveryHost, "button", "Retry planning").dispatch("click");
+await tick();
+assert.deepEqual(attempts[1], attempts[0]);
+DependencyReviewUi.renderInto(document, recoveryHost, verified, recoveryOptions);
+assert.ok(descendants(recoveryHost).some(node => node.textContent.includes("Planning status unknown")));
+assert.ok(!descendants(recoveryHost).some(node => node.textContent.includes("Planning did not start")));
+byText(recoveryHost, "button", "Retry planning").dispatch("click");
+await tick();
+assert.deepEqual(attempts[2], attempts[0]);
+assert.ok(descendants(recoveryHost).some(node => node.textContent.includes("Planning queued")));
+assert.equal(byText(recoveryHost, "button", "Retry planning"), undefined);
+
+// A superseded refusal must not resurrect recovery after queue acceptance.
+heldRetry.resolve({
+  approvals: [{ approval_id: "saved" }], dependency_status: verified,
+  continuation: { ready: true, planning_status: "retry_required" },
+});
+await tick();
+DependencyReviewUi.renderInto(document, recoveryHost, verified, recoveryOptions);
+assert.equal(byText(recoveryHost, "button", "Retry planning"), undefined);
+assert.ok(!descendants(recoveryHost).some(node => node.textContent.includes("Planning did not start")));
+
+const lostHost = enhancedElement("section");
+DependencyReviewUi.renderInto(document, lostHost, projection, {
+  post() { return new Promise(() => {}); },
+});
+selectBinding(lostHost);
+byText(lostHost, "button", "Approve selected installations").dispatch("click");
+await tick();
+const reopened = enhancedElement("section");
+DependencyReviewUi.renderInto(document, reopened, verified, recoveryOptions);
+assert.ok(descendants(reopened).some(node => node.textContent.includes("Planning status unknown")));
+const changed = structuredClone(verified);
+changed.manifest.revision += 1;
+DependencyReviewUi.renderInto(document, reopened, changed, recoveryOptions);
+assert.equal(byText(reopened, "button", "Retry planning"), undefined);
+DependencyReviewUi.renderInto(document, reopened, verified, recoveryOptions);
+byText(reopened, "button", "Retry planning").dispatch("click");
+await tick();
+assert.deepEqual(attempts[3], attempts[0]);

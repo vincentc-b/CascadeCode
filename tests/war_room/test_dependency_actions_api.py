@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 import json
 import socket
 import threading
@@ -11,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from cascade.epic.dependency_approvals import AuthenticatedHuman
+from cascade.epic.dependency_approvals import read_installation_approvals
 from cascade.epic.dependency_bootstrap import (
     BootstrapEntryScope,
     BootstrapLimits,
@@ -33,7 +34,6 @@ from cascade.epic.dependency_runner import (
     OperationRequest,
 )
 from cascade.war_room.server import serve
-from cascade.war_room.human_auth import LocalHumanIdentityVerifier
 from cascade.war_room.dependency_routes import INSTALLATION_APPROVAL_PATH
 from tests.support import add_doc, make_repo
 
@@ -58,18 +58,12 @@ def _free_port() -> int:
 def _server(
     root: Path,
     *,
-    human: AuthenticatedHuman | None = None,
     executor: Executor | None = None,
 ) -> Iterator[str]:
     server = serve(
         root=root,
         host="127.0.0.1",
         port=_free_port(),
-        human_identity_verifier=(
-            LocalHumanIdentityVerifier(human.subject, "test-human-token")
-            if human is not None
-            else None
-        ),
         dependency_executor=executor,
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -86,15 +80,11 @@ def _post(
     base: str,
     path: str,
     body: dict,
-    *,
-    authenticated: bool = False,
-    cookie: str | None = None,
+    origin: str | None = None,
 ) -> tuple[int, dict]:
     headers = {"Content-Type": "application/json"}
-    if authenticated:
-        headers["Authorization"] = "Bearer test-human-token"
-    if cookie is not None:
-        headers["Cookie"] = cookie
+    if origin:
+        headers["Origin"] = origin
     request = urllib.request.Request(
         base + path,
         method="POST",
@@ -106,18 +96,6 @@ def _post(
             return response.status, json.loads(response.read())
     except urllib.error.HTTPError as exc:
         return exc.code, json.loads(exc.read())
-
-
-def _establish_local_session(base: str) -> str:
-    request = urllib.request.Request(
-        base + "/api/local_human_session",
-        method="POST",
-        data=json.dumps({"token": "test-human-token"}).encode(),
-        headers={"Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(request) as response:
-        assert response.status == 200
-        return response.headers["Set-Cookie"].split(";", 1)[0]
 
 
 def _target() -> EnvironmentIdentity:
@@ -202,69 +180,37 @@ def _observation(
     )
 
 
-def test_dependency_actions_require_a_trusted_human_boundary(tmp_path: Path) -> None:
+def test_local_actions_reject_incomplete_or_changed_selection(tmp_path: Path) -> None:
     root = make_repo(tmp_path, git=False)
     add_doc(root, id="epic_001", title="Active", tier="epic", status="active")
-    entry, _scope = _prepare(root)
-
-    # A server-wide identity is intentionally not a request principal.
-    server = serve(
-        root=root,
-        host="127.0.0.1",
-        port=_free_port(),
-        authenticated_human=AuthenticatedHuman("injected@example.test"),
-    )
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        base = f"http://127.0.0.1:{server.server_port}"
-        status, payload = _post(
-            base,
-            "/api/approve_dependency_installations",
-            {
-                "epic_id": "epic_001",
-                "manifest_revision": 1,
-                "entries": [
-                    {
-                        "dependency_id": entry.dependency_id,
-                        "binding": InstallationBinding.from_entry(entry).to_dict(),
-                    }
-                ],
-            },
-        )
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=5)
-
-    assert status == 401
-    assert payload["refusal"]["code"] == "human_authentication_required"
-    assert payload["dependency_status"]["epic_id"] == "epic_001"
-    assert payload["dependency_status"]["package_review"]["state"] == "incomplete"
-
-    approval_body = {
-        "epic_id": "epic_001",
-        "manifest_revision": 1,
-        "entries": [
-            {
-                "dependency_id": entry.dependency_id,
-                "binding": InstallationBinding.from_entry(entry).to_dict(),
-            }
-        ],
-    }
-    with _server(root, human=AuthenticatedHuman("verified@example.test")) as base:
-        authenticated_status, _ = _post(
-            base, INSTALLATION_APPROVAL_PATH, approval_body, authenticated=True
-        )
-        later_status, later = _post(base, INSTALLATION_APPROVAL_PATH, approval_body)
-
-    assert authenticated_status == 200
-    assert later_status == 401
-    assert later["refusal"]["code"] == "human_authentication_required"
+    entry, _ = _prepare(root)
+    binding = InstallationBinding.from_entry(entry).to_dict()
+    row = {"dependency_id": entry.dependency_id, "binding": binding}
+    body = {"epic_id": "epic_001", "manifest_revision": 1, "entries": [row]}
+    executor = Executor([])
+    with _server(root, executor=executor) as base:
+        assert _post(base, INSTALLATION_APPROVAL_PATH, body, "https://foreign.example")[0] == 403
+        assert not read_installation_approvals("epic_001", root=root)
+        assert not executor.requests
+        assert _post(base, "/api/local_human_session", {})[0] == 404
+        for field in binding:
+            incomplete = binding.copy()
+            del incomplete[field]
+            for value in (incomplete, binding | {field: "changed"}):
+                status, result = _post(base, INSTALLATION_APPROVAL_PATH, body | {
+                    "entries": [row | {"binding": value}]
+                })
+                assert status in (400, 409)
+                assert result["refusal"]["code"]
+        for change in ({"entries": []}, {"entries": [row, row]}, {"manifest_revision": 2},
+                       {"approver_id": "forged"}):
+            assert _post(base, INSTALLATION_APPROVAL_PATH, body | change)[0] in (400, 409)
+        assert not read_installation_approvals("epic_001", root=root)
 
 
+@pytest.mark.parametrize("interrupt", [False, True])
 def test_approval_automatically_verifies_and_duplicate_retry_is_deduplicated(
-    tmp_path: Path, monkeypatch
+    tmp_path: Path, monkeypatch, interrupt
 ) -> None:
     root = make_repo(tmp_path, git=False)
     add_doc(root, id="epic_001", title="Active", tier="epic", status="active")
@@ -278,26 +224,36 @@ def test_approval_automatically_verifies_and_duplicate_retry_is_deduplicated(
         ]
     )
     kickoffs = []
-    monkeypatch.setattr(
-        "cascade.epic.dependency_resume._kickoff_planning", kickoffs.append
-    )
-    monkeypatch.setattr("cascade.workspace.kickoff.kickoff_turn", kickoffs.append)
-    human = AuthenticatedHuman("operator@example.test")
+    from cascade.workspace import kickoff
 
-    with _server(root, human=human, executor=executor) as base:
-        cookie = _establish_local_session(base)
+    def run_turn(reason, repo):
+        kickoffs.append(reason)
+        return True
+
+    monkeypatch.setattr(kickoff, "_kickoff_turn", run_turn)
+    monkeypatch.setattr(kickoff, "is_draining", lambda: interrupt)
+
+    with _server(root, executor=executor) as base:
         bootstrap = read_bootstrap("epic_001", root=root)
         assert bootstrap is not None
+        review = {
+            "epic_id": "epic_001",
+            "bootstrap_revision": bootstrap.revision,
+            "scope_fingerprint": scope.fingerprint,
+            "scope": scope.to_dict(),
+        }
+        for change in ({"bootstrap_revision": bootstrap.revision + 1},
+                       {"scope_fingerprint": "stale"}, {"scope": {}},
+                       {"scope": scope.to_dict() | {"manifest_revision": 2}}):
+            rejected, refusal = _post(base, "/api/review_dependency_bootstrap", review | change)
+            assert rejected in (400, 409)
+            assert refusal["refusal"]["code"]
+            assert read_bootstrap("epic_001", root=root) == bootstrap
+            assert not executor.requests
         review_status, reviewed = _post(
             base,
             "/api/review_dependency_bootstrap",
-            {
-                "epic_id": "epic_001",
-                "bootstrap_revision": bootstrap.revision,
-                "scope_fingerprint": scope.fingerprint,
-                "scope": scope.to_dict(),
-            },
-            cookie=cookie,
+            review,
         )
         assert review_status == 200
         assert reviewed["dependency_status"]["dependencies"][0][
@@ -315,15 +271,41 @@ def test_approval_automatically_verifies_and_duplicate_retry_is_deduplicated(
                     {"dependency_id": entry.dependency_id, "binding": binding}
                 ],
             },
-            cookie=cookie,
         )
         assert approval_status == 200
         assert approved["dependency_status"]["package_review"]["state"] == "incomplete"
-        assert approved["continuation"]["ready"] is True
+        assert approved["continuation"]["ready"]
+        assert approved["continuation"]["planning_status"] == (
+            "retry_required" if interrupt else "queued"
+        )
+        assert not approved["continuation"]["planning_resumed"]
+        assert kickoff.wait_for_background_kickoffs()
+        assert len(kickoffs) == int(not interrupt)
+        interrupt = False
         assert len(executor.requests) == 4  # No separate ping required.
         approval = approved["approvals"][0]
-        assert approval["approver_id"] == human.subject
+        assert approval["approver_id"] == "local:operator"
 
+    with _server(root, executor=executor) as base:
+        status, replay = _post(base, INSTALLATION_APPROVAL_PATH, {
+            "epic_id": "epic_001", "manifest_revision": 1,
+            "entries": [{"dependency_id": entry.dependency_id, "binding": binding}],
+        }, origin=base)
+        assert status == 200
+        assert replay["approvals"] == [approval]
+        assert len(executor.requests) == 4
+        assert kickoff.wait_for_background_kickoffs()
+        assert len(kickoffs) == 1
+        assert len(list((root / ".cascade" / "dependency_operation_locks").glob("*.handed-off"))) == 1
+        status, repeated = _post(base, "/api/approve_dependency_installations", {
+            "epic_id": "epic_001", "manifest_revision": 1,
+            "entries": [{"dependency_id": entry.dependency_id, "binding": binding}],
+        }, origin=base)
+        assert status == 200
+        assert repeated["continuation"]["planning_status"] == "submitted"
+        assert repeated["approvals"] == [approval]
+        assert kickoff.wait_for_background_kickoffs()
+        assert len(kickoffs) == 1
         ping_body = {
             "epic_id": "epic_001",
             "request_id": "ping-api-1",
@@ -332,12 +314,13 @@ def test_approval_automatically_verifies_and_duplicate_retry_is_deduplicated(
             },
         }
         ping_status, pinged = _post(
-            base, "/api/ping_dependency_team", ping_body, cookie=cookie
+            base, "/api/ping_dependency_team", ping_body
         )
         duplicate_status, duplicate = _post(
-            base, "/api/ping_dependency_team", ping_body, cookie=cookie
+            base, "/api/ping_dependency_team", ping_body
         )
 
+    assert kickoff.wait_for_background_kickoffs()
     assert ping_status == duplicate_status == 200
     assert pinged["ping"]["ready"] is True
     assert duplicate["ping"]["deduplicated"] is True

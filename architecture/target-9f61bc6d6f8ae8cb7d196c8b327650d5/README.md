@@ -27,6 +27,7 @@ explains the test boundary, expected transitions and failure cases.
 
 | Operator question | View keys | Behavioral contract |
 | --- | --- | --- |
+| What does an installation approval record, and who resumes planning? | `cascade-war-room-http-code`, `cascade-dashboard-code`, `cascade-epic-code` | [Local operator authority and the approval sequence](../../cascade/war_room/DESIGN.md#local-operator-authority) |
 | When can an Epic reuse a UI tool without another installation? | `cascade-epic-code`, `cascade-workspace-code` | [Verification and setup policy](../../cascade/epic/DESIGN.md#software-dependency-verification-and-bootstrap) and [project tool selection](../../cascade/workspace/DESIGN.md#advisory-ui-verification) |
 | Who owes the next planning turn after a signature or restart? | `cascade-epic-code`, `cascade-workspace-code` | [Role handoff](../../cascade/epic/DESIGN.md#periodic-delivery-handoff) and [checkpoint recovery](../../cascade/workspace/DESIGN.md#queue-eligibility-and-restart) |
 | How do plan changes, Task review and replacement work? | `cascade-epic-code`, `cascade-feature-code` | [Template hierarchy](../../cascade/epic/DESIGN.md#feature-plan-template) and [Feature phases and review](../../cascade/feature/DESIGN.md#approval-evidence-and-readiness) |
@@ -199,7 +200,7 @@ comparison's before/after **type** field. [Structurizr element syntax](https://d
 | Class | Concrete class declaration | [`C4RenderScheduler`](../../cascade/workspace/c4_scheduler.py) |
 | Dataclass | Python class decorated with `@dataclass` | [`BoardIndex`](../../cascade/board/types.py) |
 | TypedDict | Python class declaring the keys and value types of a dictionary | [`EpicGraphState`](../../cascade/epic/state.py) |
-| Interface | A structural contract declared with Python's `Protocol` | [`HumanIdentityVerifier`](../../cascade/war_room/human_auth.py) |
+| Interface | A structural contract declared with Python's `Protocol` | [`BoundedOperationExecutor`](../../cascade/epic/dependency_runner.py) |
 
 Each code view declares `cascade.codeComponent` with the owning component's
 semantic ID. Code elements declare `cascade.parent` with the same component ID,

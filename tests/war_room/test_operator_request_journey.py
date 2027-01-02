@@ -17,7 +17,7 @@ from cascade.watchdog.events import OPERATOR_ANSWER_EVENT, read_events
 from cascade.war_room.operator_requests import ANSWER_PATH, REQUEST_PATH
 from cascade.workspace import kickoff, operator_decisions
 from tests.war_room.test_open_reviews_api import _get_json, _post_json
-from tests.war_room.test_team_delivery_ui import AUTH, server_for
+from tests.war_room.test_team_delivery_ui import server_for
 from tests.watchdog.test_epic_planning_recovery import CHILD, EPIC, _restart, epic  # noqa: F401
 from tests.workspace.test_closeout_workspace import _git
 from tests.workspace.test_operator_decisions import _publish, _scenario
@@ -49,21 +49,20 @@ def test_feature_request_refusals_and_saved_wait_survive_http_restart(tmp_path):
         assert card["operator_requests"] == detail["operator_requests"]
         assert card["operator_requests"][0]["request_id"] == request["request_id"]
         assert _get_json(base + REQUEST_PATH + "?" + _query(request))[1]["request"] == request
-        assert _post_json(base + ANSWER_PATH, answer)[0] == 401
-        assert _post_json(base + ANSWER_PATH, answer | {"principal": "local:forged"}, token=AUTH)[0] == 400
-        assert _post_json(base + ANSWER_PATH, answer | {"answer": {"text": "x" * 65}}, token=AUTH) == (
+        assert _post_json(base + ANSWER_PATH, answer | {"principal": "local:forged"})[0] == 400
+        assert _post_json(base + ANSWER_PATH, answer | {"answer": {"text": "x" * 65}}) == (
             422, {"status": "invalid_answer"},
         )
-        assert _post_json(base + ANSWER_PATH, answer | {"generation": "old"}, token=AUTH) == (
+        assert _post_json(base + ANSWER_PATH, answer | {"generation": "old"}) == (
             409, {"status": "stale_evidence"},
         )
-        assert _post_json(base + ANSWER_PATH, answer | {"evidence_ref": "plan-diff:old"}, token=AUTH) == (
+        assert _post_json(base + ANSWER_PATH, answer | {"evidence_ref": "plan-diff:old"}) == (
             409, {"status": "stale_evidence"},
         )
-        assert _post_json(base + ANSWER_PATH, answer | {"answer": {"text": "x" * 17000}}, token=AUTH)[0] == 413
+        assert _post_json(base + ANSWER_PATH, answer | {"answer": {"text": "x" * 17000}})[0] == 413
         assert not _get_json(base + REQUEST_PATH + "?" + _query(request))[1]["saved"]
         assert not read_events(owner, 0, root=root)[0]
-        code, saved = _post_json(base + ANSWER_PATH, answer, token=AUTH)
+        code, saved = _post_json(base + ANSWER_PATH, answer)
         assert code == 200 and saved["status"] == "unavailable_owner"
         assert saved["saved"] and not saved["queued"]
 
@@ -74,15 +73,15 @@ def test_feature_request_refusals_and_saved_wait_survive_http_restart(tmp_path):
         assert durable["saved"] and not durable["queued"]
         assert durable["verification"] == "not_observed"
         assert "answer" not in durable
-        assert _post_json(base + ANSWER_PATH, answer, token=AUTH) == (200, saved)
-        assert _post_json(base + ANSWER_PATH, _answer(request, {"choice_id": "revise"}), token=AUTH) == (
+        assert _post_json(base + ANSWER_PATH, answer) == (200, saved)
+        assert _post_json(base + ANSWER_PATH, _answer(request, {"choice_id": "revise"})) == (
             409, {"status": "conflicting_answer"},
         )
         action = update_recovery_record(
             request["action_id"], root=root, evidence={"display_material": "plan-diff:new"}
         )
         assert decision_generation(action) != generation
-        assert _post_json(base + ANSWER_PATH, answer, token=AUTH)[0] == 409
+        assert _post_json(base + ANSWER_PATH, answer)[0] == 409
         stored = _get_json(base + REQUEST_PATH + "?" + _query(request))[1]
         assert stored["saved"] and not stored["current"]
         assert not read_events(owner, 0, root=root)[0]
@@ -130,8 +129,6 @@ def test_browser_recovers_lost_answer_then_waits_for_explicit_plan_approval(epic
             pytest.skip(f"Chromium is unavailable: {exc}")
         try:
             page = browser.new_page()
-            authorized = page.request.post(base + "/api/local_human_session", data={"token": AUTH})
-            assert authorized.ok
             before = _path(root).read_bytes()
             events_before = read_events(EPIC, end, root=root)
             row = _board_row(base, "epics", EPIC)
@@ -200,7 +197,7 @@ def test_browser_recovers_lost_answer_then_waits_for_explicit_plan_approval(epic
             assert calls == [saved["dispatch_id"]]
             events, offset = read_events(EPIC, end, root=root)
             assert [event.type for event in events] == ["BranchActionRecoveryRequested", OPERATOR_ANSWER_EVENT]
-            assert _post_json(base + ANSWER_PATH, answer, token=AUTH)[1]["queued"]
+            assert _post_json(base + ANSWER_PATH, answer)[1]["queued"]
             assert kickoff.wait_for_background_kickoffs()
             assert read_events(EPIC, end, root=root) == (events, offset)
             assert list(read_incident_budget(action_id, root=root)["operations"]) == calls
@@ -267,11 +264,10 @@ def test_cancellation_decision_http_reads_are_passive_and_answers_are_exact(tmp_
         assert detail["request"]["cancellation_evidence"]["reason"] == REASON
         assert (head_sha(owner), _path(root).read_bytes()) == before
         body = _answer(request, {"choice_id": "continue_reduced_scope"})
-        assert _post_json(base + ANSWER_PATH, body)[0] == 401
-        assert _post_json(base + ANSWER_PATH, body | {"generation": "different"}, token=AUTH)[0] == 409
-        code, applied = _post_json(base + ANSWER_PATH, body, token=AUTH)
+        assert _post_json(base + ANSWER_PATH, body | {"generation": "different"})[0] == 409
+        code, applied = _post_json(base + ANSWER_PATH, body)
         assert code == 200 and applied["outcome"] == "disposition_applied"
-        assert _post_json(base + ANSWER_PATH, body, token=AUTH) == (200, applied)
-        assert _post_json(base + ANSWER_PATH, _answer(request, {"choice_id": "replace_replan"}), token=AUTH)[0] == 409
+        assert _post_json(base + ANSWER_PATH, body) == (200, applied)
+        assert _post_json(base + ANSWER_PATH, _answer(request, {"choice_id": "replace_replan"}))[0] == 409
     assert not read_doc_in_worktree(parent.meta.id, root).meta.cancellation_feedback
     assert read_doc_in_worktree(parent.meta.id, owner).meta.cancellation_feedback[0].decision_ref == request["request_id"]

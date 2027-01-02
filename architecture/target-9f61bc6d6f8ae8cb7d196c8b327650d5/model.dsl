@@ -2148,25 +2148,22 @@ code_http_brief_validate = element "validate_brief_edit" "Function" "Revalidates
     }
 }
 
-code_http_identity = element "HumanIdentityVerifier" "Interface" "Defines how the request handler establishes a human principal." {
+code_http_post_dispatch = element "Operator POST dispatch" "Method" "Applies work admission and routes requests to action-specific policy checks." {
     properties {
-        "cascade.semanticId" "element.code.http.identity"
+        "cascade.semanticId" "element.code.http.post-dispatch"
         "cascade.parent" "element.component.war-room-http"
-        "cascade.sourcePath" "cascade/war_room/human_auth.py"
-        "cascade.sourceSymbol" "HumanIdentityVerifier"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler._do_post"
     }
 }
 
-code_http_local = element "LocalHumanIdentityVerifier" "Dataclass" "Verifies the local operator credential." {
+http_handler_to_dispatch = code_http_handler -> code_http_post_dispatch "Dispatches POST requests within deferred kickoffs" {
     properties {
-        "cascade.semanticId" "element.code.http.local"
-        "cascade.parent" "element.component.war-room-http"
-        "cascade.sourcePath" "cascade/war_room/human_auth.py"
-        "cascade.sourceSymbol" "LocalHumanIdentityVerifier"
+        "cascade.semanticId" "relationship.http-handler-to-dispatch"
     }
 }
 
-code_http_review_repair = element "handle_post_review_repair" "Function" "Authenticates and validates one exact human open-review repair request, delegates to the durable adapter, and preserves its typed result." {
+code_http_review_repair = element "handle_post_review_repair" "Function" "Attributes one exact open-review repair request to the local operator, delegates to the durable adapter, and preserves its typed result." {
     properties {
         "cascade.semanticId" "element.code.http.review-repair"
         "cascade.parent" "element.component.war-room-http"
@@ -2175,7 +2172,7 @@ code_http_review_repair = element "handle_post_review_repair" "Function" "Authen
     }
 }
 
-code_http_review_resume = element "handle_post_review_resume" "Function" "Authenticates a request for the current Feature, action and reserved Task." {
+code_http_review_resume = element "handle_post_review_resume" "Function" "Validates a request for the current Feature, action and reserved Task." {
     properties {
         "cascade.semanticId" "element.code.http.review-resume"
         "cascade.parent" "element.component.war-room-http"
@@ -2250,24 +2247,6 @@ http_brief_load_to_validate = code_http_brief_load -> code_http_brief_validate "
 http_brief_validate_to_render = code_http_brief_validate -> code_board_render "Builds a Board-owned persistence candidate" {
     properties {
         "cascade.semanticId" "relationship.code-http-brief-validate-to-render"
-    }
-}
-
-http_handler_to_identity = code_http_handler -> code_http_identity "Uses for protected requests" {
-    properties {
-        "cascade.semanticId" "relationship.code-http-handler-to-identity"
-    }
-}
-
-http_local_to_identity = code_http_local -> code_http_identity "Implements" {
-    properties {
-        "cascade.semanticId" "relationship.code-http-local-to-identity"
-    }
-}
-
-http_review_repair_to_identity = code_http_review_repair -> code_http_identity "Verifies request-scoped local human authority" {
-    properties {
-        "cascade.semanticId" "relationship.code-http-review-repair-to-identity"
     }
 }
 
@@ -6804,7 +6783,15 @@ code_epic_review_repair_request_to_queue_kickoff = code_epic_review_repair_reque
     }
 }
 
-code_workspace_kickoff_live = element "_run_kickoff" "Function" "Run admitted turns with a process-bound token. Recovered Tasks use the same background queue as ordinary dispatch." {
+code_workspace_dependency_planning = element "submit_dependency_planning" "Function" "Report queue admission or refusal and pass the action receipt to the graph worker." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.dependency-planning"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/kickoff.py"
+        "cascade.sourceSymbol" "submit_dependency_planning"
+    }
+}
+code_workspace_kickoff_live = element "_run_kickoff" "Function" "Under the graph lock skip existing receipts and persist the dependency receipt after successful handoff. Recovered Tasks use the same background queue as ordinary dispatch." {
     properties {
         "cascade.semanticId" "element.code.workspace.kickoff-live"
         "cascade.parent" "element.component.workspace"
@@ -8372,6 +8359,15 @@ dashboard_board_columns_to_return_snapshot = code_dashboard_board_columns -> cod
     }
 }
 
+code_epic_installation_approvals = element "approve_dependency_installations" "Function" "Compare the selected bindings and manifest revision under the dependency-state lock, then reuse current approvals and journal missing selections." {
+    properties {
+        "cascade.semanticId" "element.code.epic.installation-approvals"
+        "cascade.parent" "element.component.epic-team"
+        "cascade.sourcePath" "cascade/epic/dependency_approvals.py"
+        "cascade.sourceSymbol" "approve_dependency_installations"
+    }
+}
+
 code_epic_dependency_resume = element "resume_dependency_bootstrap" "Function" "Serialize inspection, separately authorized setup and verification; resume planning only on current ready evidence." {
     properties {
         "cascade.semanticId" "element.code.epic.dependency-resume"
@@ -8417,7 +8413,7 @@ code_epic_dependency_executor = element "LocalBoundedDependencyExecutor" "Class"
     }
 }
 
-code_dashboard_dependency_retry = element "renderInto" "Function" "Renders outstanding prerequisites before informational packages and distinct eligible actions." {
+code_dashboard_dependency_retry = element "renderInto" "Function" "Submits reviewed bindings and distinguishes verification, queued planning and a declined handoff with a retry action." {
     properties {
         "cascade.semanticId" "element.code.dashboard.dependency-retry"
         "cascade.parent" "element.component.dashboard"
@@ -8426,7 +8422,7 @@ code_dashboard_dependency_retry = element "renderInto" "Function" "Renders outst
     }
 }
 
-code_http_dependency_ping = element "handle_ping_team" "Function" "Authenticate and resume a dependency check with the request identity and current approval references." {
+code_http_dependency_ping = element "handle_ping_team" "Function" "Resume a dependency check with the request identity and current approval references." {
     properties {
         "cascade.semanticId" "element.code.http.dependency-ping"
         "cascade.parent" "element.component.war-room-http"
@@ -8435,7 +8431,7 @@ code_http_dependency_ping = element "handle_ping_team" "Function" "Authenticate 
     }
 }
 
-code_http_dependency_approval = element "handle_installation_approval" "Function" "Record exact independent installation approvals before automatic verification and planning continuation." {
+code_http_dependency_approval = element "handle_installation_approval" "Function" "Submit selected bindings and delegate verification and ready-state planning delivery to the Epic controller." {
     properties {
         "cascade.semanticId" "element.code.http.dependency-approval"
         "cascade.parent" "element.component.war-room-http"
@@ -8489,6 +8485,12 @@ rel_dashboard_dependency_approval = code_dashboard_dependency_retry -> code_http
 rel_http_dependency_ping_resume = code_http_dependency_ping -> code_epic_dependency_resume "Revalidates current manifest" {
     properties {
         "cascade.semanticId" "relationship.rel-http-dependency-ping-resume"
+    }
+}
+
+rel_http_journal_approvals = code_http_dependency_approval -> code_epic_installation_approvals "Submits the selected bindings and reviewed revision before resuming verification" {
+    properties {
+        "cascade.semanticId" "relationship.http-journal-approvals"
     }
 }
 
@@ -9120,7 +9122,7 @@ code_feature_resume_repair = element "resume_exhausted_repair" "Function" "Check
     }
 }
 
-code_http_handle_post_review_merge = element "handle_post_review_merge" "Function" "Authenticate a card submission and accept only a registered owner and inspected merge token. Return host disposition separately from closeout; unsupported stock hosts expose the registered link and destination-guard reason." {
+code_http_handle_post_review_merge = element "handle_post_review_merge" "Function" "Validate a card submission and accept only a registered owner and inspected merge token. Return host disposition separately from closeout; unsupported stock hosts expose the registered link and destination-guard reason." {
     properties {
         "cascade.semanticId" "element.code.http.handle-post-review-merge"
         "cascade.parent" "element.component.war-room-http"
@@ -9129,7 +9131,7 @@ code_http_handle_post_review_merge = element "handle_post_review_merge" "Functio
     }
 }
 
-code_http_review_recheck = element "handle_post_review_recheck" "Function" "Authenticates a scoped card or Open Reviews observation. Returns the owner, wait type and prerequisite independently of board refresh." {
+code_http_review_recheck = element "handle_post_review_recheck" "Function" "Checks the owner and token for a local observation. Returns the owner, wait type and prerequisite independently of board refresh." {
     properties {
         "cascade.semanticId" "element.code.http.review-recheck"
         "cascade.parent" "element.component.war-room-http"
@@ -9367,7 +9369,7 @@ code_task_runtime_to_code_task_mandatory_child = code_task_runtime -> code_task_
     }
 }
 
-war_room_http_to_watchdog_component = war_room_http -> watchdog_component "Authenticates targeted observations. The merge proposal wakes the same review controller after host confirmation." {
+war_room_http_to_watchdog_component = war_room_http -> watchdog_component "Admits targeted observations. The merge proposal wakes the same review controller after host confirmation." {
     properties {
         "cascade.semanticId" "relationship.war-room-http-to-watchdog-component"
     }
@@ -10015,7 +10017,7 @@ rel_handoff_replay = watchdog_component -> workspace_component "Routes one overd
     }
 }
 
-rel_operator_answer = war_room_http -> supervisor "Delegates the authenticated, generation-bound answer to Workspace for queue delivery or Board disposition" {
+rel_operator_answer = war_room_http -> supervisor "Delegates the local operator’s generation-bound answer to Workspace for queue delivery or Board disposition" {
     properties {
         "cascade.semanticId" "relationship.operator-answer"
     }
@@ -10162,7 +10164,7 @@ code_workspace_operator_publish = element "publish_operator_request" "Function" 
     }
 }
 
-code_workspace_operator_submit = element "submit_operator_answer" "Function" "Saves the authenticated answer before queue delivery or applying the deterministic cancellation disposition." {
+code_workspace_operator_submit = element "submit_operator_answer" "Function" "Saves the scoped operator answer before queue delivery or applying the deterministic cancellation disposition." {
     properties {
         "cascade.semanticId" "element.code.workspace.operator-submit"
         "cascade.parent" "element.component.workspace"
@@ -10303,7 +10305,7 @@ code_http_operator_request = element "handle_get_operator_request" "Function" "R
     }
 }
 
-code_http_operator_answer = element "handle_post_operator_answer" "Function" "Authenticates the local operator and submits the displayed generation and evidence binding through Workspace." {
+code_http_operator_answer = element "handle_post_operator_answer" "Function" "Attributes the local operator and submits the displayed generation and evidence binding through Workspace." {
     properties {
         "cascade.semanticId" "element.code.http.operator-answer"
         "cascade.parent" "element.component.war-room-http"
@@ -10372,12 +10374,6 @@ http_handler_to_operator_answer = code_http_handler -> code_http_operator_answer
 http_operator_request_to_task_reader = code_http_operator_request -> code_task_operator_read "Reads through the Workspace decision API" {
     properties {
         "cascade.semanticId" "relationship.http-operator-request-to-task-reader"
-    }
-}
-
-http_operator_answer_to_identity = code_http_operator_answer -> code_http_identity "Verifies human authority on each submission" {
-    properties {
-        "cascade.semanticId" "relationship.http-operator-answer-to-identity"
     }
 }
 
@@ -11845,6 +11841,16 @@ workspace_turn_skill_refresh = code_workspace_invoke -> code_task_refresh_playbo
     }
 }
 
+epic_submit_planning = code_epic_dependency_resume -> code_workspace_dependency_planning "Requests planning with the verified action receipt path" {
+    properties {
+        "cascade.semanticId" "relationship.epic-submit-planning"
+    }
+}
+workspace_planning_worker = code_workspace_dependency_planning -> code_workspace_kickoff_live "Dispatches directly or through the background queue with the receipt" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-planning-worker"
+    }
+}
 workspace_kickoff_invoke = code_workspace_kickoff_live -> code_workspace_invoke "Routes authorized graph invocation" {
     properties {
         "cascade.semanticId" "relationship.workspace-kickoff-invoke"
@@ -13635,12 +13641,6 @@ code_dashboard_review_ui_to_http_review_resume = code_dashboard_review_ui -> cod
     }
 }
 
-code_http_review_resume_to_http_identity = code_http_review_resume -> code_http_identity "Checks local human authority" {
-    properties {
-        "cascade.semanticId" "relationship.code-http-review-resume-to-http-identity"
-    }
-}
-
 code_http_review_resume_to_feature_resume_repair = code_http_review_resume -> code_feature_resume_repair "Requests one continuation" {
     properties {
         "cascade.semanticId" "relationship.code-http-review-resume-to-feature-resume-repair"
@@ -14305,14 +14305,158 @@ code_boss_epic_state_lookup = code_boss_epic_refresh -> code_watchdog_review_sna
     }
 }
 
-code_delivery_recheck_to_code_http_review_recheck = code_delivery_recheck -> code_http_review_recheck "Requests observation through authenticated HTTP" {
+code_delivery_recheck_to_code_http_review_recheck = code_delivery_recheck -> code_http_review_recheck "Requests observation through loopback HTTP" {
     properties {
         "cascade.semanticId" "relationship.code-delivery-recheck-to-code-http-review-recheck"
     }
 }
 
-code_delivery_feature_recovery_to_code_http_review_recheck = code_delivery_feature_recovery -> code_http_review_recheck "Requests observation through authenticated HTTP" {
+code_delivery_feature_recovery_to_code_http_review_recheck = code_delivery_feature_recovery -> code_http_review_recheck "Requests observation through loopback HTTP" {
     properties {
         "cascade.semanticId" "relationship.code-delivery-feature-recovery-to-code-http-review-recheck"
+    }
+}
+
+code_http_operator = element "WarRoomRequestHandler.local_operator" "Method" "Attributes explicit actions to the loopback operator." {
+    properties {
+        "cascade.semanticId" "element.code.http.operator"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/server.py"
+        "cascade.sourceSymbol" "WarRoomRequestHandler.local_operator"
+    }
+}
+
+code_http_bootstrap = element "handle_bootstrap_review" "Function" "Checks scope and revision under the dependency lock before authorizing feasibility." {
+    properties {
+        "cascade.semanticId" "element.code.http.bootstrap"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/dependency_routes.py"
+        "cascade.sourceSymbol" "handle_bootstrap_review"
+    }
+}
+
+code_http_audit = element "handle_post_health_audit" "Function" "Admits an empty local audit request through the configured callback without granting repair." {
+    properties {
+        "cascade.semanticId" "element.code.http.audit"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/health_routes.py"
+        "cascade.sourceSymbol" "handle_post_health_audit"
+    }
+}
+
+code_http_attention = element "handle_mark_seen" "Function" "Records explicit acknowledgement for a current Feature." {
+    properties {
+        "cascade.semanticId" "element.code.http.attention"
+        "cascade.parent" "element.component.war-room-http"
+        "cascade.sourcePath" "cascade/war_room/feature_attention_routes.py"
+        "cascade.sourceSymbol" "handle_mark_seen"
+    }
+}
+
+http_post_dispatch_to_bootstrap = code_http_post_dispatch -> code_http_bootstrap "Routes admitted action" {
+    properties {
+        "cascade.semanticId" "relationship.http-post-dispatch-to-bootstrap"
+    }
+}
+
+http_post_dispatch_to_dependency_approval = code_http_post_dispatch -> code_http_dependency_approval "Routes admitted action" {
+    properties {
+        "cascade.semanticId" "relationship.http-post-dispatch-to-dependency-approval"
+    }
+}
+
+http_post_dispatch_to_dependency_ping = code_http_post_dispatch -> code_http_dependency_ping "Routes admitted action" {
+    properties {
+        "cascade.semanticId" "relationship.http-post-dispatch-to-dependency-ping"
+    }
+}
+
+http_post_dispatch_to_audit = code_http_post_dispatch -> code_http_audit "Routes admitted action" {
+    properties {
+        "cascade.semanticId" "relationship.http-post-dispatch-to-audit"
+    }
+}
+
+http_post_dispatch_to_attention = code_http_post_dispatch -> code_http_attention "Routes admitted action" {
+    properties {
+        "cascade.semanticId" "relationship.http-post-dispatch-to-attention"
+    }
+}
+
+http_post_dispatch_to_operator_answer = code_http_post_dispatch -> code_http_operator_answer "Routes admitted action" {
+    properties {
+        "cascade.semanticId" "relationship.http-post-dispatch-to-operator-answer"
+    }
+}
+
+http_post_dispatch_to_review_repair = code_http_post_dispatch -> code_http_review_repair "Routes admitted action" {
+    properties {
+        "cascade.semanticId" "relationship.http-post-dispatch-to-review-repair"
+    }
+}
+
+http_post_dispatch_to_review_resume = code_http_post_dispatch -> code_http_review_resume "Routes admitted action" {
+    properties {
+        "cascade.semanticId" "relationship.http-post-dispatch-to-review-resume"
+    }
+}
+
+http_post_dispatch_to_review_recheck = code_http_post_dispatch -> code_http_review_recheck "Routes admitted action" {
+    properties {
+        "cascade.semanticId" "relationship.http-post-dispatch-to-review-recheck"
+    }
+}
+
+http_post_dispatch_to_team_recheck = code_http_post_dispatch -> code_http_team_recheck "Routes admitted action" {
+    properties {
+        "cascade.semanticId" "relationship.http-post-dispatch-to-team-recheck"
+    }
+}
+
+http_post_dispatch_to_handle_post_review_merge = code_http_post_dispatch -> code_http_handle_post_review_merge "Routes admitted action" {
+    properties {
+        "cascade.semanticId" "relationship.http-post-dispatch-to-handle-post-review-merge"
+    }
+}
+
+http_dependency_approval_to_operator = code_http_dependency_approval -> code_http_operator "Derives local attribution" {
+    properties {
+        "cascade.semanticId" "relationship.http-dependency-approval-to-operator"
+    }
+}
+
+http_bootstrap_to_operator = code_http_bootstrap -> code_http_operator "Derives local attribution" {
+    properties {
+        "cascade.semanticId" "relationship.http-bootstrap-to-operator"
+    }
+}
+
+http_dependency_ping_to_operator = code_http_dependency_ping -> code_http_operator "Derives local attribution" {
+    properties {
+        "cascade.semanticId" "relationship.http-dependency-ping-to-operator"
+    }
+}
+
+http_review_repair_to_operator = code_http_review_repair -> code_http_operator "Derives local attribution" {
+    properties {
+        "cascade.semanticId" "relationship.http-review-repair-to-operator"
+    }
+}
+
+http_review_resume_to_operator = code_http_review_resume -> code_http_operator "Derives local attribution" {
+    properties {
+        "cascade.semanticId" "relationship.http-review-resume-to-operator"
+    }
+}
+
+http_operator_answer_to_operator = code_http_operator_answer -> code_http_operator "Derives local attribution" {
+    properties {
+        "cascade.semanticId" "relationship.http-operator-answer-to-operator"
+    }
+}
+
+http_attention_to_operator = code_http_attention -> code_http_operator "Derives local attribution" {
+    properties {
+        "cascade.semanticId" "relationship.http-attention-to-operator"
     }
 }

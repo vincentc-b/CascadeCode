@@ -554,8 +554,8 @@ Verification: [role defaults and loading](../../tests/watchdog/test_role_skills.
 
 The tracked [cascade.toml](../../cascade.toml) disables periodic health auditing
 with `automation.health_audit.enabled = false`. Normal work automation remains
-enabled independently. The authenticated manual audit entry point remains
-available; disabling the schedule does not certify health or erase previous
+enabled independently. The [local manual audit](../war_room/health_routes.py) remains
+available through [War Room admission](../war_room/DESIGN.md#local-operator-authority); disabling the schedule does not certify health or erase previous
 audit evidence. [config.py](config.py) validates these independent settings;
 [worker.py](../workspace/worker.py) wires the lane and conditionally starts
 automatic investigations. This is a repository operational choice, not a
@@ -1374,7 +1374,7 @@ checkout evidence, live ownership and uncertain evidence defer admission. The
 clock high-water mark survives restart and prevents admission after rollback.
 Progress ages, clock timestamps and check times do not enter the request
 generation. The [War Room reader](../war_room/team_checks.py) returns a bounded
-projection. Authenticated recheck requests refresh the observation without
+projection. Rechecks bound to the displayed owner and token refresh the observation without
 admitting another owner inquiry.
 
 For an active unapproved Epic, [plan readiness](../epic/DESIGN.md#implementation-and-navigation)

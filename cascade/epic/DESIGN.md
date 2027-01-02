@@ -127,7 +127,7 @@ An Epic with no Task members skips the execution-ledger read.
 declared execution environment without installation approval. Only a current,
 independently authorized installation binding and execution policy may admit
 setup mutation. The evidence gate requires matching environment, version,
-integrity binding and expected verification output. Separate feasibility
+integrity binding and expected verification output. For a displayed selection, [the approval journal](dependency_approvals.py) reuses current-schema approvals for matching bindings under the dependency lock. This preserves the original actor and verification request across retries and restarts. Separate feasibility
 requirements and their evidence remain distinct from ordinary version checks.
 
 `DEC-EPIC-SOFTWARE-001`: The bounded local executor distinguishes the repository
@@ -161,7 +161,7 @@ under the default policy. The reviewed scope remains intact in the journal.
 | Implementation | Responsibility |
 |---|---|
 | [authoring_context](dependency_declaration.py) | Describes the observed execution identity and verification contract. |
-| [resume_dependency_bootstrap](dependency_resume.py) | Serializes same-Epic inspection, authorized setup and verification; records durable attempts and resumes planning only when ready. |
+| [resume_dependency_bootstrap](dependency_resume.py) | Serializes same-Epic inspection, authorized setup and verification; records durable attempts and resumes planning only when ready. For installation approvals, replay of completed verification calls [submit_dependency_planning](../workspace/kickoff.py) without repeating setup until the [graph worker](../workspace/kickoff.py) records a handoff under `.cascade/dependency_operation_locks` keyed by action. A crash after graph acceptance but before receipt persistence can resubmit the same message ID. |
 | [run_dependency_operation](dependency_runner.py) | Applies the exact operation, evidence and mutation-authority gates. |
 | [_require_policy_allows](dependency_evidence.py) | Checks scope, destination and operation independently of the installation approval. |
 | [for_epic_environment](local_dependency_executor.py) and [LocalBoundedDependencyExecutor](local_dependency_executor.py) | Resolve the trusted local checkout, enforce environment matching and execute with bounded time/output. |
