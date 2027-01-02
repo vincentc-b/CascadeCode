@@ -1287,3 +1287,42 @@ def test_epic_state_only_needs_one_host_read_after_branch_deletion(tmp_path, for
     assert observed["source_branch"] == mr.source_branch and observed["target_branch"] == "main"
     assert observed["merge_sha"] == "a" * 40
     assert "post_merge_ci" not in observed
+
+
+@pytest.mark.parametrize("conflict,conclusion,number,expected", [
+    (True, "success", 11, "merge_conflict"),
+    (False, "failure", 11, "failed"),
+    (False, "success", 11, "github_base_revision_mismatch"),
+    (False, "failure", 12, "github_base_revision_mismatch"),
+])
+def test_epic_advancing_main_keeps_investigation_but_fences_success(
+    tmp_path, conflict, conclusion, number, expected,
+):
+    mr = tracking.MergeRequest("https://github.com/example/project/pull/11", "11",
+                               "github", "epic/epic_068", "main", False)
+    link = {"url": "https://api.github.com/repos/example/project/pulls/11", "number": number,
+            "head": {"ref": mr.source_branch, "sha": "a" * 40},
+            "base": {"ref": "main", "sha": "c" * 40}}
+    runner = _github_evidence_runner(mr, policy={"contexts": ["build"]}, checks=[{
+        "id": 2, "name": "build", "head_sha": "a" * 40, "conclusion": conclusion,
+        "pull_requests": [link],
+    }])
+
+    def transport(args, cwd):
+        result = runner(args, cwd)
+        if args[-1].endswith("/pulls/11"):
+            payload = json.loads(result.stdout)
+            payload["base"]["sha"] = "c" * 40
+            result.stdout = json.dumps(payload)
+        elif args[:3] == ["gh", "pr", "view"] and conflict:
+            payload = json.loads(result.stdout)
+            payload.update(mergeable="CONFLICTING", mergeStateStatus="DIRTY")
+            result.stdout = json.dumps(payload)
+        return result
+
+    snapshot = tracking.merge_request_snapshot(tmp_path, mr, runner=transport)
+    assert snapshot["reported_base_sha"] == "c" * 40
+    record = {"url": mr.url, "source_head": "a" * 40, "target_head": "c" * 40,
+              "source_branch": mr.source_branch, "target_branch": mr.target_branch}
+    health = tracking.reconcile_review_observation(snapshot, record)["review_health"]
+    assert health.get("reason", health["state"]) == expected

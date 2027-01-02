@@ -511,9 +511,14 @@ Verification: [immediate parent recovery](../../tests/epic/test_parent_lifecycle
 The registered Epic entry point [publish_review_resolution](review_recovery.py)
 accepts an explicit conflict-path list to start a local merge rather than publish.
 The shared [owner-resolution contract](../DESIGN.md#owned-review-conflict-resolution)
-checks current canonical ownership and approval, the exact original review and
-remote head pair. Semantic conflicts remain in the owner checkout for decision;
-restart does not abort or replace the merge. The native `cascade-epic-code`
+checks current ownership, approval and the original PR route. A completed
+document staged in the registered Epic checkout still belongs to the team
+while its implementation PR is open. This applies to conflicts and CI repairs.
+The Epic team
+investigates both changes, resolves any semantic conflict and retries with the
+same action ID as the target advances. A clean continuation retains the saved
+merge. A new conflict returns its paths for the team to inspect. Restart
+preserves the in-progress merge. The native `cascade-epic-code`
 view links the actual entry point. See [real Git tests](../../tests/test_review_rebase.py).
 
 The same [Boss closeout rule](../boss/DESIGN.md#epic-remote-acceptance)

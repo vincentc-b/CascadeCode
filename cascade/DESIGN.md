@@ -1161,8 +1161,8 @@ forge identity, atomic persistence and stale-generation replay. The integrated W
 and its source contract pins both normalization and classification symbols.
 The [Watchdog open-review contract](watchdog/DESIGN.md#open-review-observation)
 owns the next boundary: actionable normalized Feature evidence joins one Feature repair
-generation; confirmed Epic conflicts join the exact-pair resolution action for the
-registered Epic team on the product trunk route. Pending, missing, stale, approval-only and unavailable evidence
+generation. Confirmed Epic conflicts follow the registered Epic team on the
+product trunk route across target advances. Pending, missing, stale, approval-only and unavailable evidence
 remains a non-provider wait. The resolution-action ledger, existing team adapter and Feature action ledger
 own their respective admission and restart deduplication; this package boundary adds no scheduler,
 CI runner, provider launcher or merge authority.
@@ -1437,15 +1437,24 @@ evidence across colocated and split roots.
 ## Owned review conflict resolution
 
 `REQ-REVIEW-OWNER-001`: The registered Epic or Feature owner may start a
-local exact-pair merge through [resolve_owned_review_conflict](team_review_recovery.py).
+local merge through [resolve_owned_review_conflict](team_review_recovery.py).
+The Epic assignment follows the original PR, owner and branches. The initial
+observations remain in the action ledger. Each attempt uses the latest confirmed
+descendant of the target and the unchanged remote source lease. The owner can
+refresh the target directly between polls. When the target advances during
+validation, the team retains its work and tests the updated candidate under
+the same recovery budget. A changed source or rewritten target requires
+reconciliation before publication.
 Canonical ownership, active lifecycle and approval, original review URL and refs,
 clean checkout and observed remote heads precede a private merge preview.
 Owners can update product documentation and C4 during conflict resolution,
 including files that Git merged cleanly. For a monitored
 Feature PR conflict, the controller defaults to Git’s conflicting paths for the
 pinned pair when there is one merge base and no explicit scope. The
-lifecycle lock serializes the start; the immutable action checkpoint pins the
-head pair and conflict paths. Restart preserves dirty and unresolved edits.
+lifecycle lock serializes the start. Each merge checkpoint records its
+parents and conflict paths. Cascade checks saved resolutions against a private
+merge preview, including two-parent resolutions made directly with Git.
+It can merge a clean target advance on top. New conflicts go to the same owner. Restart preserves dirty and unresolved edits.
 Readiness requires clean ancestry of both observed heads and, for checkpointed
 merges, a fresh preview comparison. The Feature Lead can record related
 implementation paths and the reason during the repair. Explicit implementation

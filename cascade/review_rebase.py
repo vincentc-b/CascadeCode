@@ -8,6 +8,7 @@ only after the live remote and durable review record still agree.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -855,7 +856,7 @@ def prepare_review_rebase_turn(action_id: str, *, root: Path) -> ReviewRebasePre
     parsed = _parse_handoff(action_id, handoff, request)
     if parsed is None:
         return _blocked("admission", "action_metadata_invalid", "The admitted action has invalid authorization metadata.")
-    review_id, worktree, source_ref, target_ref, expected_shas = parsed
+    review_id, worktree, source_ref, target_ref, _ = parsed
     if not worktree.is_dir():
         return _blocked("worktree", "worktree_unavailable", "The authorized worktree is unavailable.", worktree)
 
@@ -887,11 +888,14 @@ def prepare_review_rebase_turn(action_id: str, *, root: Path) -> ReviewRebasePre
     if fetched.returncode != 0:
         return _blocked("fetch", "authorized_refs_unavailable", "Could not fetch both authorized review refs.", worktree)
 
-    # Re-read durable authorization after network I/O, then compare exactly the
-    # two fetched heads to the immutable admission observation.
+    # Bind this attempt to the current target while preserving the original
+    # source lease. A concurrent change still invalidates this preflight.
+    if resolution_action(action_id, root=trunk) != action:
+        return _blocked("authorization", "authorization_changed", "The assignment changed during preflight.", worktree)
     authorization = _authorized_action(action_id, trunk=trunk)
-    if authorization != (worktree, source_ref, target_ref, expected_shas):
+    if not authorization or authorization[:3] != (worktree, source_ref, target_ref):
         return _blocked("authorization", "authorization_changed", "The durable review authorization changed during preflight.", trunk / ".cascade" / "reviews.json")
+    expected_shas = authorization[3]
     fetched_shas = (_git(worktree, "rev-parse", "--verify", f"{source_remote}^{{commit}}"), _git(worktree, "rev-parse", "--verify", f"{target_remote}^{{commit}}"))
     if None in fetched_shas or fetched_shas != expected_shas:
         return _blocked("remote_heads", "remote_heads_changed", "The fetched source or target head no longer matches the admitted review heads.", worktree)
@@ -917,6 +921,20 @@ def _parse_handoff(action_id: str, handoff: Mapping[str, object], request: Mappi
     return review_id, Path(worktree).resolve(), refs[0], refs[1], (shas[0], shas[1])
 
 
+def _conflict_heads(request, record, worktree, observed):
+    """Follow a forward-moving Epic target without changing the original assignment."""
+    target = record.get("target_head")
+    if (request.get("check_generation") or request.get("source") != "epic_031_recovery"
+            or not str(request.get("source_ref")).startswith("epic/")
+            or record.get("url") != request.get("review_url")
+            or record.get("source_head") != observed[0] or target == observed[1]
+            or not isinstance(target, str) or not re.fullmatch(r"[0-9a-f]{40}", target)):
+        return observed
+    from cascade.resolution_actions import _is_ancestor
+
+    return (observed[0], target) if _is_ancestor(worktree, observed[1], target) else observed
+
+
 def _authorized_action(action_id: str, *, trunk: Path) -> tuple[Path, str, str, tuple[str, str]] | None:
     action = resolution_action(action_id, root=trunk)
     if not isinstance(action, dict) or action.get("status") != "mutation_ready":
@@ -935,7 +953,7 @@ def _authorized_action(action_id: str, *, trunk: Path) -> tuple[Path, str, str, 
         return None
     if (record.get("source_branch"), record.get("target_branch")) != (source_ref, target_ref):
         return None
-    return worktree, source_ref, target_ref, shas
+    return worktree, source_ref, target_ref, _conflict_heads(request, record, worktree, shas)
 
 
 def _push_credentials_available(trunk: Path, action: Mapping[str, object]) -> bool:

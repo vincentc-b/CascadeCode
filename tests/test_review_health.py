@@ -1114,11 +1114,13 @@ def test_green_merge_keeps_feature_health_pending_until_team_retires(tmp_path, m
     assert review_health._merged_health_outcome("feat_001", tmp_path)["outcome"] == "completed"
 
 
-@pytest.mark.parametrize(("mandatory", "clean_advance", "stalled"), [
-    (False, False, False), (False, True, False), (True, False, False),
-    pytest.param(True, False, True, id="retired-feature-handoff"),
+@pytest.mark.parametrize(("mandatory", "clean_advance", "stalled", "advance"), [
+    (False, False, False, None), (False, True, False, None), (True, False, False, None),
+    pytest.param(True, False, True, None, id="retired-feature-handoff"),
+    *[pytest.param(False, False, False, case, id="advance-" + case)
+      for case in ("clean", "semantic", "owner", "direct-git", "during-validation", "external")],
 ])
-def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, clean_advance, stalled):
+def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, clean_advance, stalled, advance):
     from cascade.workspace.integration_worktree import (
         IntegrationWorktree, integration_worktree_path, save_registry,
     )
@@ -1160,6 +1162,8 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
         # Cleanly integrate the target before the initial review; the failure
         # is a check, not a merge conflict.
         _git(checkout, "merge", "-s", "ours", "release", "-m", "integrate target")
+    if mandatory or advance:
+        # A real Epic PR already stages the completed document in its checkout.
         from cascade.board.store import move_doc
         save_registry(root, [IntegrationWorktree("epic", epic, source, checkout, _git(checkout, "rev-parse", "HEAD"))])
         move_doc(epic, "completed", root=checkout)
@@ -1325,7 +1329,10 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
     assert room["meta"]["implementation_review"]["recovery"] == row.details
     assert (root / ".cascade/reviews.json").read_bytes() == registry_before
     assert len(transport_calls) == reads_before
-    if not mandatory:
+    if advance == "direct-git":
+        result = subprocess.run(["git", "merge", "--no-ff", "--no-edit", target_sha], cwd=checkout)
+        assert result.returncode == 1
+    elif not mandatory:
         assert publish_review_resolution(
             action_id, epic_id=epic, root=root, authorized_paths=["shared.txt"]
         )["reason"] == "semantic_conflict_requires_decision"
@@ -1412,13 +1419,81 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
         assert len(calls) == (3 if stalled else 1)
     else:
         repair_owned_checkout()
-        published = publish_review_resolution(action_id, epic_id=epic, root=root)
+        if advance:
+            saved = _git(checkout, "rev-parse", "HEAD")
+
+            def move_target():
+                nonlocal target_sha
+                path = "shared.txt" if advance == "semantic" else "new.txt"
+                (root / path).write_text("new target")
+                _git(root, "add", path)
+                _git(root, "commit", "-m", "Merge another Epic")
+                _git(root, "push", "origin", "release")
+                target_sha = _git(root, "rev-parse", "HEAD")
+
+            if advance == "during-validation":
+                validate = review_rebase.validate_exact_merge_candidate
+
+                def validate_then_advance(*args, **kwargs):
+                    result = validate(*args, **kwargs)
+                    move_target()
+                    return result
+
+                with monkeypatch.context() as changing:
+                    changing.setattr(review_rebase, "validate_exact_merge_candidate", validate_then_advance)
+                    attempt = publish_review_resolution(action_id, epic_id=epic, root=root)
+                assert attempt["recovery_state"] != "completed"
+                assert _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0] == source_sha
+            else:
+                move_target()
+            if advance == "external":
+                _git(checkout, "merge", "--no-ff", "--no-edit", target_sha)
+                _git(checkout, "push", "origin", source)
+                source_sha = _git(checkout, "rev-parse", "HEAD")
+                material.update(conflict=False, conclusion="failure")
+                reconcile_open_review_health(root)
+                stored = review_record_for_feature(epic, root=root)
+                assert stored["source_head"] == source_sha
+                assert stored["target_head"] == target_sha
+                assert not stored.get("publication_action_id")
+                return
+            if advance == "semantic":
+                from cascade.task.action_recovery import acknowledge_team_recovery
+                acknowledge_team_recovery(epic, root=root)
+            if advance in {"owner", "direct-git"}:
+                published = publish_review_resolution(action_id, epic_id=epic, root=root)
+            else:
+                resumed = reconcile_open_review_health(root)[0]
+                assert resumed.get("action_id") == action_id, resumed
+                if advance == "semantic":
+                    assert resumed["outcome"] == "routed"
+                    assert reconcile_open_review_health(root)[0]["action_id"] == action_id
+                    inquiries = [e.payload for e in read_events(epic, 0, root=root)[0]
+                                 if e.type == "BranchActionRecoveryRequested"]
+                    assert [e["action_id"] for e in inquiries] == [action_id, action_id]
+                    assert inquiries[-1]["conflicting_paths"] == ["shared.txt"]
+                    assert _git(checkout, "rev-parse", "HEAD") == saved
+                    assert _git(checkout, "status", "--porcelain") == ""
+                    decision = publish_review_resolution(
+                        action_id, epic_id=epic, root=root, authorized_paths=["shared.txt"],
+                    )
+                    assert decision["reason"] == "semantic_conflict_requires_decision", decision
+                    repair_owned_checkout()
+                    published = publish_review_resolution(action_id, epic_id=epic, root=root)
+                else:
+                    assert resumed["outcome"] == "published", resumed
+                    published = load_action(action_id, root=root)
+            assert _git(checkout, "rev-parse", "HEAD^1") == saved
+            assert _git(checkout, "rev-parse", "HEAD^2") == target_sha
+            assert (checkout / "shared.txt").read_text() == "source and target"
+        else:
+            published = publish_review_resolution(action_id, epic_id=epic, root=root)
     resolved = _git(checkout, "rev-parse", "HEAD")
     assert published["recovery_state"] == "completed", published
     assert _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0] == resolved
     assert _git(root, "ls-remote", "origin", "refs/heads/release").split()[0] == target_sha
     budget = read_incident_budget(action_id, root=root)
-    assert budget["charged"]["tool_attempts"] == 1
+    assert budget["charged"]["tool_attempts"] == (2 if advance == "during-validation" else 1)
     assert budget["charged"]["paid_turns"] == (3 if stalled else int(mandatory))
     assert publish_review_resolution(action_id, epic_id=epic, root=root)["replayed"]
     assert read_incident_budget(action_id, root=root) == budget

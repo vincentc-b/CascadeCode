@@ -725,10 +725,17 @@ zero remains a valid generation.
 conflicts and mandatory failures to [_route_epic_conflict](../review_health.py). That path checks the
 registered Epic checkout and resolved product trunk route, matches persisted and
 fetched remote heads to the forge observation, and permits only clean local source
-descendants. Unavailable or stale evidence yields a typed wait without launching
-a provider. Exact pairs join the existing [resolution action admission](../resolution_actions.py)
-and [durable review rebase recovery](../task/action_recovery.py), which queues one
-request for the Epic team across polls and restart.
+descendants. A target advance keeps the same [Epic investigation](../team_review_recovery.py).
+The team can integrate new changes and revalidate on its original allowance.
+When the PR source already includes both sides of an earlier conflict, the
+monitor retires that inactive conflict before dispatching a mandatory repair.
+
+GitHub can report an older PR base while two branch reads agree on a newer tip.
+A conflict is still actionable. A failing mandatory job linked to the same Epic
+PR, source commit and branch names can also trigger investigation. Passing
+results retain the existing target checks. The [tracking tests](../../tests/test_tracking_find.py)
+cover stale bases and wrong PRs. The [review health tests](../../tests/test_review_health.py)
+exercise saved merges, a second conflict and advancement during validation.
 For Feature reviews the router constructs the material identity and calls
 [request_feature_review_repair](../team_supervision.py). It checks the direct
 Epic parent (or separately authenticated human) and joins a live owner rather

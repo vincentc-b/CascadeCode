@@ -5417,7 +5417,7 @@ code_agent_cancel = element "cancel_live_turns" "Function" "Cancel registered lo
     }
 }
 
-code_teams_publication = element "publish_team_review_resolution" "Function" "Carry canonical incident, claim and operation identities through exact-SHA publication; authenticate completed historical replay before mutable checkout checks." {
+code_teams_publication = element "publish_team_review_resolution" "Function" "Continue the original assignment with fresh candidate validation and an unchanged source lease. Reuse evidence only for matching inputs." {
     properties {
         "cascade.semanticId" "element.code.teams.publication"
         "cascade.parent" "element.component.teams"
@@ -7303,7 +7303,7 @@ code_watchdog_actionable_review = element "_route_actionable_review_health" "Fun
     }
 }
 
-code_watchdog_epic_conflict = element "_route_epic_conflict" "Function" "Prove the registered Epic checkout, configured trunk route, persisted and fetched exact heads and clean source lineage; admit one resolution action and route durable review_rebase recovery to the Epic team." {
+code_watchdog_epic_conflict = element "_route_epic_conflict" "Function" "Keep one Epic owner on the open PR as the target advances. Confirm the registered checkout and current branches before continuing the merge or routing a failed check." {
     properties {
         "cascade.semanticId" "element.code.watchdog.epic-conflict"
         "cascade.parent" "element.component.watchdog"
@@ -7381,7 +7381,7 @@ code_watchdog_submit_guarded_merge = element "submit_guarded_merge" "Function" "
     }
 }
 
-code_watchdog_review_snapshot = element "merge_request_snapshot" "Function" "Read the original review URL, state and branches for Epic closeout. Full health observations also resolve exact heads, mandatory checks, feedback and merge diagnostics." {
+code_watchdog_review_snapshot = element "merge_request_snapshot" "Function" "Read PR identity, current branches and required checks. A lagging GitHub base can still reveal a conflict or a failing job on the current Epic PR source." {
     properties {
         "cascade.semanticId" "element.code.watchdog.review-snapshot"
         "cascade.parent" "element.component.watchdog"
@@ -8933,7 +8933,7 @@ code_feature_owned_resolution = element "Feature: publish_review_resolution" "Fu
     }
 }
 
-code_teams_owned_resolution = element "resolve_owned_review_conflict" "Function" "Start the exact owned merge under lifecycle authority; refuse competing Feature repair, ambiguous base or unauthorized conflict paths." {
+code_teams_owned_resolution = element "resolve_owned_review_conflict" "Function" "Preview the current merge, preserve verified local work and return new conflicts to the same owner for investigation." {
     properties {
         "cascade.semanticId" "element.code.teams.owned-resolution"
         "cascade.parent" "element.component.teams"
@@ -8966,6 +8966,12 @@ code_teams_registered_review_id = element "registered_review_id" "Function" "Use
         "cascade.parent" "element.component.teams"
         "cascade.sourcePath" "cascade/resolution_actions.py"
         "cascade.sourceSymbol" "registered_review_id"
+    }
+}
+
+code_teams_publication_to_owned_resolution = code_teams_publication -> code_teams_owned_resolution "Continue the team’s saved resolution on an advancing target" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publication-to-owned-resolution"
     }
 }
 

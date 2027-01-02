@@ -1561,6 +1561,13 @@ All DESIGN.md §15 questions are locked.
 
 ## Review publication recovery contract
 
+An Epic team owns delivery through its open PR. When another change lands on
+the target branch, the team keeps its assignment and investigates how both
+changes should fit together. Cascade preserves saved work, previews the updated
+merge and returns new conflicts to the team. Each publication still validates
+the actual candidate and protects the PR branch against concurrent pushes.
+See [owned review conflict resolution](cascade/DESIGN.md#owned-review-conflict-resolution).
+
 Conflict recovery preserves completed lifecycle documents, validates unique board
 identities before repository checks, and bounds validation before any remote push.
 The watchdog converts proven-dead publication-process claims into owner recovery
