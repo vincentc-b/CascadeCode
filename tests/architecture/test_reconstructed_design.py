@@ -145,6 +145,8 @@ def test_mandatory_review_code_nodes_resolve_to_owning_views() -> None:
     model = (ARCHITECTURE / "model.dsl").read_text()
     views = (ARCHITECTURE / "views.dsl").read_text()
     linked = {
+        "code_teams_publish_candidate": ("teams", "Function", "_publish_candidate"),
+        "code_watchdog_epic_repair_current": ("watchdog", "Function", "epic_repair_current"),
         "code_watchdog_mandatory_request": ("watchdog", "Function", "_mandatory_request"),
         "code_watchdog_mandatory_type": ("watchdog", "TypedDict", "MandatoryReviewRequest"),
         "code_watchdog_mandatory_route": ("watchdog", "Function", "_route_epic_mandatory"),

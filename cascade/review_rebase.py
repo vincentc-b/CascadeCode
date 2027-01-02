@@ -921,7 +921,7 @@ def _parse_handoff(action_id: str, handoff: Mapping[str, object], request: Mappi
     return review_id, Path(worktree).resolve(), refs[0], refs[1], (shas[0], shas[1])
 
 
-def _conflict_heads(request, record, worktree, observed):
+def _repair_heads(request, record, worktree, observed):
     """Follow a forward-moving Epic target without changing the original assignment."""
     target = record.get("target_head")
     if (request.get("source") != "epic_031_recovery"
@@ -953,7 +953,7 @@ def _authorized_action(action_id: str, *, trunk: Path) -> tuple[Path, str, str, 
         return None
     if (record.get("source_branch"), record.get("target_branch")) != (source_ref, target_ref):
         return None
-    return worktree, source_ref, target_ref, _conflict_heads(request, record, worktree, shas)
+    return worktree, source_ref, target_ref, _repair_heads(request, record, worktree, shas)
 
 
 def _push_credentials_available(trunk: Path, action: Mapping[str, object]) -> bool:

@@ -569,6 +569,13 @@ def _mandatory_repair_turn(scope_id, latest, role, *, root):
         if event in {"FeatureRepairAuthorized", "BranchActionRecoveryRequested"}:
             raise ProviderBudgetRefusedError("owner_decision", "await_independent_check_restoration")
         return None, None
+    # A completed correction waiting only on another target refresh belongs
+    # to the publisher. A new semantic conflict still needs a team decision.
+    last = (action.get("attempts") or [{}])[-1].get("completion_metadata") or {}
+    if (scope_id.startswith("epic_") and event == "BranchActionRecoveryRequested"
+            and last.get("reason") == "target_remote_changed"
+            and not event_payload.get("conflicting_paths")):
+        raise ProviderBudgetRefusedError("pending", "await_target_refresh_and_publication")
     common = record.get("periodic_check")
     if not current_failure_matches(common, request["dedup_key"]):
         from cascade.review_health import epic_repair_current

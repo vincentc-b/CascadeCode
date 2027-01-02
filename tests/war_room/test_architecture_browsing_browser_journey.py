@@ -1578,6 +1578,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("feature-team", "feature", "feature.owned-resolution", "publish_review_resolution"),
                 ("teams", "teams", "teams.owned-resolution", "resolve_owned_review_conflict"),
                 ("teams", "teams", "teams.leased-source", "publish_leased_review_source"),
+                ("teams", "teams", "teams.publish-candidate", "_publish_candidate"),
                 ("teams", "teams", "teams.publication-reconcile", "reconcile_review_publication"),
             )
             war_room_nodes = ()
@@ -1593,6 +1594,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("watchdog", "watchdog", "watchdog.conditional-merge-adapter", "conditional_merge_adapter"),
                 ("watchdog", "watchdog", "watchdog.persist-merge-attempt", "persist_merge_attempt"),
                 ("watchdog", "watchdog", "watchdog.request-review-merge", "request_review_merge"),
+                ("watchdog", "watchdog", "watchdog.epic-repair-current", "epic_repair_current"),
                 ("watchdog", "watchdog", "watchdog.mandatory-route", "_route_epic_mandatory"),
                 ("agent", "agent", "agent.mandatory-owner", "_mandatory_repair_turn"),
                 ("task-team", "task", "task.mandatory-child", "_mandatory_child_turn"),

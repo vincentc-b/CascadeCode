@@ -1118,7 +1118,7 @@ def test_green_merge_keeps_feature_health_pending_until_team_retires(tmp_path, m
     (False, False, False, None), (False, True, False, None), (True, False, False, None),
     pytest.param(True, False, True, None, id="retired-feature-handoff"),
     *[pytest.param(True, False, False, case, id=case)
-      for case in ("ci-target-advance", "ci-during-validation", "ci-before-push")],
+      for case in ("ci-target-advance", "ci-during-validation", "ci-before-push", "ci-repeated-advances")],
     *[pytest.param(False, False, False, case, id="advance-" + case)
       for case in ("clean", "semantic", "owner", "direct-git", "during-validation", "external")],
 ])
@@ -1385,8 +1385,14 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
             assert source_sha in role_turn.prompt and target_sha in role_turn.prompt
             assert json.dumps(request["mandatory_runs"], sort_keys=True) in role_turn.prompt
             repair_owned_checkout()
+            advances = 0
+
             def move_base():
-                nonlocal target_sha
+                nonlocal target_sha, advances
+                advances += 1
+                if advances > 1:
+                    (root / f"peer-{advances}").write_text("more changes")
+                    _git(root, "add", f"peer-{advances}")
                 (root / "unrelated.txt").write_text("other Epic")
                 _git(root, "add", "unrelated.txt")
                 _git(root, "commit", "-m", "Integrate unrelated work during CI repair")
@@ -1398,17 +1404,18 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
                 elif advance:
                     from cascade import team_review_recovery
                     module, name = ((review_rebase, "validate_exact_merge_candidate")
-                                    if advance == "ci-during-validation"
+                                    if advance in {"ci-during-validation", "ci-repeated-advances"}
                                     else (team_review_recovery, "_fresh_review_snapshot"))
                     original = getattr(module, name)
 
                     def advance_after(*args, **kwargs):
                         result = original(*args, **kwargs)
-                        if target_sha == check_base:
+                        if advances < (3 if advance == "ci-repeated-advances" else 1):
                             move_base()
                         return result
 
-                    race.setattr(module, name, advance_after)
+                    scope = monkeypatch if advance == "ci-repeated-advances" else race
+                    scope.setattr(module, name, advance_after)
                 publication.append(publish_review_resolution(action_id, epic_id=epic, root=root))
             return RoleResult(text="corrected original mandatory check", status="finished")
 
@@ -1460,6 +1467,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
             events, _ = read_events(epic, 0, root=root)
             assert len(events) == 2
             assert events[-1].payload["owner_reminder"] is True
+            assert events[-1].payload["settled_turns"] == 2
             assert events[-1].payload["action_id"] == action_id
             # A human decision can also arrive after the reminder was queued.
             reminder = {"kind": "event", "text": events[-1].type + " " + json.dumps(events[-1].payload)}
@@ -1550,7 +1558,8 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
     assert _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0] == resolved
     assert _git(root, "ls-remote", "origin", "refs/heads/release").split()[0] == target_sha
     budget = read_incident_budget(action_id, root=root)
-    assert budget["charged"]["tool_attempts"] == (2 if advance in {"during-validation", "ci-during-validation", "ci-before-push"} else 1)
+    validations = {"during-validation": 2, "ci-during-validation": 2, "ci-before-push": 2, "ci-repeated-advances": 4}
+    assert budget["charged"]["tool_attempts"] == validations.get(advance, 1)
     assert budget["charged"]["paid_turns"] == (3 if stalled else int(mandatory))
     assert publish_review_resolution(action_id, epic_id=epic, root=root)["replayed"]
     assert read_incident_budget(action_id, root=root) == budget

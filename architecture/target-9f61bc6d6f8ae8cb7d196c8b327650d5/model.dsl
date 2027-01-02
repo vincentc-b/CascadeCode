@@ -3535,7 +3535,7 @@ code_workspace_persist = element "terminal_doc_persisted_outside_worktree" "Func
     }
 }
 
-code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Check descendant delivery, including automatic replacements in both checkouts. Require the accepted Epic merge in local HEAD before removal." {
+code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Require a clean authorized checkout and integrated branch. A verified local Epic merge covers its accepted descendants." {
     properties {
         "cascade.semanticId" "element.code.workspace.descendant-proof"
         "cascade.parent" "element.component.workspace"
@@ -4775,7 +4775,7 @@ code_boss_epic_to_child_repair_gate = code_boss_finish_epic -> code_boss_child_r
     }
 }
 
-code_workspace_retire_to_child_repair_gate = code_workspace_descendant_proof -> code_boss_child_repair_gate "Retains Epic checkout until child repair verification" {
+code_workspace_retire_to_child_repair_gate = code_workspace_descendant_proof -> code_boss_child_repair_gate "Check outstanding child repairs for locally closed Epics without a registered merge" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-retire-to-child-repair-gate"
     }
@@ -5417,6 +5417,15 @@ code_agent_cancel = element "cancel_live_turns" "Function" "Cancel registered lo
     }
 }
 
+code_teams_publish_candidate = element "_publish_candidate" "Function" "Validate one immutable candidate. Recheck the PR, owner, policy and heads before a leased source write." {
+    properties {
+        "cascade.semanticId" "element.code.teams.publish-candidate"
+        "cascade.parent" "element.component.teams"
+        "cascade.sourcePath" "cascade/team_review_recovery.py"
+        "cascade.sourceSymbol" "_publish_candidate"
+    }
+}
+
 code_teams_publication = element "publish_team_review_resolution" "Function" "Continue the original assignment with fresh candidate validation and an unchanged source lease. Reuse evidence only for matching inputs." {
     properties {
         "cascade.semanticId" "element.code.teams.publication"
@@ -5997,31 +6006,31 @@ code_agent_cancel_to_code_agent_process = code_agent_cancel -> code_agent_proces
     }
 }
 
-code_teams_publication_to_code_teams_validate_publish = code_teams_publication -> code_teams_validate_publish "Executes admitted publication" {
+code_teams_publication_to_code_teams_validate_publish = code_teams_publish_candidate -> code_teams_validate_publish "Executes admitted publication" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-code-teams-validate-publish"
     }
 }
 
-code_teams_publication_to_code_teams_budget_reserve = code_teams_publication -> code_teams_budget_reserve "Reserves before action execution or validator spawn" {
+code_teams_publication_to_code_teams_budget_reserve = code_teams_publish_candidate -> code_teams_budget_reserve "Reserves before action execution or validator spawn" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-code-teams-budget-reserve"
     }
 }
 
-code_teams_publication_to_material_inspect = code_teams_publication -> code_teams_material_inspect "Establishes exact result, board and runtime identity before reservation" {
+code_teams_publication_to_material_inspect = code_teams_publish_candidate -> code_teams_material_inspect "Establishes exact result, board and runtime identity before reservation" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-material-inspect"
     }
 }
 
-code_teams_publication_to_receipt_match = code_teams_publication -> code_teams_receipt_match "Reuses or fences only complete exact-material receipts" {
+code_teams_publication_to_receipt_match = code_teams_publish_candidate -> code_teams_receipt_match "Reuses or fences only complete exact-material receipts" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-receipt-match"
     }
 }
 
-code_teams_publication_to_proof_bind = code_teams_publication -> code_teams_proof_bind "Attaches the settled proof after leased publication" {
+code_teams_publication_to_proof_bind = code_teams_publish_candidate -> code_teams_proof_bind "Attaches the settled proof after leased publication" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-proof-bind"
     }
@@ -6147,7 +6156,7 @@ code_teams_validator_to_code_task_budget_settle = code_teams_validator -> code_t
     }
 }
 
-code_teams_publication_to_code_task_generation = code_teams_publication -> code_task_generation "Checks material generation" {
+code_teams_publication_to_code_task_generation = code_teams_publish_candidate -> code_task_generation "Checks material generation" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-code-task-generation"
     }
@@ -7303,12 +7312,12 @@ code_watchdog_actionable_review = element "_route_actionable_review_health" "Fun
     }
 }
 
-code_watchdog_epic_conflict = element "_route_epic_conflict" "Function" "Keep one Epic owner on the open PR as the target advances. Confirm the registered checkout and current branches before continuing the merge or routing a failed check." {
+code_watchdog_epic_conflict = element "_route_epic_repair" "Function" "Keep one Epic owner on the open PR as the target advances. Confirm the registered checkout and current branches before continuing the merge or routing a failed check." {
     properties {
         "cascade.semanticId" "element.code.watchdog.epic-conflict"
         "cascade.parent" "element.component.watchdog"
         "cascade.sourcePath" "cascade/review_health.py"
-        "cascade.sourceSymbol" "_route_epic_conflict"
+        "cascade.sourceSymbol" "_route_epic_repair"
     }
 }
 
@@ -7654,7 +7663,7 @@ code_watchdog_accepted_review_to_snapshot = code_watchdog_accepted_review -> cod
     }
 }
 
-code_watchdog_actionable_review_to_epic_conflict = code_watchdog_actionable_review -> code_watchdog_epic_conflict "Admits only confirmed normalized Epic conflicts on the exact trunk route" {
+code_watchdog_actionable_review_to_epic_conflict = code_watchdog_actionable_review -> code_watchdog_epic_conflict "Joins one registered Epic owner for conflicts and mandatory failures" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-actionable-review-to-epic-conflict"
     }
@@ -8969,7 +8978,7 @@ code_teams_registered_review_id = element "registered_review_id" "Function" "Use
     }
 }
 
-code_teams_publication_to_owned_resolution = code_teams_publication -> code_teams_owned_resolution "Continue the team’s saved resolution on an advancing target" {
+code_teams_publication_to_owned_resolution = code_teams_publish_candidate -> code_teams_owned_resolution "Continue the team’s saved resolution on an advancing target" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-owned-resolution"
     }
@@ -8987,7 +8996,7 @@ code_teams_owned_resolution_to_owner_authority = code_teams_owned_resolution -> 
     }
 }
 
-code_teams_publication_to_owner_authority = code_teams_publication -> code_teams_owner_authority "Refresh owner before validation and lease push" {
+code_teams_publication_to_owner_authority = code_teams_publish_candidate -> code_teams_owner_authority "Refresh owner before validation and lease push" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-owner-authority"
     }
@@ -9032,7 +9041,16 @@ code_watchdog_mandatory_type = element "MandatoryReviewRequest" "TypedDict" "Car
     }
 }
 
-code_watchdog_mandatory_route = element "_route_epic_mandatory" "Function" "Admits one Epic action and retains its incident allowance and durable inquiry." {
+code_watchdog_epic_repair_current = element "epic_repair_current" "Function" "Check the original source, obligations and failing producer against a fresh observation or a new conflict." {
+    properties {
+        "cascade.semanticId" "element.code.watchdog.epic-repair-current"
+        "cascade.parent" "element.component.watchdog"
+        "cascade.sourcePath" "cascade/review_health.py"
+        "cascade.sourceSymbol" "epic_repair_current"
+    }
+}
+
+code_watchdog_mandatory_route = element "_route_epic_mandatory" "Function" "Recheck mandatory evidence and route one inquiry within the original allowance." {
     properties {
         "cascade.semanticId" "element.code.watchdog.mandatory-route"
         "cascade.parent" "element.component.watchdog"
@@ -9041,7 +9059,7 @@ code_watchdog_mandatory_route = element "_route_epic_mandatory" "Function" "Admi
     }
 }
 
-code_watchdog_idle_reminder = element "_remind_idle_epic_owner" "Function" "After five idle minutes, remind the acknowledged Epic owner once for the same failing run under its original budget." {
+code_watchdog_idle_reminder = element "_remind_idle_epic_owner" "Function" "Wake an idle Epic owner once per settled provider turn under its original allowance." {
     properties {
         "cascade.semanticId" "element.code.watchdog.idle-reminder"
         "cascade.parent" "element.component.watchdog"
@@ -9050,7 +9068,7 @@ code_watchdog_idle_reminder = element "_remind_idle_epic_owner" "Function" "Afte
     }
 }
 
-code_watchdog_epic_check_publication = element "reconcile_epic_check_publication" "Function" "Matches original Epic publication and current review generation before restoration." {
+code_watchdog_epic_check_publication = element "reconcile_epic_check_publication" "Function" "Discover completed Epic source writes from the shared publication checkpoint before observing CI." {
     properties {
         "cascade.semanticId" "element.code.watchdog.epic-check-publication"
         "cascade.parent" "element.component.watchdog"
@@ -9171,15 +9189,9 @@ code_watchdog_mandatory_request_to_watchdog_mandatory_type = code_watchdog_manda
     }
 }
 
-code_watchdog_epic_conflict_to_watchdog_mandatory_route = code_watchdog_epic_conflict -> code_watchdog_mandatory_route "Routes confirmed mandatory failure separately from conflicts" {
+code_watchdog_epic_conflict_to_watchdog_mandatory_route = code_watchdog_epic_conflict -> code_watchdog_mandatory_route "Request engineering for an untouched failing source" {
     properties {
         "cascade.semanticId" "relationship.code-watchdog-epic-conflict-to-watchdog-mandatory-route"
-    }
-}
-
-code_watchdog_mandatory_route_to_epic_resolution_admit = code_watchdog_mandatory_route -> code_epic_resolution_admit "Uses existing exact owner admission" {
-    properties {
-        "cascade.semanticId" "relationship.code-watchdog-mandatory-route-to-epic-resolution-admit"
     }
 }
 
@@ -9981,13 +9993,13 @@ code_approval_epic_to_code_epic_readiness = code_approval_epic -> code_epic_read
     }
 }
 
-code_teams_publication_to_code_task_decision = code_teams_publication -> code_task_decision "Persists an owner decision on the original action" {
+code_teams_publication_to_code_task_decision = code_teams_publish_candidate -> code_task_decision "Persists an owner decision on the original action" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-code-task-decision"
     }
 }
 
-code_teams_publication_to_code_task_resolution = code_teams_publication -> code_task_resolution "Records a matching owner resolution" {
+code_teams_publication_to_code_task_resolution = code_teams_publish_candidate -> code_task_resolution "Records a matching owner resolution" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-code-task-resolution"
     }
@@ -10767,7 +10779,7 @@ code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "
     }
 }
 
-code_boss_review_replacement_proof = element "review_limit_replacement_satisfies_closeout" "Function" "Verify the replacement review and pinned cards. After Feature queue pruning, Epic cleanup checks the completion receipt, accepted Task cards and retained delivery." {
+code_boss_review_replacement_proof = element "review_limit_replacement_satisfies_closeout" "Function" "Verify the replacement review, pinned cards and retained delivery during Feature closeout and publication." {
     properties {
         "cascade.semanticId" "element.code.boss.review-replacement-proof"
         "cascade.parent" "element.component.boss"
@@ -11478,7 +11490,7 @@ code_boss_review_to_feature_publication = code_boss_review -> code_feature_publi
     }
 }
 
-code_workspace_retirement_to_replacement_proof = code_workspace_descendant_proof -> code_boss_review_replacement_proof "Verify the replacement in both checkouts using the review events or, after Feature retirement and queue pruning, the accepted publication" {
+code_workspace_retirement_to_replacement_proof = code_workspace_descendant_proof -> code_boss_review_replacement_proof "Check active replacement evidence where delivery is still unverified" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-retirement-to-replacement-proof"
     }
@@ -12987,7 +12999,7 @@ code_teams_resolution_ready = element "local_review_resolution_ready" "Function"
     }
 }
 
-code_teams_publication_reconcile = element "reconcile_review_publication" "Function" "Matches the original forge pair, Git refs, publication checkpoint and settled validator before recording an interrupted push." {
+code_teams_publication_reconcile = element "reconcile_review_publication" "Function" "Match the checkpoint, settled validation and actual source on the registered PR. A later target advance cannot erase the push." {
     properties {
         "cascade.semanticId" "element.code.teams.publication-reconcile"
         "cascade.parent" "element.component.teams"
@@ -13044,19 +13056,19 @@ code_feature_owned_resolution_to_code_teams_publication = code_feature_owned_res
     }
 }
 
-code_teams_publication_to_code_boss_review = code_teams_publication -> code_boss_review "Continues or publishes the same scoped Feature repair" {
+code_teams_publication_to_code_boss_review = code_teams_publish_candidate -> code_boss_review "Continues or publishes the same scoped Feature repair" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-code-boss-review"
     }
 }
 
-code_teams_publication_to_code_teams_resolution_ready = code_teams_publication -> code_teams_resolution_ready "Checks the committed owned resolution" {
+code_teams_publication_to_code_teams_resolution_ready = code_teams_publish_candidate -> code_teams_resolution_ready "Checks the committed owned resolution" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-code-teams-resolution-ready"
     }
 }
 
-code_teams_publication_to_code_teams_publication_reconcile = code_teams_publication -> code_teams_publication_reconcile "Checks an interrupted source effect before retry" {
+code_teams_publication_to_code_teams_publication_reconcile = code_teams_publish_candidate -> code_teams_publication_reconcile "Checks an interrupted source effect before retry" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-code-teams-publication-reconcile"
     }
@@ -13104,7 +13116,7 @@ task_observed_publication_to_finalize = code_task_observed_publication -> code_t
     }
 }
 
-code_teams_publication_to_code_teams_retry_health = code_teams_publication -> code_teams_retry_health "Re-enters scoped health observation" {
+code_teams_publication_to_code_teams_retry_health = code_teams_publish_candidate -> code_teams_retry_health "Re-enters scoped health observation" {
     properties {
         "cascade.semanticId" "relationship.code-teams-publication-to-code-teams-retry-health"
     }
@@ -14458,5 +14470,41 @@ http_operator_answer_to_operator = code_http_operator_answer -> code_http_operat
 http_attention_to_operator = code_http_attention -> code_http_operator "Derives local attribution" {
     properties {
         "cascade.semanticId" "relationship.http-attention-to-operator"
+    }
+}
+
+code_teams_publication_to_code_teams_publish_candidate = code_teams_publication -> code_teams_publish_candidate "Repeat once on a confirmed target race with the same source lease" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publication-to-code-teams-publish-candidate"
+    }
+}
+
+code_watchdog_epic_conflict_to_code_teams_publication = code_watchdog_epic_conflict -> code_teams_publication "Resume the saved local correction on the original PR" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-epic-conflict-to-code-teams-publication"
+    }
+}
+
+code_teams_publish_candidate_to_code_watchdog_epic_repair_current = code_teams_publish_candidate -> code_watchdog_epic_repair_current "Recheck the current obligations before publication" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-publish-candidate-to-code-watchdog-epic-repair-current"
+    }
+}
+
+code_teams_resolution_ready_to_code_watchdog_epic_repair_current = code_teams_resolution_ready -> code_watchdog_epic_repair_current "Confirm continuing authority for the correction" {
+    properties {
+        "cascade.semanticId" "relationship.code-teams-resolution-ready-to-code-watchdog-epic-repair-current"
+    }
+}
+
+code_agent_mandatory_owner_to_code_watchdog_epic_repair_current = code_agent_mandatory_owner -> code_watchdog_epic_repair_current "Retain the original allowance across fresh observations" {
+    properties {
+        "cascade.semanticId" "relationship.code-agent-mandatory-owner-to-code-watchdog-epic-repair-current"
+    }
+}
+
+code_watchdog_epic_check_publication_to_code_teams_publication_reconcile = code_watchdog_epic_check_publication -> code_teams_publication_reconcile "Discover an interrupted source write before routing further work" {
+    properties {
+        "cascade.semanticId" "relationship.code-watchdog-epic-check-publication-to-code-teams-publication-reconcile"
     }
 }

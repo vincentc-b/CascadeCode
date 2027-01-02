@@ -760,7 +760,8 @@ def epic_repair_current(record, request):
     original = request.get("review") or {}
     policy = record.get("required_check_policy") or {}
     health = record.get("review_health") or {}
-    if (not original or record.get("closed") or record.get("observation_prerequisite")
+    if (not original or not request.get("policy") or not request.get("mandatory_runs")
+            or record.get("closed") or record.get("observation_prerequisite")
             or any(record.get(key) != original.get(key) for key in ("url", "source_branch", "target_branch"))
             or (record.get("source_revision") or record.get("source_head")) != original.get("source_head")
             or policy.get("available") is not True
@@ -1022,7 +1023,7 @@ def _mandatory_request(owner, record: Mapping[str, object]) -> MandatoryReviewRe
     }
 
 
-def _route_epic_conflict(
+def _route_epic_repair(
     root: Path, owner: Any, record: Mapping[str, object],
     snapshot: Mapping[str, object], *, forge: str, mandatory: dict | None = None,
 ) -> dict[str, object]:
@@ -1112,7 +1113,7 @@ def _route_epic_conflict(
         if recovery.get("human_blocker") or has_current_operator_request(action):
             return _health_wait(owner.id, "approval_required", "answer_open_operator_decision")
         if action.get("recovery_state") == "running" or action.get("execution_claim"):
-            return _health_wait(owner.id, "repair_writer_active", "join_current_repair_generation")
+            return _health_wait(owner.id, "repair_writer_active", "await_candidate_validation_or_publication")
         prior = original["observed_source_head"], original["observed_target_head"]
         if source_sha != prior[0] and all(_is_ancestor(checkout, sha, source_sha) for sha in prior):
             # A team or operator has already integrated this conflict. Its
@@ -1191,7 +1192,7 @@ def _route_epic_conflict(
 
 
 def _remind_idle_epic_owner(root, action, budget, *, now: datetime) -> None:
-    """Reawaken an acknowledged, unfinished check once under its original allowance.
+    """Reawaken an idle owner once per settled turn under the original allowance.
 
     Called under the lifecycle lock after rechecking the live owner, failed run,
     review heads and budget. The durable queue also deduplicates after restart.
@@ -1220,9 +1221,10 @@ def _remind_idle_epic_owner(root, action, budget, *, now: datetime) -> None:
     events, _ = read_events(owner, 0, root=root)
     inquiries = [event for event in events if event.type == "BranchActionRecoveryRequested"
                  and event.payload.get("action_id") == action["action_id"]]
-    if len(inquiries) != 1 or inquiries[0].payload.get("owner_reminder"):
+    turns = sum(op["kind"].startswith("provider_turn:") for op in operations)
+    if not inquiries or not turns or inquiries[-1].payload.get("settled_turns", 0) >= turns:
         return
-    payload = {**inquiries[0].payload, "owner_reminder": True,
+    payload = {**inquiries[0].payload, "owner_reminder": True, "settled_turns": turns,
                "safe_summary": "The same mandatory check is still failing. Resume the original Epic repair, "
                                "verify the correction and publish it. A handoff to a retired Feature cannot run."}
     append_event(owner, Event(type="BranchActionRecoveryRequested", ts=now, payload=payload, dest=owner), root=root)
@@ -1326,7 +1328,7 @@ def _route_actionable_review_health(
         if mandatory is None:
             return _health_wait(owner.id, "evidence_unavailable", "refresh_current_mandatory_check")
     if owner.tier == "epic" and (mandatory or health.get("reason") == "merge_conflict"):
-        return _route_epic_conflict(root, owner, record, snapshot, forge=forge, mandatory=mandatory)
+        return _route_epic_repair(root, owner, record, snapshot, forge=forge, mandatory=mandatory)
     if owner.tier != "feature" or not owner.parent:
         return _health_wait(
             owner.id, "owner_unavailable", "feature_repair_owner_missing"
@@ -1657,7 +1659,8 @@ def _reconcile_completed_review(
             ):
                 continue
             evidence = (action.get("recovery") or {}).get("evidence") or {}
-            if evidence.get("check_request") and reason != "canonical_review_completed":
+            if (evidence.get("check_request") and reason != "canonical_review_completed"
+                    and not (only_action and reason == "review_target_integrated")):
                 continue
             if (
                 evidence.get("affected_work_id") == work_id

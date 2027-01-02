@@ -1870,7 +1870,16 @@ def _claim_resume_attempt(
         elif state not in _RESUMABLE_STATES:
             return None
         attempt_number = int(action.get("attempt_count") or 0) + 1
-        if attempt_number > int(action.get("attempt_bound") or 0):
+        # Validation against a superseded base still consumes its metered
+        # tool operation, but is not a failed engineering attempt. Keep
+        # physical attempt numbers monotonic for checkpoint and claim IDs.
+        charged = attempt_number
+        if action.get("action_kind") == "review_rebase" and action.get("incident_budget_id"):
+            charged -= sum(
+                (prior.get("completion_metadata") or {}).get("reason") == "target_remote_changed"
+                for prior in attempts
+            )
+        if charged > int(action.get("attempt_bound") or 0):
             blocked_at = _iso(now)
             action["failure_classification"] = "terminal_blocker"
             action["recovery_state"] = "blocked"

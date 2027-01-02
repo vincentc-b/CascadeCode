@@ -104,12 +104,12 @@ def _authorization(
         or not all(isinstance(item, str) and item for item in [*refs, *shas])
     ):
         raise PermissionError("review resolution authorization is invalid")
-    from cascade.review_rebase import _conflict_heads, _review_records
+    from cascade.review_rebase import _repair_heads, _review_records
 
     worktree = Path(worktree_raw).resolve()
     heads = shas[0], shas[1]
     if team_kind == "epic_team":
-        heads = _conflict_heads(request, _review_records(trunk).get(team_id, {}), worktree, heads)
+        heads = _repair_heads(request, _review_records(trunk).get(team_id, {}), worktree, heads)
     return worktree, refs[0], refs[1], heads
 
 
@@ -1035,8 +1035,10 @@ def _publish_candidate(
         if fresh.get("forge"):
             snapshot = _fresh_review_snapshot(fresh, root=trunk)
             if not _matches_review_pair(snapshot, fresh, *heads):
+                target_now = snapshot.get("target_revision")
+                moved = target_now and _matches_review_pair(snapshot, fresh, heads[0], target_now)
                 raise ActionFailure("owner_decision", "The original forge review changed or is unavailable.",
-                                    metadata={"reason": "review_observation_changed"})
+                                    metadata={"reason": "target_remote_changed" if moved else "review_observation_changed"})
             from cascade.review_health import review_check_obligations
             policy = snapshot.get("required_check_policy") or {}
             if review_check_obligations(policy) != review_check_obligations(review_policy):
