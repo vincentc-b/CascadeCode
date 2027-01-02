@@ -920,7 +920,17 @@ proof](../review_limit_replacement.py) in both checkouts. The destination must
 retain the same handoff and completed successor. For an integrated Feature,
 the accepted PR source supplies the first-parent Task history when its merge
 is an ancestor of the destination. The proof still checks the cards and
-retained delivery at the destination revision. The
+retained delivery at the destination revision.
+
+[Watchdog](../watchdog/events.py) can prune the Feature queue before the
+Epic checkout retires. When no events remain, cleanup checks the retired
+Feature's current direct review receipt and verified merge ancestry in both
+checkouts. The accepted publication must identify a unique replacement
+commit and omit the cancelled Task. Both Task cards must match the accepted
+source, and every file changed by the replacement outside the lifecycle
+directories must match its published commit, including deletions. A later
+edit to one of those files leaves the checkout in place for inspection.
+A partial event history still has to pass the full review checks. The
 [retirement test](../../tests/boss/test_review_limit_replacement_closeout.py)
 also removes the delivered file after merge and verifies that cleanup stops.
 The [Boss closeout contract](../boss/DESIGN.md#child-completion-evidence)

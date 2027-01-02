@@ -487,7 +487,7 @@ def test_review_limit_replacement_reconciles_operator_retirement_per_child(
     assert opened == ([] if invalid_operator_feedback else ["feat_001"])
 
 
-def test_published_replacement_survives_feature_retirement(tmp_path: Path) -> None:
+def _accepted_replacement(tmp_path: Path) -> tuple[Path, IntegrationWorktree]:
     from cascade import review
     from cascade.workspace.integration_worktree import ensure_integration_worktree, prove_terminal_retirement
 
@@ -526,8 +526,60 @@ def test_published_replacement_survives_feature_retirement(tmp_path: Path) -> No
     assert proof.ok, proof
     assert set(proof.required_descendants) == {"task_001", "task_002"}
     assert _git(epic.path, "rev-parse", "HEAD") == tip
+    return root, epic
+
+
+def test_published_replacement_survives_feature_retirement(tmp_path: Path) -> None:
+    from cascade.workspace.integration_worktree import prove_terminal_retirement
+
+    root, epic = _accepted_replacement(tmp_path)
     # Retaining the PR merge in history cannot excuse a subsequent removal.
     _git(epic.path, "rm", "replacement.txt")
     _git(epic.path, "commit", "-m", "remove delivered work")
     refused = prove_terminal_retirement("feature", "feat_001", trunk=root)
+    assert not refused.ok and "cancellation evidence" in refused.reason
+
+
+def test_epic_retirement_after_replacement_queue_pruning(tmp_path: Path) -> None:
+    from cascade import review
+    from cascade.watchdog.events import prune_completed_work_queues
+    from cascade.workspace.integration_worktree import (
+        prove_terminal_retirement,
+        retire_integration_worktree,
+    )
+
+    root, epic = _accepted_replacement(tmp_path)
+    feature = "feat_001"
+    record = review.review_record_for_feature(feature, root=root)
+    review._record_feature_closeout(feature, record, root)
+    assert retire_integration_worktree(
+        "feature", feature, merged_into=epic.branch, merge_confirmed=True, trunk=root,
+    )
+    assert feature in prune_completed_work_queues(root=root)
+    move_doc("epic_001", "completed", root=epic.path, _physical_root=True)
+    _git(root, "merge", "--ff-only", epic.branch)
+
+    def proof():
+        return prove_terminal_retirement("epic", "epic_001", trunk=root)
+
+    assert proof().ok
+    # A receipt does not replace the live closeout or publication trail.
+    assert not _all_child_tasks_completed(feature, refresh_merged_board(root), repo=root)
+    receipt = review.review_record_for_feature(feature, root=root)["completion_receipt"]
+    review._update_record(root, feature, {"completion_receipt": {**receipt, "current_generation": 99}})
+    assert not proof().ok
+    review._update_record(root, feature, {"completion_receipt": receipt})
+    _event(root, "TasksMinted", {"feature_id": feature, "task_ids": ["task_002"]})
+    assert not proof().ok
+    assert feature in prune_completed_work_queues(root=root)
+    assert proof().ok
+    card = read_doc("task_002", root=root).meta.path
+    card.write_text(card.read_text(encoding="utf-8") + "\nChanged scope.\n", encoding="utf-8")
+    _git(root, "commit", "-am", "change the replacement card after acceptance")
+    assert not proof().ok
+    _git(root, "revert", "--no-edit", "HEAD")
+    assert proof().ok
+    _git(root, "rm", "replacement.txt")
+    _git(root, "commit", "-m", "remove delivered work on trunk")
+    refused = proof()
     assert not refused.ok and "cancellation evidence" in refused.reason

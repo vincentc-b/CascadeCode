@@ -992,6 +992,7 @@ def _retired_child_proven(
     if review_replacement(child):
         return review_limit_replacement_satisfies_closeout(
             child, parent, board, repo=root, evidence_root=evidence_root, revision=revision,
+            retirement=True,
         )
     return cancellation_satisfies_closeout(child, parent, root=root, evidence_root=evidence_root)
 

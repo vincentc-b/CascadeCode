@@ -149,6 +149,9 @@ contains an older version of Cascade.
 When publication combines a replacement Task with board updates,
 [closeout](cascade/boss/DESIGN.md#child-completion-evidence) checks the
 delivered changes and the completed records separately.
+After Watchdog removes a retired Feature's queue, [Epic checkout
+cleanup](cascade/workspace/DESIGN.md#work-ownership-and-retirement) can
+verify the replacement from the Feature completion receipt and merged files.
 A [resumed Task](cascade/workspace/DESIGN.md) handles its interrupted
 assignment once. The [activity display](cascade/war_room/DESIGN.md#local-progress-and-long-running-closeout)
 distinguishes worker availability from observed tool and validation activity.

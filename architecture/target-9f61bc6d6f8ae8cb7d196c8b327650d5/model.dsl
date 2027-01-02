@@ -10767,7 +10767,7 @@ code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "
     }
 }
 
-code_boss_review_replacement_proof = element "review_limit_replacement_satisfies_closeout" "Function" "Verify the review, replacement and pinned cards. Compare delivery patches excluding publication lifecycle paths and check that the destination retains the work." {
+code_boss_review_replacement_proof = element "review_limit_replacement_satisfies_closeout" "Function" "Verify the replacement review and pinned cards. After Feature queue pruning, Epic cleanup checks the completion receipt, accepted Task cards and retained delivery." {
     properties {
         "cascade.semanticId" "element.code.boss.review-replacement-proof"
         "cascade.parent" "element.component.boss"
@@ -11478,7 +11478,7 @@ code_boss_review_to_feature_publication = code_boss_review -> code_feature_publi
     }
 }
 
-code_workspace_retirement_to_replacement_proof = code_workspace_descendant_proof -> code_boss_review_replacement_proof "Verify a review replacement in the owner and the surviving destination" {
+code_workspace_retirement_to_replacement_proof = code_workspace_descendant_proof -> code_boss_review_replacement_proof "Verify the replacement in both checkouts using the review events or, after Feature retirement and queue pruning, the accepted publication" {
     properties {
         "cascade.semanticId" "relationship.code-workspace-retirement-to-replacement-proof"
     }
