@@ -160,7 +160,12 @@ single replacement mint, that replacement's review receipt, and its exact
 two-parent `TaskMerged` commit. The pinned Feature-owner history must retain
 either that merge or exactly one first-parent normalized publication commit for
 the replacement whose stable patch identity matches the merge's reviewed
-first-parent patch. A three-way reverse of the reviewed transition must still
+first-parent patch. Both patch IDs exclude only the lifecycle paths defined
+by [Feature publication](../feature/publication.py). This allows the last Task
+commit to carry board changes while preserving the check on every other path.
+[Regression tests](../../tests/boss/test_review_limit_replacement_closeout.py)
+adopt the publisher's actual history before repeating closeout.
+A three-way reverse of the reviewed transition must still
 affect the pinned tree; an already-absorbed reverse proves the delivery was
 removed, while later evolution of delivered paths remains valid. A trailer or
 completed card alone is insufficient. The replacement must be completed under
@@ -181,7 +186,7 @@ flowchart LR
     Auto -->|No| Match{Canonical cleanup and disposition match?}
     Match -->|Yes| Copies[Read physical copies at the pinned revision]
     Auto -->|Yes| Copies
-    Copies -->|Match| History{Reviewed merge or exact normalized patch retained?}
+    Copies -->|Match| History{Reviewed merge or matching delivery patch retained?}
     History -->|Yes| Review[Check reviews and comments]
     History -->|No| Hold
     Match -->|No| Hold[Keep parent closeout held]

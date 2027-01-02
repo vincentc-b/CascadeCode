@@ -632,7 +632,7 @@ def prove_terminal_retirement(
     from cascade.board.context import resolve_tracking_root
     from cascade.board.errors import BoardError
     from cascade.board.store import write_doc
-    from cascade.cancellation_feedback import cancellation_satisfies_closeout
+    from cascade.cancellation_feedback import review_replacement
 
     product = locate_trunk(trunk).resolve()
     entry = get_integration_worktree(product, kind, work_id)
@@ -796,7 +796,9 @@ def prove_terminal_retirement(
             False, parent_provenance[0], parent_provenance[1]
         )
 
-    closure, refusal = _required_terminal_descendants(parent, source_board, root=product)
+    closure, refusal = _required_terminal_descendants(
+        parent, source_board, root=product, evidence_root=source_root,
+    )
     if refusal is not None:
         return TerminalRetirementProof(False, refusal[0], refusal[1])
     required = tuple(meta.id for meta in closure)
@@ -854,10 +856,16 @@ def prove_terminal_retirement(
         try:
             revision = head_sha(destination)
             ids = {meta.id for meta in retired} | {meta.parent for meta in retired if meta.parent}
+            ids.update(successor for meta in retired if (successor := review_replacement(meta)))
             pinned = read_closeout_board(destination, revision, ids) if revision else BoardIndex()
             for meta in retired:
-                if not cancellation_satisfies_closeout(
-                    pinned.by_id[meta.id], pinned.by_id[meta.parent], root=product, evidence_root=destination,
+                saved = pinned.by_id[meta.id]
+                if (
+                    saved.parent != meta.parent
+                    or saved.cancellation_request_id != meta.cancellation_request_id
+                    or not _retired_child_proven(
+                        saved, pinned, root=product, evidence_root=destination, revision=revision,
+                    )
                 ):
                     raise GitError(f"unproved cancellation {meta.id} at {revision}")
             if head_sha(destination) != revision:
@@ -973,11 +981,25 @@ def _terminal_meta(meta: WorkMeta | None, tier: str) -> bool:
     )
 
 
+def _retired_child_proven(
+    child: WorkMeta, board: BoardIndex, *, root: Path, evidence_root: Path, revision: str | None = None,
+) -> bool:
+    """Check the same retirement route in the owner and the surviving checkout."""
+    from cascade.cancellation_feedback import cancellation_satisfies_closeout, review_replacement
+    from cascade.review_limit_replacement import review_limit_replacement_satisfies_closeout
+
+    parent = board.by_id[child.parent]
+    if review_replacement(child):
+        return review_limit_replacement_satisfies_closeout(
+            child, parent, board, repo=root, evidence_root=evidence_root, revision=revision,
+        )
+    return cancellation_satisfies_closeout(child, parent, root=root, evidence_root=evidence_root)
+
+
 def _required_terminal_descendants(
-    parent: WorkMeta, board: BoardIndex, *, root: Path,
+    parent: WorkMeta, board: BoardIndex, *, root: Path, evidence_root: Path,
 ) -> tuple[list[WorkMeta], tuple[str, str] | None]:
     """Return the declared/reverse-linked descendant closure, parents first."""
-    from cascade.cancellation_feedback import cancellation_satisfies_closeout
 
     children_by_parent: dict[str, set[str]] = {}
     for meta in board.by_id.values():
@@ -1009,8 +1031,8 @@ def _required_terminal_descendants(
                 f"required descendant {child_id} has ambiguous parent lineage",
                 f"reconcile the parent of {child_id} before retirement",
             )
-        retired = child.status == "cancelled" and cancellation_satisfies_closeout(
-            child, board.by_id[child.parent], root=root,
+        retired = child.status == "cancelled" and _retired_child_proven(
+            child, board, root=root, evidence_root=evidence_root,
         )
         if not retired and not _terminal_meta(child, child.tier):
             return [], (
