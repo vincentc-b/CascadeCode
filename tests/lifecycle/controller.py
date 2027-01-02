@@ -76,6 +76,8 @@ class Controller:
                        "url": f"https://api.github.com/repos/example/project/pulls/{mr.number}",
                        "number": int(mr.number), "head": {"ref": mr.source_branch, "sha": source},
                        "base": {"ref": mr.target_branch, "sha": target}}]}]
+        if kwargs.get("duplicate"):
+            checks.append(dict(checks[0], id=999, app={"id": 99}, status="completed", conclusion="success"))
         transport = _github_evidence_runner(mr, policy={"contexts": []}, checks=checks,
                                             source_sha=source, target_sha=target)
 
@@ -97,6 +99,17 @@ class Controller:
         git(self.peer, "commit", "-m", "Concurrent Epic")
         git(self.peer, "push", "origin", "main")
         return self.head("main")
+
+    def advance_source(self):
+        """A separate source writer commits through the host clone."""
+        self.trace.append("external source write")
+        git(self.peer, "fetch", "origin")
+        git(self.peer, "switch", "-C", self.source, "origin/" + self.source)
+        (self.peer / "reviewer.txt").write_text("independent change")
+        git(self.peer, "add", "reviewer.txt")
+        git(self.peer, "commit", "-m", "Respond to review")
+        git(self.peer, "push", "origin", self.source)
+        return self.head(self.source)
 
     def merge_review(self, branch):
         mr = self.reviews[branch]
@@ -160,3 +173,29 @@ class Controller:
                 return
             self.poll()
         assert predicate(), self.trace
+
+    def interrupt_publication(self, action_id):
+        """Exit the actual claimant after Git succeeds and before local acknowledgement."""
+        import multiprocessing
+        import os
+        from cascade.epic.review_recovery import publish_review_resolution
+
+        def publish():
+            push = tracking.publish_leased_review_source
+
+            def interrupted(*args, **kwargs):
+                assert not push(*args, **kwargs)
+                os._exit(71)
+
+            tracking.publish_leased_review_source = interrupted
+            raise AssertionError(publish_review_resolution(action_id, epic_id=self.epic, root=self.root))
+
+        self.trace.append("interrupt push")
+        child = multiprocessing.get_context("fork").Process(target=publish)
+        child.start()
+        child.join(90)
+        if child.is_alive():
+            child.kill()
+            child.join()
+        assert child.exitcode == 71, self.trace
+        self.restart()
