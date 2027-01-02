@@ -514,11 +514,22 @@ def reconcile_review_publication(
             return None
         # Unversioned legacy admissions did not record a forge adapter. Modern
         # records require both the review observation and Git's advertised refs.
+        current_target = heads[1]
         if record.get("forge"):
             observed = snapshot if snapshot is not None else _fresh_review_snapshot(record, root=root)
-            if not _matches_review_pair(observed, record, candidate, heads[1]):
+            current_target = observed.get("target_revision")
+            if not current_target or not _matches_review_pair(observed, record, candidate, current_target):
                 return None
-        if tuple(_remote_head(worktree, "origin", ref) for ref in (source, target)) != (candidate, heads[1]):
+            if current_target != heads[1]:
+                # Discover the source write even if the target moved afterwards.
+                # Its green receipt still applies only to the old pair.
+                from cascade.review_health import _fetch_review_heads
+
+                if (team_kind != "epic_team"
+                        or _fetch_review_heads(worktree, source, target) != (candidate, current_target)
+                        or not _is_ancestor(worktree, heads[1], current_target)):
+                    return None
+        if tuple(_remote_head(worktree, "origin", ref) for ref in (source, target)) != (candidate, current_target):
             return None
         operation_id = str(receipt["operation_id"])
         if not record_observed_review_publication(action_id, operation_id, candidate, root=root):

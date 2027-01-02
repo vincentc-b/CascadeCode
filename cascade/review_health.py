@@ -316,47 +316,9 @@ def _reconcile_open_review_health(
                 results.append(_health_wait(owner_id, "closeout_pending", "epic_closeout_pending"))
             continue
         if owner.tier == "epic":
-            from cascade.team_review_recovery import reconcile_review_publication
-            from cascade.task.action_recovery import recovery_actions
             from cascade.watchdog.incident_postcheck import reconcile_epic_check_publication
 
-            if (snapshot.get("state") == "open" and snapshot.get("source_revision")
-                and snapshot.get("source_revision") != record.get("source_head")):
-                from cascade.review import _git_ancestor, record_epic_check_publication
-
-                # Each publication replay reloads the ledger under the write lock.
-                # Only this Epic's publication can explain its new head.
-                owned = [action for action in recovery_actions(root=trunk)
-                         if action.get("action_kind") == "review_rebase"
-                         and (action.get("recovery") or {}).get("owning_team")
-                         == {"kind": "epic_team", "work_id": owner_id}]
-                for action in owned:
-                    publication = reconcile_review_publication(
-                        action["action_id"], team_kind="epic_team", team_id=owner_id,
-                        root=trunk, snapshot=snapshot,
-                    )
-                    if publication:
-                        updated = record_epic_check_publication(
-                            trunk, owner_id, record, source_head=publication["published_head"],
-                            action_id=publication["action_id"],
-                        )
-                        record = updated or record
-                        break
-                if not record.get("publication_action_id") and record.get("source_head"):
-                    # An operator can push a follow-up directly to the registered
-                    # Epic checkout. Observe that fast-forward on the same PR.
-                    head = snapshot["source_revision"]
-                    entry = get_integration_worktree(trunk, "epic", owner_id)
-                    if (entry and entry.branch == source_ref and not snapshot.get("observation_prerequisite")
-                            and snapshot.get("url") == url and snapshot.get("source_branch") == source_ref
-                            and snapshot.get("target_branch") == target_ref
-                            and head == _git(entry.path, "rev-parse", "HEAD")
-                            and _git_ancestor(trunk, record["source_head"], head)
-                            and _operator_update_matches(entry.path, record, snapshot, owned)):
-                        record = record_epic_check_publication(
-                            trunk, owner_id, record, source_head=head, action_id=None,
-                        ) or record
-            record = reconcile_epic_check_publication(owner_id, record, snapshot, root=trunk) or record
+            record = reconcile_epic_check_publication(owner_id, record, snapshot, root=trunk)
         snapshot = reconcile_review_observation(
             snapshot, record,
             intended_target=f"epic/{owner.parent}" if owner.tier == "feature" and owner.parent else None,

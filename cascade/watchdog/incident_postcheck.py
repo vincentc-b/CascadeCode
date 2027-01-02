@@ -892,54 +892,40 @@ __all__ = [
 
 
 def reconcile_epic_check_publication(work_id, record, snapshot, *, root):
-    """Advance an Epic's observed source only from its owned publication receipt."""
-    from cascade.review import record_epic_check_publication
+    """Recognize either kind of team publication, including an interrupted push."""
+    from cascade.review import _git_ancestor, record_epic_check_publication
+    from cascade.review_health import _git, _operator_update_matches
     from cascade.task.action_recovery import recovery_actions
-    from cascade.review_validation import ExactValidationMaterial, match_review_validation_receipt
+    from cascade.team_review_recovery import reconcile_review_publication
+    from cascade.workspace.integration_worktree import get_integration_worktree
 
-    for action in recovery_actions(root=root):
-        evidence = (action.get("recovery") or {}).get("evidence") or {}
-        request = evidence.get("check_request")
-        if not isinstance(request, Mapping) or evidence.get("affected_work_id") != work_id:
+    head = snapshot.get("source_revision")
+    if (not head or not record.get("source_head") or head == record["source_head"]
+            or snapshot.get("state") != "open" or snapshot.get("observation_prerequisite")
+            or any(snapshot.get(k) != record.get(k) for k in ("url", "source_branch", "target_branch"))):
+        return record
+    owned = [action for action in recovery_actions(root=root)
+             if action.get("action_kind") == "review_rebase"
+             and (action.get("recovery") or {}).get("owning_team")
+             == {"kind": "epic_team", "work_id": work_id}]
+    for action in owned:
+        if ((action.get("checkpoint") or {}).get("shas") or {}).get("candidate") != head:
             continue
-        if action.get("action_kind") != "review_rebase":
-            continue
-        generations = action.get("review_publication_generations") or []
-        material = (generations[-1].get("identity") or {}) if generations else {}
-        head = material.get("source_head")
-        runs = request.get("mandatory_runs")
-        original_policy = request.get("policy")
-        original = request.get("review")
-        if (not isinstance(runs, Mapping) or not runs or not isinstance(original, Mapping)
-                or not isinstance(original_policy, Mapping) or not original_policy):
-            return None
-        if not (
-            head and head != original.get("source_head")
-            and snapshot.get("state") == "open"
-            and snapshot.get("url") == record.get("url") == original.get("url")
-            and snapshot.get("source_branch") == record.get("source_branch") == original.get("source_branch")
-            and snapshot.get("target_branch") == record.get("target_branch") == original.get("target_branch")
-            and snapshot.get("source_revision") == head
-            and snapshot.get("target_revision") == record.get("target_head") == original.get("target_head")
-            and record.get("source_head") == original.get("source_head")
-            and (record.get("current_generation") or 0) == original.get("current_generation")
-            and (action.get("recovery_state") == "completed"
-                 or ((action.get("attempts") or [{}])[-1].get("completion_metadata") or {}).get("reason") == "publication_owner_exited")
-        ):
-            continue
-        if not isinstance(material.get("exact_validation_material"), dict) or not isinstance(material.get("exact_validation_fingerprint"), str):
-            continue
-        exact = ExactValidationMaterial(material["exact_validation_material"], material["exact_validation_fingerprint"])
-        state, _ = match_review_validation_receipt(action["action_id"], exact, root=root)
-        if state != "matching_green":
-            continue
-        if material.get("observed_heads") != [original.get("source_head"), original.get("target_head")]:
-            continue
-        candidate = exact.identity.get("candidate") or {}
-        if candidate.get("source_sha") != head or candidate.get("target_sha") != original.get("target_head"):
-            continue
-        updated = record_epic_check_publication(root, work_id, record, source_head=head, action_id=action["action_id"])
-        return updated or record
+        publication = reconcile_review_publication(
+            action["action_id"], team_kind="epic_team", team_id=work_id, root=root, snapshot=snapshot,
+        )
+        if not publication:
+            return record
+        return record_epic_check_publication(
+            root, work_id, record, source_head=head, action_id=publication["action_id"],
+        ) or record
+
+    # A direct Git update is observable without conferring a validation receipt.
+    entry = get_integration_worktree(root, "epic", work_id)
+    if (entry and entry.branch == record["source_branch"] and head == _git(entry.path, "rev-parse", "HEAD")
+            and _git_ancestor(root, record["source_head"], head)
+            and _operator_update_matches(entry.path, record, snapshot, owned)):
+        return record_epic_check_publication(root, work_id, record, source_head=head, action_id=None) or record
     return record
 
 
