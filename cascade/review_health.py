@@ -204,6 +204,30 @@ def reconcile_open_review_health(
             lock.release()
 
 
+def _operator_update_matches(checkout, record, snapshot, owned):
+    """Recognize a direct conflict resolution without claiming a team test receipt."""
+    target = snapshot.get("target_revision")
+    if not owned:
+        return target == record.get("target_head")
+    head = snapshot["source_revision"]
+    if (not target or _git(checkout, "status", "--porcelain") != ""
+            or not _is_ancestor(checkout, target, head)
+            or _fetch_review_heads(checkout, record["source_branch"], record["target_branch"]) != (head, target)):
+        return False
+    for action in owned:
+        if action.get("recovery_state") == "completed":
+            continue
+        evidence = (action.get("recovery") or {}).get("evidence") or {}
+        if (action.get("recovery_state") != "awaiting_owner_decision" or action.get("execution_claim")
+                or action.get("review_publication_generations") or evidence.get("check_request")
+                or evidence.get("failure_code") != "review_conflict"
+                or evidence.get("review_url") != record["url"]
+                or evidence.get("source_sha") != record["source_head"]
+                or not evidence.get("target_sha") or not _is_ancestor(checkout, evidence["target_sha"], target)):
+            return False
+    return True
+
+
 def _reconcile_open_review_health(
     root: Path, *, owner_id: str | None = None, recheck_token: str | None = None,
     observed: ReviewObservations | None = None, review_ids: set[str] | None = None,
@@ -318,7 +342,7 @@ def _reconcile_open_review_health(
                         )
                         record = updated or record
                         break
-                if not owned and not record.get("publication_action_id") and record.get("source_head"):
+                if not record.get("publication_action_id") and record.get("source_head"):
                     # An operator can push a follow-up directly to the registered
                     # Epic checkout. Observe that fast-forward on the same PR.
                     head = snapshot["source_revision"]
@@ -326,9 +350,9 @@ def _reconcile_open_review_health(
                     if (entry and entry.branch == source_ref and not snapshot.get("observation_prerequisite")
                             and snapshot.get("url") == url and snapshot.get("source_branch") == source_ref
                             and snapshot.get("target_branch") == target_ref
-                            and snapshot.get("target_revision") == record.get("target_head")
                             and head == _git(entry.path, "rev-parse", "HEAD")
-                            and _git_ancestor(trunk, record["source_head"], head)):
+                            and _git_ancestor(trunk, record["source_head"], head)
+                            and _operator_update_matches(entry.path, record, snapshot, owned)):
                         record = record_epic_check_publication(
                             trunk, owner_id, record, source_head=head, action_id=None,
                         ) or record
@@ -1064,43 +1088,92 @@ def _route_epic_conflict(
         })
     except ValueError:
         return _health_wait(owner.id, "evidence_unavailable", "review_identity_invalid")
+    # Ownership follows the open PR. A moving target changes the merge to
+    # inspect, not the team, the investigation or its remaining allowance.
+    from cascade.task.action_recovery import recovery_actions
+    from cascade.resolution_actions import resolution_action
+
+    ongoing = None
+    for action in recovery_actions(root=root):
+        recovery = action.get("recovery") or {}
+        if (action.get("action_kind") != "review_rebase" or action.get("recovery_state") == "completed"
+                or recovery.get("owning_team") != {"kind": "epic_team", "work_id": owner.id}
+                or (recovery.get("evidence") or {}).get("check_request")):
+            continue
+        key = action["action_id"]
+        original = (resolution_action(key, root=root) or {}).get("request") or {}
+        if (original.get("check_generation") or original.get("review_url") != url
+                or original.get("review_id") != review_id
+                or (original.get("source_ref"), original.get("target_ref")) != (source, target)):
+            continue
+        if action.get("recovery_state") == "running" or action.get("execution_claim"):
+            return _health_wait(owner.id, "repair_writer_active", "join_current_repair_generation")
+        prior = original["observed_source_head"], original["observed_target_head"]
+        if source_sha != prior[0] and all(_is_ancestor(checkout, sha, source_sha) for sha in prior):
+            # A team or operator has already integrated this conflict. Its
+            # old writer must not block a subsequent mandatory check repair.
+            _reconcile_completed_review(owner.id, root, reason="review_target_integrated", only_action=key)
+        elif source_sha == prior[0] and _is_ancestor(checkout, prior[1], target_sha):
+            ongoing = key
+        else:
+            return _health_wait(owner.id, "evidence_unavailable", "review_history_changed")
     if mandatory is not None:
         from dataclasses import replace
         request = replace(request, check_generation=str(mandatory["dedup_key"]))
         return _route_epic_mandatory(root, owner, request, mandatory)
-    admission = admit_resolution_action(request, root=root)
-    if admission.action.get("status") != "mutation_ready":
-        blocker = admission.action.get("blocker") or {}
-        return _health_wait(owner.id, "review_admission_refused", str(blocker.get("code") or "unknown"))
+    if ongoing is None:
+        admission = admit_resolution_action(request, root=root)
+        if admission.action.get("status") != "mutation_ready":
+            blocker = admission.action.get("blocker") or {}
+            return _health_wait(owner.id, "review_admission_refused", str(blocker.get("code") or "unknown"))
+        ongoing = admission.action_id
     _reconcile_completed_review(owner.id, root, reason="review_recovery_admitted",
-                                health_only=True, successor=admission.action_id)
+                                health_only=True, successor=ongoing)
     from cascade.team_review_recovery import resolve_owned_review_conflict
 
     resolved = resolve_owned_review_conflict(
-        admission.action_id, team_kind="epic_team", team_id=owner.id, root=root,
+        ongoing, team_kind="epic_team", team_id=owner.id, root=root,
         authorized_paths=[], mechanical=True,
     )
     if resolved.get("recovery_state") == "local_resolution_ready":
         result = publish_team_review_resolution(
-            admission.action_id, team_kind="epic_team", team_id=owner.id, root=root,
+            ongoing, team_kind="epic_team", team_id=owner.id, root=root,
         )
-        return {"owner_id": owner.id, "action_id": admission.action_id,
+        return {"owner_id": owner.id, "action_id": ongoing,
                 "outcome": "published" if result["recovery_state"] == "completed" else "blocked",
                 "reason": result.get("reason")}
-    capture_and_route_action_failure(
-        admission.action_id, "review_rebase", affected_work_id=owner.id,
+    routed = capture_and_route_action_failure(
+        ongoing, "review_rebase", affected_work_id=owner.id,
         intended_target_ref=target, root=root, failure_code="review_conflict",
         safe_summary=(
-            f"Open review {url} conflicts with {target}. Resolve it in the owned "
-            f"worktree, run relevant checks, then call publish_review_resolution "
-            f"with action_id {admission.action_id}."
+            f"Investigate why {url} conflicts with {target}. Compare both changes, preserve "
+            "their intent and resolve in the owned worktree. If the target advances, "
+            "keep your resolution and integrate the new changes. Run relevant checks "
+            f"and call publish_review_resolution with the same action_id {ongoing}."
         ),
         evidence={"review_id": review_id, "review_url": url, "source_ref": source,
                   "target_ref": target, "source_sha": source_sha, "target_sha": target_sha,
                   "review_generation": record.get("current_generation", 0)},
         owning_team={"kind": "epic_team", "work_id": owner.id},
     )
-    return {"owner_id": owner.id, "action_id": admission.action_id, "outcome": "routed"}
+    if (resolved.get("conflict_paths")
+            and (routed["recovery"].get("routing_marker") or {}).get("acknowledged_at")
+            and routed["recovery"]["evidence"].get("target_sha") != target_sha):
+        # The previous inquiry has already been consumed. Wake that same
+        # investigation once for a new semantic conflict, including on restart.
+        from cascade.task.action_recovery import _enqueue_recovery_request_if_missing
+        from cascade.task.lifecycle_lock import task_lifecycle_lock
+
+        with task_lifecycle_lock(root=root):
+            _enqueue_recovery_request_if_missing(
+                owner.id, investigation_id=f"recovery:{ongoing}:{target_sha}", action_id=ongoing,
+                action_kind="review_rebase", affected_work_id=owner.id, owner_kind="epic_team",
+                failure_code="review_conflict", intended_target_ref=target, review_id=review_id,
+                conflicting_paths=tuple(resolved["conflict_paths"]), root=root, now=None,
+                safe_summary=(f"{target} advanced. Investigate the new conflicts, preserve the saved "
+                              f"resolution and retry publish_review_resolution with action_id {ongoing}."),
+            )
+    return {"owner_id": owner.id, "action_id": ongoing, "outcome": "routed"}
 
 
 def _remind_idle_epic_owner(root, action, budget, *, now: datetime) -> None:
@@ -1558,6 +1631,7 @@ def _reconcile_completed_review(
     reason: str = "canonical_review_completed",
     health_only: bool = False,
     successor: str | None = None,
+    only_action: str | None = None,
 ) -> None:
     """The canonical closed review supersedes earlier failed repair attempts."""
     from cascade.task.action_recovery import (
@@ -1573,6 +1647,11 @@ def _reconcile_completed_review(
         actions = _actions(payload)
         changed = False
         for action in actions.values():
+            if only_action is not None and (
+                action.get("action_id") != only_action or action.get("recovery_state") == "running"
+                or action.get("execution_claim")
+            ):
+                continue
             if action.get("action_kind") not in (
                 {"review_health"} if health_only else {"review_health", "review_rebase"}
             ):

@@ -104,7 +104,13 @@ def _authorization(
         or not all(isinstance(item, str) and item for item in [*refs, *shas])
     ):
         raise PermissionError("review resolution authorization is invalid")
-    return Path(worktree_raw).resolve(), refs[0], refs[1], (shas[0], shas[1])
+    from cascade.review_rebase import _conflict_heads, _review_records
+
+    worktree = Path(worktree_raw).resolve()
+    heads = shas[0], shas[1]
+    if team_kind == "epic_team":
+        heads = _conflict_heads(request, _review_records(trunk).get(team_id, {}), worktree, heads)
+    return worktree, refs[0], refs[1], heads
 
 
 def _current_owner_authority(action_id: str, *, team_kind: TeamKind, team_id: str, trunk: Path):
@@ -167,11 +173,12 @@ def _current_owner_authority(action_id: str, *, team_kind: TeamKind, team_id: st
         raise PermissionError(str(exc)) from exc
     owner = list_board(owner_root).by_id.get(team_id)
     staged_epic = False
-    if owner is not None and kind == "epic" and request.get("check_generation"):
+    if owner is not None and kind == "epic" and owner.status == "completed":
         from cascade.review import epic_close_document_staged
         staged_epic = (
             record.get("stage") == "implementation_review_pending"
-            and not record.get("verified_closure")
+            and not record.get("closed") and not record.get("verified_closure")
+            and (record.get("forge_state") or record.get("state") or "open") in {"open", "opened"}
             and epic_close_document_staged(owner, root=trunk)
         )
     if (
@@ -188,12 +195,65 @@ def _current_owner_authority(action_id: str, *, team_kind: TeamKind, team_id: st
     return worktree, source, target, heads
 
 
+def _merge_checkpoint(action):
+    return next((row for row in reversed(action.get("checkpoints", []))
+                 if row.get("checkpoint_id", "").split(":")[0] == "owned-merge"), None)
+
+
+def _verified_merge(action_id, worktree, source, target, head, checkpoint):
+    """Verify the saved local resolution before using it as the next merge base."""
+    from cascade.review_rebase import preview_owned_merge, ReviewRebaseTurn, WorktreeSnapshot
+
+    if checkpoint:
+        if checkpoint.get("refs") != {"source": source, "target": target}:
+            return False
+        shas = checkpoint["shas"]
+        parents = shas["source"], shas["target"]
+    else:
+        # A team can resolve with Git directly. Only recognize an actual
+        # two-parent merge of the assigned branches with no unrelated edits.
+        parents = tuple((_git(worktree, "show", "-s", "--format=%P", head) or "").split())
+        if len(parents) != 2:
+            return False
+    if not all(_is_ancestor(worktree, sha, head) for sha in parents):
+        return False
+    turn = ReviewRebaseTurn(
+        action_id, "", worktree, "origin", source, target, *parents,
+        WorktreeSnapshot(head, source, (), parents), parents,
+    )
+    paths = preview_owned_merge(turn, resolved_head=head)
+    return paths is not None and (not checkpoint or set(paths) == set(checkpoint["affected_paths"]))
+
+
+def _refresh_team_target(action_id, team_id, trunk, worktree, source, target, heads):
+    """Let the team refresh its review directly between supervisor observations."""
+    from cascade.review import record_feature_review_evidence, review_record_for_feature
+    from cascade.review_health import _fetch_review_heads
+
+    request = (resolution_action(action_id, root=trunk) or {}).get("request") or {}
+    if (request.get("source") != "epic_031_recovery" or request.get("check_generation")
+            or source != f"epic/{team_id}"):
+        return
+    record = review_record_for_feature(team_id, root=trunk) or {}
+    if (record.get("closed") or record.get("url") != request.get("review_url")
+            or record.get("source_head") != heads[0]
+            or (record.get("source_branch"), record.get("target_branch")) != (source, target)):
+        return
+    fetched = _fetch_review_heads(worktree, source, target)
+    if (not fetched or fetched[0] != heads[0] or fetched == heads
+            or not _is_ancestor(worktree, heads[1], fetched[1])):
+        return
+    snapshot = _fresh_review_snapshot(record, root=trunk)
+    if _matches_review_pair(snapshot, record, *fetched):
+        record_feature_review_evidence(team_id, snapshot, root=trunk, expected_review=record)
+
+
 def resolve_owned_review_conflict(
     action_id: str, *, team_kind: TeamKind, team_id: str, root: Path,
     authorized_paths: list[str],
     mechanical: bool = False,
 ) -> dict[str, object]:
-    """Start one exact merge, leaving semantic edits to the registered owner.
+    """Continue the owned merge, leaving semantic edits to the registered owner.
 
     A restart never resets, aborts or repeats an in-progress merge.
     """
@@ -231,7 +291,7 @@ def resolve_owned_review_conflict(
             )
         except (PermissionError, ValueError, RuntimeError, BoardError):
             return wait("owner_authority_changed")
-        authorized = frozenset() if mechanical else _normalized_authorized_paths(authorized_paths)
+        authorized = frozenset() if mechanical or authorized_paths == [] else _normalized_authorized_paths(authorized_paths)
         if authorized is None:
             return wait("authorized_paths_invalid")
         from cascade.feature.repair import current_feature_repair_record
@@ -248,20 +308,38 @@ def resolve_owned_review_conflict(
         if _git(worktree, "status", "--porcelain", "--untracked-files=all") != "" or _git(worktree, "rev-parse", "--verify", "MERGE_HEAD"):
             return wait("preserve_unresolved_or_dirty_work")
         head = _git(worktree, "rev-parse", "HEAD")
+        if (not mechanical and team_kind == "epic_team"
+                and _remote_head(worktree, "origin", target) != heads[1]):
+            _refresh_team_target(action_id, team_id, trunk, worktree, source, target, heads)
+            try:
+                worktree, source, target, heads = _current_owner_authority(
+                    action_id, team_kind=team_kind, team_id=team_id, trunk=trunk,
+                )
+            except (PermissionError, ValueError, RuntimeError, BoardError):
+                return wait("owner_authority_changed")
         if tuple(_remote_head(worktree, "origin", ref) for ref in (source, target)) != heads:
             return wait("remote_heads_changed")
+        checkpoint = _merge_checkpoint(existing or {})
         if head and all(_is_ancestor(worktree, sha, head) for sha in heads):
-            if mechanical and not any(
-                row.get("checkpoint_id") == "owned-merge" for row in (existing or {}).get("checkpoints", [])
-            ):
+            if mechanical and not checkpoint:
                 return wait("exact_mechanical_merge_required")
             if local_review_resolution_ready(action_id, team_kind=team_kind, team_id=team_id, root=trunk):
                 return {"action_id": action_id, "recovery_state": "local_resolution_ready"}
             return wait("local_resolution_not_ready")
         if head != heads[0]:
-            return wait("source_head_changed")
+            # Integrate the next target on top of proven local work. A
+            # team's direct Git merge has no tool checkpoint.
+            if not checkpoint and (
+                team_kind != "epic_team" or _git(worktree, "rev-parse", "HEAD^1") != heads[0]
+            ):
+                return wait("source_head_changed")
+            prior_target = checkpoint["shas"]["target"] if checkpoint else _git(worktree, "rev-parse", "HEAD^2")
+            if not (head and prior_target and _is_ancestor(worktree, heads[0], head)
+                    and _is_ancestor(worktree, prior_target, heads[1])
+                    and _verified_merge(action_id, worktree, source, target, head, checkpoint)):
+                return wait("source_head_changed")
         turn = ReviewRebaseTurn(
-            action_id, "", worktree, "origin", source, target, *heads,
+            action_id, "", worktree, "origin", source, target, head, heads[1],
             WorktreeSnapshot(head, source, (), heads), heads,
         )
         material = inspect_owned_merge(turn)
@@ -271,7 +349,7 @@ def resolve_owned_review_conflict(
         if len(material["merge_bases"]) != 1:
             return wait("ambiguous_merge_base")
         if not set(conflicts).issubset(authorized):
-            return wait("conflict_path_not_authorized")
+            return {**wait("conflict_path_not_authorized"), "conflict_paths": list(conflicts)}
         preflight = prepare_review_rebase_turn(action_id, root=trunk)
         if preflight.turn is None:
             return wait(preflight.blocker.code)
@@ -279,7 +357,9 @@ def resolve_owned_review_conflict(
             _current_owner_authority(action_id, team_kind=team_kind, team_id=team_id, trunk=trunk)
         except (PermissionError, ValueError, RuntimeError, BoardError):
             return wait("owner_authority_changed")
-        if _git(worktree, "status", "--porcelain", "--untracked-files=all") != "" or _git(worktree, "rev-parse", "HEAD") != heads[0]:
+        if (_git(worktree, "status", "--porcelain", "--untracked-files=all") != ""
+                or _git(worktree, "rev-parse", "HEAD") != head
+                or preflight.turn.observed_target_sha != heads[1]):
             return wait("source_checkout_changed")
         create_or_load_action(
             action_id, "review_rebase", root=trunk, attempt_bound=3,
@@ -287,9 +367,9 @@ def resolve_owned_review_conflict(
             evidence={"affected_work_id": team_id, "source_ref": source, "target_ref": target},
         )
         record_action_checkpoint(
-            action_id, "owned-merge", root=trunk,
+            action_id, f"owned-merge:{heads[1]}", root=trunk,
             refs={"source": source, "target": target},
-            shas={"source": heads[0], "target": heads[1]},
+            shas={"source": head, "target": heads[1]},
             affected_paths=conflicts,
             resume_instructions="Resolve the pinned conflicts and update related documentation and C4 as needed. Retain both parents and commit the merge.",
         )
@@ -316,7 +396,7 @@ def local_review_resolution_ready(
         action_id, team_kind=team_kind, team_id=team_id, trunk=trunk
     )
     existing = load_action(action_id, root=trunk) or {}
-    checkpoint = next((row for row in existing.get("checkpoints", []) if row.get("checkpoint_id") == "owned-merge"), None)
+    checkpoint = _merge_checkpoint(existing)
     admitted = resolution_action(action_id, root=trunk) or {}
     request = admitted.get("request") or {}
     if request.get("check_generation"):
@@ -331,7 +411,7 @@ def local_review_resolution_ready(
         if _git(worktree, "rev-parse", "HEAD") == heads[0]:
             return False
     if checkpoint is not None:
-        if checkpoint.get("refs") != {"source": source_ref, "target": target_ref} or checkpoint.get("shas") != {"source": heads[0], "target": heads[1]}:
+        if checkpoint["shas"].get("target") != heads[1]:
             return False
         try:
             _current_owner_authority(action_id, team_kind=team_kind, team_id=team_id, trunk=trunk)
@@ -347,15 +427,10 @@ def local_review_resolution_ready(
     local_head = _git(worktree, "rev-parse", "--verify", "HEAD^{commit}")
     if checkpoint is not None and _git(worktree, "status", "--porcelain", "--untracked-files=all") != "":
         return False
-    if checkpoint is not None and local_head:
-        from cascade.review_rebase import preview_owned_merge, ReviewRebaseTurn, WorktreeSnapshot
-        turn = ReviewRebaseTurn(
-            action_id, "", worktree, "origin", source_ref, target_ref, *heads,
-            WorktreeSnapshot(local_head, source_ref, (), heads), heads,
-        )
-        paths = preview_owned_merge(turn, resolved_head=local_head)
-        if paths is None or set(paths) != set(checkpoint["affected_paths"]):
-            return False
+    if checkpoint and local_head and not _verified_merge(
+        action_id, worktree, source_ref, target_ref, local_head, checkpoint,
+    ):
+        return False
     return bool(
         local_head
         and _is_ancestor(worktree, heads[0], local_head)
@@ -519,14 +594,28 @@ def publish_team_review_resolution(
     ):
         if any(record.get(flag) is False for flag in flags):
             return {"action_id": action_id, "recovery_state": "awaiting_owner_decision", "reason": reason}
-    if not local_review_resolution_ready(
+    from cascade.review_rebase import _remote_head
+
+    request = (resolution_action(action_id, root=trunk) or {}).get("request") or {}
+    if (team_kind == "epic_team" and request.get("source") == "epic_031_recovery"
+            and not request.get("check_generation")
+            and (heads[1] != request.get("observed_target_head")
+                 or _remote_head(worktree, "origin", target_ref) != heads[1])):
+        # Let the owner continue between polls without automatically choosing
+        # any new semantic resolution.
+        continuation = resolve_owned_review_conflict(
+            action_id, team_kind=team_kind, team_id=team_id, root=trunk, authorized_paths=[],
+        )
+        if continuation["recovery_state"] != "local_resolution_ready":
+            return continuation
+        worktree, source_ref, target_ref, heads = _authorization(
+            action_id, team_kind=team_kind, team_id=team_id, trunk=trunk,
+        )
+    elif not local_review_resolution_ready(
         action_id, team_kind=team_kind, team_id=team_id, root=trunk
     ):
-        return {
-            "action_id": action_id,
-            "recovery_state": "awaiting_owner_decision",
-            "reason": "local_resolution_not_ready",
-        }
+        return {"action_id": action_id, "recovery_state": "awaiting_owner_decision",
+                "reason": "local_resolution_not_ready"}
 
     action = load_action(action_id, root=trunk)
     if action is None:
@@ -878,7 +967,7 @@ def publish_team_review_resolution(
         # Registered production reviews also recheck the canonical owner lifecycle.
         try:
             if (not review_record.get("forge") and not request.get("check_generation")
-                and not any(row.get("checkpoint_id") == "owned-merge" for row in current.get("checkpoints", []))):
+                and not _merge_checkpoint(current)):
                 return _authorization(action_id, team_kind=team_kind, team_id=team_id, trunk=trunk) == (
                     worktree, source_ref, target_ref, heads,
                 )
