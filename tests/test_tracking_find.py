@@ -1326,3 +1326,58 @@ def test_epic_advancing_main_keeps_investigation_but_fences_success(
               "source_branch": mr.source_branch, "target_branch": mr.target_branch}
     health = tracking.reconcile_review_observation(snapshot, record)["review_health"]
     assert health.get("reason", health["state"]) == expected
+
+
+@pytest.mark.parametrize("mismatch", [None, "producer", "workflow", "pr", "number", "id", "attempt"])
+def test_reopened_pr_selects_new_execution_only_with_unambiguous_identity(tmp_path, mismatch):
+    mr = tracking.MergeRequest("https://github.com/example/project/pull/12", "12", "github",
+                               "epic/epic_001", "main", False)
+    source, target = "a" * 40, "b" * 40
+    link = {"url": "https://api.github.com/repos/example/project/pulls/12", "number": 12,
+            "head": {"ref": mr.source_branch, "sha": source}, "base": {"ref": "main", "sha": target}}
+    checks = [{"name": "tests", "id": 100 - i, "head_sha": source, "status": "completed",
+               "conclusion": result, "check_suite": {"id": i}, "pull_requests": [link]}
+              for i, result in enumerate(["success", "failure", "success"], 1)]
+    runs = [dict(id=i, run_number=i, run_attempt=1, check_suite_id=i, head_sha=source,
+                 workflow_id=4, event=event, pull_requests=[link])
+            for i, event in enumerate(["pull_request", "pull_request", "push"], 1)]
+    if mismatch == "producer":
+        checks[1]["app"] = {"id": 88}
+    elif mismatch == "pr":
+        runs[1]["pull_requests"] = [{"number": 13}]
+    elif mismatch:
+        field = {"number": "run_number", "id": "id", "workflow": "workflow_id", "attempt": "run_attempt"}[mismatch]
+        runs[1][field] = {"workflow": 5, "attempt": None}.get(mismatch, 1)
+    transport = _github_evidence_runner(mr, policy={"contexts": ["tests"]}, checks=checks)
+
+    def runner(args, root):
+        if "/actions/runs?" in args[-1]:
+            return subprocess.CompletedProcess(args, 0, json.dumps({"workflow_runs": runs}), "")
+        return transport(args, root)
+
+    observed = tracking.merge_request_snapshot(tmp_path, mr, runner=runner)
+    if mismatch:
+        assert observed["review_health"]["reason"] == "ambiguous_current_check_name_or_producer"
+    else:
+        assert observed["review_health"]["state"] == "failed"
+        assert observed["required_check_results"]["checks"]["tests"]["generation"] == 98
+
+
+def test_moved_epic_only_accepts_current_linked_pr_jobs(tmp_path):
+    (tmp_path / "cascade.toml").write_text('[automation]\nmandatory_review_checks = ["verify", "build"]\n')
+    mr = tracking.MergeRequest("https://github.com/example/project/pull/11", "11",
+                               "github", "epic/epic_001", "main", False)
+    record = {"url": mr.url, "source_branch": mr.source_branch, "source_head": "a" * 40,
+              "target_branch": mr.target_branch, "target_head": "c" * 40}
+    link = {"url": "https://api.github.com/repos/example/project/pulls/11", "number": 11,
+            "head": {"ref": mr.source_branch, "sha": "a" * 40}, "base": {"ref": "main", "sha": "b" * 40}}
+    for links in ([], [dict(link, number=12)], [dict(link, base={"ref": "main", "sha": "c" * 40})], [link]):
+        runner = _github_evidence_runner(
+            mr, policy={"contexts": []}, checks=[
+                {"id": i, "name": name, "head_sha": "a" * 40, "status": "completed", "conclusion": "success",
+                 "pull_requests": [link] if i == 1 else links}
+                for i, name in enumerate(("verify", "build"), 1)
+            ])
+        snapshot = tracking.merge_request_snapshot(tmp_path, mr, runner=runner)
+        health = tracking.reconcile_review_observation(snapshot, record)["review_health"]
+        assert (health["state"] == "green") == (links == [link]), health
