@@ -2,7 +2,7 @@
 id: feat_068_002
 title: Show how to resume planning when verified setup cannot start a turn
 tier: feature
-status: active
+status: completed
 parent: epic_068
 children:
 - task_068_002_001
