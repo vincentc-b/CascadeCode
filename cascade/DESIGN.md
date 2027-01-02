@@ -96,8 +96,11 @@ Child dispatch does not reopen scope approval. Corrective Features and
 explicit review repairs retain their separate authorization rules. The [Task graph](task/DESIGN.md#feature-review)
 preserves pending reviews when messages arrive late. The Feature team owns
 the [revision budget](feature/DESIGN.md#approval-evidence-and-readiness)
-and can replan a replacement in place. The Architect
-reviews Task changes. Once all children land, the Lead checks integration.
+and can replan a replacement in place. The Architect can defer verification
+until a named sibling correction merges. The existing queue then resumes
+the original Task for fresh validation. Repeated unchanged evidence after
+feedback stays with the Feature for an explicit decision.
+Once all children land, the Lead checks integration.
 [Closeout](boss/DESIGN.md#delivery-and-closeout) proceeds automatically when
 the team finishes without adding work. The supervisor
 reports the same handoff at dispatch, Task review and closeout. [War Room](war_room/DESIGN.md#local-progress-and-long-running-closeout)

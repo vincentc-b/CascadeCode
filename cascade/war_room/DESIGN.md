@@ -22,10 +22,14 @@ monitoring.
 reviewing Tasks by execution phase while their documents stay in the active
 folder. The review row omits worker heartbeats and merge controls. A change
 request or replan moves it back to the queue on the next board event.
-If the Task returns the same validated commit and base after a replan,
-the Feature card flags **Review needs attention** even when collapsed.
-The Task row shows **Unchanged after replan** and directs the operator to the
-Feature team. The Task stays in Feature review until the team acts or the
+A Task waiting for a sibling shows **Waiting for** and the correction ID.
+The Feature excludes it from the count of queued Architect decisions.
+If a correction disappears without a replacement, the Task shows
+**Correction unavailable**. If the Task returns the same validated commit
+and base after feedback or a replan, the Feature card flags
+**Review needs attention** even when collapsed. The Task row shows
+**Unchanged after feedback** or **Unchanged after replan** and directs
+the operator to the Feature team. The Task stays in Feature review until the team acts or the
 delivery changes.
 
 The Task, Feature and [Open reviews pane](static/open_reviews_pane.js) show
@@ -222,6 +226,9 @@ stateDiagram-v2
     Reviewing --> Attention: Reminder ends without decision
     Attention --> Reviewing: Architect revisits pending decision
     Testing --> Queued: Interrupted without decision
+    Reviewing --> Waiting: Needs sibling correction
+    Waiting --> Implementation: Correction integrated, repeat verification
+    Waiting --> Attention: Correction unavailable
     Reviewing --> Integration: Accepted
     Integration --> LeadReview: Last Task integrated and Lead active
     LeadReview --> Implementation: Corrective Task

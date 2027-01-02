@@ -422,3 +422,152 @@ def test_architect_can_finish_converging_work_on_same_task_once(tmp_path):
     decide(final, "accept")
     assert retry_pending_task_merges(root) == ["task_001"]
     _git(feature.path, "merge-base", "--is-ancestor", final_commit, "HEAD")
+
+
+def _validated_review(root):
+    result = invoke_tool("task_001", "swe_run_tests",
+                         {"cmd": ["python3", "-m", "pytest", "-q", "test_delivery.py"]},
+                         root=root, feature_id="feat_001")
+    assert result["final_validation"]
+    assert retry_pending_task_merges(root) == []
+    return execution_view("task_001", root=root)["task_review"]
+
+
+def test_wait_for_sibling_requires_integration_and_fresh_review(tmp_path):
+    from cascade.board.store import move_doc
+    from cascade.boss.merge import deliver_task_handoff
+    from cascade.feature.task_review import nudge_idle_reviews, pending_task_reviews, request_task_review, review_task
+
+    root, feature, task = _delivery(tmp_path, gate="clean")
+    scope = {"root": root, "feature_id": "feat_001"}
+    first = _validated_review(root)
+    args = ("task_001", first["review_id"], "wait_for_correction", "Repeat both browser checks.")
+    for invalid in (None, "task_001", "feat_001", "task_099"):
+        with pytest.raises(ValueError):
+            review_task(*args, correction_task_id=invalid, **scope)
+    result = review_task(*args, correction_task_id="task_002", **scope)
+    assert review_task(*args, correction_task_id="task_002", **scope) == result
+    assert request_task_review("task_001", root=root, evidence=first["evidence"])
+    assert not pending_task_reviews(**scope)
+    assert not nudge_idle_reviews(**scope, active_tasks={"task_001"})
+
+    _git(feature.path, "commit", "--allow-empty", "-m", "unrelated sibling")
+    assert retry_pending_task_merges(root) == []
+    move_doc("task_002", "completed", root=feature.path)
+    handoff = dict(task_id="task_002", branch="task/task_002", target_branch=feature.branch)
+    # A completed card with a merge receipt outside the Feature history cannot release the wait.
+    deliver_task_handoff(dict(handoff, merge_sha=first["evidence"]["deliverable_sha"]), root=root, queued=False)
+    assert retry_pending_task_merges(root) == []
+    assert pending_task_merges(root) == {"task_001"}
+    assert execution_view("task_001", root=root)["task_review"] == result
+    assert _git(task.path, "rev-parse", "HEAD") == first["evidence"]["deliverable_sha"]
+    assert not read_events("task_001", 0, root=root)[0]
+
+    landed = _git(feature.path, "rev-parse", "HEAD")
+    deliver_task_handoff(dict(handoff, merge_sha=landed), root=root, queued=False)
+    for _ in range(2):
+        assert retry_pending_task_merges(root) == []
+    assert not pending_task_merges(root)
+    retries = read_events("task_001", 0, root=root)[0]
+    assert [e.type for e in retries] == ["TaskValidationRetryRequested"]
+    instruction = retries[0].payload["instruction"]
+    assert "Repeat both browser checks." in instruction
+    assert f"Feature revision {landed}" in instruction
+    assert retries[0].payload["replacement_pair"]["feature_base_sha"] == landed
+    assert execution_view("task_001", root=root)["phase"] == "queued"
+    second = _validated_review(root)
+    assert second["review_id"] != first["review_id"]
+    assert second["round"] == first["round"] == 0
+    assert second["evidence"]["feature_base_sha"] == landed
+    with pytest.raises(ValueError, match="stale"):
+        review_task("task_001", first["review_id"], "accept", **scope)
+    review_task("task_001", second["review_id"], "accept", **scope)
+    assert retry_pending_task_merges(root) == ["task_001"]
+
+
+def test_correction_cannot_depend_on_waiting_task(tmp_path):
+    from cascade.feature.task_review import review_task
+
+    root, feature, _ = _delivery(tmp_path, gate="clean")
+    sibling = read_doc("task_002", root=feature.path)
+    sibling.meta.depends_on = ["task_001"]
+    write_doc(sibling, root=feature.path)
+    first = _validated_review(root)
+    with pytest.raises(ValueError, match="depend on the waiting Task"):
+        review_task("task_001", first["review_id"], "wait_for_correction", "Check correction.",
+                    correction_task_id="task_002", root=root, feature_id="feat_001")
+    assert execution_view("task_001", root=root)["task_review"] == first
+
+
+def test_same_pair_after_feedback_pauses_review_without_spending_another_round(tmp_path):
+    from cascade.feature.task_review import nudge_idle_reviews, review_task
+
+    root, _, _ = _delivery(tmp_path, gate="clean")
+    scope = {"root": root, "feature_id": "feat_001"}
+    first = _validated_review(root)
+    review_task("task_001", first["review_id"], "request_changes", "Correct the report", **scope)
+    held = _validated_review(root)
+    assert held["needs_attention"] and held["unchanged_after_feedback"]
+    assert held["feedback"] == "Correct the report"
+    assert held["round"] == 1
+    assert not nudge_idle_reviews(**scope, active_tasks={"task_001"})
+    assert retry_pending_task_merges(root) == []
+    requests = [e for e in read_events("feat_001", 0, root=root)[0] if e.type == "TaskReviewRequested"]
+    assert len(requests) == 1
+    assert execution_view("task_001", root=root)["task_review"] == held
+    review_task("task_001", held["review_id"], "wait_for_correction", "Repeat checks",
+                correction_task_id="task_002", **scope)
+    assert execution_view("task_001", root=root)["revision_count"] == 1
+
+
+def test_wait_follows_replacement_then_flags_missing_correction(tmp_path):
+    from cascade.agent.mcp_wrappers import build_planning_custom_tools, ToolEffectCollector
+    from cascade.agent.planning_sandbox import PlanningSandbox
+    from cascade.feature.recovery import recovery_status
+    from cascade.feature.task_review import _replace_task, pending_task_reviews
+    from cascade.task_rollup import queue_task_merge
+
+    root, feature, task = _delivery(tmp_path, gate="clean")
+    queue_task_merge("task_001", root=root, delivery_evidence={
+        "task_id": "task_001", "deliverable_sha": _git(task.path, "rev-parse", "HEAD"),
+        "feature_base_sha": _git(feature.path, "rev-parse", "HEAD"),
+    })
+    assert retry_pending_task_merges(root) == []
+    first, = pending_task_reviews("feat_001", root=root)
+    reviewer = build_planning_custom_tools(PlanningSandbox(
+        tmp_path, root, "feature", "feat_001", role="feature_architect",
+        workspace_dir=feature.path,
+    ), ToolEffectCollector())["review_task"]
+    reviewer.execute(dict(task_id="task_001", review_id=first["review_id"],
+                          decision="wait_for_correction", correction_task_id="task_002",
+                          feedback="Check after merge"), None)
+    sibling = read_doc("task_002", root=feature.path)
+    successor = _replace_task(sibling, "Correct the implementation", root=root)
+    assert retry_pending_task_merges(root) == []
+    review = execution_view("task_001", root=root)["task_review"]
+    status = recovery_status("task_001", feature_id="feat_001", root=root)
+    assert status["reason"] == "wait_for_correction" and status["action"] == "none"
+    assert successor in status["next_safe_step"]
+    assert review["correction_task_id"] == successor
+    assert review["decision"] == "wait_for_correction"
+    assert not pending_task_reviews("feat_001", root=root)
+
+    # Loss of a named correction cannot strand the verifier in a silent wait.
+    read_doc(successor, root=feature.path).meta.path.unlink()
+    assert retry_pending_task_merges(root) == []
+    attention, = pending_task_reviews("feat_001", root=root)
+    assert attention["correction_unavailable"] and attention["needs_attention"]
+    assert attention["review_id"] != first["review_id"]
+    assert not read_events("task_001", 0, root=root)[0]
+
+
+def test_failed_attempt_cannot_wait_on_another_task(tmp_path):
+    from cascade.feature.task_review import pending_task_reviews, request_task_review, review_task
+
+    root, _, _ = _delivery(tmp_path, gate="clean")
+    assert request_task_review("task_001", root=root, failure="tests_red")
+    first, = pending_task_reviews("feat_001", root=root)
+    with pytest.raises(ValueError, match="validated delivery"):
+        review_task("task_001", first["review_id"], "wait_for_correction", "Check after merge",
+                    correction_task_id="task_002", root=root, feature_id="feat_001")
+    assert pending_task_reviews("feat_001", root=root) == [first]

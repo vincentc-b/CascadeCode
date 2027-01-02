@@ -1630,15 +1630,20 @@ def test_live_task_progress_in_real_browser(ui_server, monkeypatch):
             browser.close()
 
 
-def test_unchanged_replan_shows_pending_team_decision_in_browser(ui_server):
+@pytest.mark.parametrize(("review", "label"), [
+    ({"needs_attention": True, "unchanged_after_replan": True, "replacement_of": "task_000"},
+     "Unchanged after replan"),
+    ({"needs_attention": True, "unchanged_after_feedback": True}, "Unchanged after feedback"),
+    ({"decision": "wait_for_correction", "correction_task_id": "task_002"}, "Waiting for task_002"),
+])
+def test_review_hold_shows_reason_in_browser(ui_server, review, label):
     playwright = pytest.importorskip("playwright.sync_api")
     base, root = ui_server
     move_doc("feat_001", "active", root=root)
     state = root / ".cascade" / "executions.json"
     state.write_text(json.dumps({"executions": {"task_001": {
         "phase": "reviewing", "task_review": {
-            "decision": "pending", "needs_attention": True, "unchanged_after_replan": True,
-            "review_id": "held", "replacement_of": "task_000",
+            "decision": "pending", "review_id": "held", "round": 1, "limit": 2, **review,
         },
     }}}))
     with playwright.sync_playwright() as runtime:
@@ -1647,9 +1652,12 @@ def test_unchanged_replan_shows_pending_team_decision_in_browser(ui_server):
             page = browser.new_page()
             page.goto(base, wait_until="domcontentloaded")
             feature = page.locator('.board-row[data-id="feat_001"]')
-            playwright.expect(feature).to_contain_text("Review needs attention")
+            if review.get("needs_attention"):
+                playwright.expect(feature).to_contain_text("Review needs attention")
+            else:
+                playwright.expect(feature).not_to_contain_text("Review queued")
             feature.get_by_role("button", name="Show tasks for feat_001").click()
             task = page.locator('.board-row[data-id="task_001"]')
-            playwright.expect(task).to_contain_text("Unchanged after replan")
+            playwright.expect(task).to_contain_text(label)
         finally:
             browser.close()

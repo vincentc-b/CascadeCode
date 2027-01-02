@@ -198,7 +198,9 @@ def _mandatory_child_turn(task_id: str, *, root: Path):
     # A reviewed revision is new work even when the prior validation passed.
     # Replaying that same decision must still hit the original receipt.
     review = execution.get("task_review") or {}
-    if review.get("decision") in {"request_changes", "focused_revision", "replan"} and review.get("review_id"):
+    if review.get("decision") in {
+        "request_changes", "focused_revision", "replan", "wait_for_correction",
+    } and review.get("review_id"):
         operation += f":review:{review['review_id']}"
     return IncidentProviderTurn(budget, claim, operation, root)
 

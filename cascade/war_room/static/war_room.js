@@ -3366,6 +3366,18 @@
         return {kind: "reviewing", label: "Under review", activity,
           title: "The Feature Architect is reviewing " + subject + "." + revisions};
       }
+      if (review?.decision === "wait_for_correction") {
+        const detail = "Verification resumes after " + review.correction_task_id + " merges into the Feature." + revisions;
+        return {kind: "idle", label: "Waiting for " + review.correction_task_id, title: detail, detail};
+      }
+      if (review?.correction_unavailable) {
+        const detail = review.correction_task_id + " is unavailable. Ask the Feature team to choose the next step.";
+        return {kind: "blocked", label: "Correction unavailable", title: detail, detail};
+      }
+      if (review?.unchanged_after_feedback) {
+        const detail = "The same Task commit and Feature base returned after feedback. Ask the Feature team to resolve the blocker.";
+        return {kind: "blocked", label: "Unchanged after feedback", title: detail, detail};
+      }
       if (review?.unchanged_after_replan) {
         const detail = "The Task returned the same commit on the same Feature base after replanning. Automatic review paused. Ask the Feature team to resolve the blocker and review the Task.";
         return {kind: "blocked", label: "Unchanged after replan", title: detail, detail};

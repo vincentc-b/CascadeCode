@@ -75,9 +75,12 @@ flowchart TD
   PLAN --> TASKS[Dispatch eligible Tasks]
   TASKS --> SWE[Implement and validate]
   SWE --> REVIEW{Architect reviews Task}
+  REVIEW -->|Needs sibling correction| WAIT[Keep validated Task queued]
+  WAIT -->|Named sibling merged| RECHECK[Sync checkout and verify again]
+  RECHECK --> REVIEW
   REVIEW -->|Changes requested| CORRECT[Resume same Task with feedback]
   CORRECT --> SWE
-  REVIEW -->|Original revision limit reached| SUCCESSOR[One replacement with revised instructions]
+  REVIEW -->|Rejected at original revision limit| SUCCESSOR[One replacement with revised instructions]
   SUCCESSOR --> SWE
   REVIEW -->|Replan existing replacement| CORRECT
   REVIEW -->|Accepted| MERGE[Merge validated Task into Feature]
@@ -103,7 +106,10 @@ feedback to the same Task, checkout and checkpoint. The SWE amends the change
 and validates it again. The [revision policy](cascade/task/DESIGN.md#feature-review)
 allows two ordinary revisions by default, one optional focused correction
 and at most one replacement. A replacement can be replanned with a different
-approach. Repeating unchanged evidence after replanning pauses automatic review.
+approach. Returning the same commit and Feature base after feedback or
+replanning pauses automatic review. When verification needs a sibling fix,
+the Architect can name that Task and wait without spending a revision.
+Integration triggers a fresh check and review of the updated pair.
 After merge, the Feature Lead can add a corrective Task based on the integrated
 code. Completed Tasks stay complete.
 
@@ -1283,7 +1289,7 @@ The War Room and checkpointers remain local. GitHub/GitLab stores review state a
 - `record_decision` — append to the Feature decision log
 - `reply_comment` / `resolve_comment` — this Feature's threads only
 - `reply_merge_request_comment` — answer the tracked feature MR after assessing the review holistically
-- `review_task` — the Feature Architect decides the pending review by ID, with feedback for revisions or replanning
+- `review_task` — the Feature Architect decides the pending review by ID, with feedback for revisions, replanning or a wait on a named sibling correction
 - `revise_task` — replace an owned [assignment](cascade/feature/DESIGN.md#writing-and-clarifying-assignments) between turns while preserving review state
 - `retry_task` — request dispatch of an owned blocked child after diagnosing `TaskFailed` and resolving its prerequisites
 - `list_children` — Task status rollup

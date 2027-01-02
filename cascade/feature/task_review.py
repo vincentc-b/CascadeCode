@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -128,6 +129,77 @@ def _can_focus(review: dict) -> bool:
     )
 
 
+def _check_correction(task_id: str, correction: str, feature_id: str, records: dict, root: Path) -> None:
+    """Reject cycles through either declared dependencies or existing review waits."""
+    from cascade.feature.recovery import _owned_task
+
+    pending = [correction]
+    seen = set()
+    while pending:
+        child = pending.pop()
+        if child == task_id:
+            raise ValueError("A correction cannot depend on the waiting Task.")
+        if child in seen:
+            continue
+        seen.add(child)
+        meta = _owned_task(child, feature_id=feature_id, root=root).meta
+        if child == correction and meta.status in {"completed", "cancelling", "cancelled"}:
+            raise ValueError("Choose an unfinished correction Task.")
+        if meta.status == "completed":
+            continue
+        pending.extend(meta.depends_on)
+        row = records.get(child, {})
+        review = row.get("task_review") or {}
+        if row.get("phase") == "reviewing" and review.get("decision") == "wait_for_correction":
+            pending.append(review["correction_task_id"])
+
+
+def correction_pending(review: dict, *, root: Path) -> bool:
+    """Hold the validated pair until the named sibling lands on this Feature."""
+    from cascade.board.gitutil import _run
+    from cascade.feature.recovery import _owned_task
+
+    feature_id = review["feature_id"]
+    correction = review["correction_task_id"]
+    try:
+        target = _owned_task(correction, feature_id=feature_id, root=root).meta
+        if successor := review_replacement(target):
+            target = _owned_task(successor, feature_id=feature_id, root=root).meta
+    except ValueError:
+        target = None
+    if target is None or target.status == "cancelled" or target.id != correction:
+        # A handoff or disappearance can race a sweep. Only change this wait.
+        with task_lifecycle_lock(root=root):
+            records = _read(root)
+            row = records.get(review["task_id"], {})
+            if row.get("phase") != "reviewing" or row.get("task_review") != review:
+                return True
+            if target and target.status != "cancelled":
+                row["task_review"]["correction_task_id"] = target.id
+            else:
+                row["task_review"].update(
+                    review_id=uuid4().hex, decision="pending",
+                    needs_attention=True, correction_unavailable=True,
+                )
+            _write(root, records)
+        return True
+    if target.status != "completed":
+        return True
+    events, _ = read_events(feature_id, 0, root=root)
+    branch = f"feat/{feature_id}"
+    for event in reversed(events):
+        payload = event.payload
+        if (event.type == "TaskMerged" and payload.get("task_id") == correction
+                and payload.get("branch") == f"task/{correction}" and payload.get("target_branch") == branch):
+            sha = payload.get("merge_sha")
+            if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+                return True
+            return _run(
+                ["merge-base", "--is-ancestor", sha, f"refs/heads/{branch}"], root, check=False,
+            ).returncode != 0
+    return True
+
+
 def request_task_review(
     task_id: str, *, root: Path, evidence: dict | None = None, failure: str | None = None,
 ) -> bool:
@@ -149,6 +221,8 @@ def request_task_review(
         records = _read(root)
         row = records.setdefault(task_id, {"task_id": task_id})
         previous = row.get("task_review", {})
+        if row.get("phase") == "reviewing" and previous.get("decision") == "wait_for_correction":
+            return True
         if previous and previous.get("evidence") == evidence and previous.get("failure") == failure:
             if previous["decision"] == "accept":
                 return False
@@ -173,6 +247,11 @@ def request_task_review(
             if evidence else "The Task attempt failed and cannot be accepted. "
         )
         prompt += "Call review_task with task_id, review_id and decision. "
+        if evidence:
+            prompt += (
+                "If verification depends on an unfinished sibling, choose wait_for_correction "
+                "with correction_task_id and feedback describing the checks to repeat after merge. "
+            )
         if predecessor:
             prompt += (
                 "This is the replacement. Further automatic revisions and replacements are "
@@ -188,10 +267,15 @@ def request_task_review(
             prompt += "Choosing request_changes now replaces the Task. Explain the required change."
         else:
             prompt += "For request_changes, explain the unmet requirement and how to reproduce it."
-        if evidence and previous.get("decision") == "replan" and previous.get("evidence") == evidence:
+        if (evidence and previous.get("evidence") == evidence
+                and previous.get("decision") in {"request_changes", "focused_revision", "replan"}):
             # Revalidation alone cannot resolve the team's last objection.
             # Retain an actionable review without scheduling another paid turn.
-            review.update(needs_attention=True, unchanged_after_replan=True)
+            review.update(needs_attention=True, feedback=previous["feedback"])
+            if previous["decision"] == "replan":
+                review["unchanged_after_replan"] = True
+            else:
+                review["unchanged_after_feedback"] = True
         else:
             append_event(task.meta.parent, Event(
                 type="TaskReviewRequested", ts=datetime.now(timezone.utc), dest=task.meta.parent,
@@ -204,15 +288,18 @@ def request_task_review(
 
 
 def review_task(
-    task_id: str, review_id: str, decision: str, feedback: str = "", *, feature_id: str, root: Path,
+    task_id: str, review_id: str, decision: str, feedback: str = "", *,
+    feature_id: str, root: Path, correction_task_id: str | None = None,
 ) -> dict:
-    """Accept a tested commit, return feedback or replace the rejected Task."""
+    """Record one scoped Architect decision for the current review."""
     from cascade.feature.recovery import _owned_task
     from cascade.task.wiring import invalidate_validated_delivery
     from cascade.task_rollup import delivery_evidence_is_current, pending_delivery_evidence
 
-    if decision not in {"accept", "request_changes", "focused_revision", "replan"}:
-        raise ValueError("Choose accept, request_changes, focused_revision or replan.")
+    if decision not in {"accept", "request_changes", "focused_revision", "replan", "wait_for_correction"}:
+        raise ValueError("Choose accept, request_changes, focused_revision, replan or wait_for_correction.")
+    if decision != "wait_for_correction" and correction_task_id is not None:
+        raise ValueError("Only wait_for_correction takes a correction_task_id.")
     if decision != "accept" and not feedback.strip():
         raise ValueError("Include specific feedback for the correction.")
     with task_lifecycle_lock(root=root):
@@ -232,6 +319,15 @@ def review_task(
             or not delivery_evidence_is_current(task_id, evidence, root=root)
         ):
             raise ValueError("The delivery changed. Cascade will request review after revalidation.")
+        if decision == "wait_for_correction":
+            if not evidence or not correction_task_id:
+                raise ValueError("Waiting requires a validated delivery and a correction_task_id.")
+            _check_correction(task_id, correction_task_id, feature_id, records, root)
+            for flag in ("needs_attention", "unchanged_after_feedback", "unchanged_after_replan", "correction_unavailable"):
+                review.pop(flag, None)
+            review.update(decision=decision, feedback=feedback, correction_task_id=correction_task_id)
+            _write(root, records)
+            return review
         if decision == "accept" and not evidence:
             raise ValueError("Only a validated change can be accepted.")
         if decision != "accept":

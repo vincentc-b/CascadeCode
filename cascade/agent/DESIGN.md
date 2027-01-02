@@ -29,7 +29,12 @@ and a final message through a subprocess pipe.
 [Planning turns](graph_turn.py) supply both Feature roles with the running
 supervisor's replacement and delivery status. The Architect also receives any
 pending review IDs missing from recent messages. The [review tool](mcp_wrappers.py)
-appears in the Architect’s catalog and supports replanning the same replacement. See [Feature review](../feature/DESIGN.md#approval-evidence-and-readiness).
+appears in the Architect’s catalog. The Architect groups material findings
+in one response, can replan a replacement and can name an unfinished
+sibling with `wait_for_correction` to defer verification until integration.
+When revisions differ, inspect the diff and reuse evidence that still covers
+the requirements. Explain which results need a fresh check and why.
+See [Feature review](../feature/DESIGN.md#approval-evidence-and-readiness).
 
 **REQ-AGENT-REVIEW-ACTIVITY-001**. Attribute live review activity only to
 the pending Task review that triggered the Architect invocation or the
