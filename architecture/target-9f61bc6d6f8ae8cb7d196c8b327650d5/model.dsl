@@ -2154,7 +2154,7 @@ http_handler_to_dispatch = code_http_handler -> code_http_post_dispatch "Dispatc
     }
 }
 
-code_http_review_repair = element "handle_post_review_repair" "Function" "Validates one exact human open-review repair request, delegates to the durable adapter, and preserves its typed result." {
+code_http_review_repair = element "handle_post_review_repair" "Function" "Attributes one exact open-review repair request to the local operator, delegates to the durable adapter, and preserves its typed result." {
     properties {
         "cascade.semanticId" "element.code.http.review-repair"
         "cascade.parent" "element.component.war-room-http"
@@ -6759,7 +6759,15 @@ code_epic_review_repair_request_to_queue_kickoff = code_epic_review_repair_reque
     }
 }
 
-code_workspace_kickoff_live = element "_run_kickoff" "Function" "Run admitted turns with a process-bound token. Recovered Tasks use the same background queue as ordinary dispatch." {
+code_workspace_dependency_planning = element "submit_dependency_planning" "Function" "Report queue admission or refusal and pass the action receipt to the graph worker." {
+    properties {
+        "cascade.semanticId" "element.code.workspace.dependency-planning"
+        "cascade.parent" "element.component.workspace"
+        "cascade.sourcePath" "cascade/workspace/kickoff.py"
+        "cascade.sourceSymbol" "submit_dependency_planning"
+    }
+}
+code_workspace_kickoff_live = element "_run_kickoff" "Function" "Under the graph lock skip existing receipts and persist the dependency receipt after successful handoff. Recovered Tasks use the same background queue as ordinary dispatch." {
     properties {
         "cascade.semanticId" "element.code.workspace.kickoff-live"
         "cascade.parent" "element.component.workspace"
@@ -8372,7 +8380,7 @@ code_epic_dependency_executor = element "LocalBoundedDependencyExecutor" "Class"
     }
 }
 
-code_dashboard_dependency_retry = element "renderInto" "Function" "Submits explicitly selected bindings at the displayed manifest revision and reconciles uncertain approvals from canonical state." {
+code_dashboard_dependency_retry = element "renderInto" "Function" "Submits reviewed bindings and distinguishes verification, queued planning and a declined handoff with a retry action." {
     properties {
         "cascade.semanticId" "element.code.dashboard.dependency-retry"
         "cascade.parent" "element.component.dashboard"
@@ -9078,7 +9086,7 @@ code_http_handle_post_review_merge = element "handle_post_review_merge" "Functio
     }
 }
 
-code_http_review_recheck = element "handle_post_review_recheck" "Function" "Admits a scoped card or Open Reviews observation. Returns the owner, wait type and prerequisite independently of board refresh." {
+code_http_review_recheck = element "handle_post_review_recheck" "Function" "Checks the owner and token for a local observation. Returns the owner, wait type and prerequisite independently of board refresh." {
     properties {
         "cascade.semanticId" "element.code.http.review-recheck"
         "cascade.parent" "element.component.war-room-http"
@@ -9964,7 +9972,7 @@ rel_handoff_replay = watchdog_component -> workspace_component "Routes one overd
     }
 }
 
-rel_operator_answer = war_room_http -> supervisor "Delegates the authenticated, generation-bound answer to Workspace for queue delivery or Board disposition" {
+rel_operator_answer = war_room_http -> supervisor "Delegates the local operator’s generation-bound answer to Workspace for queue delivery or Board disposition" {
     properties {
         "cascade.semanticId" "relationship.operator-answer"
     }
@@ -10111,7 +10119,7 @@ code_workspace_operator_publish = element "publish_operator_request" "Function" 
     }
 }
 
-code_workspace_operator_submit = element "submit_operator_answer" "Function" "Saves the authenticated answer before queue delivery or applying the deterministic cancellation disposition." {
+code_workspace_operator_submit = element "submit_operator_answer" "Function" "Saves the scoped operator answer before queue delivery or applying the deterministic cancellation disposition." {
     properties {
         "cascade.semanticId" "element.code.workspace.operator-submit"
         "cascade.parent" "element.component.workspace"
@@ -11764,6 +11772,16 @@ workspace_turn_skill_refresh = code_workspace_invoke -> code_task_refresh_playbo
     }
 }
 
+epic_submit_planning = code_epic_dependency_resume -> code_workspace_dependency_planning "Requests planning with the verified action receipt path" {
+    properties {
+        "cascade.semanticId" "relationship.epic-submit-planning"
+    }
+}
+workspace_planning_worker = code_workspace_dependency_planning -> code_workspace_kickoff_live "Dispatches directly or through the background queue with the receipt" {
+    properties {
+        "cascade.semanticId" "relationship.workspace-planning-worker"
+    }
+}
 workspace_kickoff_invoke = code_workspace_kickoff_live -> code_workspace_invoke "Routes authorized graph invocation" {
     properties {
         "cascade.semanticId" "relationship.workspace-kickoff-invoke"
@@ -14212,7 +14230,7 @@ code_http_bootstrap = element "handle_bootstrap_review" "Function" "Checks scope
     }
 }
 
-code_http_audit = element "handle_post_health_audit" "Function" "Admits a bounded manual audit." {
+code_http_audit = element "handle_post_health_audit" "Function" "Admits an empty local audit request through the configured callback without granting repair." {
     properties {
         "cascade.semanticId" "element.code.http.audit"
         "cascade.parent" "element.component.war-room-http"

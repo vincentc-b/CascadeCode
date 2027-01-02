@@ -218,6 +218,19 @@ def test_board_lens_keyboard(width, tmp_path):
         expect(status).to_contain_text("Remaining prerequisites" if width == 390 else "Dependencies verified")
         expect(panel.get_by_text("Current approval recovered", exact=False)).to_be_visible()
         assert len(posts) == 4
+        if width != 390:
+            expect(panel.get_by_text("Planning status unknown", exact=False)).to_be_visible()
+
+            def queue_retry(route):
+                assert route.request.post_data_json == posts[-1]
+                route.fulfill(json={"approvals": [{"approval_id": "recovered"}],
+                                    "dependency_status": refreshed,
+                                    "continuation": {"ready": True, "planning_resumed": False,
+                                                     "planning_status": "queued"}})
+
+            page.route("**/api/approve_dependency_installations", queue_retry)
+            panel.get_by_role("button", name="Retry planning").press("Enter")
+            expect(status).to_contain_text("Planning queued")
         page.reload()
         for tier in ("epics", "features"):
             page.locator(f'[data-board-tier="{tier}"][data-board-completed-collapse]').click()

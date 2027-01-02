@@ -296,6 +296,16 @@ def test_approval_automatically_verifies_and_duplicate_retry_is_deduplicated(
         assert len(executor.requests) == 4
         assert kickoff.wait_for_background_kickoffs()
         assert len(kickoffs) == 1
+        assert len(list((root / ".cascade" / "dependency_operation_locks").glob("*.handed-off"))) == 1
+        status, repeated = _post(base, "/api/approve_dependency_installations", {
+            "epic_id": "epic_001", "manifest_revision": 1,
+            "entries": [{"dependency_id": entry.dependency_id, "binding": binding}],
+        }, origin=base)
+        assert status == 200
+        assert repeated["continuation"]["planning_status"] == "submitted"
+        assert repeated["approvals"] == [approval]
+        assert kickoff.wait_for_background_kickoffs()
+        assert len(kickoffs) == 1
         ping_body = {
             "epic_id": "epic_001",
             "request_id": "ping-api-1",

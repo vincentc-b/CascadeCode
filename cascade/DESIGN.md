@@ -1041,7 +1041,7 @@ with the effective policy, bounded check results and observation-time schedule
 configuration in the existing registry. [`feature_review_views`](review.py)
 shares that stored evidence with the board, room and open-review consumers; the
 [War Room check interface](war_room/DESIGN.md#accountable-open-review-projection)
-owns presentation and authenticated scoped recheck. Recheck delegates to
+owns presentation and scoped local recheck under [local operator authority](war_room/DESIGN.md#local-operator-authority). Recheck delegates to
 [`reconcile_open_review_health`](review_health.py), not a direct repair or
 provider operation. The independent restoration receipt in the existing action
 ledger does not substitute for the delivery acceptance and integration proof
@@ -1522,7 +1522,7 @@ supervisor Code views](../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/v
 observation and restoration; Tier teams retain the compare-and-set Epic
 publication receipt, and Agent and Task own the metered launch checks.
 [War Room](war_room/DESIGN.md) consumes persisted policy and check evidence;
-its explicit authenticated recheck reaches the same deterministic observer.
+its explicit token-bound recheck reaches the same deterministic observer.
 No additional persistence destination or provider authority is implied.
 
 Both admission and the final ownership check use

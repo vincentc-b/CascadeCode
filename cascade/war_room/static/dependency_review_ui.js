@@ -19,6 +19,7 @@
     cleanup_plan: "Cleanup plan",
   };
   var pingRequestIds = {};
+  var planningRetries = {};
   var renderGenerations = new WeakMap();
 
   function appendText(document, parent, tag, className, text) {
@@ -100,6 +101,13 @@
     return "cascade-dependency-ping:" + epicId + ":" + String(revision || "none");
   }
 
+  function attemptId() {
+    if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") {
+      return globalThis.crypto.randomUUID();
+    }
+    return String(Date.now()) + "-" + String(Math.random()).slice(2);
+  }
+
   function requestId(epicId, projection) {
     var key = pingKey(epicId, projection);
     if (pingRequestIds[key]) return pingRequestIds[key];
@@ -112,13 +120,7 @@
     } catch (_err) {
       /* Stable storage is an enhancement; the id remains stable for this panel. */
     }
-    var suffix;
-    if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") {
-      suffix = globalThis.crypto.randomUUID();
-    } else {
-      suffix = String(Date.now()) + "-" + String(Math.random()).slice(2);
-    }
-    var value = "dependency-ping-" + epicId + "-" + suffix;
+    var value = "dependency-ping-" + epicId + "-" + attemptId();
     pingRequestIds[key] = value;
     try {
       if (globalThis.sessionStorage) globalThis.sessionStorage.setItem(key, value);
@@ -581,6 +583,34 @@
       });
     }
 
+    var attemptStored;
+    function ownsAttempt(id) {
+      var current = planningRetries[retryKey];
+      if (!current || current.attemptId !== id) return false;
+      try {
+        if (attemptStored) {
+          var stored = JSON.parse(globalThis.localStorage.getItem(retryKey));
+          return stored && stored.attemptId === id;
+        }
+      } catch (_err) {
+        // Storage may be unavailable. Compare the in-page attempt instead.
+      }
+      return true;
+    }
+
+    function persistRetry() {
+      try {
+        if (planningRetries[retryKey]) {
+          globalThis.localStorage.setItem(retryKey, JSON.stringify(planningRetries[retryKey]));
+        } else {
+          globalThis.localStorage.removeItem(retryKey);
+        }
+      } catch (_err) {
+        return false; // Retain the in-page retry if storage is unavailable.
+      }
+      return true;
+    }
+
     function settleAction(action, next) {
       pendingCount -= 1;
       if (!isCurrent()) return;
@@ -606,10 +636,28 @@
       showResults(feedback);
       if (document.activeElement === button) feedback.focus();
       button.disabled = true;
+      var admissionAttempt;
       if (button === approve) {
         choices.forEach(function (choice) { choice.disabled = true; });
+        // A reload can interrupt the response after the server saves consent.
+        admissionAttempt = attemptId();
+        planningRetries[retryKey] = {
+          attemptId: admissionAttempt,
+          selection: payload.entries.map(function (entry) { return entry.dependency_id; }),
+          bindings: payload.entries.map(function (entry) { return entry.binding; }),
+        };
+      } else if (button === ping && retryPlanning) {
+        // The previous refusal says nothing about admission of this replay.
+        admissionAttempt = attemptId();
+        planningRetries[retryKey] = Object.assign({}, saved, { admissionUnknown: true, attemptId: admissionAttempt });
+        planningNotice.textContent = "Installation approved and verified. Planning status unknown.";
       }
+      if (admissionAttempt) attemptStored = persistRetry();
       return Promise.resolve().then(function () { return post(path, payload); }).then(function (result) {
+        if (admissionAttempt && !ownsAttempt(admissionAttempt)) {
+          pendingCount -= 1;
+          return;
+        }
         var bodyResult = result && result.body ? result.body : result;
         if (submittedPingKey) retireRequestId(submittedPingKey, payload.request_id);
         var continuation = bodyResult && (bodyResult.continuation || bodyResult.ping);
@@ -617,6 +665,27 @@
           ? (continuation.ready ? "Dependencies verified. Planning can continue."
             : continuation.next_action || "Verification is still blocked. Review the failure details; installation approval is separate from verification.")
           : "Dependency state refreshed.";
+        if (continuation && continuation.ready) {
+          var status = continuation.planning_status;
+          if (status === "retry_required") {
+            action.message = "Dependencies verified. Planning did not start. Retry planning when new work is accepted.";
+          } else if (status === "queued") {
+            action.message = "Dependencies verified. Planning queued.";
+          } else if (status === "submitted") {
+            action.message = "Dependencies verified. Planning submitted.";
+          }
+          if (bodyResult.approvals && bodyResult.dependency_status) {
+            if (status === "retry_required") {
+              planningRetries[retryKey] = {
+                references: approvalReferences(bodyResult.dependency_status),
+                selection: payload.entries.map(function (entry) { return entry.dependency_id; }),
+              };
+            } else {
+              delete planningRetries[retryKey];
+            }
+            persistRetry();
+          }
+        }
         if (bodyResult && (bodyResult.approvals || []).length &&
             !action.message.includes("Installation approval saved")) {
           action.message = "Installation approval saved. " + action.message;
@@ -657,7 +726,23 @@
       body.appendChild(dependencies);
     }
 
-    if (!action) {
+    var retryKey = "planning:" + pingKey(projection.epic_id, projection);
+    var references = approvalReferences(projection);
+    var saved = planningRetries[retryKey];
+    try {
+      if (!saved && globalThis.localStorage) saved = JSON.parse(globalThis.localStorage.getItem(retryKey));
+    } catch (_err) {
+      // Use the in-page result.
+    }
+    var retryPlanning = projection.status === "ready" && hasReceipts && saved &&
+      (saved.references ? sameBinding(saved.references, references) :
+        sameBinding(saved.bindings, saved.selection && Array.isArray(saved.selection) &&
+          saved.selection.map(function (id) {
+            var row = projection.dependencies.find(function (item) { return item.dependency_id === id; });
+            return row && row.binding;
+          }))) && Array.isArray(saved.selection) &&
+      saved.selection.length && saved.selection.every(function (id) { return references[id]; });
+    if (!action && !retryPlanning) {
       appendPackages(document, body, review);
       return { host: host, feedback: feedback, projection: projection };
     }
@@ -681,9 +766,27 @@
       });
     }
 
-    var ping = appendText(document, controls, "button", "dependency-review-action", "Retry verification");
+    if (retryPlanning) {
+      var planningNotice = appendText(document, body, "p", "dependency-review-warning",
+        saved.references && !saved.admissionUnknown ? "Installation approved and verified. Planning did not start. Retry when new work is accepted." :
+          "Installation approved and verified. Planning status unknown. Retry planning to confirm the request.");
+    }
+    var ping = appendText(document, controls, "button", "dependency-review-action",
+      retryPlanning ? "Retry planning" : "Retry verification");
     ping.type = "button";
     ping.addEventListener("click", function () {
+      if (retryPlanning) {
+        var entries = saved.selection.map(function (id) {
+          var row = projection.dependencies.find(function (item) { return item.dependency_id === id; });
+          return { dependency_id: row.dependency_id, binding: row.binding };
+        });
+        runAction(ping, "Retrying planning…", "/api/approve_dependency_installations", {
+          epic_id: projection.epic_id,
+          manifest_revision: projection.manifest.revision,
+          entries: entries,
+        });
+        return;
+      }
       runAction(ping, "Requesting a same-run dependency recheck…", "/api/ping_dependency_team", {
         epic_id: projection.epic_id,
         request_id: requestId(projection.epic_id, projection),
