@@ -18,6 +18,7 @@ def review_limit_replacement_satisfies_closeout(
     repo: Path,
     evidence_root: Path | None = None,
     revision: str | None = None,
+    retirement: bool = False,
 ) -> bool:
     """Prove one automatic review-limit replacement at a pinned owner tree.
 
@@ -101,7 +102,15 @@ def review_limit_replacement_satisfies_closeout(
         ):
             return False
 
-        events, _ = read_events(parent.id, 0, root=repo)
+        events, offset = read_events(parent.id, 0, root=repo)
+        if retirement and not events and not offset:
+            # Watchdog prunes a completed Feature's queue after its checkout
+            # retires. Never substitute a receipt for a live or partial trail.
+            return _retired_feature_delivery(
+                repo, parent, board, committed_child, committed_replacement,
+                expected_root, pinned,
+            )
+
         terminal_review = None
         mint_index = None
         replacement_review = None
@@ -205,6 +214,49 @@ def review_limit_replacement_satisfies_closeout(
         )
     except (AttributeError, BoardError, OSError, TypeError, ValueError, KeyError):
         return False
+
+
+def _retired_feature_delivery(
+    repo: Path, feature, board, child, replacement, root: Path, pinned: str,
+) -> bool:
+    """Recheck a retired Feature's accepted publication during Epic cleanup."""
+    from cascade.feature.publication import _LIFECYCLE_PREFIXES, _git, validate_feature_publication
+    from cascade.review import _completed_direct_review, _git_ref_ancestor, review_record_for_feature
+
+    record = review_record_for_feature(feature.id, root=repo)
+    if (
+        not record
+        or not _completed_direct_review(
+            feature.id, record, board, repo, observed_target=record.get("observed_target_sha"),
+        )
+        or not _git_ref_ancestor(repo, record["accepted_source_head"], record["accepted_merge_sha"])
+        or not _git_ref_ancestor(repo, record["accepted_merge_sha"], pinned)
+    ):
+        return False
+    publication = validate_feature_publication(
+        feature.id, source_root=root, source_ref=record["accepted_source_head"],
+        base_ref=record["accepted_target_head"], expected_task_ids=None,
+    )
+    if replacement.id not in publication.task_ids or child.id in publication.task_ids:
+        return False
+    cards = [doc.path.relative_to(root).as_posix() for doc in (child, replacement)]
+    if _git(
+        root, "--literal-pathspecs", "diff", "--quiet", publication.tip_sha, pinned, "--", *cards,
+        check=False,
+    ).returncode:
+        return False
+
+    # Without the original review events, require exact retention of every
+    # delivered path, including deletions. Board changes cannot mask a revert.
+    commit = publication.commits[publication.task_ids.index(replacement.id)]
+    changed = _git(root, "diff", "--name-only", "--no-renames", "-z", f"{commit}^", commit)
+    paths = [
+        path for path in changed.stdout.split("\0")
+        if path and not path.startswith(_LIFECYCLE_PREFIXES)
+    ]
+    return bool(paths) and _git(
+        root, "--literal-pathspecs", "diff", "--quiet", commit, pinned, "--", *paths, check=False,
+    ).returncode == 0
 
 
 def _publication_tip(repo: Path, feature, pinned: str) -> str:

@@ -180,6 +180,12 @@ each retired Task independently: an automatic replacement cannot erase valid
 operator proof, and valid automatic evidence cannot excuse missing or forged
 operator feedback.
 
+Once the Feature checkout retires, Watchdog can prune its queue. Only
+[Epic checkout retirement](../workspace/DESIGN.md#work-ownership-and-retirement)
+can then use the completed direct review receipt and accepted publication
+to verify the replacement. Feature closeout and publication still require
+the original review events.
+
 ```mermaid
 flowchart LR
     Check[Read current merged child obligations] --> Auto{Exact review-limit replacement trail?}
