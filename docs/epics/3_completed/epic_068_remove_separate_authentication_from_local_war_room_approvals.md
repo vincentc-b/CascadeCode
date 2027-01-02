@@ -2,7 +2,7 @@
 id: epic_068
 title: Remove separate authentication from local War Room approvals
 tier: epic
-status: active
+status: completed
 parent: null
 children:
 - feat_068_001
@@ -14,7 +14,7 @@ owners:
 skills: []
 parent_rev: null
 created: '2026-12-21'
-updated: '2027-01-01'
+updated: '2027-01-02'
 provider: codex
 flex_mode: false
 models:
