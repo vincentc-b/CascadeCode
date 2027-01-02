@@ -383,9 +383,11 @@ The integrated Structurizr code view is `cascade-epic-code`. From the supervisor
 red on its original open implementation review through
 [`publish_review_resolution`](review_recovery.py). The
 [shared resolution admission](../resolution_actions.py) binds the material
-check generation to the exact review, branch pair and owner. Unlike conflict
-repair, a mandatory failure does not imply conflicting mergeability; a clean
-source with a failing run still requires an owned correction. An unchanged
+initial check generation to the registered PR, branches and owner. A
+cleanly mergeable source with a failing job still needs a correction.
+The same team investigates any conflict introduced while integrating the
+latest target. [Publication](../team_review_recovery.py) preserves committed
+work and repeats validation when the candidate changes. An unchanged
 source is not a corrected publication. The owner may be a completed document
 staged in its registered Epic review worktree, with approved plan and an
 unverified open implementation review; that staging is not final closure.

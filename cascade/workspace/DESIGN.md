@@ -910,29 +910,21 @@ Verification: [source validation](../../tests/workspace/test_c4_source.py),
 
 ## Work ownership and retirement
 
-[Checkout retirement](integration_worktree.py) requires a reconciled cancelled
-descendant and its matching parent decision in both the owning checkout and the
-surviving destination. It preserves cancelled status and uses delivery provenance
-checks for completed descendants. If the surviving cancellation or feedback is
-missing, retirement waits for integration and rechecks the persisted records on
-retry. An automatic review replacement uses the [shared replacement
-proof](../review_limit_replacement.py) in both checkouts. The destination must
-retain the same handoff and completed successor. For an integrated Feature,
-the accepted PR source supplies the first-parent Task history when its merge
-is an ancestor of the destination. The proof still checks the cards and
-retained delivery at the destination revision.
+[Checkout retirement](integration_worktree.py) checks the registered path,
+branch, clean worktree, lock state and surviving destination. The owner and
+destination must both contain the completed parent. For a colocated Epic
+with a verified merge, local HEAD must contain the accepted merge and the
+branch being retired. This proves integration even after subsequent edits,
+queue pruning or removal of the Feature checkout. Cleanup leaves the
+current trunk files intact.
 
-[Watchdog](../watchdog/events.py) can prune the Feature queue before the
-Epic checkout retires. When no events remain, cleanup checks the retired
-Feature's current direct review receipt and verified merge ancestry in both
-checkouts. The accepted publication must identify a unique replacement
-commit and omit the cancelled Task. Both Task cards must match the accepted
-source, and every file changed by the replacement outside the lifecycle
-directories must match its published commit, including deletions. A later
-edit to one of those files leaves the checkout in place for inspection.
-A partial event history still has to pass the full review checks. The
-[retirement test](../../tests/boss/test_review_limit_replacement_closeout.py)
-also removes the delivered file after merge and verifies that cleanup stops.
+During active Feature delivery the [replacement proof](../review_limit_replacement.py)
+checks the handoff and successor. An accepted direct Feature still in its
+Epic history covers its Tasks once its checkout retires. For other descendants
+Workspace checks the terminal records and cancellation decisions that must
+survive. Separate tracking destinations retain their persistence checks.
+The [retirement cases](../../tests/boss/test_review_limit_replacement_closeout.py)
+exercise later edits, missing events and invalid acceptance.
 The [Boss closeout contract](../boss/DESIGN.md#child-completion-evidence)
 owns the disposition rule. `cascade-workspace-code` links the physical reader and
 retirement proof to the Board proof. The [real review journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
@@ -1070,8 +1062,8 @@ the inspectable verification references.
 
 `REQ-WORKSPACE-RETIRE-001`: Checkout retirement preserves the branch until Epic cleanup and refuses a
 noncanonical, dirty, locked or currently occupied checkout. Merge ancestry or an
-explicit forge merge confirmation gates removal. Before removal, Workspace walks
-the registered parent's declared and reverse-linked descendant closure. Feature
+explicit forge merge confirmation gates removal. Where the accepted Epic history cannot establish local delivery, Workspace
+walks the registered parent's declared and reverse-linked descendants. Feature
 retirement first requires the shared delivery phase to be `verified_integrated`,
 `terminal_cancelled`, or `terminal_closed`; open, unknown, closed-unmerged, stale,
 or locally unsynchronized review evidence refuses before descendant persistence.
@@ -1085,9 +1077,8 @@ revalidates that publication range from the closed review. The published head
 must reach the accepted source, the accepted source must be the native merge's
 second parent, and the target must contain that merge.
 
-Epic retirement additionally refuses any current unverified child repair, even
-if both terminal documents and forge merge evidence already exist. The same
-Boss child-repair gate protects Epic publication. A retirement refusal leaves the merged Epic closed.
+Boss checks child repairs before Epic publication. Offline retirement keeps
+that check. A retirement refusal leaves a verified Epic closed.
 Every required descendant must then be canonically terminal and have Task merge
 or Feature completion/review provenance. The exact parent owner is the only
 persistence destination: absent terminal descendants are committed there and

@@ -84,6 +84,7 @@ def test_pr_and_merge_scopes_do_not_hide_regressions(tmp_path, monkeypatch, capf
         assert (renderer in selected) == run_renderer
 
     closure = {
+        "tests/lifecycle/test_controller_journey.py",
         "tests/boss/test_completion_wiring.py", "tests/test_epic_review_state.py",
         "tests/lifecycle/test_operator_trunk_closure_journey.py",
         "tests/lifecycle/test_single_review_epic_closure.py",

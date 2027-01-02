@@ -47,15 +47,23 @@ def feature_tests(root: Path, base: str) -> list[str]:
         "cascade/war_room/static/open_reviews_pane.js",
     }):
         selected.add("tests/war_room/test_open_reviews_api.py")
-    if paths.intersection({
+    closure = {
         "cascade/automation.py", "cascade/completion_reconcile.py", "cascade/boss/epic_complete.py",
         "cascade/review.py", "cascade/review_health.py",
-    }):
+    }
+    if paths.intersection(closure):
         selected.update({
             "tests/boss/test_completion_wiring.py", "tests/test_epic_review_state.py",
             "tests/lifecycle/test_operator_trunk_closure_journey.py",
             "tests/lifecycle/test_single_review_epic_closure.py",
         })
+    if paths.intersection(closure | {
+        "cascade/review_rebase.py", "cascade/tracking.py",
+        "cascade/team_review_recovery.py", "cascade/review_limit_replacement.py",
+        "cascade/workspace/integration_worktree.py", "cascade/watchdog/incident_postcheck.py",
+        "tests/lifecycle/controller.py", "tests/lifecycle/scenario.py",
+    }):
+        selected.add("tests/lifecycle/test_controller_journey.py")
     if "cascade/boss/epic_complete.py" in changed:
         selected.add("tests/boss/test_merge_targets.py")
     areas = set()

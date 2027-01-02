@@ -491,7 +491,11 @@ keeps implementation completion visible through original publication, mandatory
 run restoration, accepted merge identity and independent closeout. Elapsed time
 measures age since the displayed stage update or check observation. Missing
 times remain unknown. The [board and room](static/war_room.js) and open list
-recompute the display on reload. The open card joins the current unsaved
+recompute the display on reload. [Epic projection](../review.py) distinguishes
+a queued request, live owner, validation, source publication, pending CI,
+human decision and exhausted allowance. The [closed card](static/epic_close_review_ui.js)
+keeps failed merge checks and deferred checkout maintenance visible as
+separate follow-up work. The open card joins the current unsaved
 [operator request](static/operator_decision_ui.js) by work and action identity.
 The authenticated owner plan validates the request again before accepting an
 answer. A waiting or refused action alone supplies no decision link.

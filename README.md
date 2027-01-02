@@ -77,6 +77,11 @@ Use `python -m tests.ci smoke` for the post-merge checks. The runner lists
 skips and the 25 slowest cases. GitHub retains a redacted diagnostic tail
 on failure. See [test isolation and historical fixtures](tests/lifecycle/README.md).
 
+Run `python -m pytest -q tests/lifecycle/test_controller_journey.py` for
+the isolated delivery, recovery and restart journeys. See [controller
+transitions](tests/lifecycle/README.md#controller-transitions) to reproduce
+a failing seed or expand the campaign.
+
 ## Initialize a product repository
 
 For a new product:

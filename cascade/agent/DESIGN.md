@@ -385,10 +385,11 @@ joins the current owner action and its Task-owned budget before passing a
 bounded `IncidentProviderTurn` to the normal planning runner. The current
 [serializable failure observation](../periodic_checks.py) must be actionable and
 within its freshness window, even when the material generation matches the
-queued request. A new authoritative observation of identical material permits
-the existing claim to resume; it does not change its operation identity or
-allowance. Queue payload
-identity and role distinguish the operation; provider metering refuses replay.
+queued request. [Epic admission](../review_health.py) can refresh the base
+or failing run on the original PR under the same source, obligations and
+producer. The role sees the new target while the existing claim and
+allowance stay in force. Queue payload identity and role distinguish the
+operation. Provider metering refuses replay.
 The structured check request is evidence, not an executable instruction or
 new tool grant. A reserved repair child uses the
 [Task budget boundary](../task/DESIGN.md#interrupted-review-publication-attempts);
