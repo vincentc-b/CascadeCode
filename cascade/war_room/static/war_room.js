@@ -26,6 +26,8 @@
   const AuditStatusUi = globalThis.AuditStatusUi;
   let boardFocus = BoardFocusApi ? BoardFocusApi.defaultBoardFocus() : null;
   let lastBoardView = null;
+  let boardReadSequence = 0;
+  const boardReads = new WeakMap();
   let readyFeaturePlans = new Set();
   let attentionHighWaterRevision = null;
   let featureAttentionProjection = null;
@@ -2813,6 +2815,9 @@
           host.scrollIntoView({ block: "start" });
         });
         const { host } = DependencyReviewUi.appendPanel(document, info, item.software_dependency_status, {
+          liveBoard: true,
+          boardRead: boardReads.get(lastBoardView),
+          latestBoardRead: () => boardReadSequence,
           onProjection: function (projection) {
             review.hidden = !DependencyReviewUi.needsInstallationApproval(projection);
             item.software_dependency_status = projection;
@@ -4765,11 +4770,13 @@
     // Cancellation state controls destructive-action availability; load it
     // alongside the board rather than adding a second serial network round trip.
     boardRefreshScope = scope;
+    const readSequence = ++boardReadSequence;
     let boardRendered = false;
     boardRefreshInFlight = Promise.all([
       apiGet("/api/board?_=" + Date.now() + scope, BOARD_LOAD_DEADLINE_MS).then(function (view) {
         if (scope !== boardScopeQuery()) return view;
         if (view.local_revision) localRevision = view.local_revision;
+        boardReads.set(view, readSequence);
         adoptInitialRoom(view);
         renderLoadedBoard(view);
         boardRendered = true;

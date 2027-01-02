@@ -655,7 +655,7 @@ DependencyReviewUi.renderInto(document, recoveryHost, projection, recoveryOption
 selectBinding(recoveryHost);
 byText(recoveryHost, "button", "Approve selected installations").dispatch("click");
 await tick();
-assert.ok(descendants(recoveryHost).some(node => node.textContent.includes("Planning did not start")));
+assert.equal(descendants(recoveryHost).filter(node => node.textContent.includes("Planning did not start")).length, 1);
 DependencyReviewUi.renderInto(document, recoveryHost, verified, recoveryOptions);
 byText(recoveryHost, "button", "Retry planning").dispatch("click");
 await tick();

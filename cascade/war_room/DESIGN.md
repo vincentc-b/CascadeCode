@@ -2252,6 +2252,12 @@ An active Epic card in [war_room.js](static/war_room.js) shows **Review
 dependencies** when the shared `needsInstallationApproval` check finds an
 outstanding prerequisite without current approval. The button opens Details
 and focuses the existing `appendPanel` region even while View plan is disabled.
+During approval, [buildRow](static/war_room.js) uses the shared panel’s
+`appendPanel` to reattach the pending host for matching Epic, manifest and
+bindings. Ready board redraws restore the in-page result for matching approval
+references. `loadBoardView` numbers reads at dispatch. For matching bindings,
+`appendPanel` uses the acknowledged projection until a read started after
+acknowledgement can supersede it. Reload discards that result and uses the saved retry evidence.
 Only **Approve selected installations** submits the selected bindings.
 The [plan viewer](static/plan_viewer.js) calls `renderInto`. Both surfaces
 use [the shared renderer](static/dependency_review_ui.js), where

@@ -20,6 +20,8 @@
   };
   var pingRequestIds = {};
   var planningRetries = {};
+  // Live board redraws replace rows while the approval request is in flight.
+  var boardActions = new Map();
   var renderGenerations = new WeakMap();
 
   function appendText(document, parent, tag, className, text) {
@@ -468,6 +470,10 @@
     feedback.setAttribute("role", "status");
     feedback.tabIndex = -1;
     feedback.hidden = true;
+    if (options.liveBoard && options.message) {
+      feedback.textContent = options.message;
+      feedback.hidden = false;
+    }
 
     var body = document.createElement("div");
     body.className = "dependency-review-body";
@@ -556,6 +562,16 @@
         }
       });
       showResults(result);
+      if (options.liveBoard && actions.some(function (action) { return action.admissionAttempt; })) {
+        if (next.status === "ready" && actions.length === 1 && !actions[0].failed) {
+          boardActions.set(next.epic_id, {
+            projection: next, message: result.textContent,
+            acknowledgedThrough: options.latestBoardRead()
+          });
+        } else {
+          boardActions.delete(projection.epic_id);
+        }
+      }
       if (retainFocus) result.focus();
     }
 
@@ -618,7 +634,10 @@
       if (pendingCount) return;
       if (actions.length > 1 || options.readReview || (approve && action.button === approve && !next)) return reconcile();
       if (next) finishProjection(next);
-      else action.button.disabled = false;
+      else {
+        if (options.liveBoard && action.admissionAttempt) boardActions.delete(projection.epic_id);
+        action.button.disabled = false;
+      }
     }
 
     function runAction(button, pending, path, payload) {
@@ -650,11 +669,17 @@
         // The previous refusal says nothing about admission of this replay.
         admissionAttempt = attemptId();
         planningRetries[retryKey] = Object.assign({}, saved, { admissionUnknown: true, attemptId: admissionAttempt });
-        planningNotice.textContent = "Installation approved and verified. Planning status unknown.";
       }
-      if (admissionAttempt) attemptStored = persistRetry();
+      if (admissionAttempt) {
+        action.admissionAttempt = admissionAttempt;
+        attemptStored = persistRetry();
+        if (options.liveBoard) boardActions.set(projection.epic_id, { host: host, projection: projection });
+      }
       return Promise.resolve().then(function () { return post(path, payload); }).then(function (result) {
         if (admissionAttempt && !ownsAttempt(admissionAttempt)) {
+          if (boardActions.get(projection.epic_id)?.host === host) {
+            boardActions.delete(projection.epic_id);
+          }
           pendingCount -= 1;
           return;
         }
@@ -766,10 +791,12 @@
       });
     }
 
-    if (retryPlanning) {
-      var planningNotice = appendText(document, body, "p", "dependency-review-warning",
-        saved.references && !saved.admissionUnknown ? "Installation approved and verified. Planning did not start. Retry when new work is accepted." :
-          "Installation approved and verified. Planning status unknown. Retry planning to confirm the request.");
+    if (retryPlanning && (!saved.references || saved.admissionUnknown)) {
+      appendText(document, body, "p", "dependency-review-warning",
+        "Installation approved and verified. Planning status unknown. Retry planning to confirm the request.");
+    } else if (retryPlanning && feedback.hidden) {
+      feedback.hidden = false;
+      feedback.textContent = "Installation approved and verified. Planning did not start. Retry when new work is accepted.";
     }
     var ping = appendText(document, controls, "button", "dependency-review-action",
       retryPlanning ? "Retry planning" : "Retry verification");
@@ -814,6 +841,41 @@
 
   function appendPanel(document, parent, projection, options) {
     if (!projection) return null;
+    if (options && options.liveBoard) {
+      var active = boardActions.get(projection.epic_id);
+      if (active) {
+        var prior = active.projection;
+        var sameBindings = prior.manifest && projection.manifest &&
+          prior.manifest.revision === projection.manifest.revision &&
+          (prior.dependencies || []).length === (projection.dependencies || []).length &&
+          (prior.dependencies || []).every(function (row) {
+            var current = (projection.dependencies || []).find(function (item) {
+              return item.dependency_id === row.dependency_id;
+            });
+            return current && sameBinding(row.binding, current.binding);
+          });
+        // A read started before the acknowledgement cannot revoke it.
+        if (sameBindings && options.boardRead <= active.acknowledgedThrough) {
+          projection = prior;
+          options.onProjection(prior);
+        }
+        var references = approvalReferences(projection);
+        var previous = approvalReferences(prior);
+        var sameScope = sameBindings && Object.keys(previous).every(function (id) {
+          return previous[id] === references[id];
+        });
+        if (sameScope && active.host) {
+          parent.appendChild(active.host);
+          return { host: active.host, projection: projection };
+        }
+        if (sameScope && projection.status === "ready" &&
+            sameBinding(previous, references)) {
+          options.message = active.message;
+        } else {
+          boardActions.delete(projection.epic_id);
+        }
+      }
+    }
     var host = document.createElement("section");
     parent.appendChild(host);
     host.addEventListener("click", function (event) {
