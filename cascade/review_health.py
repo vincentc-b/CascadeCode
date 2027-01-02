@@ -789,6 +789,41 @@ def original_check_failure_current(snapshot: Mapping[str, object], request: Mapp
     return True
 
 
+def epic_repair_current(record, request):
+    """A rerun or forward base may change evidence inside the same assignment.
+
+    Require the registered source and obligations. The caller checks ancestry
+    for Git mutations and freshness for provider admission.
+    """
+    original = request.get("review") or {}
+    policy = record.get("required_check_policy") or {}
+    health = record.get("review_health") or {}
+    if (not original or record.get("closed") or record.get("observation_prerequisite")
+            or any(record.get(key) != original.get(key) for key in ("url", "source_branch", "target_branch"))
+            or (record.get("source_revision") or record.get("source_head")) != original.get("source_head")
+            or policy.get("available") is not True
+            or any(policy.get(k) != v for k, v in request["policy"].items())):
+        return False
+    if health.get("reason") == "merge_conflict":
+        return True
+    if health.get("state") != "failed":
+        return False
+    from cascade.tracking import _current_run_identity
+
+    results = record.get("required_check_results") or {}
+    if results.get("available") is not True:
+        return False
+    for name, prior in request["mandatory_runs"].items():
+        row = (results.get("checks") or {}).get(name) or {}
+        if (name not in (health.get("checks") or []) or row.get("status") != "failure"
+                or row.get("source_head") != original["source_head"]
+                or not _current_run_identity(name, row, row.get("generation"))
+                or any(row["identity"].get(k) != prior["identity"].get(k)
+                       for k in ("producer", "producer_id", "stage"))):
+            return False
+    return bool(request["mandatory_runs"])
+
+
 def repair_source_failure(snapshot, repair):
     """Recognize an existing failed source job across a lagging GitHub base.
 
@@ -1090,22 +1125,30 @@ def _route_epic_conflict(
         return _health_wait(owner.id, "evidence_unavailable", "review_identity_invalid")
     # Ownership follows the open PR. A moving target changes the merge to
     # inspect, not the team, the investigation or its remaining allowance.
-    from cascade.task.action_recovery import recovery_actions
+    from cascade.task.action_recovery import recovery_actions, reconcile_abandoned_review_publications
     from cascade.resolution_actions import resolution_action
+    from cascade.workspace.kickoff import graph_turn_owner_is_live
+    from cascade.task.operator_decisions import has_current_operator_request
 
+    if not owner.plan_approved_at or owner.cancelled_at is not None:
+        return _health_wait(owner.id, "owner_unavailable", "restore_approved_epic_scope")
+    if graph_turn_owner_is_live(owner.id):
+        return _health_wait(owner.id, "owner_live", "join_live_epic_owner")
+    reconcile_abandoned_review_publications(root=root)
     ongoing = None
     for action in recovery_actions(root=root):
         recovery = action.get("recovery") or {}
         if (action.get("action_kind") != "review_rebase" or action.get("recovery_state") == "completed"
-                or recovery.get("owning_team") != {"kind": "epic_team", "work_id": owner.id}
-                or (recovery.get("evidence") or {}).get("check_request")):
+                or recovery.get("owning_team") != {"kind": "epic_team", "work_id": owner.id}):
             continue
         key = action["action_id"]
         original = (resolution_action(key, root=root) or {}).get("request") or {}
-        if (original.get("check_generation") or original.get("review_url") != url
+        if (original.get("review_url") != url
                 or original.get("review_id") != review_id
                 or (original.get("source_ref"), original.get("target_ref")) != (source, target)):
-            continue
+            return _health_wait(owner.id, "review_route_changed", "reconcile_original_review_authority")
+        if recovery.get("human_blocker") or has_current_operator_request(action):
+            return _health_wait(owner.id, "approval_required", "answer_open_operator_decision")
         if action.get("recovery_state") == "running" or action.get("execution_claim"):
             return _health_wait(owner.id, "repair_writer_active", "join_current_repair_generation")
         prior = original["observed_source_head"], original["observed_target_head"]
@@ -1114,14 +1157,17 @@ def _route_epic_conflict(
             # old writer must not block a subsequent mandatory check repair.
             _reconcile_completed_review(owner.id, root, reason="review_target_integrated", only_action=key)
         elif source_sha == prior[0] and _is_ancestor(checkout, prior[1], target_sha):
+            if ongoing:
+                return _health_wait(owner.id, "review_writer_conflict", "reconcile_competing_review_actions")
             ongoing = key
         else:
             return _health_wait(owner.id, "evidence_unavailable", "review_history_changed")
     if mandatory is not None:
         from dataclasses import replace
         request = replace(request, check_generation=str(mandatory["dedup_key"]))
-        return _route_epic_mandatory(root, owner, request, mandatory)
     if ongoing is None:
+        if mandatory and local_head != source_sha:
+            return _health_wait(owner.id, "owner_unavailable", "reconcile_unpublished_source_work")
         admission = admit_resolution_action(request, root=root)
         if admission.action.get("status") != "mutation_ready":
             blocker = admission.action.get("blocker") or {}
@@ -1131,6 +1177,10 @@ def _route_epic_conflict(
                                 health_only=True, successor=ongoing)
     from cascade.team_review_recovery import resolve_owned_review_conflict
 
+    # An untouched red source needs engineering. After the team commits,
+    # either trigger can resume the same clean candidate without a paid turn.
+    if mandatory and local_head == source_sha:
+        return _route_epic_mandatory(root, owner, request, mandatory, ongoing)
     resolved = resolve_owned_review_conflict(
         ongoing, team_kind="epic_team", team_id=owner.id, root=root,
         authorized_paths=[], mechanical=True,
@@ -1142,6 +1192,8 @@ def _route_epic_conflict(
         return {"owner_id": owner.id, "action_id": ongoing,
                 "outcome": "published" if result["recovery_state"] == "completed" else "blocked",
                 "reason": result.get("reason")}
+    if mandatory and not resolved.get("conflict_paths"):
+        return _health_wait(owner.id, "repair_pending", resolved.get("reason") or "inspect_owned_checkout")
     routed = capture_and_route_action_failure(
         ongoing, "review_rebase", affected_work_id=owner.id,
         intended_target_ref=target, root=root, failure_code="review_conflict",
@@ -1214,15 +1266,12 @@ def _remind_idle_epic_owner(root, action, budget, *, now: datetime) -> None:
     append_event(owner, Event(type="BranchActionRecoveryRequested", ts=now, payload=payload, dest=owner), root=root)
 
 
-def _route_epic_mandatory(root, owner, request, mandatory):
-    from cascade.task.action_recovery import create_or_load_action, recovery_actions
+def _route_epic_mandatory(root, owner, request, mandatory, key):
+    from cascade.task.action_recovery import create_or_load_action
     from cascade.task.incident_budget import bind_incident_budget
     from cascade.task.lifecycle_lock import task_lifecycle_lock
     from cascade.workspace.kickoff import graph_turn_owner_is_live
 
-    key = request.idempotency_key
-    if not owner.plan_approved_at or owner.cancelled_at is not None:
-        return _health_wait(owner.id, "owner_unavailable", "restore_approved_epic_scope")
     with task_lifecycle_lock(root=root):
         current = review_record_for_feature(owner.id, root=root) or {}
         fresh = _mandatory_request(owner, current)
@@ -1230,15 +1279,6 @@ def _route_epic_mandatory(root, owner, request, mandatory):
             return _health_wait(owner.id, "evidence_unavailable", "refresh_current_mandatory_check")
         if graph_turn_owner_is_live(owner.id):
             return _health_wait(owner.id, "owner_live", "join_live_epic_owner")
-        for action in recovery_actions(root=root):
-            evidence = (action.get("recovery") or {}).get("evidence") or {}
-            if (action.get("action_id") != key and evidence.get("affected_work_id") == owner.id
-                and action.get("action_kind") == "review_rebase"
-                and action.get("recovery_state") != "completed"):
-                return _health_wait(owner.id, "repair_writer_active", "join_current_repair_generation")
-        admission = admit_resolution_action(request, root=root)
-        if admission.action.get("status") != "mutation_ready":
-            return _health_wait(owner.id, "review_admission_refused", "refresh_original_review_authority")
         evidence = {"check_request": mandatory, "affected_work_id": owner.id,
                     "review_url": request.review_url, "review_generation": mandatory["review"]["current_generation"],
                     "source_ref": request.source_ref,
@@ -1323,10 +1363,8 @@ def _route_actionable_review_health(
         mandatory = _mandatory_request(owner, record)
         if mandatory is None:
             return _health_wait(owner.id, "evidence_unavailable", "refresh_current_mandatory_check")
-    if owner.tier == "epic" and mandatory is not None:
+    if owner.tier == "epic" and (mandatory or health.get("reason") == "merge_conflict"):
         return _route_epic_conflict(root, owner, record, snapshot, forge=forge, mandatory=mandatory)
-    if owner.tier == "epic" and health.get("reason") == "merge_conflict":
-        return _route_epic_conflict(root, owner, record, snapshot, forge=forge)
     if owner.tier != "feature" or not owner.parent:
         return _health_wait(
             owner.id, "owner_unavailable", "feature_repair_owner_missing"

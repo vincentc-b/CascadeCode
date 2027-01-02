@@ -320,15 +320,15 @@ def resolve_owned_review_conflict(
         if tuple(_remote_head(worktree, "origin", ref) for ref in (source, target)) != heads:
             return wait("remote_heads_changed")
         checkpoint = _merge_checkpoint(existing or {})
+        request = (resolution_action(action_id, root=trunk) or {}).get("request") or {}
         if head and all(_is_ancestor(worktree, sha, head) for sha in heads):
-            if mechanical and not checkpoint:
+            if mechanical and not checkpoint and not request.get("check_generation"):
                 return wait("exact_mechanical_merge_required")
             if local_review_resolution_ready(action_id, team_kind=team_kind, team_id=team_id, root=trunk):
                 return {"action_id": action_id, "recovery_state": "local_resolution_ready"}
             return wait("local_resolution_not_ready")
         # A CI correction may be a series of ordinary commits. Preserve the
         # registered source and every local commit when integrating the base.
-        request = (resolution_action(action_id, root=trunk) or {}).get("request") or {}
         if head != heads[0] and not checkpoint and request.get("check_generation"):
             if team_kind != "epic_team" or not head or not _is_ancestor(worktree, heads[0], head):
                 return wait("source_head_changed")
@@ -411,16 +411,12 @@ def local_review_resolution_ready(
         except PermissionError:
             return False
         from cascade.review import review_record_for_feature
-        from cascade.review_health import original_check_failure_current
+        from cascade.review_health import epic_repair_current
 
         record = review_record_for_feature(team_id, root=trunk) or {}
         obligation = (existing.get("recovery") or {}).get("evidence", {}).get("check_request") or {}
-        if (record.get("periodic_check") or {}).get("material_generation") != request["check_generation"]:
-            policy = record.get("required_check_policy") or {}
-            if (heads[1] == request.get("observed_target_head")
-                    or any(policy.get(k) != v for k, v in obligation.get("policy", {}).items())
-                    or not original_check_failure_current({**record, "source_revision": heads[0]}, obligation)):
-                return False
+        if not epic_repair_current(record, obligation):
+            return False
         if _git(worktree, "rev-parse", "HEAD") == heads[0]:
             return False
     if checkpoint is not None:
@@ -535,8 +531,37 @@ def reconcile_review_publication(
 def publish_team_review_resolution(
     action_id: str, *, team_kind: TeamKind, team_id: str, root: Path
 ) -> dict[str, object]:
-    """Test and lease-publish a team-owned branch after its conflict is resolved."""
+    """Retry one target race in the same turn. Further advances resume on poll."""
+    from cascade.review_rebase import _remote_head
 
+    trunk = locate_trunk(root)
+    result = _publish_candidate(action_id, team_kind=team_kind, team_id=team_id, root=trunk)
+    if team_kind != "epic_team" or result.get("reason") not in {
+        "target_remote_changed", "remote_heads_changed", "review_observation_changed",
+        "owner_authority_changed", "authorization_changed",
+    }:
+        return result
+    action = load_action(action_id, root=trunk) or {}
+    generations = action.get("review_publication_generations") or []
+    if not generations or action.get("recovery_state") != "awaiting_owner_decision":
+        return result
+    prior = generations[-1]["identity"]["observed_heads"]
+    try:
+        worktree, source, target, _ = _current_owner_authority(
+            action_id, team_kind=team_kind, team_id=team_id, trunk=trunk,
+        )
+    except (PermissionError, ValueError, RuntimeError, BoardError):
+        return result
+    if (_remote_head(worktree, "origin", source) != prior[0]
+            or _remote_head(worktree, "origin", target) in (None, prior[1])):
+        return result
+    return _publish_candidate(action_id, team_kind=team_kind, team_id=team_id, root=trunk)
+
+
+def _publish_candidate(
+    action_id: str, *, team_kind: TeamKind, team_id: str, root: Path
+) -> dict[str, object]:
+    """Validate and lease-publish one immutable candidate on the owned branch."""
     trunk = locate_trunk(root)
     existing = load_action(action_id, root=trunk)
     if existing is not None and existing.get("action_kind") == "review_health":
@@ -1009,9 +1034,9 @@ def publish_team_review_resolution(
             if request.get("check_generation"):
                 obligation = (load_action(action_id, root=trunk)["recovery"]["evidence"]
                               .get("check_request") or {})
-                from cascade.review_health import original_check_failure_current
+                from cascade.review_health import epic_repair_current
 
-                if not original_check_failure_current(snapshot, obligation):
+                if not epic_repair_current(snapshot, obligation):
                     raise ActionFailure("owner_decision", "The recorded mandatory failure changed.",
                                         metadata={"reason": "review_acceptance_changed"})
         from cascade.review_rebase import _remote_head

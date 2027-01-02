@@ -1117,7 +1117,8 @@ def test_green_merge_keeps_feature_health_pending_until_team_retires(tmp_path, m
 @pytest.mark.parametrize(("mandatory", "clean_advance", "stalled", "advance"), [
     (False, False, False, None), (False, True, False, None), (True, False, False, None),
     pytest.param(True, False, True, None, id="retired-feature-handoff"),
-    pytest.param(True, False, False, "ci-target-advance", id="ci-target-advance"),
+    *[pytest.param(True, False, False, case, id=case)
+      for case in ("ci-target-advance", "ci-during-validation", "ci-before-push")],
     *[pytest.param(False, False, False, case, id="advance-" + case)
       for case in ("clean", "semantic", "owner", "direct-git", "during-validation", "external")],
 ])
@@ -1198,7 +1199,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
         from dataclasses import replace
 
         extra = {}
-        if advance == "ci-target-advance" and material["run"] == 17:
+        if mandatory and advance and material["run"] == 17:
             extra["pull_requests"] = [{
                 "url": "https://api.github.com/repos/example/project/pulls/147", "number": 147,
                 "head": {"ref": source, "sha": source_sha},
@@ -1369,7 +1370,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
         async def scripted_provider(role_turn, **kwargs):
             nonlocal target_sha
             calls.append(role_turn)
-            if advance == "ci-target-advance" and len(calls) > 1:
+            if advance and len(calls) > 1:
                 # The team has already committed the fix. Do not create a second fix.
                 return RoleResult(text="Repair committed. Waiting for publication.", status="finished")
             assert role_turn.incident_turn.incident_id == action_id
@@ -1384,13 +1385,31 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
             assert source_sha in role_turn.prompt and target_sha in role_turn.prompt
             assert json.dumps(request["mandatory_runs"], sort_keys=True) in role_turn.prompt
             repair_owned_checkout()
-            if advance == "ci-target-advance":
+            def move_base():
+                nonlocal target_sha
                 (root / "unrelated.txt").write_text("other Epic")
                 _git(root, "add", "unrelated.txt")
                 _git(root, "commit", "-m", "Integrate unrelated work during CI repair")
                 _git(root, "push", "origin", "release")
                 target_sha = _git(root, "rev-parse", "HEAD")
-            publication.append(publish_review_resolution(action_id, epic_id=epic, root=root))
+            with monkeypatch.context() as race:
+                if advance == "ci-target-advance":
+                    move_base()
+                elif advance:
+                    from cascade import team_review_recovery
+                    module, name = ((review_rebase, "validate_exact_merge_candidate")
+                                    if advance == "ci-during-validation"
+                                    else (team_review_recovery, "_fresh_review_snapshot"))
+                    original = getattr(module, name)
+
+                    def advance_after(*args, **kwargs):
+                        result = original(*args, **kwargs)
+                        if target_sha == check_base:
+                            move_base()
+                        return result
+
+                    race.setattr(module, name, advance_after)
+                publication.append(publish_review_resolution(action_id, epic_id=epic, root=root))
             return RoleResult(text="corrected original mandatory check", status="finished")
 
         monkeypatch.setattr("cascade.agent.execution_preflight.refresh_provider_inventory", lambda: _inventory("offered"))
@@ -1406,7 +1425,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
             architect=ResolvedBackend("codex", "document", ResolvedModel("epic_architect", "offered", "document-role"), flex_mode=False),
         )
         assert kickoff_graph_queue_event(epic, root=root)
-        if advance == "ci-target-advance":
+        if advance:
             # A clean target advance must converge without a new team assignment.
             assert _git(checkout, "status", "--porcelain") == ""
             reasons = [publication[0].get("reason")]
@@ -1450,7 +1469,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
                     _mandatory_repair_turn(epic, reminder, "epic_manager", root=root)
             assert kickoff_graph_queue_event(epic, root=root)
         assert len(calls) == (3 if stalled else 1)
-        published, = publication
+        published = load_action(action_id, root=root) if advance else publication[0]
         # Replaying the exact physical operation cannot spend again.
         with pytest.raises(ProviderBudgetRefusedError, match="operation_identity_replayed"):
             asyncio.run(adapter.run_role(calls[0]))
@@ -1474,14 +1493,14 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
 
                 def validate_then_advance(*args, **kwargs):
                     result = validate(*args, **kwargs)
-                    move_target()
+                    if not (root / "new.txt").exists():
+                        move_target()
                     return result
 
                 with monkeypatch.context() as changing:
                     changing.setattr(review_rebase, "validate_exact_merge_candidate", validate_then_advance)
                     attempt = publish_review_resolution(action_id, epic_id=epic, root=root)
-                assert attempt["recovery_state"] != "completed"
-                assert _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0] == source_sha
+                assert attempt["recovery_state"] == "completed", attempt
             else:
                 move_target()
             if advance == "external":
@@ -1498,7 +1517,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
             if advance == "semantic":
                 from cascade.task.action_recovery import acknowledge_team_recovery
                 acknowledge_team_recovery(epic, root=root)
-            if advance in {"owner", "direct-git"}:
+            if advance in {"owner", "direct-git", "during-validation"}:
                 published = publish_review_resolution(action_id, epic_id=epic, root=root)
             else:
                 resumed = reconcile_open_review_health(root)[0]
@@ -1531,7 +1550,7 @@ def test_normalized_epic_conflict_routes_once(tmp_path, monkeypatch, mandatory, 
     assert _git(root, "ls-remote", "origin", f"refs/heads/{source}").split()[0] == resolved
     assert _git(root, "ls-remote", "origin", "refs/heads/release").split()[0] == target_sha
     budget = read_incident_budget(action_id, root=root)
-    assert budget["charged"]["tool_attempts"] == (2 if advance == "during-validation" else 1)
+    assert budget["charged"]["tool_attempts"] == (2 if advance in {"during-validation", "ci-during-validation", "ci-before-push"} else 1)
     assert budget["charged"]["paid_turns"] == (3 if stalled else int(mandatory))
     assert publish_review_resolution(action_id, epic_id=epic, root=root)["replayed"]
     assert read_incident_budget(action_id, root=root) == budget

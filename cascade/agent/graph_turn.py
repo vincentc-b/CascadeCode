@@ -569,8 +569,18 @@ def _mandatory_repair_turn(scope_id, latest, role, *, root):
         if event in {"FeatureRepairAuthorized", "BranchActionRecoveryRequested"}:
             raise ProviderBudgetRefusedError("owner_decision", "await_independent_check_restoration")
         return None, None
-    if not current_failure_matches(record.get("periodic_check"), request["dedup_key"]):
-        raise ProviderBudgetRefusedError("owner_decision", "refresh_current_mandatory_check")
+    common = record.get("periodic_check")
+    if not current_failure_matches(common, request["dedup_key"]):
+        from cascade.review_health import epic_repair_current
+
+        if (not scope_id.startswith("epic_") or not isinstance(common, dict)
+                or not current_failure_matches(common, common.get("material_generation"))
+                or not epic_repair_current(record, request)):
+            raise ProviderBudgetRefusedError("owner_decision", "refresh_current_mandatory_check")
+        # Keep the operation identity and allowance. Show the current base to
+        # the team even if the original inquiry was queued before it advanced.
+        request = {**request, "observation": common,
+                   "review": {**request["review"], "target_head": record["target_head"]}}
     budget = bind_incident_budget(budget_id, budget_id, anchor["incident"]["authoritative_generation"], {}, root=root)
     if budget.get("status") != "active":
         raise ProviderBudgetRefusedError("owner_decision", "reconcile_or_extend_original_incident_budget")
