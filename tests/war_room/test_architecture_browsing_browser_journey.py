@@ -1576,6 +1576,7 @@ def test_mandatory_review_code_navigation_uses_actual_model_and_sources(
                 ("epic-team", "epic", "epic.owned-resolution", "publish_review_resolution"),
                 ("feature-team", "feature", "feature.mechanical-repair", "continue_mechanical_review_repair"),
                 ("feature-team", "feature", "feature.owned-resolution", "publish_review_resolution"),
+                ("teams", "teams", "teams.owned-resolution", "resolve_owned_review_conflict"),
                 ("teams", "teams", "teams.leased-source", "publish_leased_review_source"),
                 ("teams", "teams", "teams.publication-reconcile", "reconcile_review_publication"),
             )

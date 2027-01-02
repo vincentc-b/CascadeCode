@@ -1348,6 +1348,7 @@
     {"dsl_identifier": "code_watchdog_actionable_review_to_watchdog_mandatory_request", "semantic_id": "relationship.code-watchdog-actionable-review-to-watchdog-mandatory-request", "source": "code_watchdog_actionable_review", "destination": "code_watchdog_mandatory_request", "fragment": "model.dsl"},
     {"dsl_identifier": "code_boss_epic_to_refresh", "semantic_id": "relationship.code.boss.epic-refresh", "fragment": "model.dsl", "source": "code_boss_merged_epic", "destination": "code_boss_epic_refresh"},
 
+    {"dsl_identifier": "code_teams_publication_to_owned_resolution", "semantic_id": "relationship.code-teams-publication-to-owned-resolution", "fragment": "model.dsl", "source": "code_teams_publication", "destination": "code_teams_owned_resolution"},
     {"dsl_identifier": "code_teams_publication_to_owner_authority", "semantic_id": "relationship.code-teams-publication-to-owner-authority", "fragment": "model.dsl", "source": "code_teams_publication", "destination": "code_teams_owner_authority"},
     {"dsl_identifier": "code_teams_owned_resolution_to_owner_authority", "semantic_id": "relationship.code-teams-owned-resolution-to-owner-authority", "fragment": "model.dsl", "source": "code_teams_owned_resolution", "destination": "code_teams_owner_authority"},
     {"dsl_identifier": "code_teams_owned_resolution_to_merge_preview", "semantic_id": "relationship.code-teams-owned-resolution-to-merge-preview", "fragment": "model.dsl", "source": "code_teams_owned_resolution", "destination": "code_teams_merge_preview"},

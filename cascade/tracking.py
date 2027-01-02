@@ -702,10 +702,11 @@ def merge_request_snapshot(
             or not _confirm_open_target(root, mr, out, runner)):
             out["observation_prerequisite"] = "current_review_heads_unavailable"
         elif mr.forge == "github" and base_sha != out["target_revision"]:
-            # Both branch reads agree. A stale PR base cannot prove CI, but
-            # Feature repair independently validates the current merge tree.
+            # Both branch reads agree. Teams can investigate a conflict or a
+            # failed job on their PR even when GitHub lags behind the branch.
             out["reported_base_sha"] = base_sha
-            if not (mr.source_branch.startswith("feat/") and out.get("mergeability") == "conflicting"):
+            if not (mr.source_branch.startswith(("feat/", "epic/")) and out.get("mergeability") == "conflicting"
+                    or _linked_github_failure(out, _review_health(out), out.get("github_epic_source_runs"))):
                 out.setdefault("observation_prerequisite", "github_base_revision_mismatch")
     out["review_health"] = _review_health(out)
     return out
@@ -1177,8 +1178,8 @@ def _review_commit_sha(review: Mapping[str, object]) -> str | None:
     )
 
 
-def _github_pair_runs(rows, mr: MergeRequest, source: str, target: str | None) -> list[int]:
-    """Keep only check IDs linked by GitHub to this PR and both exact commits."""
+def _github_pair_runs(rows, mr: MergeRequest, source: str, target: str | None, *, source_only=False) -> list[int]:
+    """Match this PR, both branch names and the source. Allow older bases only for investigation."""
     location = _github_location(mr.url)
     if not location or not target:
         return []
@@ -1196,7 +1197,9 @@ def _github_pair_runs(rows, mr: MergeRequest, source: str, target: str | None) -
             head, base = link.get("head"), link.get("base")
             if (isinstance(head, Mapping) and isinstance(base, Mapping)
                     and (head.get("ref"), head.get("sha")) == (mr.source_branch, source)
-                    and (base.get("ref"), base.get("sha")) == (mr.target_branch, target)):
+                    and base.get("ref") == mr.target_branch
+                    and (base.get("sha") == target or source_only and isinstance(base.get("sha"), str)
+                         and re.fullmatch(r"[0-9a-f]{40}", base["sha"]))):
                 matched.append(row["id"])
                 break
     return matched
@@ -1345,6 +1348,10 @@ def _add_github_review_evidence(
         results.update(source_head=source_head, target_head=target_head)
     if current and results.get("available") and check_rows:
         out["github_pair_runs"] = _github_pair_runs(check_rows, mr, source_head, target_head)
+        if mr.source_branch.startswith("epic/"):
+            out["github_epic_source_runs"] = _github_pair_runs(
+                check_rows, mr, source_head, target_head, source_only=True,
+            )
     out["required_check_results"] = results
     feedback = _github_feedback(raw, out.get("comments"))
     # The local operator may confirm a delivered revision only when the forge
@@ -1815,6 +1822,15 @@ def _add_gitlab_review_evidence(
         )
 
 
+def _linked_github_failure(snapshot, health, runs) -> bool:
+    """A failed PR job is a reason to investigate, never proof of a passing merge."""
+    if not runs or health.get("state") != "failed":
+        return False
+    rows = snapshot["required_check_results"]["checks"]
+    return all(rows[name]["identity"]["producer"] == "github_app" and rows[name]["generation"] in runs
+               for name in health["checks"])
+
+
 def reconcile_review_observation(snapshot: Mapping[str, object], record: Mapping[str, object],
                                  *, intended_target: str | None = None) -> dict[str, object]:
     """Reclassify only the registered route or a proven native retarget."""
@@ -1839,13 +1855,9 @@ def reconcile_review_observation(snapshot: Mapping[str, object], record: Mapping
     health = _review_health(out)
     # Recover a confirmed failure even if an earlier poll lost the target.
     # Preserve the fence for source-only checks and all success decisions.
-    if health.get("state") == "failed" and out.get("github_pair_runs"):
-        checks = out["required_check_results"]["checks"]
-        if all(checks[name]["identity"]["producer"] == "github_app"
-               and checks[name]["generation"] in out["github_pair_runs"]
-               for name in health["checks"]):
-            out["review_health"] = health
-            return out
+    if _linked_github_failure(out, health, out.get("github_epic_source_runs") or out.get("github_pair_runs")):
+        out["review_health"] = health
+        return out
     if out.get("unproven_target_source") and policy.get("required") and health.get("state") in {"green", "failed", "missing", "pending", "approval_only_wait"}:
         health = {"state": "conflict_or_moving_target", "reason": "current_candidate_pair_unproven"}
     out["review_health"] = health
