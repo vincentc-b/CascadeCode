@@ -10,7 +10,7 @@ from cascade.board.errors import GitError
 from cascade.board.store import move_doc, read_doc, write_doc
 from cascade.boss.rollup import _all_child_tasks_completed, try_complete_feature
 from cascade.cancellation import cancel_work_item
-from cascade.feature.publication import prepare_feature_publication
+from cascade.feature.publication import adopt_feature_publication, prepare_feature_publication
 from cascade.watchdog.events import append_event
 from cascade.watchdog.types import Event
 from cascade.workspace.integration_worktree import (
@@ -328,6 +328,14 @@ def test_review_limit_replacement_reaches_real_publication_preflight(
     assert history.task_ids == ("task_002",)
     assert len(history.commits) == 1
     assert owner.joinpath("replacement.txt").read_text(encoding="utf-8") == "delivered\n"
+
+    adopt_feature_publication(owner, "feat_001", history)
+    # The last published Task includes its board move in the same commit.
+    assert "docs/tasks/3_completed/" in _git(
+        owner, "diff", "--name-only", history.commits[0] + "^", history.commits[0],
+    )
+    move_doc("feat_001", "completed", root=owner)
+    assert _all_child_tasks_completed("feat_001", refresh_merged_board(root), repo=root)
 
 
 def test_review_limit_replacement_publication_keeps_valid_operator_retirement(

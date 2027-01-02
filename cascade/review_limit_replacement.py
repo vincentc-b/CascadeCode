@@ -208,8 +208,14 @@ def review_limit_replacement_satisfies_closeout(
 
 
 def _stable_patch_id(root: Path, before: str, after: str) -> str | None:
+    from cascade.feature.publication import _LIFECYCLE_PREFIXES
+
+    # Publication folds board updates into the last Task commit. Compare the
+    # deliverable on both sides using the publisher's definition of lifecycle
+    # paths. The pinned board documents are verified separately above.
+    exclusions = [f":(top,exclude,literal){path}" for path in _LIFECYCLE_PREFIXES]
     diff = subprocess.run(
-        ["git", "diff", "--binary", before, after],
+        ["git", "diff", "--binary", before, after, "--", *exclusions],
         cwd=root,
         capture_output=True,
         check=False,
