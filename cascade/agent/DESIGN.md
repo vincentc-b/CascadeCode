@@ -32,6 +32,8 @@ pending review IDs missing from recent messages. The [review tool](mcp_wrappers.
 appears in the Architect’s catalog. The Architect groups material findings
 in one response, can replan a replacement and can name an unfinished
 sibling with `wait_for_correction` to defer verification until integration.
+When revisions differ, inspect the diff and reuse evidence that still covers
+the requirements. Explain which results need a fresh check and why.
 See [Feature review](../feature/DESIGN.md#approval-evidence-and-readiness).
 
 **REQ-AGENT-REVIEW-ACTIVITY-001**. Attribute live review activity only to

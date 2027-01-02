@@ -744,9 +744,8 @@ def _request_delivery_revalidation(
         instruction = "The Task source or Feature target moved after final validation. "
         if correction:
             instruction = (
-                f"{correction['correction_task_id']} merged. Repeat verification on the integrated "
-                f"Feature revision {heads[1]}. Pin revision-specific checks and previews to "
-                "that Feature SHA. Record the Task checkout SHA separately. "
+                f"{correction['correction_task_id']} merged. The integrated Feature revision {heads[1]} "
+                "is ready. Reuse applicable evidence and repeat the affected checks. "
                 f"{correction['feedback']} "
             )
         append_event(

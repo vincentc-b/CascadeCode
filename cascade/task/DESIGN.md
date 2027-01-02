@@ -43,7 +43,8 @@ A [wait for a sibling correction](../feature/task_review.py) keeps the
 validated delivery in the queue and the Task in review. The [merge
 sweep](../task_rollup.py) ignores unrelated head moves during that wait.
 On integration, it supplies the Architect's checks and current Feature SHA
-in the validation retry. The SWE must refresh evidence before acceptance.
+in the validation retry. The SWE reuses applicable findings, repeats the
+affected checks and runs final validation on the current pair before acceptance.
 The wait consumes no revision. Existing provider limits still apply.
 
 **REQ-TASK-HANDOFF-001**. On a coding turn,

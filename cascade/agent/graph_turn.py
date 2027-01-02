@@ -732,6 +732,8 @@ def _append_planning_tool_directive(
                 "Call review_task with task_id and review_id. Accept if satisfactory or "
                 "request_changes for material gaps. Report all known blockers together with "
                 "user impact and reproducible examples. Keep optional polish advisory. "
+                "When revision IDs differ, inspect the diff and reuse evidence that still "
+                "covers the requirements. Explain any material gap before requesting changes. "
                 "If verification needs a sibling correction, use wait_for_correction with "
                 "correction_task_id and feedback for the recheck after merge. Never spend a "
                 "revision to ask a Task to wait. At the revision limit request_changes "

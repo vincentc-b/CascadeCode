@@ -12915,7 +12915,7 @@ code_feature_bounded_session = element "bounded_owner_turn_material" "Function" 
     }
 }
 
-code_agent_owner_directive = element "_append_planning_tool_directive" "Function" "Explains Feature ownership, consolidated feedback, sibling waits, integrated review and authorized conflict repair." {
+code_agent_owner_directive = element "_append_planning_tool_directive" "Function" "Guides Feature owners to consolidate feedback, check evidence against the diff, wait for sibling fixes and review integration. Defines authorized conflict repair." {
     properties {
         "cascade.semanticId" "element.code.agent.owner-directive"
         "cascade.parent" "element.component.agent"
