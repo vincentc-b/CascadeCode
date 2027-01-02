@@ -273,6 +273,11 @@ def project_task_recovery(
         typed_reason = blocker["reason"]
         next_safe_step = blocker["detail"]
         action = "none"
+    elif phase == "reviewing" and (execution.get("task_review") or {}).get("decision") == "wait_for_correction":
+        typed_reason = "wait_for_correction"
+        correction = execution["task_review"]["correction_task_id"]
+        next_safe_step = f"Verification resumes after {correction} merges into the Feature."
+        action = "none"
     elif phase == "reviewing":
         typed_reason = "feature_review"
         next_safe_step = "The Feature team is reviewing this Task and can accept or return feedback."

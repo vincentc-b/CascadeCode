@@ -414,7 +414,9 @@ async def run_planning_role_turn(
         for review in pending_task_reviews(scope_id, root=repo):
             if isinstance(requested, dict) and requested.get("review_id") == review["review_id"]:
                 turn_kwargs["review_id"] = review["review_id"]
-            if review["review_id"] not in prompt:
+            if review.get("unchanged_after_feedback") or review.get("unchanged_after_replan"):
+                prompt += "\nPaused review. Resolve the blocker before deciding. " + json.dumps(review)
+            elif review["review_id"] not in prompt:
                 prompt += "\nOutstanding TaskReviewRequested " + json.dumps(review)
     if isinstance(scope_id, str) and scope_id:
         from cascade.task.action_recovery import acknowledge_team_recovery
@@ -728,8 +730,13 @@ def _append_planning_tool_directive(
                 "You own technical Task review. For each outstanding TaskReviewRequested, "
                 "inspect the proposed diff, validation evidence and relevant design changes. "
                 "Call review_task with task_id and review_id. Accept if satisfactory or "
-                "request_changes for a material gap. Give the user impact and a reproducible "
-                "example. Keep optional polish advisory. At the revision limit request_changes "
+                "request_changes for material gaps. Report all known blockers together with "
+                "user impact and reproducible examples. Keep optional polish advisory. "
+                "When revision IDs differ, inspect the diff and reuse evidence that still "
+                "covers the requirements. Explain any material gap before requesting changes. "
+                "If verification needs a sibling correction, use wait_for_correction with "
+                "correction_task_id and feedback for the recheck after merge. Never spend a "
+                "revision to ask a Task to wait. At the revision limit request_changes "
                 "replaces the Task. When offered, use focused_revision once if the last changes "
                 "made progress and one targeted fix will finish the work. "
                 "For a replacement accept or replan the same Task with a new "

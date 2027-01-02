@@ -142,7 +142,9 @@ def project_attempt_evidence(record: object, *, include_history: bool = True) ->
     if include_history:
         # Live review and repair status belong to the current attempt only.
         for field, visible in (
-            ("task_review", ("decision", "round", "limit", "replacement_of", "replacement_id", "needs_attention", "unchanged_after_replan", "focused_revision_used")),
+            ("task_review", ("decision", "round", "limit", "replacement_of", "replacement_id",
+                             "needs_attention", "unchanged_after_replan", "unchanged_after_feedback",
+                             "focused_revision_used", "correction_task_id", "correction_unavailable")),
             ("review_activity", ("started_at", "tests_started_at")),
             ("repair_blocker", ("label", "detail")),
         ):
@@ -1812,7 +1814,10 @@ def board_view_from_index(
 
     automatic_delivery = bool(visible_tasks) and read_automation_config(root).enabled
     executions = execution_views(visible_tasks | active_tasks, root=root)
-    reviewing = {key for key, run in executions.items() if run and run.get("phase") == "reviewing"}
+    reviewing = {
+        key for key, run in executions.items() if run and run.get("phase") == "reviewing"
+        and (run.get("task_review") or {}).get("decision") != "wait_for_correction"
+    }
     turns = live_turns()
     integrations = {t.integration_feature_id: t.review_activity for t in turns if t.integration_feature_id}
     if reviewing:

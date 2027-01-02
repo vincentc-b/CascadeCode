@@ -445,6 +445,9 @@ verification scenarios.
 ```mermaid
 flowchart TD
     Queue[Durable validated Task action] --> Decision{Feature team decision}
+    Decision -->|wait for correction| Hold[Keep delivery queued without spending a revision]
+    Hold -->|sibling completed and merge in Feature history| Recheck[Synchronize and repeat verification]
+    Recheck -->|fresh validated pair| Queue
     Decision -->|revise or replan| Team[Return feedback to Task]
     Decision -->|original at limit| Replace[Dispatch one replacement]
     Decision -->|accept| Pair[Check current source and target]

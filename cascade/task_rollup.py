@@ -623,6 +623,10 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
     removable: list[str] = []
     with process_lock:
         pending = _read(repo)
+    from cascade.feature.task_review import correction_pending, request_task_review
+    from cascade.task.execution import execution_views
+
+    executions = execution_views(pending, root=repo)
     for task_id in pending:
         if feature_id is not None and not _owned_by_feature(task_id, feature_id, repo):
             continue
@@ -634,6 +638,11 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
         # Keep the queue and finite action-attempt budget intact until idle.
         if _delivery_turn_busy(task_id, repo) or _waiting_for_amendment(task_id, repo):
             continue
+        execution = executions.get(task_id) or {}
+        review = execution.get("task_review") or {}
+        waiting = execution.get("phase") == "reviewing" and review.get("decision") == "wait_for_correction"
+        if waiting and correction_pending(review, root=repo):
+            continue
         from cascade.task.worktree import task_worktree_has_changes
         if task_worktree_has_changes(task_id, root=repo):
             defer_uncommitted_delivery(task_id, root=repo)
@@ -641,12 +650,12 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
         action = _queued_merge_action(task_id, repo)
         evidence = _action_validation(task_id, action)
         heads = _merge_head_pair(task_id, repo) if evidence else None
-        if evidence and heads and not matches_validated_pair(task_id, evidence, *heads, root=repo):
+        if evidence and heads and (waiting or not matches_validated_pair(task_id, evidence, *heads, root=repo)):
             # A branch moved after validation. Synchronize through the normal
             # guarded branch service, then return the original Task to the
             # supervised final gate. The old action and validation stay in the
             # ledger as history, but cannot authorize this new head pair.
-            if _request_delivery_revalidation(task_id, evidence, repo):
+            if _request_delivery_revalidation(task_id, evidence, repo, correction=review if waiting else None):
                 removable.append(task_id)
             continue
         state = action.get("recovery_state")
@@ -672,8 +681,6 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
             continue
 
         if evidence is not None:
-            from cascade.feature.task_review import request_task_review
-
             if request_task_review(task_id, evidence=evidence, root=repo):
                 continue
 
@@ -706,7 +713,7 @@ def retry_pending_task_merges(root: Path, *, feature_id: str | None = None) -> l
 
 
 def _request_delivery_revalidation(
-    task_id: str, evidence: dict[str, str], root: Path
+    task_id: str, evidence: dict[str, str], root: Path, *, correction: dict | None = None,
 ) -> bool:
     """Synchronize a stale delivery and queue one exact-pair validation turn."""
 
@@ -734,6 +741,13 @@ def _request_delivery_revalidation(
         for event in events
     )
     if not retry_already_requested:
+        instruction = "The Task source or Feature target moved after final validation. "
+        if correction:
+            instruction = (
+                f"{correction['correction_task_id']} merged. The integrated Feature revision {heads[1]} "
+                "is ready. Reuse applicable evidence and repeat the affected checks. "
+                f"{correction['feedback']} "
+            )
         append_event(
             task_id,
             Event(
@@ -745,8 +759,7 @@ def _request_delivery_revalidation(
                     "stale_validation": dict(evidence),
                     "replacement_pair": replacement,
                     "instruction": (
-                        "The Task source or Feature target moved after final validation. "
-                        "Use the existing checkout and implementation, run the scoped "
+                        instruction + "Use the existing checkout and implementation, run the scoped "
                         "Cascade swe_run_tests command on the clean committed tree, and "
                         "publish replacement evidence only after it is green."
                     ),
