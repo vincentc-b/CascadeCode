@@ -375,7 +375,7 @@ custom "cascade-workspace-code" {
     include code_workspace_authoring_owner
     include code_workspace_checkout_refusal
     include code_workspace_handoffs
-    include code_workspace_invoke code_workspace_owner_live code_workspace_queue_kickoff code_workspace_kickoff_live code_workspace_live_begin code_workspace_live_refresh
+    include code_workspace_dependency_planning code_workspace_invoke code_workspace_owner_live code_workspace_queue_kickoff code_workspace_kickoff_live code_workspace_live_begin code_workspace_live_refresh
     include code_workspace_delivery code_workspace_resume code_workspace_schedule code_workspace_delivery_locked code_workspace_retained_feature
     include code_workspace_inflight_turn
     include code_workspace_queue_ahead code_workspace_retained_features

@@ -711,7 +711,7 @@ sequenceDiagram
     participant H as Local human
     participant UI as Open-review pane
     participant G as Read-only open-review GET
-    participant P as Authenticated repair POST
+    participant P as Local operator repair POST
     participant A as Durable repair adapter
     H->>UI: Submit stable ID and reason
     UI->>P: Exact review identity and bounded evidence
@@ -719,7 +719,7 @@ sequenceDiagram
     alt Admission closed or malformed
         P-->>UI: Typed HTTP refusal; no adapter call
     else Admitted
-        P->>A: AuthenticatedHuman and complete request
+        P->>A: AuthenticatedHuman(local:operator) and complete request
         A-->>P: Admission, acknowledgement, execution, refusal, verification, next prerequisite
         P-->>UI: Preserve typed result
         UI->>UI: Ignore stale response tokens
@@ -787,7 +787,7 @@ The existing open-review and health-audit views retain their distinct routes.
 ```mermaid
 sequenceDiagram
     participant UI as Open reviews and team checks pane
-    participant HTTP as Authenticated War Room HTTP
+    participant HTTP as Loopback War Room HTTP
     participant Store as Stored action and review evidence
     participant W as Existing Watchdog owner adapter
     UI->>HTTP: GET /api/open-reviews
@@ -2171,7 +2171,7 @@ Planning chat retains the team’s request for missing dependency information. H
 
 ## Local operator authority
 
-[WarRoomRequestHandler.local_operator](server.py) supplies `local:operator` for dependency actions, repair and resume, answers and acknowledgements. Manual audit, merge and recheck use listener admission and their own operation policies. The identifier describes the access boundary and carries no claim about an individual account.
+[WarRoomRequestHandler.local_operator](server.py) supplies `local:operator` for dependency actions, repair and resume, answers and acknowledgements. The [review routes](review_routes.py) bind repair to the operator and the exact request. Recheck uses a work ID and current observation token. The [manual health audit](health_routes.py) accepts an empty body and delegates admission to the configured callback. Both observations confer no repair authority. [Operator answers](operator_requests.py) carry the server attribution and displayed generation to [Workspace](../workspace/DESIGN.md#operator-decision-delivery). Merge uses its own operation policy. The identifier describes the access boundary and carries no claim about an individual account.
 
 **DEC-WARROOM-LOCAL-001**. Access through the loopback War Room, including its SSH-forwarded page, establishes local operator authority. The server attributes consent to the local operator. Each operator decision requires an explicit action on the displayed scope. A page load or a read-only check grants no consent. Agent tool permissions and external service credentials have their own owners.
 
@@ -2202,7 +2202,7 @@ sequenceDiagram
     end
 ```
 
-A queued request reports `planning_resumed=false`. Drain at admission returns `retry_required` with verification still ready. Replaying the same selection retries an unconfirmed handoff. If continuation fails after the append, the response identifies the saved approval and the verification failure. After a lost response, the panel reads the durable projection. On a resumed attempt the controller inspects the target before repeating setup. Follow the HTTP and dashboard components to `cascade-war-room-http-code` and `cascade-dashboard-code`, or the Epic team to `cascade-epic-code`, in the [C4 views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
+A queued request reports `planning_resumed=false`. Drain at admission returns `retry_required` with verification still ready. The shared Dependencies panel distinguishes saved consent and verified software from planning admission. When admission declines, the operator can retry planning from the board or plan, including after reopening. The current approval and verified setup survive the refusal. [renderInto](static/dependency_review_ui.js) stores selected IDs and bindings before posting, then records current approval references on confirmed refusal in browser local storage by Epic and manifest revision, with in-memory fallback. A ready projection requires matching current approvals for the selection. A missing reply leaves admission unknown and requires matching bindings. It replays the selected bindings through the approval route. Queue admission or submission clears the hint. Clearing browser storage loses the hint across reloads. If continuation fails after the append, the response identifies the saved approval and the verification failure. After a lost response, the panel reads the durable projection. On a resumed attempt the controller inspects the target before repeating setup. Follow the HTTP and dashboard components to `cascade-war-room-http-code` and `cascade-dashboard-code`, or the Epic team to `cascade-epic-code` and then Workspace to `cascade-workspace-code`, in the [C4 views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
 
 ## Software dependency retry
 
@@ -2252,6 +2252,12 @@ An active Epic card in [war_room.js](static/war_room.js) shows **Review
 dependencies** when the shared `needsInstallationApproval` check finds an
 outstanding prerequisite without current approval. The button opens Details
 and focuses the existing `appendPanel` region even while View plan is disabled.
+During approval, [buildRow](static/war_room.js) uses the shared panel’s
+`appendPanel` to reattach the pending host for matching Epic, manifest and
+bindings. Ready board redraws restore the in-page result for matching approval
+references. `loadBoardView` numbers reads at dispatch. For matching bindings,
+`appendPanel` uses the acknowledged projection until a read started after
+acknowledgement can supersede it. Reload discards that result and uses the saved retry evidence.
 Only **Approve selected installations** submits the selected bindings.
 The [plan viewer](static/plan_viewer.js) calls `renderInto`. Both surfaces
 use [the shared renderer](static/dependency_review_ui.js), where

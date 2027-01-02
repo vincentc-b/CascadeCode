@@ -668,10 +668,29 @@ keeps Feature closeout pending until the Lead exits. These signals protect
 the graph owner.
 
 For verified installation approvals, [submit_dependency_planning](kickoff.py)
-queues a replayable request. Under the graph lock, `_run_kickoff` skips an
+returns `retry_required` when drain refuses admission and `queued` on background acceptance. Direct dispatch reports `submitted` only with a receipt. Under the graph lock, `_run_kickoff` skips an
 existing handoff receipt and writes one only when `_kickoff_turn` succeeds.
 Drain or process loss before pickup leaves the [Epic controller](../epic/dependency_resume.py)
-free to retry on approval replay.
+free to retry on approval replay. The action-scoped file under
+`.cascade/dependency_operation_locks` survives restart. Losing the worker
+after acceptance but before writing the file can replay the same message ID.
+
+```mermaid
+flowchart TD
+    A[Epic requests planning] --> B{Dispatcher admits work?}
+    B -->|Drain| R[Retry required]
+    B -->|Queued| C[Worker takes lifecycle and graph locks]
+    C --> D{Receipt present?}
+    D -->|Yes| E[Skip duplicate]
+    D -->|No| F[Attempt graph handoff]
+    F -->|Accepted| G[Touch receipt]
+    F -->|Declined| H[Leave request replayable]
+    R -->|Operator retries| A
+    H -->|Replay| A
+```
+
+Follow `cascade-epic-code` and `cascade-workspace-code` in the
+[workspace views](../../architecture/target-9f61bc6d6f8ae8cb7d196c8b327650d5/views.dsl).
 
 Attempt-specific liveness still requires execution evidence. After lifecycle admission and graph-lock
 acquisition, `_run_kickoff` brackets the actual graph call with
@@ -1726,8 +1745,8 @@ answer persistence. War Room can import the bounded passive reader
 `read_operator_decisions` from the Workspace decision module.
 
 `DEC-WORKSPACE-OPERATOR-001` uses the product graph queue and tracking action
-ledger in split projects. A protected caller hands off its verified human
-identity to [submit_operator_answer](operator_decisions.py). The submitted
+ledger in split projects. The [War Room answer handler](../war_room/operator_requests.py) passes the
+[local operator attribution](../war_room/DESIGN.md#local-operator-authority) from the listener boundary to [submit_operator_answer](operator_decisions.py). The submitted
 action, request, generation and displayed evidence reference bind the answer.
 Submission and [replay_operator_answers](operator_decisions.py) reconcile the
 same event under the lifecycle lock. A saved answer with an unavailable owner
@@ -1737,7 +1756,7 @@ waits. A surviving append is joined by exact dispatch identity and payload.
 sequenceDiagram
     participant Owner as Scoped planning role
     participant Ledger as Task action ledger
-    participant Human as Authenticated operator
+    participant Human as Local operator
     participant Queue as Workspace owner queue
     participant Graph as Owner graph and provider meter
     Owner->>Ledger: Publish bounded generation and evidence

@@ -229,7 +229,7 @@ points to their source declarations; the test fixture grants no production
 approval or independent review authority.
 The [Epic card browser test](tests/war_room/test_open_reviews_api.py)
 `test_external_epic_recheck_from_card` holds a board read across a scripted
-host merge. The authenticated recheck wakes the selected owner. Chromium
+host merge. The local operator’s scoped recheck wakes the selected owner. Chromium
 checks pending closeout before and after release and reads confirmation
 from the local registry on reload. The fixture has no live submission role.
 In the same test boundary, `test_feature_card_recovery` checks the registered

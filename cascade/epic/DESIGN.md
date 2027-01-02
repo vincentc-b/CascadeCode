@@ -149,7 +149,7 @@ lists empty when no separate proof is needed.
 | Implementation | Responsibility |
 |---|---|
 | [authoring_context](dependency_declaration.py) | Describes the observed execution identity and verification contract. |
-| [resume_dependency_bootstrap](dependency_resume.py) | Serializes same-Epic inspection, authorized setup and verification; records durable attempts and resumes planning only when ready. For installation approvals, replay of completed verification requests planning until the [graph worker](../workspace/kickoff.py) records a handoff under `.cascade/dependency_operation_locks` keyed by action. A crash after graph acceptance but before receipt persistence can resubmit the same message ID. |
+| [resume_dependency_bootstrap](dependency_resume.py) | Serializes same-Epic inspection, authorized setup and verification; records durable attempts and resumes planning only when ready. For installation approvals, replay of completed verification calls [submit_dependency_planning](../workspace/kickoff.py) without repeating setup until the [graph worker](../workspace/kickoff.py) records a handoff under `.cascade/dependency_operation_locks` keyed by action. A crash after graph acceptance but before receipt persistence can resubmit the same message ID. |
 | [run_dependency_operation](dependency_runner.py) | Applies the exact operation, evidence and mutation-authority gates. |
 | [for_epic_environment](local_dependency_executor.py) and [LocalBoundedDependencyExecutor](local_dependency_executor.py) | Resolve the trusted local checkout, enforce environment matching and execute with bounded time/output. |
 
