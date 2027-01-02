@@ -485,3 +485,49 @@ def test_review_limit_replacement_reconciles_operator_retirement_per_child(
     )
     assert try_complete_feature("feat_001", root=root) is False
     assert opened == ([] if invalid_operator_feedback else ["feat_001"])
+
+
+def test_published_replacement_survives_feature_retirement(tmp_path: Path) -> None:
+    from cascade import review
+    from cascade.workspace.integration_worktree import ensure_integration_worktree, prove_terminal_retirement
+
+    root, owner = _publication_review_limit_feature(tmp_path)
+    epic = ensure_integration_worktree(
+        "epic", "epic_001", branch="epic/epic_001", base_ref="HEAD", trunk=root,
+    )
+    target = _git(epic.path, "rev-parse", "HEAD")
+    history = prepare_feature_publication("feat_001", root=root)
+    adopt_feature_publication(owner, "feat_001", history)
+    move_doc("feat_001", "completed", root=owner)
+    # A native PR merge puts the normalized Task on the second parent.
+    _git(epic.path, "merge", "--no-ff", history.tip_sha, "-m", "accept Feature")
+    merge = _git(epic.path, "rev-parse", "HEAD")
+    move_doc("feat_001", "completed", root=epic.path, _physical_root=True)
+    tip = _git(epic.path, "rev-parse", "HEAD")
+    url = "https://example.test/pulls/1"
+    review._update_record(root, "feat_001", {
+        "url": url, "source_branch": "feat/feat_001", "target_branch": epic.branch,
+        "closed": True, "reconciliation_status": "accepted",
+        "source_head": history.tip_sha, "accepted_source_head": history.tip_sha,
+        "target_head": target, "accepted_target_head": target,
+        "accepted_merge_sha": merge, "observed_target_sha": tip,
+        "accepted_merge_identity": {
+            "available": True, "review_url": url, "review_generation": 0,
+            "source_branch": "feat/feat_001", "target_branch": epic.branch,
+            "source_revision": history.tip_sha, "merge_sha": merge, "observed_target_head": tip,
+        },
+    }, create=True)
+    append_event("epic_001", Event(
+        type="FeatureCompleted", ts=datetime.now(timezone.utc),
+        payload={"feature_id": "feat_001"}, dest="epic_001",
+    ), root=root)
+
+    proof = prove_terminal_retirement("feature", "feat_001", trunk=root)
+    assert proof.ok, proof
+    assert set(proof.required_descendants) == {"task_001", "task_002"}
+    assert _git(epic.path, "rev-parse", "HEAD") == tip
+    # Retaining the PR merge in history cannot excuse a subsequent removal.
+    _git(epic.path, "rm", "replacement.txt")
+    _git(epic.path, "commit", "-m", "remove delivered work")
+    refused = prove_terminal_retirement("feature", "feat_001", trunk=root)
+    assert not refused.ok and "cancellation evidence" in refused.reason

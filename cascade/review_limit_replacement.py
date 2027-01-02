@@ -200,11 +200,29 @@ def review_limit_replacement_satisfies_closeout(
                 replacement_id=replacement_id,
                 original_base=base,
                 original_merge=merge,
-                pinned=pinned,
+                pinned=_publication_tip(repo, parent, pinned),
             )
         )
     except (AttributeError, BoardError, OSError, TypeError, ValueError, KeyError):
         return False
+
+
+def _publication_tip(repo: Path, feature, pinned: str) -> str:
+    """Find the Feature's first-parent history when checking a downstream tree."""
+    from cascade.review import _git_ref_ancestor, _proven_acceptance, review_record_for_feature
+
+    review = review_record_for_feature(feature.id, root=repo)
+    if (
+        review and review.get("source_branch") == f"feat/{feature.id}"
+        and review.get("target_branch") == f"epic/{feature.parent}"
+        and _proven_acceptance(review, repo)
+        and _git_ref_ancestor(repo, review["accepted_source_head"], review["accepted_merge_sha"])
+        and _git_ref_ancestor(repo, review["accepted_merge_sha"], pinned)
+    ):
+        # The native PR merge puts the published Task commits on a side branch.
+        # Board and retention checks still use the actual destination revision.
+        return review["accepted_source_head"]
+    return pinned
 
 
 def _stable_patch_id(root: Path, before: str, after: str) -> str | None:

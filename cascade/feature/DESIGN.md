@@ -964,7 +964,12 @@ operator closeout proof or the shared automatic
 proof passes against the pinned Feature-owner revision. The automatic route
 omits only the cancelled original from expected Task commits; its exact completed
 replacement remains required in the publication history.
-The normalized review keeps the exact board tree. Before replacing the
+The [publication builder](publication.py) writes the final Feature tree
+into the last Task commit, including accumulated board changes. The shared
+proof uses the same lifecycle path list as the publisher to compare delivered
+changes. Reports and screenshots under `docs/feature_artifacts/` remain part
+of the delivery. The normalized review keeps the exact board tree.
+Before replacing the
 unpublished branch tail, [Board](../cancellation_feedback.py) pins the former
 commit for each scoped cancellation whose admission could otherwise lose Git
 ancestry. A retry reads that pin and rechecks matching cleanup and disposition.
