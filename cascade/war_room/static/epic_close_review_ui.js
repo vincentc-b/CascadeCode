@@ -27,9 +27,11 @@
     summary.className = "task-activity";
     if (stage === "completed" && closure.verified === true) {
       summary.textContent = "Merged and verified on the target branch.";
-      if (mergeCi.state === "red") summary.textContent += " A post-merge check failed. Review the failing check.";
+      if (mergeCi.state === "red") summary.textContent += " A post-merge check failed. Review the failing check. Track any correction on the current target.";
       if (mergeCi.state === "pending") summary.textContent += " Post-merge checks are running.";
-      if (sync.state !== "succeeded") summary.textContent += " Local checkout sync is deferred.";
+      if (sync.retirement_pending) {
+        summary.textContent += " Local cleanup pending. " + [sync.reason, sync.prerequisite].filter(Boolean).join(" ");
+      } else if (sync.state !== "succeeded") summary.textContent += " Local checkout sync is deferred.";
     } else if (mergeCi.state === "red") {
       summary.textContent = "A required check failed on the merged commit. Review the failing check.";
     } else if (mergeCi.state === "pending") {

@@ -4265,10 +4265,51 @@ def feature_review_view(feature_id: str, *, root: Path) -> dict[str, object] | N
     return feature_review_views([feature_id], root=root)[feature_id]
 
 
+def _epic_owner_stage(action, root):
+    """Describe the existing owner without admitting work or polling the forge."""
+    from cascade.task.action_recovery import ActionRecoveryError
+    from cascade.task.incident_budget import read_incident_budget
+    from cascade.task.operator_decisions import has_current_operator_request
+    from cascade.workspace.kickoff import graph_turn_owner_is_live
+
+    recovery = action["recovery"]
+    phase = action.get("recovery_state")
+    if phase == "completed":
+        return "waiting_for_ci", "independent_review_verification"
+    if recovery.get("human_blocker") or has_current_operator_request(action):
+        return "operator_decision_required", "answer_open_operator_decision"
+    if phase == "running":
+        generations = action.get("review_publication_generations") or []
+        candidate = generations and (generations[-1].get("identity") or {}).get("source_head")
+        if candidate and any(
+            str(row.get("checkpoint_id")).startswith("source-publication:")
+            and (row.get("shas") or {}).get("candidate") == candidate
+            for row in action.get("checkpoints", []) if isinstance(row, Mapping)
+        ):
+            return "publishing", "confirm_source_publication"
+        return "validating", "await_candidate_validation"
+    if action.get("incident_budget_id"):
+        try:
+            budget = read_incident_budget(action["incident_budget_id"], root=root)
+        except ActionRecoveryError:
+            budget = None
+        if not budget:
+            return "allowance_unavailable", "reconcile_original_incident_budget"
+        if budget["status"] == "exhausted":
+            return "allowance_exhausted", "extend_original_incident_budget"
+        if budget.get("next_eligible_at"):
+            return "waiting_for_retry", "wait_for_incident_backoff"
+    if phase == "blocked":
+        return "publication_blocked", "inspect_repair_attempts"
+    if graph_turn_owner_is_live(recovery["owning_team"]["work_id"]):
+        return "investigating", "owner_review_resolution"
+    return "repair_requested", "owner_review_resolution"
+
+
 def _epic_recovery_projection(
-    epic_id: str, record: Mapping[str, object], actions: list[dict],
+    epic_id: str, record: Mapping[str, object], actions: list[dict], *, root: Path,
 ) -> dict[str, object]:
-    """Join only an owner- and exact remote-pair-matched durable review action."""
+    """Show the owner across target refreshes. Admission still needs the exact pair."""
     evidence = _review_evidence_projection(record, None)
     identity = {
         "review_url": record.get("url"),
@@ -4324,8 +4365,10 @@ def _epic_recovery_projection(
                 and type(facts.get("review_generation")) is int
                 and facts.get("review_generation") == identity["observed_review_generation"]
                 and isinstance(action.get("action_id"), str) and 0 < len(action["action_id"]) <= 512
-                and all(facts.get(key) == value for key, value in pair.items())):
-                matched.append(action)
+                and all(facts.get(key) == value for key, value in pair.items() if key != "target_sha")
+                and re.fullmatch(r"[0-9a-f]{40}", str(facts.get("target_sha")))):
+                if facts["target_sha"] == pair["target_sha"] or action.get("recovery_state") != "completed":
+                    matched.append(action)
     repair = _repair_projection(None)
     prerequisite = _review_recovery_prerequisite(evidence)
     if (len(matched) == 1 and evidence.get("freshness") == "current"
@@ -4334,9 +4377,10 @@ def _epic_recovery_projection(
         action = matched[0]
         phase = action.get("recovery_state")
         repair.update(action_id=action.get("action_id"), generation=identity["observed_review_generation"],
-                      phase=phase, requested=True, admitted=True,
+                      phase=phase, requested=True,
+                      admitted=action["recovery"]["evidence"]["target_sha"] == pair["target_sha"],
                       executing=phase == "running", waiting=phase != "running")
-        prerequisite = "independent_review_verification" if phase == "completed" else "owner_review_resolution"
+        repair["owner_stage"], prerequisite = _epic_owner_stage(action, root)
     elif not complete or len(matched) > 1 or evidence.get("freshness") != "current":
         prerequisite = "refresh_review_observation"
     elif evidence.get("health_reason") == "merge_conflict":
@@ -4355,9 +4399,11 @@ def _epic_recovery_projection(
                         and isinstance(a.get("recovery"), Mapping)
                         and a["recovery"].get("owning_team") == {"kind": "epic_team", "work_id": epic_id}), None)
     periodic = _periodic_review_projection(epic_id, record, evidence, publication)
-    if publication and periodic["restoration"]["state"] in {"restored", "pending"}:
+    if not repair["requested"] and publication and periodic["restoration"]["state"] in {"restored", "pending"}:
         repair.update(action_id=publication["action_id"], generation=identity["observed_review_generation"],
                       requested=True, admitted=True, phase=publication.get("recovery_state"))
+    if not repair.get("owner_stage") and evidence.get("health_state") == "pending":
+        repair["owner_stage"] = "waiting_for_ci"
     if record.get("periodic_check") is not None and (periodic["outcome"] == "unavailable" or not prerequisite):
         prerequisite = periodic.get("next_prerequisite") or prerequisite
     completed = record.get("stage") == "completed" and record.get("verified_closure") is True
@@ -4438,7 +4484,7 @@ def feature_review_views(
         record = state.get(feature_id)
         if isinstance(record, dict) and record.get("kind") == "epic_close":
             views[feature_id] = _epic_recovery_projection(
-                feature_id, record, epic_actions if feature_id in live_epics else []
+                feature_id, record, epic_actions if feature_id in live_epics else [], root=trunk
             )
             continue
         if isinstance(record, dict):

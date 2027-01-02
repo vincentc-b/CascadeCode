@@ -118,6 +118,14 @@ def test_verified_epic_snapshot_keeps_independent_closure_receipts(
         verified_closure=True,
     )
 
+    deferred = replace(snapshot, sync_receipt={
+        **snapshot.sync_receipt, "retirement_pending": True, "reason": "checkout dirty",
+        "prerequisite": "Save local changes",
+    })
+    delivery = epic_review_snapshot_to_dict(deferred)["delivery"]
+    assert delivery["trunk_sync"]["retirement_pending"]
+    assert delivery["trunk_sync"]["prerequisite"] == "Save local changes"
+    assert delivery["verified_closure"]["verified"] and not delivery["next_prerequisite"]
     pending = replace(snapshot, stage="implementation_review_pending", verified_closure=False)
     assert persist_epic_review_snapshot("epic_001", pending, root=root)
     assert persist_epic_review_snapshot("epic_001", snapshot, root=root, expected=pending)
