@@ -1186,7 +1186,15 @@ def test_parent_requested_open_review_repair_reuses_identity_until_verified_reti
     forge.required_check_policy["target_head"] = forge.current_target_head
     forge.required_check_results["target_head"] = forge.current_target_head
     _git(epic_entry.path, "push", "origin", "epic/epic_001")
-    assert review.reconcile_feature_review_completions(root) == []
+    # A later Epic commit is no reason to re-poll a retired Feature.
+    with monkeypatch.context() as idle:
+        idle.setattr(review, "merge_request_snapshot", lambda *_: pytest.fail("repolled accepted Feature"))
+        assert review.reconcile_feature_review_completions(root) == []
+    assert review.review_record_for_feature("feat_001", root=root) == accepted_pending
+    # A supplied current observation still updates the displayed target.
+    assert review.reconcile_feature_review_completions(
+        root, observed={"feat_001": (accepted_pending, forge.snapshot(root, original_review))},
+    ) == []
     refreshed = review.review_record_for_feature("feat_001", root=root)
     assert refreshed["observed_target_sha"] == forge.current_target_head
     assert refreshed["accepted_merge_sha"] == forge.current_merge_sha

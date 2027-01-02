@@ -569,17 +569,21 @@ def test_epic_retirement_after_replacement_queue_pruning(tmp_path: Path) -> None
     review._update_record(root, feature, {"completion_receipt": {**receipt, "current_generation": 99}})
     assert not proof().ok
     review._update_record(root, feature, {"completion_receipt": receipt})
+    # Only the accepted generation and completion decision remain operational.
+    review._update_record(root, feature, {
+        "accepted_candidate_proof": None, "accepted_merge_identity": None,
+    })
+    assert proof().ok
+    # Later queue traffic and legitimate product edits cannot undo acceptance.
     _event(root, "TasksMinted", {"feature_id": feature, "task_ids": ["task_002"]})
-    assert not proof().ok
+    assert proof().ok
     assert feature in prune_completed_work_queues(root=root)
     assert proof().ok
     card = read_doc("task_002", root=root).meta.path
     card.write_text(card.read_text(encoding="utf-8") + "\nChanged scope.\n", encoding="utf-8")
     _git(root, "commit", "-am", "change the replacement card after acceptance")
-    assert not proof().ok
-    _git(root, "revert", "--no-edit", "HEAD")
     assert proof().ok
     _git(root, "rm", "replacement.txt")
     _git(root, "commit", "-m", "remove delivered work on trunk")
-    refused = proof()
-    assert not refused.ok and "cancellation evidence" in refused.reason
+    assert proof().ok
+    assert retire_integration_worktree("epic", "epic_001", merged_into="HEAD", trunk=root)

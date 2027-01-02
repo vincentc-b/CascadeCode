@@ -3153,27 +3153,21 @@ def _completed_direct_review(
             or record.get("target_branch") != integration_branch("epic", feature.parent)
             or record.get("source_branch") != integration_branch("feature", feature_id)
             or record.get("completion_receipt") != _completion_identity(record)
-            or not _proven_acceptance(record, trunk)
+            or not _accepted_current_generation(record)
             or get_integration_worktree(trunk, "feature", feature_id) is not None):
         return False
     repair = latest_feature_repair_records([feature_id], root=trunk).get(feature_id)
     if repair and (repair.get("phase") != "verified" or repair.get("action_id") != record.get("action_id")):
         return False
-    if not repair and record.get("action_id"):
-        return False
-    # A lifecycle push can advance the Epic after the merge. Observe that
-    # transition once, preserving the accepted merge and verification.
+    # Later Epic commits can intentionally evolve delivered files. The
+    # accepted merge must still belong to that Epic's history.
     entry = get_integration_worktree(trunk, "epic", feature.parent)
     tip = head_sha(entry.path) if entry else None
     if not tip:
         return False
-    if observed_target is None:
-        if tip != record["observed_target_sha"]:
-            return False
-        observed_target = tip
-    elif not _git_ref_ancestor(trunk, observed_target, tip):
+    if observed_target and not _git_ref_ancestor(trunk, observed_target, tip):
         return False
-    return _git_ref_ancestor(trunk, record["accepted_merge_sha"], observed_target)
+    return _git_ref_ancestor(trunk, record["accepted_merge_sha"], observed_target or tip)
 
 
 def _record_feature_closeout(feature_id: str, record: dict[str, object], trunk: Path) -> None:
@@ -3224,7 +3218,6 @@ def _delivery_projection(
     repair_generation = int(repair.get("generation") or 0) if repair else 0
     generation = max(record_generation, repair_generation)
     review_url = str(record.get("url") or "") if record else ""
-    completed_event = _feature_completion_recorded(feature_id, parent_id, trunk)
     terminal = _supported_terminal_phase(meta, record, board)
 
     phase: FeatureDeliveryPhase
@@ -3262,10 +3255,11 @@ def _delivery_projection(
             and integration_anchor
             and _git_ref_ancestor(trunk, integration_anchor, target_branch)
         )
-        if (target_integrated and meta and meta.status == "completed"
+        completed_event = bool(
+            target_integrated and meta and meta.status == "completed"
             and record.get("target_branch") == target_branch
-            and record.get("completion_receipt") == _completion_identity(record)):
-            completed_event = True
+            and record.get("completion_receipt") == _completion_identity(record)
+        )
         # The Epic branch and queue can both disappear after closure. Its
         # verified merge remains the durable integration target for this PR.
         if exact_generation and meta and meta.status == "completed" and not (target_integrated and completed_event):
@@ -3285,6 +3279,9 @@ def _delivery_projection(
                 trunk, integration_branch("feature", feature_id), target_branch
             )
         )
+
+        if not completed_event and (target_integrated or local_integrated):
+            completed_event = _feature_completion_recorded(feature_id, parent_id, trunk)
 
         if record and record.get("acceptance_wait"):
             phase = "merge_verification_pending"

@@ -511,6 +511,10 @@ def retire_integration_worktree(
         return False
 
     def remove_checkout_and_registration() -> None:
+        if entry.path.exists() and _git(entry.path, "branch", "--show-current").stdout.strip() != entry.branch:
+            raise RuntimeError("registered branch changed during retirement")
+        if not merge_confirmed and not planning_tip and not _branch_merged_into(trunk, entry.branch, merged_into):
+            raise RuntimeError("branch advanced during retirement")
         if planning_tip:
             # Preserve the unreviewed notes on the original branch. Never reset it.
             if (_git(trunk, "rev-parse", entry.branch).stdout.strip() != planning_tip
@@ -755,7 +759,7 @@ def prove_terminal_retirement(
                 False, "Epic delivery is not in the local checkout", "Synchronize the local checkout when safe",
             )
 
-        blocker = _unverified_child_repair_blocker(work_id, repo=product, board=source_board)
+        blocker = None if persisted else _unverified_child_repair_blocker(work_id, repo=product, board=source_board)
         if blocker is not None:
             return TerminalRetirementProof(
                 False, f"child repair verification pending: {', '.join(blocker.blocker_ids)}",
@@ -795,6 +799,11 @@ def prove_terminal_retirement(
         return TerminalRetirementProof(
             False, parent_provenance[0], parent_provenance[1]
         )
+
+    # On a colocated board the accepted Git history already contains the
+    # entire Epic. Never replay or copy retired Task records onto a later trunk.
+    if kind == "epic" and persisted and destination == product and source_root == entry.path:
+        return TerminalRetirementProof(True)
 
     closure, refusal = _required_terminal_descendants(
         parent, source_board, root=product, evidence_root=source_root,
@@ -992,7 +1001,6 @@ def _retired_child_proven(
     if review_replacement(child):
         return review_limit_replacement_satisfies_closeout(
             child, parent, board, repo=root, evidence_root=evidence_root, revision=revision,
-            retirement=True,
         )
     return cancellation_satisfies_closeout(child, parent, root=root, evidence_root=evidence_root)
 
@@ -1041,6 +1049,16 @@ def _required_terminal_descendants(
                 f"complete {child_id} in its owning checkout before retirement",
             )
         result.append(child)
+        if parent.tier == "epic" and child.tier == "feature" and not retired:
+            from cascade.review import _completed_direct_review, review_record_for_feature
+
+            review = review_record_for_feature(child.id, root=root)
+            if review and _completed_direct_review(
+                child.id, review, board, root, observed_target=review.get("observed_target_sha"),
+            ):
+                # Direct Feature acceptance covers its Tasks. Its original
+                # queue and individual patches expire with its checkout.
+                continue
         pending.extend(child.children)
         pending.extend(row.child_id for row in child.cancellation_feedback)
         pending.extend(sorted(children_by_parent.get(child.id, set())))
