@@ -512,7 +512,14 @@ def _complete_registered_epic(
         return EpicCompleteResult(ok=False, reason="review_failed")
     if not review.verified_closure:
         return _epic_review_result(review)
+    from cascade.review_health import _reconcile_completed_review
+    from cascade.task.action_recovery import ActionRecoveryUnavailable
+
     _emit_epic_completed(epic_id, trunk)
+    try:
+        _reconcile_completed_review(epic_id, trunk)
+    except ActionRecoveryUnavailable:
+        _LOG.warning("Recovery ledger unavailable for merged %s", epic_id, exc_info=True)
     try:
         _finish_epic_retirement(epic_id, trunk, review)
     except Exception:
@@ -588,8 +595,13 @@ def _finish_epic_retirement(epic_id: WorkId, trunk: Path, review: EpicReviewSnap
     updated = replace(
         review, sync_receipt=_sync_receipt(sync), board_fingerprint=sync.board_fingerprint,
     )
-    if persist_epic_review_snapshot(epic_id, updated, root=trunk, expected=review) and sync.ok:
-        _retire_epic_worktree(epic_id, trunk)
+    if not persist_epic_review_snapshot(epic_id, updated, root=trunk, expected=review) or not sync.ok:
+        return
+    pending = _retire_epic_worktree(epic_id, trunk)
+    if pending and pending.blocker:
+        receipt = dict(updated.sync_receipt, retirement_pending=True, reason=pending.blocker.message,
+                       prerequisite=pending.blocker.prerequisite)
+        persist_epic_review_snapshot(epic_id, replace(updated, sync_receipt=receipt), root=trunk, expected=updated)
 
 
 def _retire_epic_worktree(epic_id: WorkId, repo: Path) -> EpicCompleteResult | None:

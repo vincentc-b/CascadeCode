@@ -257,8 +257,6 @@ def epic_verified_closure_evidence_complete(snapshot: EpicReviewSnapshot) -> boo
     return bool(
         snapshot.stage == "completed"
         and snapshot.forge_state == "merged"
-        and snapshot.generation > 0
-        and snapshot.observation_identity
         and snapshot.review_url
         and snapshot.source_branch
         and snapshot.target_branch
@@ -2581,13 +2579,21 @@ def _update_record(
             existing = {}
         elif only_if_absent and existing:
             return dict(existing)
-        # Readers drop an old verification flag when its evidence is incomplete.
-        # Use the same snapshot under the lock so fresh proof can repair the row.
-        if (
-            expected_epic_snapshot is not None
-            and epic_review_snapshot_from_record(existing) != expected_epic_snapshot
-        ):
-            return None
+        # A stale writer cannot undo an accepted merge, even if it did not
+        # supply an expected snapshot. CI and maintenance remain writable.
+        if expected_epic_snapshot is not None or existing.get("verified_closure") is True:
+            current = epic_review_snapshot_from_record(existing)
+            if expected_epic_snapshot is not None and current != expected_epic_snapshot:
+                return None
+            if current and current.verified_closure:
+                terminal = {
+                    "kind": "epic_close", "stage": "completed", "verified_closure": True,
+                    "forge_state": "merged", "closed": True, "url": current.review_url,
+                    "review_url": current.review_url, "source_branch": current.source_branch,
+                    "target_branch": current.target_branch, "accepted_merge_sha": current.accepted_merge_sha,
+                }
+                if any(changes.get(k, value) != value for k, value in terminal.items()):
+                    return None
         if expected_generation is not None and (
             int(existing.get("current_generation") or 0) != expected_generation
             or existing.get("url") != expected_url
