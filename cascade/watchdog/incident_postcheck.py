@@ -1021,7 +1021,8 @@ def record_mandatory_check_restoration(work_id, record, snapshot, *, root):
             or snapshot.get("source_branch") != original.get("source_branch")
             or snapshot.get("target_branch") != original.get("target_branch")
             or snapshot.get("source_revision") != source or source == original.get("source_head")
-            or snapshot.get("target_revision") != target or target != original.get("target_head")
+            or snapshot.get("target_revision") != target
+            or (work_id.startswith("feat_") and target != original.get("target_head"))
         ):
             reason = "refresh_exact_published_review_pair"
         elif (common["outcome"] == "unavailable" or policy.get("available") is not True or results.get("available") is not True

@@ -924,7 +924,7 @@ def _parse_handoff(action_id: str, handoff: Mapping[str, object], request: Mappi
 def _conflict_heads(request, record, worktree, observed):
     """Follow a forward-moving Epic target without changing the original assignment."""
     target = record.get("target_head")
-    if (request.get("check_generation") or request.get("source") != "epic_031_recovery"
+    if (request.get("source") != "epic_031_recovery"
             or not str(request.get("source_ref")).startswith("epic/")
             or record.get("url") != request.get("review_url")
             or record.get("source_head") != observed[0] or target == observed[1]

@@ -231,7 +231,7 @@ def _refresh_team_target(action_id, team_id, trunk, worktree, source, target, he
     from cascade.review_health import _fetch_review_heads
 
     request = (resolution_action(action_id, root=trunk) or {}).get("request") or {}
-    if (request.get("source") != "epic_031_recovery" or request.get("check_generation")
+    if (request.get("source") != "epic_031_recovery"
             or source != f"epic/{team_id}"):
         return
     record = review_record_for_feature(team_id, root=trunk) or {}
@@ -326,7 +326,13 @@ def resolve_owned_review_conflict(
             if local_review_resolution_ready(action_id, team_kind=team_kind, team_id=team_id, root=trunk):
                 return {"action_id": action_id, "recovery_state": "local_resolution_ready"}
             return wait("local_resolution_not_ready")
-        if head != heads[0]:
+        # A CI correction may be a series of ordinary commits. Preserve the
+        # registered source and every local commit when integrating the base.
+        request = (resolution_action(action_id, root=trunk) or {}).get("request") or {}
+        if head != heads[0] and not checkpoint and request.get("check_generation"):
+            if team_kind != "epic_team" or not head or not _is_ancestor(worktree, heads[0], head):
+                return wait("source_head_changed")
+        elif head != heads[0]:
             # Integrate the next target on top of proven local work. A
             # team's direct Git merge has no tool checkpoint.
             if not checkpoint and (
@@ -405,9 +411,16 @@ def local_review_resolution_ready(
         except PermissionError:
             return False
         from cascade.review import review_record_for_feature
+        from cascade.review_health import original_check_failure_current
+
         record = review_record_for_feature(team_id, root=trunk) or {}
+        obligation = (existing.get("recovery") or {}).get("evidence", {}).get("check_request") or {}
         if (record.get("periodic_check") or {}).get("material_generation") != request["check_generation"]:
-            return False
+            policy = record.get("required_check_policy") or {}
+            if (heads[1] == request.get("observed_target_head")
+                    or any(policy.get(k) != v for k, v in obligation.get("policy", {}).items())
+                    or not original_check_failure_current({**record, "source_revision": heads[0]}, obligation)):
+                return False
         if _git(worktree, "rev-parse", "HEAD") == heads[0]:
             return False
     if checkpoint is not None:
@@ -598,7 +611,6 @@ def publish_team_review_resolution(
 
     request = (resolution_action(action_id, root=trunk) or {}).get("request") or {}
     if (team_kind == "epic_team" and request.get("source") == "epic_031_recovery"
-            and not request.get("check_generation")
             and (heads[1] != request.get("observed_target_head")
                  or _remote_head(worktree, "origin", target_ref) != heads[1])):
         # Let the owner continue between polls without automatically choosing
