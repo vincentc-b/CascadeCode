@@ -39,7 +39,7 @@ When a human comment on your owning graph starts a planning turn:
 ## UI scope and experience acceptance
 
 When the Epic or Feature includes user-facing interface work, consult
-[the scoped UI adapter](../../ui-design/SKILL.md). Use its pinned shape
+[the scoped UI adapter](../../ui-design/SKILL.md). Use its local planning
 guidance to establish the audience, job, important flows and states, mode
 (Operate for operational tools), and observable experience outcomes.
 Epic plans define cross-Feature visual and interaction conventions and

@@ -1951,9 +1951,19 @@ qualitative critique and technical audit use the approved guidance. A static
 pattern scan covers only the rules and inputs it can analyze. Findings are
 advisory; delivery validation and approval retain their existing contracts.
 
+`DEC-WORKSPACE-UI-AUDIT-002` — Planning and the audit CLI share one versioned
+directory under the product trunk so sibling worktrees can use the same
+files. The [Epic declaration](../epic/DESIGN.md#software-dependency-verification-and-bootstrap)
+offers these paths for the matching guide on Linux x86-64. Existing Epic-local
+manifests use explicit paths. Discovery and auditing never install software.
+
 ```mermaid
 flowchart TD
-  A[Admitted project, scope and approved tools] --> B[Resolve context and inventory scoped sources]
+  A[Admitted project and scope] --> P{Tool selection}
+  P -->|Explicit pair| B[Resolve context and inventory scoped sources]
+  P -->|Project tools| T[Resolve versioned paths from product trunk]
+  T -->|Symlink| Stop[Refuse invocation]
+  T -->|Valid paths| B
   B --> C[Stage fresh copies and verify dependency pins and context]
   C --> D[Analyze each selected file with bounded processes]
   D --> E[Recheck source, context, revision and dependency identities]
@@ -1973,7 +1983,9 @@ The [runner module](ui_audit.py) supplies the following entry points in the
 
 | Interface | Contract |
 |---|---|
-| `main` | `python -m cascade.workspace.ui_audit` takes explicit target/tracking roots, surface, visual document, tokens, scope, exclusions, approved absolute archive/engine paths and unused output destination. It maps SIGTERM to interruption; exit 0 denotes complete evidence, exit 1 incomplete evidence. |
+| `planning_tool_paths` | Suggests shared paths only when the local guide contains the matching adapter version and both expected digests. |
+| `project_tool_paths` | Resolves the versioned archive and engine paths and rejects symlinks. |
+| `main` | Accepts either `--project-tools` or both `--archive` and `--engine`, alongside the project roots, scope, visual context and fresh output path. Conflicting selections fail before scanning. SIGTERM interrupts the audit. Exit 0 denotes complete evidence and exit 1 incomplete evidence. |
 | `run_ui_audit` | ProjectContext plus explicit inputs → advisory JSON evidence. Calls visual context resolution and staging, verifies approved digests/metadata/version, checks native context and lookup, scans per file and rechecks identities before publishing. |
 | `select_sources` | Declared paths → sorted source rows with selected digests, exclusions, unsupported types and refusal reasons. Regular HTML, HTM, CSS and JS files are supported. Inventory, aliases, file counts and sizes are bounded. |
 | `run_bounded_command` | Explicit argv, cwd, private environment and limits → outcome, exit, elapsed time and bounded streams. Uses Python subprocess and selectors, terminating the process group on failure. |

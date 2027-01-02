@@ -83,6 +83,7 @@ def test_second_init_does_not_overwrite_cascade_toml(tmp_path: Path) -> None:
 
 def test_init_installs_loadable_guidance_for_every_role(tmp_path: Path) -> None:
     from cascade.watchdog.role_skills import RoleSkillDefaults, load_role_skills_context
+    from cascade.workspace.ui_audit import ADAPTER_VERSION, planning_tool_paths
 
     root = make_git_repo(tmp_path)
     init_workspace(root)
@@ -99,19 +100,25 @@ def test_init_installs_loadable_guidance_for_every_role(tmp_path: Path) -> None:
     assert assigned == default_context + [
         {"path": adapter, "text": (root / adapter).read_text(encoding="utf-8")}
     ]
-    assert "version: 1.0.0" in assigned[-1]["text"]
+    assert f"version: {ADAPTER_VERSION}" in assigned[-1]["text"]
+    archive, _ = planning_tool_paths(root)
+    assert archive.is_relative_to(root / ".cascade/tools")
+    assert not archive.parent.exists()
     template = root / "skills/design/templates/DESIGN.md"
     assert "## Decisions and Rationale" in template.read_text()
     assert not (root / "DESIGN.md").exists()
 
 
 def test_init_preserves_custom_guidance_and_repairs_missing_files(tmp_path: Path) -> None:
+    from cascade.workspace.ui_audit import planning_tool_paths
+
     root = make_git_repo(tmp_path)
     custom = root / "skills/design/SKILL.md"
     custom.parent.mkdir(parents=True)
     custom.write_text("# Project-specific design policy\n")
     (root / "DESIGN.md").write_text("# Existing architecture\n")
     init_workspace(root)
+    (root / "skills/ui-design/SKILL.md").write_text("# Project-specific UI guide\n")
     template = root / "skills/design/templates/DESIGN.md"
     template.write_text("# Custom template\n")
     missing = root / "skills/roles/software_developer/SKILL.md"
@@ -120,6 +127,7 @@ def test_init_preserves_custom_guidance_and_repairs_missing_files(tmp_path: Path
     init_workspace(root)
 
     assert custom.read_text() == "# Project-specific design policy\n"
+    assert planning_tool_paths(root) is None
     assert template.read_text() == "# Custom template\n"
     assert (root / "DESIGN.md").read_text() == "# Existing architecture\n"
     assert "# Software Developer" in missing.read_text()

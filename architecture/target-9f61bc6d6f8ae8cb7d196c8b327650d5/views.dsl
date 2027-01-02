@@ -37,6 +37,7 @@ custom "cascade-epic-code" {
     include code_epic_return_snapshot code_epic_recover code_epic_supervise code_epic_message_team code_epic_require_feature_recipient code_epic_resolution_admit code_epic_review_repair_request code_epic_unexecuted_disposition code_epic_mismatch_route code_epic_prepare_checkout
     include code_epic_role_receives_input
     include code_epic_installation_approvals code_epic_dependency_resume
+    include code_epic_setup_policy
     include code_epic_dependency_runner
     include code_epic_dependency_environment
     include code_epic_dependency_executor
@@ -387,6 +388,7 @@ custom "cascade-workspace-code" {
     include code_workspace_reconciliation_receipt
     include code_workspace_receipt_store code_workspace_record_receipt code_workspace_historical_receipts code_workspace_receipt_context code_workspace_receipt_browse
     include code_workspace_design_path code_workspace_fetch_target
+    include code_workspace_plan_tools code_workspace_project_tools
     include code_workspace_ui_audit_main code_workspace_ui_audit_run code_workspace_ui_audit_select code_workspace_ui_audit_bounded
     include code_workspace_visual_context code_workspace_visual_stage code_workspace_visual_resolve code_workspace_visual_destination code_workspace_visual_stage_fn code_workspace_visual_error
     include code_workspace_checkout_capture code_workspace_checkout_reconstruct code_workspace_checkout_reopen code_workspace_checkout_rehearse

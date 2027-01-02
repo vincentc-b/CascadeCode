@@ -210,6 +210,9 @@ def test_mandatory_code_view_refuses_changed_component_owner(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize(("marker", "component"), [
+    ("code_epic_setup_policy", "epic-team"),
+    ("code_workspace_plan_tools", "workspace"),
+    ("code_workspace_project_tools", "workspace"),
     ("code_workspace_ui_audit_run", "workspace"),
     ("code_workspace_visual_resolve", "workspace"),
     ("code_feature_validate_skills", "feature-team"),
@@ -275,6 +278,9 @@ def test_team_delivery_source_binding_rejects_changed_owner(tmp_path: Path, mark
 
 @pytest.mark.parametrize("mutation", ["renamed", "deleted"])
 @pytest.mark.parametrize(("path", "symbol"), [
+    ("cascade/epic/dependency_evidence.py", "_require_policy_allows"),
+    ("cascade/workspace/ui_audit.py", "planning_tool_paths"),
+    ("cascade/workspace/ui_audit.py", "project_tool_paths"),
     ("cascade/workspace/ui_audit.py", "run_ui_audit"),
     ("cascade/workspace/ui_audit.py", "main"),
     ("cascade/workspace/ui_audit.py", "select_sources"),

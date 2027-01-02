@@ -1223,9 +1223,18 @@ def _require_policy_allows(
     entry: DependencyEntry, policy: DependencyExecutionPolicy
 ) -> None:
     operation = entry.operation.casefold()
-    destination = f"{entry.install_scope} {entry.install_destination}".casefold()
+    # A local scope can explicitly exclude a global installation. Only strip
+    # that trailing disclaimer from the policy check, never from the binding
+    # or the destination. Other positive scope declarations still apply.
+    scope = entry.install_scope.casefold()
+    if scope.startswith(("epic-local ", "project-local ")):
+        scope = re.sub(
+            r";\s*no (?:provider hooks or )?global skill installation\.?\s*$", "", scope
+        )
+    destination = f"{scope} {entry.install_destination.casefold()}"
     if not policy.allow_system_mutation and (
-        re.search(r"(^|\s)(system|global)(\s|$)", destination)
+        re.search(r"(^|\s)(system|global)([\s;,]|$)", destination)
+        or re.search(r"(^|\s)--global(\s|=|$)", operation)
         or re.search(r"(^|\s)/(usr|opt|etc)(/|\s|$)", destination)
     ):
         raise DependencyEvidenceError("current policy denies system mutation")

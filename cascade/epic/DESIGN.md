@@ -146,11 +146,24 @@ Manifest authoring specifies an expected literal output substring (or
 `success` when the recipe asserts the result) and leaves both feasibility
 lists empty when no separate proof is needed.
 
+`DEC-EPIC-SOFTWARE-003` — The first declaration requests optional
+[project tool paths](../workspace/DESIGN.md#advisory-ui-verification) from
+Workspace. The planner can read the local guide without acquiring external
+software. Shared files survive Epic cleanup so a later Epic can verify them
+in place. An absent or mismatched file leaves the new Epic blocked until its
+own checks pass. Existing manifests retain their original destinations.
+
+The policy check distinguishes a trailing exclusion of global skill
+installation on a local archive from an affirmative global scope. It checks
+the destination separately and refuses an explicit `--global` operation
+under the default policy. The reviewed scope remains intact in the journal.
+
 | Implementation | Responsibility |
 |---|---|
 | [authoring_context](dependency_declaration.py) | Describes the observed execution identity and verification contract. |
 | [resume_dependency_bootstrap](dependency_resume.py) | Serializes same-Epic inspection, authorized setup and verification; records durable attempts and resumes planning only when ready. For installation approvals, replay of completed verification calls [submit_dependency_planning](../workspace/kickoff.py) without repeating setup until the [graph worker](../workspace/kickoff.py) records a handoff under `.cascade/dependency_operation_locks` keyed by action. A crash after graph acceptance but before receipt persistence can resubmit the same message ID. |
 | [run_dependency_operation](dependency_runner.py) | Applies the exact operation, evidence and mutation-authority gates. |
+| [_require_policy_allows](dependency_evidence.py) | Checks scope, destination and operation independently of the installation approval. |
 | [for_epic_environment](local_dependency_executor.py) and [LocalBoundedDependencyExecutor](local_dependency_executor.py) | Resolve the trusted local checkout, enforce environment matching and execute with bounded time/output. |
 
 ```mermaid
@@ -168,11 +181,13 @@ flowchart TD
 
 The [War Room retry contract](../war_room/DESIGN.md#software-dependency-retry)
 owns browser delivery identity, not installation authority. The existing
-`cascade-epic-code` view links the resume, runner and environment executor.
-Verification: [dependency check workflow](../../tests/epic/test_dependency_check_workflow.py),
+`cascade-epic-code` view links the runner to policy and execution.
+The [dependency check workflow](../../tests/epic/test_dependency_check_workflow.py),
+[operation authority](../../tests/epic/test_dependency_operation_authority.py),
 [runner](../../tests/epic/test_dependency_runner.py),
 [local executor](../../tests/epic/test_local_dependency_executor.py) and
-[resume](../../tests/epic/test_dependency_resume.py) tests.
+[resume](../../tests/epic/test_dependency_resume.py) tests cover reuse,
+refusal and recovery.
 
 ## Resolved dependency review evidence
 

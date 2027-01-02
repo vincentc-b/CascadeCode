@@ -232,9 +232,10 @@ incorrect sandbox claims are material completion gaps.
 ## Conditional UI experience planning
 
 When an Epic or Feature includes a user-facing interface, consult
-[the scoped UI adapter](../ui-design/SKILL.md) for pinned shape and review
-guidance. Epic Architects establish cross-Feature interaction and visual
-conventions with the Epic Manager. Feature Architects reconcile the declared
+[the scoped UI adapter](../ui-design/SKILL.md) for local planning guidance
+and the tools required by the selected checks. Epic Architects establish
+cross-Feature interaction and visual conventions with the Epic Manager.
+Feature Architects reconcile the declared
 flows, mode (Operate for operational tools), important states, accessibility,
 responsive behavior, component/token ownership and measurable experience
 acceptance with the Feature Lead and existing architecture. Assign scoped UI

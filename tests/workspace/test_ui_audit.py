@@ -34,13 +34,12 @@ def project(tmp_path):
 
 @pytest.fixture
 def pins():
-    # The approved local Epic location is derived from the shared repository
-    # Git directory when running in CascadeCode's Task worktree.
+    # Respect explicit Epic-local fixtures, otherwise use the project pins.
     common = subprocess.check_output(["git", "rev-parse", "--path-format=absolute",
                                       "--git-common-dir"], text=True).strip()
-    folder = Path(common).parent / ".cascade/worktrees/epic_epic_067/.cascade/dependencies/epic_067"
-    archive = Path(os.environ.get("CASCADE_UI_AUDIT_ARCHIVE", folder / "impeccable-source.tar.gz"))
-    engine = Path(os.environ.get("CASCADE_UI_AUDIT_ENGINE", folder / "impeccable"))
+    archive, engine = audit.project_tool_paths(Path(common).parent)
+    archive = Path(os.environ.get("CASCADE_UI_AUDIT_ARCHIVE", archive))
+    engine = Path(os.environ.get("CASCADE_UI_AUDIT_ENGINE", engine))
     if not archive.is_file() or not engine.is_file():
         pytest.skip("approved local Impeccable inputs unavailable")
     return archive, engine
@@ -104,6 +103,30 @@ def test_missing_inputs_and_immutable_evidence(project, tmp_path):
     result = invoke(project, tmp_path, (tmp_path / "archive", tmp_path / "engine"), "missing.json")
     assert not result["complete"]
     assert "context_input" in result["errors"][0]
+
+
+def test_project_tools_select_target_pins_without_installing(project, tmp_path):
+    target = project.target.root
+    archive, engine = audit.project_tool_paths(target)
+    assert archive.parent == engine.parent
+    assert archive.is_relative_to(target / ".cascade" / "tools")
+    output = tmp_path / "result.json"
+    args = [
+        "--target-root", str(target), "--tracking-root", str(project.tracking.root),
+        "--project-tools", "--output", str(output), "--scan", "ui/clean.css",
+        "--surface", "ui/index.html", "--visual-path", "ui/UI-DESIGN.md",
+        "--context-marker", "VISUAL_MARKER", "--lookup-expected", "VISUAL_MARKER",
+    ]
+    assert audit.main(args) == 1
+    result = json.loads(output.read_text())
+    assert result["dependencies"]["dep_impeccable_skill"]["path"] == str(archive)
+    assert not archive.parent.exists()
+    with pytest.raises(SystemExit, match="2"):
+        audit.main([*args, "--engine", str(engine)])
+    archive.parent.parent.mkdir(parents=True)
+    archive.parent.symlink_to(project.tracking.root, target_is_directory=True)
+    with pytest.raises(SystemExit, match="2"):
+        audit.main(args)
 
 
 def test_real_pins_findings_and_fresh_rerun(project, tmp_path, pins):

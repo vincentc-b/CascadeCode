@@ -1,6 +1,7 @@
 """Installed software needs verification, not an installation approval ceremony."""
 from dataclasses import replace
 from pathlib import Path
+from shlex import quote
 
 import pytest
 
@@ -13,6 +14,61 @@ from cascade.epic.dependency_checks import run_dependency_check
 from cascade.epic.local_dependency_executor import local_environment_identity
 from tests.epic.test_dependency_resume import dependency
 from tests.support import add_doc, make_repo
+
+
+def test_project_ui_tool_reused_by_epics_without_sharing_approval(tmp_path):
+    from cascade.epic.dependency_declaration import authoring_context
+    from cascade.workspace.init import init_workspace
+    from cascade.workspace.integration_worktree import create_integration_worktree
+
+    root = make_repo(tmp_path)
+    init_workspace(root)
+    target = local_environment_identity(root)
+    if (target.platform, target.architecture) != ("linux", "x86_64"):
+        pytest.skip("Impeccable Linux x86-64 fixture")
+
+    def declare(epic):
+        add_doc(root, id=epic, title="UI", tier="epic", status="active")
+        checkout = create_integration_worktree(
+            "epic", epic, branch=f"epic/{epic}", base_ref="HEAD", trunk=root
+        )
+        tools = authoring_context(epic, root=checkout.path)["ui_toolchain"]
+        archive = Path(tools["archive"])
+        assert archive.is_relative_to(root / ".cascade/tools/impeccable")
+        path = quote(str(archive))
+        entry = replace(
+            dependency(target),
+            install_scope="project-local source archive; no provider hooks or global skill installation",
+            install_destination=str(archive),
+            operation=f"mkdir -p {quote(str(archive.parent))} && set -C && printf fixture > {path}",
+            verification_recipe=f"test -f {path} && test \"$(cat {path})\" = fixture",
+            expected_verification_result="success",
+            feasibility_proof_requirements=(), feasibility_proof_references=(),
+        )
+        write_dependency_manifest(epic, DependencyManifestDraft(target, None, False, (entry,)),
+                                  root=root, expected_revision=0)
+        return archive
+
+    archive = declare("epic_001")
+    assert not run_dependency_check(epic_id="epic_001", root=root)["check"]["ready"]
+    assert not archive.exists()
+    approve_dependency_installations("epic_001", ("dep_tool",), root=root,
+                                    approver=AuthenticatedHuman("operator"))
+    assert run_dependency_check(epic_id="epic_001", root=root)["check"]["ready"]
+    assert archive.read_text() == "fixture"
+
+    assert declare("epic_002") == archive
+    result = run_dependency_check(epic_id="epic_002", root=root)
+    assert result["check"]["ready"]
+    assert result["software_dependency_status"]["dependencies"][0]["installation_approval"]["state"] == "missing"
+
+    archive.write_text("unexpected")
+    assert declare("epic_003") == archive
+    assert not run_dependency_check(epic_id="epic_003", root=root)["check"]["ready"]
+    assert archive.read_text() == "unexpected"
+    archive.unlink()
+    assert not run_dependency_check(epic_id="epic_003", root=root)["check"]["ready"]
+    assert not archive.exists()
 
 
 def prepare(tmp_path):
