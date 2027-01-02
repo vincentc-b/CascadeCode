@@ -2,7 +2,7 @@
 id: task_068_002_002
 title: Independently verify planning recovery and pinned architecture on the delivered revision
 tier: task
-status: backlog
+status: cancelled
 parent: feat_068_002
 children: []
 depends_on:
@@ -11,7 +11,7 @@ owners:
 - swe
 skills:
 - skills/ui-design/SKILL.md
-parent_rev: 35bce7566774fb5168318f7c21ea5fbc72343f2c
+parent_rev: d24002dc438dec5580afcf5309df700794e6dbf5
 created: '2027-01-02'
 updated: '2027-01-02'
 provider: codex
@@ -40,6 +40,10 @@ accepted_selection:
   inventory_identity: sha256:46f4f3c62f2dd0edee602e94027326f2fb33e146bc379fd8b06ddc16086ffd06
   configuration_identity: sha256:599f87618310685e2113a8a01cdad110705345bf97b175ace1c0f9bf9100f964
   selection_fingerprint: sha256:25c76bd1fde381099d2120844bb90f4bbf1df58e8c2c2c6ba7e8baf0af6ab5bf
+cancellation_reason: 'Feature requested replacement by task_068_002_004. The independent browser evidence resolves the board race and duplicate refusal. Reuse those results. One revision-specific deliverable remains: both local architecture publications and their source previews used verifier merge 442dc0669a2ae6e9928d669895679cd1173e2245. The assigned integrated Feature revision is c89439fbecfe6bd813f884d5ff5017519b577eec. Git confirms the only tree differences are independent evidence, so the behavioral findings stand, but the snapshots identify a different commit. Reproduce by opening pinned source in either reported snapshot and checking its provenance. In the disposable navigation repository, explicitly select c89439fbecfe6bd813f884d5ff5017519b577eec as the publication input and expected preview revision. Record the resulting snapshot ID and navigation, reload, source and reuse results in the evidence. This is the only remaining correction.'
+cancelled_at: '2027-01-02T04:09:14.212511+00:00'
+cancellation_request_id: task-review:task_068_002_004
+cancellation_step: complete
 ---
 # Independently verify planning recovery and pinned architecture on the delivered revision
 

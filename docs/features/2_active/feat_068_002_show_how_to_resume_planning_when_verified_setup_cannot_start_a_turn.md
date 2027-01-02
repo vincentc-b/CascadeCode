@@ -7,6 +7,8 @@ parent: epic_068
 children:
 - task_068_002_001
 - task_068_002_002
+- task_068_002_003
+- task_068_002_004
 depends_on:
 - feat_068_001
 owners:
@@ -104,6 +106,8 @@ Use Operate mode for local operators on the board and /plan shared Dependencies 
 Drive the real panel through approval, successful verification and a controlled drain before background submission. Require zero turns, visible saved approval and recovery, then reopen and retry to one turn with one setup. Compare queued separately. Reuse current direct and forwarded normal success. Record revision, actual controls, response, counts, receipts and dispositions. Validate source contract, supported render, component drill-down, Code navigation back and deep links, pinned sources, stale symbols and ownership failures, bounded cold and warm reuse. Keep accepted evidence intact and refresh publication references on movement.
 
 ## Task breakdown
+- task_068_002_004
+- task_068_002_003
 
 - task_068_002_001 delivers the shared flow, regression coverage and candidate reconciliation.
 - task_068_002_002 depends on task_068_002_001 and independently verifies that candidate with the same UI skill. Return material findings to the implementation owner and check corrections before publication.
@@ -119,3 +123,7 @@ Package review reports incomplete acquisition metadata. Existing verified toolin
 ## Decision log
 
 None yet.
+
+## Closeout
+
+Completed child work: `task_068_002_001` (Make declined planning recoverable from Dependencies on board and plan), `task_068_002_003` (Keep planning feedback visible through live board refreshes), `task_068_002_004` (Independently verify planning recovery and pinned architecture on the delivered revision). Reconciled child cancellations: `task_068_002_002` (Independently verify planning recovery and pinned architecture on the delivered revision).

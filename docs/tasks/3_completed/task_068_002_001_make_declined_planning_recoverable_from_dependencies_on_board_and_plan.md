@@ -2,7 +2,7 @@
 id: task_068_002_001
 title: Make declined planning recoverable from Dependencies on board and plan
 tier: task
-status: active
+status: completed
 parent: feat_068_002
 children: []
 depends_on: []
