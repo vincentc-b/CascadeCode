@@ -282,8 +282,8 @@ def test_late_minted_feature_approval_and_single_dispatch_e2e(
             assert len(_task_dispatch_events("task_051_006_001", root=root)) == 0
             assert task_phase() is None
 
-            move_doc("feat_051_005", "completed", root=root)
-            commit_board(root, "complete and verify predecessor")
+            completion_sha = move_doc("feat_051_005", "completed", root=root)
+            assert completion_sha
             outcomes = reconcile_approval_dispatch(root)
             assert outcomes["features"] == ["feat_051_006"], outcomes
             assert wait_for_background_kickoffs(timeout=15)
