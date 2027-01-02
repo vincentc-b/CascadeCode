@@ -1640,6 +1640,11 @@ def epic_review_snapshot_to_dict(snapshot: EpicReviewSnapshot) -> dict[str, Any]
             if inspection["state"] == "blocked":
                 delivery["trunk_sync"]["state"] = "failed"
     if snapshot.verified_closure and verified_evidence:
+        if sync.get("retirement_pending") is True:
+            delivery["trunk_sync"].update(
+                retirement_pending=True, reason=_bounded_delivery_text(sync.get("reason"), 500),
+                prerequisite=_bounded_delivery_text(sync.get("prerequisite"), 500),
+            )
         # CI and local checkout diagnostics cannot undo proven remote delivery.
         delivery["accepted_merge"]["state"] = "accepted"
         delivery["verified_closure"] = {"state": "verified", "verified": True}

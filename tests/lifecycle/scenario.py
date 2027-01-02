@@ -69,6 +69,7 @@ def seed_lifecycle_scenario(
     *,
     ids: LifecycleScenarioIds = DEFAULT_SCENARIO_IDS,
     git: bool = True,
+    single_feature: bool = False,
 ) -> LifecycleScenario:
     """Create a disposable repo with approval + dependency gating primed."""
 
@@ -83,6 +84,11 @@ def seed_lifecycle_scenario(
         encoding="utf-8",
     )
     enable_scenario_automation(root)
+    if single_feature:
+        with (root / "cascade.toml").open("a") as config:
+            config.write('task_review_rounds = 1\nmandatory_review_checks = ["Recovery contract"]\n'
+                         '[validation]\nreview_command = ["python", "-m", "pytest", "-q"]\n'
+                         'review_timeout_seconds = 30\n')
     selection = configure_dispatch_provider(monkeypatch, root)
     add_doc(
         root,
@@ -112,7 +118,11 @@ def seed_lifecycle_scenario(
         parent=ids.epic,
         children=[ids.task_gate],
     )
-    approve_feature(ids.feature_gate, root=root)
+    if single_feature:
+        from tests.support import approve_epic_plan_when_ready
+        approve_epic_plan_when_ready(ids.epic, root=root)
+    else:
+        approve_feature(ids.feature_gate, root=root)
     gate_root = (
         integration_worktree_path("feature", ids.feature_gate, trunk=root) if git else root
     )
@@ -131,6 +141,8 @@ def seed_lifecycle_scenario(
         )
         commit_board(gate_root, message="Commit the Feature proposal before Task admission")
     reconcile_approval_dispatch(root)
+    if single_feature:
+        return LifecycleScenario(root=root, ids=ids)
     # The gate checkout must not inherit a second, stale copy of the follow
     # plan. Add the follow-up to its Epic owner after gate dispatch.
     add_doc(

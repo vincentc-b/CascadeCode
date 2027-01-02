@@ -118,10 +118,19 @@ def test_verified_epic_snapshot_keeps_independent_closure_receipts(
         verified_closure=True,
     )
 
+    deferred = replace(snapshot, sync_receipt={
+        **snapshot.sync_receipt, "retirement_pending": True, "reason": "checkout dirty",
+        "prerequisite": "Save local changes",
+    })
+    delivery = epic_review_snapshot_to_dict(deferred)["delivery"]
+    assert delivery["trunk_sync"]["retirement_pending"]
+    assert delivery["trunk_sync"]["prerequisite"] == "Save local changes"
+    assert delivery["verified_closure"]["verified"] and not delivery["next_prerequisite"]
     pending = replace(snapshot, stage="implementation_review_pending", verified_closure=False)
     assert persist_epic_review_snapshot("epic_001", pending, root=root)
     assert persist_epic_review_snapshot("epic_001", snapshot, root=root, expected=pending)
     assert not persist_epic_review_snapshot("epic_001", pending, root=root, expected=pending)
+    assert not persist_epic_review_snapshot("epic_001", pending, root=root)
     assert refresh_epic_review_snapshot("epic_001", root=root) == snapshot
 
     assert epic_review_snapshot("epic_001", root=root) == snapshot
@@ -147,8 +156,6 @@ def test_verified_merge_survives_incomplete_checkout_and_ci_diagnostics(
                     "source_branch": "epic/epic_001",
                     "target_branch": "main",
                     "forge_state": "merged",
-                    "current_generation": 3,
-                    "observation_identity": "observation-3",
                     "accepted_merge_sha": "a" * 40,
                     "observed_target_sha": "b" * 40,
                     "post_merge_ci": {"state": "green"},
@@ -165,6 +172,7 @@ def test_verified_merge_survives_incomplete_checkout_and_ci_diagnostics(
 
     assert loaded is not None
     assert loaded.verified_closure
+    assert persist_epic_review_snapshot("epic_001", loaded, root=root, expected=loaded)
     delivery = epic_review_snapshot_to_dict(loaded)["delivery"]
     assert delivery["merge_ci"]["state"] == "unavailable"
     assert delivery["trunk_sync"]["state"] == "unavailable"
@@ -212,8 +220,8 @@ def test_health_poll_preserves_exact_epic_close_evidence(tmp_path: Path) -> None
 
 
 @pytest.mark.parametrize("missing", [
-    {"forge_state": "closed"}, {"observation_identity": None}, {"review_url": None},
-    {"target_branch": None}, {"source_branch": None}, {"generation": 0},
+    {"forge_state": "closed"}, {"review_url": None},
+    {"target_branch": None}, {"source_branch": None},
 ])
 def test_verified_epic_snapshot_requires_observed_merge(missing) -> None:
     with pytest.raises(ValueError, match="merged review observation"):

@@ -150,12 +150,21 @@
       review.accountable_epic_id || check.owner_id || "unknown";
     const pending = restoration.state === "pending" || restoration.state === "stale";
     let next = recovery.operation || review.next_prerequisite || check.next_prerequisite || "unknown";
-    if (pending) next = restoration.reason || "verify_original_mandatory_checks";
+    if (pending && !repair.owner_stage) next = restoration.reason || "verify_original_mandatory_checks";
     if (check.outcome === "unavailable" && check.next_prerequisite) next = check.next_prerequisite;
     if (review.next_prerequisite === "refresh_review_observation") next = review.next_prerequisite;
     const stage = repair.blocker?.label || repair.owner_stage || (repair.phase === "verified" && !repair.verified ?
       "verification_unavailable" : repair.phase || review.delivery_status);
     const operations = {
+      owner_review_resolution: "The team will resolve the issue in its checkout",
+      answer_open_operator_decision: "Answer the open decision to resume this repair",
+      await_candidate_validation: "Wait for local validation to finish",
+      inspect_repair_attempts: "Review the failed attempts and reconcile the owned checkout before retrying",
+      confirm_source_publication: "Confirm the new commit on the registered review",
+      independent_review_verification: "Wait for checks on the published commit",
+      reconcile_original_incident_budget: "Restore the original repair allowance record",
+      extend_original_incident_budget: "Review the attempts and authorize a finite extension of this repair",
+      wait_for_incident_backoff: "Cascade will retry when the delay expires",
       publish_repair_review: "Publish the repair to the original review",
       independent_review_repair_postcheck_pending: "Independently verify the published repair",
       refresh_exact_merge_checks: "Refresh checks for the accepted merge",

@@ -104,12 +104,12 @@ def _authorization(
         or not all(isinstance(item, str) and item for item in [*refs, *shas])
     ):
         raise PermissionError("review resolution authorization is invalid")
-    from cascade.review_rebase import _conflict_heads, _review_records
+    from cascade.review_rebase import _repair_heads, _review_records
 
     worktree = Path(worktree_raw).resolve()
     heads = shas[0], shas[1]
     if team_kind == "epic_team":
-        heads = _conflict_heads(request, _review_records(trunk).get(team_id, {}), worktree, heads)
+        heads = _repair_heads(request, _review_records(trunk).get(team_id, {}), worktree, heads)
     return worktree, refs[0], refs[1], heads
 
 
@@ -231,7 +231,7 @@ def _refresh_team_target(action_id, team_id, trunk, worktree, source, target, he
     from cascade.review_health import _fetch_review_heads
 
     request = (resolution_action(action_id, root=trunk) or {}).get("request") or {}
-    if (request.get("source") != "epic_031_recovery" or request.get("check_generation")
+    if (request.get("source") != "epic_031_recovery"
             or source != f"epic/{team_id}"):
         return
     record = review_record_for_feature(team_id, root=trunk) or {}
@@ -320,13 +320,19 @@ def resolve_owned_review_conflict(
         if tuple(_remote_head(worktree, "origin", ref) for ref in (source, target)) != heads:
             return wait("remote_heads_changed")
         checkpoint = _merge_checkpoint(existing or {})
+        request = (resolution_action(action_id, root=trunk) or {}).get("request") or {}
         if head and all(_is_ancestor(worktree, sha, head) for sha in heads):
-            if mechanical and not checkpoint:
+            if mechanical and not checkpoint and not request.get("check_generation"):
                 return wait("exact_mechanical_merge_required")
             if local_review_resolution_ready(action_id, team_kind=team_kind, team_id=team_id, root=trunk):
                 return {"action_id": action_id, "recovery_state": "local_resolution_ready"}
             return wait("local_resolution_not_ready")
-        if head != heads[0]:
+        # A CI correction may be a series of ordinary commits. Preserve the
+        # registered source and every local commit when integrating the base.
+        if head != heads[0] and not checkpoint and request.get("check_generation"):
+            if team_kind != "epic_team" or not head or not _is_ancestor(worktree, heads[0], head):
+                return wait("source_head_changed")
+        elif head != heads[0]:
             # Integrate the next target on top of proven local work. A
             # team's direct Git merge has no tool checkpoint.
             if not checkpoint and (
@@ -405,8 +411,11 @@ def local_review_resolution_ready(
         except PermissionError:
             return False
         from cascade.review import review_record_for_feature
+        from cascade.review_health import epic_repair_current
+
         record = review_record_for_feature(team_id, root=trunk) or {}
-        if (record.get("periodic_check") or {}).get("material_generation") != request["check_generation"]:
+        obligation = (existing.get("recovery") or {}).get("evidence", {}).get("check_request") or {}
+        if not epic_repair_current(record, obligation):
             return False
         if _git(worktree, "rev-parse", "HEAD") == heads[0]:
             return False
@@ -505,11 +514,22 @@ def reconcile_review_publication(
             return None
         # Unversioned legacy admissions did not record a forge adapter. Modern
         # records require both the review observation and Git's advertised refs.
+        current_target = heads[1]
         if record.get("forge"):
             observed = snapshot if snapshot is not None else _fresh_review_snapshot(record, root=root)
-            if not _matches_review_pair(observed, record, candidate, heads[1]):
+            current_target = observed.get("target_revision")
+            if not current_target or not _matches_review_pair(observed, record, candidate, current_target):
                 return None
-        if tuple(_remote_head(worktree, "origin", ref) for ref in (source, target)) != (candidate, heads[1]):
+            if current_target != heads[1]:
+                # Discover the source write even if the target moved afterwards.
+                # Its green receipt still applies only to the old pair.
+                from cascade.review_health import _fetch_review_heads
+
+                if (team_kind != "epic_team"
+                        or _fetch_review_heads(worktree, source, target) != (candidate, current_target)
+                        or not _is_ancestor(worktree, heads[1], current_target)):
+                    return None
+        if tuple(_remote_head(worktree, "origin", ref) for ref in (source, target)) != (candidate, current_target):
             return None
         operation_id = str(receipt["operation_id"])
         if not record_observed_review_publication(action_id, operation_id, candidate, root=root):
@@ -522,8 +542,37 @@ def reconcile_review_publication(
 def publish_team_review_resolution(
     action_id: str, *, team_kind: TeamKind, team_id: str, root: Path
 ) -> dict[str, object]:
-    """Test and lease-publish a team-owned branch after its conflict is resolved."""
+    """Retry one target race in the same turn. Further advances resume on poll."""
+    from cascade.review_rebase import _remote_head
 
+    trunk = locate_trunk(root)
+    result = _publish_candidate(action_id, team_kind=team_kind, team_id=team_id, root=trunk)
+    if team_kind != "epic_team" or result.get("reason") not in {
+        "target_remote_changed", "remote_heads_changed", "review_observation_changed",
+        "owner_authority_changed", "authorization_changed",
+    }:
+        return result
+    action = load_action(action_id, root=trunk) or {}
+    generations = action.get("review_publication_generations") or []
+    if not generations or action.get("recovery_state") != "awaiting_owner_decision":
+        return result
+    prior = generations[-1]["identity"]["observed_heads"]
+    try:
+        worktree, source, target, _ = _current_owner_authority(
+            action_id, team_kind=team_kind, team_id=team_id, trunk=trunk,
+        )
+    except (PermissionError, ValueError, RuntimeError, BoardError):
+        return result
+    if (_remote_head(worktree, "origin", source) != prior[0]
+            or _remote_head(worktree, "origin", target) in (None, prior[1])):
+        return result
+    return _publish_candidate(action_id, team_kind=team_kind, team_id=team_id, root=trunk)
+
+
+def _publish_candidate(
+    action_id: str, *, team_kind: TeamKind, team_id: str, root: Path
+) -> dict[str, object]:
+    """Validate and lease-publish one immutable candidate on the owned branch."""
     trunk = locate_trunk(root)
     existing = load_action(action_id, root=trunk)
     if existing is not None and existing.get("action_kind") == "review_health":
@@ -598,7 +647,6 @@ def publish_team_review_resolution(
 
     request = (resolution_action(action_id, root=trunk) or {}).get("request") or {}
     if (team_kind == "epic_team" and request.get("source") == "epic_031_recovery"
-            and not request.get("check_generation")
             and (heads[1] != request.get("observed_target_head")
                  or _remote_head(worktree, "origin", target_ref) != heads[1])):
         # Let the owner continue between polls without automatically choosing
@@ -987,8 +1035,10 @@ def publish_team_review_resolution(
         if fresh.get("forge"):
             snapshot = _fresh_review_snapshot(fresh, root=trunk)
             if not _matches_review_pair(snapshot, fresh, *heads):
+                target_now = snapshot.get("target_revision")
+                moved = target_now and _matches_review_pair(snapshot, fresh, heads[0], target_now)
                 raise ActionFailure("owner_decision", "The original forge review changed or is unavailable.",
-                                    metadata={"reason": "review_observation_changed"})
+                                    metadata={"reason": "target_remote_changed" if moved else "review_observation_changed"})
             from cascade.review_health import review_check_obligations
             policy = snapshot.get("required_check_policy") or {}
             if review_check_obligations(policy) != review_check_obligations(review_policy):
@@ -997,9 +1047,9 @@ def publish_team_review_resolution(
             if request.get("check_generation"):
                 obligation = (load_action(action_id, root=trunk)["recovery"]["evidence"]
                               .get("check_request") or {})
-                from cascade.review_health import original_check_failure_current
+                from cascade.review_health import epic_repair_current
 
-                if not original_check_failure_current(snapshot, obligation):
+                if not epic_repair_current(snapshot, obligation):
                     raise ActionFailure("owner_decision", "The recorded mandatory failure changed.",
                                         metadata={"reason": "review_acceptance_changed"})
         from cascade.review_rebase import _remote_head

@@ -180,11 +180,12 @@ each retired Task independently: an automatic replacement cannot erase valid
 operator proof, and valid automatic evidence cannot excuse missing or forged
 operator feedback.
 
-Once the Feature checkout retires, Watchdog can prune its queue. Only
+Feature publication and closeout use the original review events. After
+acceptance and retirement the existing completion receipt covers the direct
+Feature delivery in its Epic. Watchdog can prune the queue. Later changes
+to a delivered file are ordinary engineering work.
 [Epic checkout retirement](../workspace/DESIGN.md#work-ownership-and-retirement)
-can then use the completed direct review receipt and accepted publication
-to verify the replacement. Feature closeout and publication still require
-the original review events.
+checks the integrated branch without replaying those Task decisions.
 
 ```mermaid
 flowchart LR
@@ -580,7 +581,11 @@ Record revisions and checks when supplied. After notification,
 [Workspace](../workspace/DESIGN.md#remote-trunk-inspection-and-synchronization)
 can fast-forward a clean checkout to a current target containing the merge.
 Missing merge SHA, local edits or divergence defer maintenance. Destructive
-retirement still requires local ancestry, checkout and descendant proofs.
+retirement still requires local ancestry, authorized checkout and terminal
+documents at both ends. A verified colocated Epic merge covers descendants.
+A stale writer cannot reverse the merge. The [registry](../review.py)
+retains the accepted route while CI and maintenance can change independently.
+The existing sync record reports an outstanding retirement prerequisite.
 The [completion sweep](../completion_reconcile.py) retries retained Epic
 checkouts without another merge decision. Offline promotion keeps its local
 checks because it has no forge receipt.

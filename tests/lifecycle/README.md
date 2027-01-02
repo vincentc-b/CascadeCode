@@ -8,6 +8,35 @@ forge supplies no merge-commit CI for Features. It supplies exact product
 merge checks after the Epic lands. [The scope test](../test_ci.py) exercises
 the three CI paths in a temporary Git repository. See [local reproduction](../../README.md#run-the-recovery-contract-locally).
 
+## Controller transitions
+
+Run the [continuous delivery and recovery journeys](test_controller_journey.py)
+from the repository root. The normal run includes two bounded seeds.
+The environment variable selects a specific failing trace or a longer campaign.
+
+```bash
+python -m pytest -q tests/lifecycle/test_controller_journey.py
+CASCADE_CONTROLLER_SEEDS=427 python -m pytest -xsv tests/lifecycle/test_controller_journey.py -k interruptions
+CASCADE_CONTROLLER_SEEDS=1,2,3,4,5,6 python -m pytest -q tests/lifecycle/test_controller_journey.py -k interruptions
+python -m pytest -q tests/test_review_health.py -k normalized_epic
+```
+
+The [driver](controller.py) uses disposable Git worktrees, a bare remote,
+a host clone, a scripted forge and a controlled poll clock. Approval, Task
+review, replacement, publication, queue pruning, HTTP Recheck and automatic
+observation use production paths. A restart clears volatile scheduling state.
+The Linux interruption case exits a separate publisher after the actual push
+and before acknowledgement. A second fault prevents the completion event
+append after merge confirmation. The test checks that reconciliation recovers
+both operations exactly once while preserving operator edits.
+
+Seeded tests permute observations before admission, repeat checks on the
+same owner and vary where the target advances. Pytest captures the seed
+and event trace on failure. The fixed sequence checks ancestry and eventual
+completion under stable conditions. The focused review tests also exercise
+the metered provider adapter and races inside validation and publication.
+No live forge credentials or running War Room are needed.
+
 ## Automatic Epic closure
 
 Run the [monitor and checkout journey](test_operator_trunk_closure_journey.py)

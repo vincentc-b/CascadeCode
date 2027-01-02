@@ -257,8 +257,6 @@ def epic_verified_closure_evidence_complete(snapshot: EpicReviewSnapshot) -> boo
     return bool(
         snapshot.stage == "completed"
         and snapshot.forge_state == "merged"
-        and snapshot.generation > 0
-        and snapshot.observation_identity
         and snapshot.review_url
         and snapshot.source_branch
         and snapshot.target_branch
@@ -2581,13 +2579,21 @@ def _update_record(
             existing = {}
         elif only_if_absent and existing:
             return dict(existing)
-        # Readers drop an old verification flag when its evidence is incomplete.
-        # Use the same snapshot under the lock so fresh proof can repair the row.
-        if (
-            expected_epic_snapshot is not None
-            and epic_review_snapshot_from_record(existing) != expected_epic_snapshot
-        ):
-            return None
+        # A stale writer cannot undo an accepted merge, even if it did not
+        # supply an expected snapshot. CI and maintenance remain writable.
+        if expected_epic_snapshot is not None or existing.get("verified_closure") is True:
+            current = epic_review_snapshot_from_record(existing)
+            if expected_epic_snapshot is not None and current != expected_epic_snapshot:
+                return None
+            if current and current.verified_closure:
+                terminal = {
+                    "kind": "epic_close", "stage": "completed", "verified_closure": True,
+                    "forge_state": "merged", "closed": True, "url": current.review_url,
+                    "review_url": current.review_url, "source_branch": current.source_branch,
+                    "target_branch": current.target_branch, "accepted_merge_sha": current.accepted_merge_sha,
+                }
+                if any(changes.get(k, value) != value for k, value in terminal.items()):
+                    return None
         if expected_generation is not None and (
             int(existing.get("current_generation") or 0) != expected_generation
             or existing.get("url") != expected_url
@@ -3153,27 +3159,21 @@ def _completed_direct_review(
             or record.get("target_branch") != integration_branch("epic", feature.parent)
             or record.get("source_branch") != integration_branch("feature", feature_id)
             or record.get("completion_receipt") != _completion_identity(record)
-            or not _proven_acceptance(record, trunk)
+            or not _accepted_current_generation(record)
             or get_integration_worktree(trunk, "feature", feature_id) is not None):
         return False
     repair = latest_feature_repair_records([feature_id], root=trunk).get(feature_id)
     if repair and (repair.get("phase") != "verified" or repair.get("action_id") != record.get("action_id")):
         return False
-    if not repair and record.get("action_id"):
-        return False
-    # A lifecycle push can advance the Epic after the merge. Observe that
-    # transition once, preserving the accepted merge and verification.
+    # Later Epic commits can intentionally evolve delivered files. The
+    # accepted merge must still belong to that Epic's history.
     entry = get_integration_worktree(trunk, "epic", feature.parent)
     tip = head_sha(entry.path) if entry else None
     if not tip:
         return False
-    if observed_target is None:
-        if tip != record["observed_target_sha"]:
-            return False
-        observed_target = tip
-    elif not _git_ref_ancestor(trunk, observed_target, tip):
+    if observed_target and not _git_ref_ancestor(trunk, observed_target, tip):
         return False
-    return _git_ref_ancestor(trunk, record["accepted_merge_sha"], observed_target)
+    return _git_ref_ancestor(trunk, record["accepted_merge_sha"], observed_target or tip)
 
 
 def _record_feature_closeout(feature_id: str, record: dict[str, object], trunk: Path) -> None:
@@ -3224,7 +3224,6 @@ def _delivery_projection(
     repair_generation = int(repair.get("generation") or 0) if repair else 0
     generation = max(record_generation, repair_generation)
     review_url = str(record.get("url") or "") if record else ""
-    completed_event = _feature_completion_recorded(feature_id, parent_id, trunk)
     terminal = _supported_terminal_phase(meta, record, board)
 
     phase: FeatureDeliveryPhase
@@ -3262,10 +3261,11 @@ def _delivery_projection(
             and integration_anchor
             and _git_ref_ancestor(trunk, integration_anchor, target_branch)
         )
-        if (target_integrated and meta and meta.status == "completed"
+        completed_event = bool(
+            target_integrated and meta and meta.status == "completed"
             and record.get("target_branch") == target_branch
-            and record.get("completion_receipt") == _completion_identity(record)):
-            completed_event = True
+            and record.get("completion_receipt") == _completion_identity(record)
+        )
         # The Epic branch and queue can both disappear after closure. Its
         # verified merge remains the durable integration target for this PR.
         if exact_generation and meta and meta.status == "completed" and not (target_integrated and completed_event):
@@ -3285,6 +3285,9 @@ def _delivery_projection(
                 trunk, integration_branch("feature", feature_id), target_branch
             )
         )
+
+        if not completed_event and (target_integrated or local_integrated):
+            completed_event = _feature_completion_recorded(feature_id, parent_id, trunk)
 
         if record and record.get("acceptance_wait"):
             phase = "merge_verification_pending"
@@ -4262,10 +4265,51 @@ def feature_review_view(feature_id: str, *, root: Path) -> dict[str, object] | N
     return feature_review_views([feature_id], root=root)[feature_id]
 
 
+def _epic_owner_stage(action, root):
+    """Describe the existing owner without admitting work or polling the forge."""
+    from cascade.task.action_recovery import ActionRecoveryError
+    from cascade.task.incident_budget import read_incident_budget
+    from cascade.task.operator_decisions import has_current_operator_request
+    from cascade.workspace.kickoff import graph_turn_owner_is_live
+
+    recovery = action["recovery"]
+    phase = action.get("recovery_state")
+    if phase == "completed":
+        return "waiting_for_ci", "independent_review_verification"
+    if recovery.get("human_blocker") or has_current_operator_request(action):
+        return "operator_decision_required", "answer_open_operator_decision"
+    if phase == "running":
+        generations = action.get("review_publication_generations") or []
+        candidate = generations and (generations[-1].get("identity") or {}).get("source_head")
+        if candidate and any(
+            str(row.get("checkpoint_id")).startswith("source-publication:")
+            and (row.get("shas") or {}).get("candidate") == candidate
+            for row in action.get("checkpoints", []) if isinstance(row, Mapping)
+        ):
+            return "publishing", "confirm_source_publication"
+        return "validating", "await_candidate_validation"
+    if action.get("incident_budget_id"):
+        try:
+            budget = read_incident_budget(action["incident_budget_id"], root=root)
+        except ActionRecoveryError:
+            budget = None
+        if not budget:
+            return "allowance_unavailable", "reconcile_original_incident_budget"
+        if budget["status"] == "exhausted":
+            return "allowance_exhausted", "extend_original_incident_budget"
+        if budget.get("next_eligible_at"):
+            return "waiting_for_retry", "wait_for_incident_backoff"
+    if phase == "blocked":
+        return "publication_blocked", "inspect_repair_attempts"
+    if graph_turn_owner_is_live(recovery["owning_team"]["work_id"]):
+        return "investigating", "owner_review_resolution"
+    return "repair_requested", "owner_review_resolution"
+
+
 def _epic_recovery_projection(
-    epic_id: str, record: Mapping[str, object], actions: list[dict],
+    epic_id: str, record: Mapping[str, object], actions: list[dict], *, root: Path,
 ) -> dict[str, object]:
-    """Join only an owner- and exact remote-pair-matched durable review action."""
+    """Show the owner across target refreshes. Admission still needs the exact pair."""
     evidence = _review_evidence_projection(record, None)
     identity = {
         "review_url": record.get("url"),
@@ -4321,8 +4365,10 @@ def _epic_recovery_projection(
                 and type(facts.get("review_generation")) is int
                 and facts.get("review_generation") == identity["observed_review_generation"]
                 and isinstance(action.get("action_id"), str) and 0 < len(action["action_id"]) <= 512
-                and all(facts.get(key) == value for key, value in pair.items())):
-                matched.append(action)
+                and all(facts.get(key) == value for key, value in pair.items() if key != "target_sha")
+                and re.fullmatch(r"[0-9a-f]{40}", str(facts.get("target_sha")))):
+                if facts["target_sha"] == pair["target_sha"] or action.get("recovery_state") != "completed":
+                    matched.append(action)
     repair = _repair_projection(None)
     prerequisite = _review_recovery_prerequisite(evidence)
     if (len(matched) == 1 and evidence.get("freshness") == "current"
@@ -4331,9 +4377,10 @@ def _epic_recovery_projection(
         action = matched[0]
         phase = action.get("recovery_state")
         repair.update(action_id=action.get("action_id"), generation=identity["observed_review_generation"],
-                      phase=phase, requested=True, admitted=True,
+                      phase=phase, requested=True,
+                      admitted=action["recovery"]["evidence"]["target_sha"] == pair["target_sha"],
                       executing=phase == "running", waiting=phase != "running")
-        prerequisite = "independent_review_verification" if phase == "completed" else "owner_review_resolution"
+        repair["owner_stage"], prerequisite = _epic_owner_stage(action, root)
     elif not complete or len(matched) > 1 or evidence.get("freshness") != "current":
         prerequisite = "refresh_review_observation"
     elif evidence.get("health_reason") == "merge_conflict":
@@ -4352,9 +4399,11 @@ def _epic_recovery_projection(
                         and isinstance(a.get("recovery"), Mapping)
                         and a["recovery"].get("owning_team") == {"kind": "epic_team", "work_id": epic_id}), None)
     periodic = _periodic_review_projection(epic_id, record, evidence, publication)
-    if publication and periodic["restoration"]["state"] in {"restored", "pending"}:
+    if not repair["requested"] and publication and periodic["restoration"]["state"] in {"restored", "pending"}:
         repair.update(action_id=publication["action_id"], generation=identity["observed_review_generation"],
                       requested=True, admitted=True, phase=publication.get("recovery_state"))
+    if not repair.get("owner_stage") and evidence.get("health_state") == "pending":
+        repair["owner_stage"] = "waiting_for_ci"
     if record.get("periodic_check") is not None and (periodic["outcome"] == "unavailable" or not prerequisite):
         prerequisite = periodic.get("next_prerequisite") or prerequisite
     completed = record.get("stage") == "completed" and record.get("verified_closure") is True
@@ -4435,7 +4484,7 @@ def feature_review_views(
         record = state.get(feature_id)
         if isinstance(record, dict) and record.get("kind") == "epic_close":
             views[feature_id] = _epic_recovery_projection(
-                feature_id, record, epic_actions if feature_id in live_epics else []
+                feature_id, record, epic_actions if feature_id in live_epics else [], root=trunk
             )
             continue
         if isinstance(record, dict):

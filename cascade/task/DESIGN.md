@@ -579,9 +579,12 @@ canonical action for an owning team event and constructs an
 `IncidentProviderTurn`; [`_mandatory_child_turn`](swe_turn.py) binds the
 reserved repair Task to that same allowance using its durable attempt,
 validation retry and any review decision that returned the work. Both entry points require a fresh actionable
-persisted observation of the same material; an expired observation cannot
-launch a paid turn even if its digest is unchanged. A fresh matching observation
-retains the same budget and claim. The provider boundary reserves the operation before
+persisted observation. An expired observation cannot launch a paid turn.
+A forward Epic target refresh or a rerun of the same failing obligation
+retains the same budget and claim. Local validation consumes tool allowance.
+Polling and push discovery spend no provider turns. A confirmed target
+race preserves its physical attempt number and the charge for any completed
+validation. It does not consume the separate engineering failure limit. The provider boundary reserves the operation before
 launch. Identical operation identities, missing current evidence, backoff,
 live claims and exhausted allowance cannot mint new paid turns. The same
 claim is used by the exact review validator and guarded publication; an
@@ -610,7 +613,8 @@ state transition, and closes the unfinished attempt as `owner_decision`. Replay
 checks the stable event identity. Completed attempt history is preserved and the
 same logical action is reused. Live, inaccessible and legacy-unidentified owners
 are not reclaimed. This path does not retry Git or assert that a local merge commit
-was published; the team must inspect the preserved checkout and remote evidence.
+was published. [Publication recovery](../team_review_recovery.py) independently
+checks the source checkpoint, validation and live PR before any retry.
 After the [publication reconciler](../team_review_recovery.py) verifies the
 remote pair, checkpoint and exact validation receipt,
 [`record_observed_review_publication`](action_recovery.py) saves completion

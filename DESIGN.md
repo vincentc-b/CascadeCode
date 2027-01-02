@@ -320,8 +320,7 @@ and generation. For a [mandatory-check repair](cascade/feature/DESIGN.md#deliver
 a Feature team can publish an accepted Task after its work budget runs out.
 The publisher verifies the candidate and board history, then relies on a fresh
 forge run to establish check restoration. New work still needs an allowance.
-An unverified Feature repair holds Feature closeout, Epic publication and
-checkout retirement. Once the published Epic PR merges, the Epic closes.
+An unverified Feature repair holds Feature closeout and Epic publication. Once the published Epic PR merges, the Epic closes.
 Without a
 recognized/authenticated forge CLI, Cascade retains the local merge path for
 offline workspaces.
@@ -420,7 +419,7 @@ force. An unknown policy or a stale run cannot establish success.
 
 `DEC-ROOT-CHECK-001` — Use deterministic observation and independent recheck for
 both review failures and unfinished team handoffs. A confirmed failure warrants
-one durable request to the accountable owner for the material evidence generation.
+one durable request to the accountable team for the open delivery.
 The request must identify the obligation, evidence, permitted repair and success
 predicate. Repeated polls and restart must reuse its claim and finite budget.
 This keeps routine checks free of provider turns and lets the supervisor verify
@@ -1571,7 +1570,21 @@ merge and returns new conflicts to the team. Each publication still validates
 the actual candidate and protects the PR branch against concurrent pushes.
 See [owned review conflict resolution](cascade/DESIGN.md#owned-review-conflict-resolution).
 
-Conflict recovery preserves completed lifecycle documents, validates unique board
+A failing required check and a merge conflict use the same Epic writer.
+A new target or rerun changes the evidence to inspect. It leaves ownership
+and the cumulative allowance intact. After a restart the controller can
+publish a saved correction or discover a completed push from its validation
+and the live source. The [controller journeys](tests/lifecycle/README.md#controller-transitions)
+exercise these transitions through polling and War Room.
+
+Task review and replacement events support active Feature delivery.
+An accepted direct Feature receipt covers its Tasks once the checkout retires.
+Later changes can revise their files. The registered Epic merge ends the
+assignment even when the local board or historical queues are unavailable.
+[Checkout safety](cascade/workspace/DESIGN.md#work-ownership-and-retirement)
+governs physical removal independently.
+
+Recovery preserves completed lifecycle documents, validates unique board
 identities before repository checks, and bounds validation before any remote push.
 The watchdog converts proven-dead publication-process claims into owner recovery
 requests without blindly replaying Git. The detailed requirements, timeout setting,

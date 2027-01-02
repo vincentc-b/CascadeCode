@@ -1228,25 +1228,61 @@ def _github_pr_checks(rows, mr, source, target, root, runner):
     ], root)
     if error or not isinstance(payload, Mapping) or not isinstance(payload.get("workflow_runs"), list):
         return rows
-    runs = {run["check_suite_id"]: run for run in payload["workflow_runs"]
-            if isinstance(run, Mapping) and type(run.get("check_suite_id")) is int
-            and run.get("head_sha") == source and type(run.get("workflow_id")) is int}
-    linked = _github_pair_runs(rows, mr, source, target)
-    def run_for(row):
-        suite = row.get("check_suite")
-        return runs.get(suite.get("id")) if isinstance(suite, Mapping) and type(suite.get("id")) is int else None
+    runs = {}
+    for run in payload["workflow_runs"]:
+        if not isinstance(run, Mapping) or run.get("head_sha") != source:
+            continue
+        suite = run.get("check_suite_id")
+        if type(suite) is not int or suite in runs:
+            return rows
+        runs[suite] = run
 
-    def key(row, run):
-        return row["name"], row["app"]["id"], run["workflow_id"]
-
-    pr_jobs = {key(row, run) for row in rows if row.get("id") in linked
-               and (run := run_for(row)) and run.get("event") == "pull_request"
-               and isinstance(run.get("pull_requests"), list)
-               and any(isinstance(pr, Mapping) and pr.get("number") == int(number)
-                       for pr in (run.get("pull_requests") or []))}
-    return [row for row in rows if not (
-        (run := run_for(row)) and run.get("event") == "push" and key(row, run) in pr_jobs
-    )]
+    linked = set(_github_pair_runs(rows, mr, source, target))
+    selected = []
+    for name in dict.fromkeys(names):
+        matches = [row for row in rows if row["name"] == name]
+        if len(matches) == 1:
+            selected.extend(matches)
+            continue
+        workflow = None
+        candidates = []
+        for row in matches:
+            suite = row.get("check_suite")
+            suite_id = suite.get("id") if isinstance(suite, Mapping) else None
+            run = runs.get(suite_id) if type(suite_id) is int else None
+            if (not run or type(run.get("workflow_id")) is not int or run["workflow_id"] <= 0
+                    or row.get("head_sha") != source):
+                return rows
+            identity = row["app"]["id"], run["workflow_id"]
+            if workflow is not None and workflow != identity:
+                return rows
+            workflow = identity
+            if run.get("event") == "push":
+                continue
+            links = run.get("pull_requests")
+            if (run.get("event") != "pull_request" or row.get("id") not in linked
+                    or not isinstance(links, list)
+                    or not any(isinstance(pr, Mapping) and pr.get("number") == int(number) for pr in links)):
+                return rows
+            candidates.append((row, run))
+        if not candidates:
+            return rows
+        if len(candidates) > 1:
+            # Reopening creates a new workflow run. Completion timestamps
+            # and check IDs cannot order runs (an older job may finish last).
+            executions = {}
+            for _, run in candidates:
+                run_id, ordinal, attempt = (run.get(k) for k in ("id", "run_number", "run_attempt"))
+                if any(type(n) is not int or n <= 0 for n in (run_id, ordinal, attempt)):
+                    return rows
+                if executions.setdefault(ordinal, run_id) != run_id:
+                    return rows
+            if (len(set(executions.values())) != len(executions)
+                    or len({(r["id"], r["run_attempt"]) for _, r in candidates}) != len(candidates)):
+                return rows
+            candidates.sort(key=lambda entry: (entry[1]["run_number"], entry[1]["run_attempt"]))
+        selected.append(candidates[-1][0])
+    return selected
 
 
 def _add_github_review_evidence(
@@ -1854,11 +1890,25 @@ def reconcile_review_observation(snapshot: Mapping[str, object], record: Mapping
         out["unproven_target_source"] = out.get("source_revision")
     health = _review_health(out)
     # Recover a confirmed failure even if an earlier poll lost the target.
-    # Preserve the fence for source-only checks and all success decisions.
+    # A source-only association is sufficient to investigate a failure.
     if _linked_github_failure(out, health, out.get("github_epic_source_runs") or out.get("github_pair_runs")):
         out["review_health"] = health
         return out
-    if out.get("unproven_target_source") and policy.get("required") and health.get("state") in {"green", "failed", "missing", "pending", "approval_only_wait"}:
+    if (out.get("unproven_target_source") and policy.get("required")
+            and health.get("state") in {"green", "failed", "missing", "pending", "approval_only_wait"}):
+        # After an Epic push the base can move again before acknowledgement.
+        # Each observation must prove every job against the current PR pair.
+        # Keep the fence for subsequent source-only or older-base responses.
+        linked = out.get("github_pair_runs") or []
+        rows = out["required_check_results"].get("checks") or {}
+        if (linked and str(out.get("source_branch")).startswith("epic/")
+                and health["state"] in {"green", "pending", "approval_only_wait"}
+                and all(rows[name]["identity"]["producer"] == "github_app"
+                        and rows[name]["generation"] in linked
+                        and (rows[name].get("actual_pass") is True or rows[name]["status"] == "pending")
+                        for name in policy["required"])):
+            out["review_health"] = health
+            return out
         health = {"state": "conflict_or_moving_target", "reason": "current_candidate_pair_unproven"}
     out["review_health"] = health
     return out

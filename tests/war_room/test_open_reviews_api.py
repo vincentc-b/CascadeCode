@@ -1080,12 +1080,26 @@ def test_epic_conflict_projection_shared_and_exact_pair_fenced(war_room_server):
     epic = next(item for column in board["epics"].values()
                 for item in column if item["id"] == "epic_001")
     assert epic["implementation_review"]["recovery"]["repair"] == row["repair"]
+    assert row["repair"]["owner_stage"] == "repair_requested"
+    action["recovery_state"] = "running"
+    action["review_publication_generations"] = [{"identity": {"source_head": source}}]
+    for stage in ("validating", "publishing", "operator_decision_required"):
+        _write_repair(root, action)
+        _, payload = _get_json(f"{base}/api/open-reviews")
+        active = next(row for row in payload["reviews"] if row["id"] == "epic_001")
+        assert active["repair"]["owner_stage"] == stage
+        if stage == "validating":
+            action["checkpoints"] = [{"checkpoint_id": "source-publication:test", "shas": {"candidate": source}}]
+        else:
+            action["recovery"]["human_blocker"] = True
     reviews["epic_001"]["target_head"] = "c" * 40
     _write_reviews(root, reviews)
     _, payload = _get_json(f"{base}/api/open-reviews")
     stale = next(row for row in payload["reviews"] if row["id"] == "epic_001")
     assert not stale["repair"]["admitted"]
     assert not stale["repair"]["verified"]
+    assert stale["repair"]["owner_stage"] == "operator_decision_required"
+    assert stale["next_prerequisite"] == "answer_open_operator_decision"
     # An otherwise matching receipt cannot establish admission without a
     # persisted observation timestamp.
     reviews["epic_001"]["target_head"] = target

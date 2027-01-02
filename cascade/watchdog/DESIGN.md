@@ -650,7 +650,7 @@ owns forge/project policy normalization and check identities.
 
 
 `DEC-WATCHDOG-REVIEW-001`: Reuse the Epic resolution-action handoff for a
-confirmed Epic-to-trunk conflict or current mandatory check failure or mandatory check failure and the generation-bound Feature repair writer
+confirmed Epic-to-trunk conflict or current mandatory check failure and the generation-bound Feature repair writer
 for actionable Feature observations. Neither evidence classification nor a queue
 acknowledgement grants execution authority. Identical material rejoins the
 durable action; changed material must pass fresh admission and the existing
@@ -722,7 +722,7 @@ stale evidence. The independent repair postcheck repeats that rule for the fresh
 source/target pair before the Feature ledger can record verification. Integer
 zero remains a valid generation.
 [_route_actionable_review_health](../review_health.py) dispatches normalized Epic
-conflicts and mandatory failures to [_route_epic_conflict](../review_health.py). That path checks the
+conflicts and mandatory failures to [_route_epic_repair](../review_health.py). That path checks the
 registered Epic checkout and resolved product trunk route, matches persisted and
 fetched remote heads to the forge observation, and permits only clean local source
 descendants. A target advance keeps the same [Epic investigation](../team_review_recovery.py).
@@ -733,7 +733,8 @@ monitor retires that inactive conflict before dispatching a mandatory repair.
 GitHub can report an older PR base while two branch reads agree on a newer tip.
 A conflict is still actionable. A failing mandatory job linked to the same Epic
 PR, source commit and branch names can also trigger investigation. Passing
-results retain the existing target checks. The [tracking tests](../../tests/test_tracking_find.py)
+Epic results after target movement must link every required job to the
+exact PR and both current heads. Source-only success stays unproven. The [tracking tests](../../tests/test_tracking_find.py)
 cover stale bases and wrong PRs. The [review health tests](../../tests/test_review_health.py)
 exercise saved merges, a second conflict and advancement during validation.
 For Feature reviews the router constructs the material identity and calls
@@ -785,8 +786,9 @@ red producer/run rows. The owner receives the precise run inspection step
 instead of arbitrary forge log content; no diagnostic retrieval occurs on
 passive or repeated observations. Observation clock and diagnostic text are
 not idempotency material. [`_route_epic_mandatory`](../review_health.py)
-checks the original approved Epic scope and joins the existing resolution
-action, while Feature uses its existing direct-parent request. Both reuse the
+queues work for the admitted owner of an untouched failing source.
+Either trigger can resume a committed correction on that same action.
+Feature uses its existing direct-parent request. Both reuse the
 original budget; the Feature prepared receipt and Epic action survive a missed
 queue append. A waiting unadmitted Feature request has bounded admission
 rechecks; a live or authority-bearing owner is not replaced. Exhausted
@@ -799,19 +801,21 @@ that interface without introducing a second scheduler or incident ledger.
 An acknowledgement records that the owner entered a turn. If the same
 failure remains current and the Epic is still awaiting an owner decision,
 [`_remind_idle_epic_owner`](../review_health.py) can queue one reminder
-after five minutes without progress. It requires a settled operation and a
-single original inquiry in the event history. The delay starts at the latest action
+after five minutes without progress for each new settled provider turn.
+An observation alone cannot qualify. The delay starts at the latest action
 update, acknowledgement or operation settlement. A live owner, unsettled
 operation, pending human decision or inactive budget prevents the reminder.
 The lifecycle lock and existing event history prevent repeated polls or a
-restart from queuing a second reminder. The [recovery scenario](../../tests/test_review_health.py)
+restart from queuing another reminder for the same settled work. The [recovery scenario](../../tests/test_review_health.py)
 checks the original incident, metered turns, publication and independent
 restoration.
 
 `REQ-WATCHDOG-CHECK-002`: [`record_mandatory_check_restoration`](incident_postcheck.py)
 uses a fresh persisted observation after exact publication. For Epic,
 [`reconcile_epic_check_publication`](incident_postcheck.py) joins the matching
-validator receipt and observed remote pair to
+source checkpoint and settled green validation through
+[shared push discovery](../team_review_recovery.py). A later forward target
+advance leaves the observed source write intact. Discovery binds it through
 [`record_epic_check_publication`](../review.py), a compare-and-set generation
 advance that preserves the previous pins. For Features,
 [`matching_exact_result_receipt`](../review.py) matches the current

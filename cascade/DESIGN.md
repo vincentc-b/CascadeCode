@@ -1060,7 +1060,10 @@ these facts to prove integration. The adapters skip merge-commit check reads
 for those routes. The Epic PR tests the integrated change and is available
 to reviewers immediately. If a GitHub Actions push job shares a PR job name,
 one bounded lookup can identify the PR suite for the same commit, workflow,
-producer and review. Unresolved duplicates remain ambiguous.
+producer and review. Reopening the PR can create multiple matching suites.
+[Tracking](tracking.py) compares workflow run numbers and attempts within
+one producer and workflow, with consistent execution IDs. Ambiguous
+duplicates and unrelated successful jobs cannot establish a pass.
 
 After the Epic merges to product trunk, GitHub checks and statuses or GitLab
 pipelines and jobs are read through every result page for the exact accepted
@@ -1438,7 +1441,13 @@ evidence across colocated and split roots.
 
 `REQ-REVIEW-OWNER-001`: The registered Epic or Feature owner may start a
 local merge through [resolve_owned_review_conflict](team_review_recovery.py).
-The Epic assignment follows the original PR, owner and branches. The initial
+The Epic assignment follows the original PR, owner and branches for both
+conflicts and failed checks. A clean local CI correction can span several
+commits descending from the leased source. Polling can continue it once the
+team stops writing. [Publication](team_review_recovery.py) validates one
+candidate at a time and retries a target race once within the turn. Further
+movement returns to observation. A live writer or a human decision takes
+precedence over resumption. The initial
 observations remain in the action ledger. Each attempt uses the latest confirmed
 descendant of the target and the unchanged remote source lease. The owner can
 refresh the target directly between polls. When the target advances during
@@ -1544,7 +1553,9 @@ Both admission and the final ownership check use
 [`registered_review_id`](resolution_actions.py) in `cascade-teams-code`.
 Some Epic reviews store only the forge URL. In that case the final path
 segment supplies the number. An explicit number takes precedence and the
-original URL, branches, heads, checkout and approval must still match.
+original URL, branches, leased source, checkout and approval must still
+match. [Target refresh](review_rebase.py) accepts a proven forward advance.
+A stale success cannot authorize publication on the changed pair.
 
 The [real Git review-health scenarios](../tests/test_review_health.py)
 exercise exact original-review identity, mandatory policy provenance,
