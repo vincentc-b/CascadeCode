@@ -1573,9 +1573,10 @@ revision. The route is accepted only when the cancelled Task names the exact min
 replacement and the append-only review trail contains the limit-reaching request,
 replacement review, and structurally matching Git merge receipt. The pinned
 Feature-owner history retains either that merge or one normalized first-parent
-Task commit with the same stable patch identity, and a three-way reverse of the
-reviewed transition must still affect the pinned tree rather than already being
-absorbed. The proof rereads the cancelled and completed replacement cards from
+Task commit with the same stable patch identity for the deliverable.
+Publication can include board updates in the last commit. The patch comparison
+excludes the publisher's lifecycle paths on both sides. A three-way reverse
+of the reviewed transition must still affect the pinned tree. The proof rereads the cancelled and completed replacement cards from
 that same commit, and publication omits only the cancelled original while still
 requiring the replacement's Task commit.
 All other cancellations remain governed by the Board's authenticated operator

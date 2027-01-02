@@ -3535,7 +3535,7 @@ code_workspace_persist = element "terminal_doc_persisted_outside_worktree" "Func
     }
 }
 
-code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Checks descendant delivery and the presence of the accepted Epic merge in local HEAD before removing a checkout. Legacy receipts require fresh proof." {
+code_workspace_descendant_proof = element "prove_terminal_retirement" "Function" "Check descendant delivery, including automatic replacements in both checkouts. Require the accepted Epic merge in local HEAD before removal." {
     properties {
         "cascade.semanticId" "element.code.workspace.descendant-proof"
         "cascade.parent" "element.component.workspace"
@@ -10761,7 +10761,7 @@ code_boss_feature_child_gate = element "_all_child_tasks_completed" "Function" "
     }
 }
 
-code_boss_review_replacement_proof = element "review_limit_replacement_satisfies_closeout" "Function" "Shared pinned proof binding a cancelled Task to its terminal review, single minted replacement, completed card, and retained reviewed or normalized Task delivery." {
+code_boss_review_replacement_proof = element "review_limit_replacement_satisfies_closeout" "Function" "Verify the review, replacement and pinned cards. Compare delivery patches excluding publication lifecycle paths and check that the destination retains the work." {
     properties {
         "cascade.semanticId" "element.code.boss.review-replacement-proof"
         "cascade.parent" "element.component.boss"
@@ -11469,6 +11469,12 @@ code_feature_publication_to_history_pin = code_feature_publication_retirements -
 code_boss_review_to_feature_publication = code_boss_review -> code_feature_publication_retirements "Push the verified candidate and adopt it after PR confirmation" {
     properties {
         "cascade.semanticId" "relationship.code-boss-review-to-feature-publication"
+    }
+}
+
+code_workspace_retirement_to_replacement_proof = code_workspace_descendant_proof -> code_boss_review_replacement_proof "Verify a review replacement in the owner and the surviving destination" {
+    properties {
+        "cascade.semanticId" "relationship.code-workspace-retirement-to-replacement-proof"
     }
 }
 
@@ -12501,7 +12507,7 @@ code_feature_adopt = element "adopt_feature_publication" "Function" "After forge
     }
 }
 
-code_feature_publication_tail = element "_build_publication_tail" "Function" "Orders completed deliveries by ancestry and builds the final review tree through an isolated Git index." {
+code_feature_publication_tail = element "_build_publication_tail" "Function" "Order deliveries by ancestry in an isolated Git index. Include the final board changes in the last Task commit." {
     properties {
         "cascade.semanticId" "element.code.feature.publication-tail"
         "cascade.parent" "element.component.feature-team"

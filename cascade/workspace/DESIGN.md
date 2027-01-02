@@ -915,7 +915,15 @@ descendant and its matching parent decision in both the owning checkout and the
 surviving destination. It preserves cancelled status and uses delivery provenance
 checks for completed descendants. If the surviving cancellation or feedback is
 missing, retirement waits for integration and rechecks the persisted records on
-retry. The [Boss closeout contract](../boss/DESIGN.md#child-completion-evidence)
+retry. An automatic review replacement uses the [shared replacement
+proof](../review_limit_replacement.py) in both checkouts. The destination must
+retain the same handoff and completed successor. For an integrated Feature,
+the accepted PR source supplies the first-parent Task history when its merge
+is an ancestor of the destination. The proof still checks the cards and
+retained delivery at the destination revision. The
+[retirement test](../../tests/boss/test_review_limit_replacement_closeout.py)
+also removes the delivered file after merge and verifies that cleanup stops.
+The [Boss closeout contract](../boss/DESIGN.md#child-completion-evidence)
 owns the disposition rule. `cascade-workspace-code` links the physical reader and
 retirement proof to the Board proof. The [real review journey](../../tests/lifecycle/test_operator_trunk_closure_journey.py)
 checks exact descendant survival through checkout removal.
