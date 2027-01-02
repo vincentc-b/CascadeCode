@@ -691,6 +691,8 @@ independent. For example, a team can be idle while Cascade monitors its PR.
 flowchart LR
     P[Planning] --> I[Implementing] --> R[Architect reviews Task]
     R -->|changes, replacement or replan| I
+    R -->|wait for sibling| I
+    I -->|correction integrated and revalidated| R
     R -->|accepted, more pending| I
     R -->|all Tasks integrated| L[Lead reviews integration]
     L -->|focused fix| I
@@ -709,6 +711,23 @@ with the review ID and a decision. Only a current tested change can be
 accepted. Each request for changes carries the team's instructions back to
 the implementer. After `automation.task_review_rounds` ordinary revisions
 (default two), `request_changes` replaces the Task and redirects pending dependents.
+
+**REQ-FEATURE-REVIEW-006**. Report all known material gaps together. When a
+validated Task needs another child to land before verification, choose
+`wait_for_correction` with the unfinished sibling's `correction_task_id` and
+the checks to repeat in `feedback`. This preserves ordinary and focused
+revisions, including at the limit. Failed attempts need an actionable decision.
+
+**DEC-FEATURE-REVIEW-006**. [review_task](task_review.py) rejects foreign
+children, self references and cycles through dependencies or other waits.
+The saved decision keeps the delivery queued without an idle reminder or
+SWE turn. [correction_pending](task_review.py) follows a review replacement.
+An unavailable child without a successor returns the decision to the Feature.
+The [merge sweep](../task_rollup.py) waits for completion and a matching
+`TaskMerged` commit in the owning Feature's history. Then it synchronizes the
+checkout and sends the recheck instructions through the existing validation
+retry. The [delivery tests](../../tests/task/test_delivery_blocker_validation.py)
+cover unrelated commits, replay, revision counts and fresh acceptance.
 
 **REQ-FEATURE-REVIEW-005**. When a tested original reaches a positive revision
 limit and one concrete correction would finish the work, the Architect can
@@ -767,8 +786,8 @@ Cascade with the supervisor.
 decision or the committed [handoff](../cancellation_feedback.py) to identify
 the successor. A replay returns the saved result. A replan delivers one
 `TaskChangesRequested` event. If validation returns the same Task commit
-and Feature base after that replan, the controller leaves a pending decision
-with the Feature. It sends neither a fresh review event nor an idle reminder.
+and Feature base after a replan, ordinary feedback or focused revision,
+the controller leaves a pending decision with the Feature. It sends neither a fresh review event nor an idle reminder.
 The team can accept the validated delivery or explicitly replan once the
 blocker clears. A changed pair follows normal review. Both planning roles receive replacement IDs
 and the [live child delivery check](../boss/rollup.py) in their turn context.

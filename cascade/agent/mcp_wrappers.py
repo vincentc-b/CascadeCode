@@ -423,7 +423,9 @@ def _planning_tool_description(tier: PlanningToolTier, name: str) -> str:
     if name == "review_task":
         return (
             "Answer a TaskReviewRequested event. Inspect the proposed change against the task. "
-            "Accept a validated result or request changes with specific feedback. At the "
+            "Accept a validated result or request changes with all material findings. "
+            "For verification awaiting another Task, use wait_for_correction with its "
+            "correction_task_id and feedback describing the recheck after integration. At the "
             "revision limit request_changes replaces the Task. If offered, focused_revision "
             "keeps a converging change with the same SWE for one final correction. "
             "For a replacement, accept or replan the same Task with a new approach."
@@ -756,7 +758,10 @@ _FEATURE_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
         "properties": {
             "task_id": {"type": "string"},
             "review_id": {"type": "string"},
-            "decision": {"type": "string", "enum": ["accept", "request_changes", "focused_revision", "replan"]},
+            "decision": {"type": "string", "enum": [
+                "accept", "request_changes", "focused_revision", "replan", "wait_for_correction",
+            ]},
+            "correction_task_id": {"type": "string", "description": "Unfinished sibling for wait_for_correction."},
             "feedback": {"type": "string"},
         },
         "required": ["task_id", "review_id", "decision"],

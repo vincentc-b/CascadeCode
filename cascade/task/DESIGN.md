@@ -39,6 +39,13 @@ implementation change goes through revalidation before review resumes.
 The supervisor resumes a pending review from the ledger and queue after
 restart, without relaunching the SWE.
 
+A [wait for a sibling correction](../feature/task_review.py) keeps the
+validated delivery in the queue and the Task in review. The [merge
+sweep](../task_rollup.py) ignores unrelated head moves during that wait.
+On integration, it supplies the Architect's checks and current Feature SHA
+in the validation retry. The SWE must refresh evidence before acceptance.
+The wait consumes no revision. Existing provider limits still apply.
+
 **REQ-TASK-HANDOFF-001**. On a coding turn,
 [augment_swe_prompt_with_work_context](swe_turn.py) gives the SWE the current
 Task and its pinned Feature plan. These take precedence over older feedback.
@@ -64,7 +71,7 @@ dependencies and revised prompt. Outstanding dependents follow the replacement.
 The replacement inherits the exhausted allowance. The Feature can use
 `replan` with a different approach to resume that same child. A repeated
 decision can neither create another child nor queue a second revision.
-If the same validated Task commit and Feature base return after a replan,
+If the same validated Task commit and Feature base return after feedback or a replan,
 automatic review pauses. The Feature retains the pending decision across
 restart and can act on it when the prerequisite changes.
 The rejected branch stays out of the Feature. [Rollup](../boss/rollup.py)
@@ -805,7 +812,9 @@ cover retry and recovery of the original commit.
 ```mermaid
 flowchart LR
     Queue[Queued Task action + green pair] --> Compare[Read source and target heads]
-    Compare -->|exact| Repeat{Same delivery after replan?}
+    Compare -->|exact| Repeat{Same delivery after feedback or replan?}
+    Review -->|wait for correction| Wait[Hold validated pair]
+    Wait -->|named sibling integrated| Sync
     Repeat -->|yes| Hold[Wait for explicit Feature decision]
     Hold --> Review{Feature review}
     Repeat -->|no| Review

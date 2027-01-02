@@ -593,12 +593,21 @@ code_feature_revise_task = element "revise_task" "Function" "Clarify a direct ch
     }
 }
 
-code_feature_request_review = element "request_task_review" "Function" "Request an Architect decision on a delivery or failure. Hold an unchanged delivery after replanning for an explicit Feature decision." {
+code_feature_request_review = element "request_task_review" "Function" "Request an Architect decision on a delivery or failure. Pause automatic review of unchanged evidence after feedback or replanning." {
     properties {
         "cascade.semanticId" "element.code.feature.request-review"
         "cascade.parent" "element.component.feature-team"
         "cascade.sourcePath" "cascade/feature/task_review.py"
         "cascade.sourceSymbol" "request_task_review"
+    }
+}
+
+code_feature_correction_pending = element "correction_pending" "Function" "Follow a sibling replacement and hold verification until its completed Task has a merge receipt in the Feature history." {
+    properties {
+        "cascade.semanticId" "element.code.feature.correction-pending"
+        "cascade.parent" "element.component.feature-team"
+        "cascade.sourcePath" "cascade/feature/task_review.py"
+        "cascade.sourceSymbol" "correction_pending"
     }
 }
 
@@ -611,7 +620,7 @@ code_feature_replacement_context = element "replacement_context" "Function" "Tel
     }
 }
 
-code_feature_review_task = element "review_task" "Function" "Record the Architect decision. Accept, return feedback, allow one focused correction on a validated original at its positive limit, replace once or replan the successor." {
+code_feature_review_task = element "review_task" "Function" "Accept, return feedback, grant one focused correction at the positive limit, replace once or replan. Waiting for a sibling preserves the revision budget." {
     properties {
         "cascade.semanticId" "element.code.feature.review-task"
         "cascade.parent" "element.component.feature-team"
@@ -1950,7 +1959,7 @@ code_boss_epic = element "confirm_epic_complete_result" "Function" "Records a hu
     }
 }
 
-code_boss_retry = element "retry_pending_task_merges" "Function" "Replay an interrupted parent notification without another Git merge. Revalidate moved heads and reconcile completed late deliveries after queue removal." {
+code_boss_retry = element "retry_pending_task_merges" "Function" "Replay an interrupted parent notification without another Git merge. Check sibling waits before revalidating moved heads. Reconcile completed late deliveries after queue removal." {
     properties {
         "cascade.semanticId" "element.code.boss.retry"
         "cascade.parent" "element.component.boss"
@@ -2408,7 +2417,7 @@ code_dashboard_payload = element "WarRoomRequestHandler._board_payload" "Method"
     }
 }
 
-code_dashboard_attempt_projection = element "project_attempt_evidence" "Function" "Allowlists five Task attempts and bounds stage detail while retaining stage aggregates and attribution." {
+code_dashboard_attempt_projection = element "project_attempt_evidence" "Function" "Bounds stage detail across five Task attempts. Exposes the current correction ID and review holds without private feedback." {
     properties {
         "cascade.semanticId" "element.code.dashboard.attempt-projection"
         "cascade.parent" "element.component.dashboard"
@@ -2504,6 +2513,15 @@ code_dashboard_open_reviews = element "handle_get_open_reviews" "Function" "Read
         "cascade.parent" "element.component.dashboard"
         "cascade.sourcePath" "cascade/war_room/review_routes.py"
         "cascade.sourceSymbol" "handle_get_open_reviews"
+    }
+}
+
+code_dashboard_task_status = element "taskExecutionStatus" "Function" "Distinguish a sibling wait, unavailable correction and unchanged evidence from queued and active review." {
+    properties {
+        "cascade.semanticId" "element.code.dashboard.task-status"
+        "cascade.parent" "element.component.dashboard"
+        "cascade.sourcePath" "cascade/war_room/static/war_room.js"
+        "cascade.sourceSymbol" "taskExecutionStatus"
     }
 }
 
@@ -4417,7 +4435,7 @@ code_task_upstream_dependency = element "_dependent_feature_for_task" "Function"
     }
 }
 
-code_task_revalidation = element "_request_delivery_revalidation" "Function" "Synchronize a moved Feature base, queue the original Task for an exact replacement final-validation pair, and repair an interrupted execution-queue projection on replay." {
+code_task_revalidation = element "_request_delivery_revalidation" "Function" "Synchronize moved heads and queue one exact-pair validation with any integrated correction instructions. Repair interrupted queue writes on replay." {
     properties {
         "cascade.semanticId" "element.code.task.delivery-revalidation"
         "cascade.parent" "element.component.task-team"
@@ -9051,7 +9069,7 @@ code_agent_mandatory_owner = element "_mandatory_repair_turn" "Function" "Bind a
     }
 }
 
-code_task_mandatory_child = element "_mandatory_child_turn" "Function" "Checks current evidence and binds each reviewed revision to one stable operation in the shared repair budget." {
+code_task_mandatory_child = element "_mandatory_child_turn" "Function" "Checks current evidence and binds each reviewed revision or resumed verification to one operation in the shared repair budget." {
     properties {
         "cascade.semanticId" "element.code.task.mandatory-child"
         "cascade.parent" "element.component.task-team"
@@ -10942,9 +10960,21 @@ recovery_doc_write = code_agent_apply_selection -> code_board_write "Saves each 
     }
 }
 
-rel_feature_request_decision = code_feature_request_review -> code_feature_review_task "Uses the same ID for an initial request and idle reminder. Unchanged replans stay pending without a new turn." {
+rel_feature_request_decision = code_feature_request_review -> code_feature_review_task "Uses the same ID for an initial request and idle reminder. Unchanged deliveries after feedback stay pending without a new turn." {
     properties {
         "cascade.semanticId" "relationship.rel-feature-request-decision"
+    }
+}
+
+rel_feature_wait = code_feature_review_task -> code_feature_correction_pending "Identifies the sibling whose integration releases verification" {
+    properties {
+        "cascade.semanticId" "relationship.rel-feature-wait"
+    }
+}
+
+rel_boss_correction = code_boss_retry -> code_feature_correction_pending "Defers synchronization until the correction lands" {
+    properties {
+        "cascade.semanticId" "relationship.rel-boss-correction"
     }
 }
 
@@ -11005,6 +11035,12 @@ dashboard_review_merge_request = code_dashboard_review_controls -> code_http_han
 dashboard_review_recheck_request = code_dashboard_review_controls -> code_http_review_recheck "Observes the displayed review with its scoped token" {
     properties {
         "cascade.semanticId" "relationship.dashboard-review-recheck-request"
+    }
+}
+
+dashboard_card_task_status = code_dashboard_card -> code_dashboard_task_status "Names the correction or review hold on the Task row" {
+    properties {
+        "cascade.semanticId" "relationship.dashboard-card-task-status"
     }
 }
 
@@ -12879,7 +12915,7 @@ code_feature_bounded_session = element "bounded_owner_turn_material" "Function" 
     }
 }
 
-code_agent_owner_directive = element "_append_planning_tool_directive" "Function" "Explains Feature ownership, technical and integrated review, and the scope of authorized conflict repair." {
+code_agent_owner_directive = element "_append_planning_tool_directive" "Function" "Explains Feature ownership, consolidated feedback, sibling waits, integrated review and authorized conflict repair." {
     properties {
         "cascade.semanticId" "element.code.agent.owner-directive"
         "cascade.parent" "element.component.agent"
